@@ -47,3 +47,24 @@ checked by real play (`TASK-015`). The other is the real Unity check of the thin
 **Nothing goes in on a guess.** `animo` stands on 605 tests, zero
 garbage, and five rounds of hard questioning. Modio meets the same
 bar, or it does not ship.
+
+## Giving a change to the master (the ask file)
+
+This place cannot push to GitHub. A change goes to the master as an
+ask file, and Webio pushes it from the PC of the master.
+
+1. Make the change in a copy here, and run the checks of this
+   repository.
+2. Give the master one commit message, with its length, and wait for
+   an OK.
+3. Make the ask with `webio make-push <folder> "<message>" --out
+   <folder>` (the program is in `app/src/CLI` of opinio). It runs the
+   hooks, and makes `webio-ask-<id>.zip` only if they pass.
+4. Give the file in the chat. The master clicks it in Webio and says
+   Yes. Webio pushes, and the answer comes back in the same chat:
+   `pushed <commit id> into refs/heads/master`.
+5. When this place cannot get the newest head from GitHub, give that
+   id with `--parent <commit id>`, and keep a copy with the same files
+   as that commit.
+
+The rules of the ask file are in `docs/webio_bridge.md` of opinio.
