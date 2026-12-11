@@ -4,13 +4,13 @@ Where things stand right now, for whoever picks this up next.
 
 ## State
 
-State on 2026-11-07, checked against the code.
+State on 2026-12-11, checked against the code.
 
 | # | Part | State |
 | --- | --- | --- |
 | 1 | Phases | `PHASE-01`, `PHASE-03`, `PHASE-04`, and `PHASE-05` are done; `PHASE-02` (seeking) is in progress for the thin Unity edges alone; `PHASE-06` (the join to `stemic`) is not begun |
 | 2 | The code | `Scripts/Modio.csproj` holds the real, working code: `Seek`, `Memory`, `Deed`, `Hand`, `IMind`, `EngineMind`, the source windows, and `NameSourceAdapter` |
-| 3 | The tests | 199 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass |
+| 3 | The tests | 204 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass |
 | 4 | The thin edges | `Runtime/` holds `SightEdge`, `HeadingEdge`, `BroadPhaseEdge`, and `RayEdge` (built 2026-09-22); none has been run in a real Unity |
 | 5 | Open work | 12 tasks: `TASK-015` (the join to `stemic`), `020`, `022`, `026` to `031` (the Unity edges and their one check by eye), `039` (`DeedRunner`), `040` and `041` (the Tag list of `stemic`, and the Tag text). `TASK-038` is done: `SeekResolver.Nearest` is built, with 5 tests |
 | 6 | The design | `docs/modio_spec.md` holds the whole design this build follows |
