@@ -2893,8 +2893,8 @@ A fall (`sig_despawn`) or Select sends the level back to its start. This task do
 The first RED test, in `Tests~/CoreTests/PressOrderTests.cs`:
 
 + Name: `Start_AtTitle_ChoosesLevelOne`.
-+ Make a press plan from the list of the 4 steps above, with the names of the signals as text.
-+ Assert the plan has 4 steps in that order, and the 1st is `signal_btn_start_pressed` at scene `title`.
++ Make a press plan from the list of the 5 steps above, with the names of the signals as text.
++ Assert the plan has 5 steps in that order, and the 1st is `signal_btn_start_pressed` at scene `title`.
 + Time limit: 100 ms. No file, no Unity, no real time.
 
 Done when the RED test builds and fails, then the next RED tests are written one step at a time (TASK-067 only covers the plan). The NPC play on the PC is a separate task after this.
@@ -2904,3 +2904,48 @@ Step for TASK-066 (RED written on 2026-12-12). The rule is `StartPress.Due(atHom
 Step for TASK-066 (2026-12-12). `CellGuide.ReachedHome` is true only when the walk to Home ends and did not fail. The test is `Tests~/CoreTests/CellGuideHomeTests.cs` and it passes. The 10 CellGuide tests pass. Not done yet: reading `flags.is_beat` in the Unity edge, and giving Start to the NPC body.
 
 Fix for TASK-066 (2026-12-12). The check on the PC (Level 1, no key by hand) showed the NPC cleared Level 1 but never pressed Start. The game stops time at the clear (`timeScale=0`), so the last walk of the guide never ends and `ReachedHome` never comes. The edge now reads `GameSystem.Home` (the flag `flags.player_at_home`, set before time stops) in place of `ReachedHome`. `ReachedHome` stays in `CellGuide` and its test stays. The rule `StartPress.Due` is not changed. The next check is on the PC: Level 1 must go to Level 2 by the press of Start.
+
+Check on the PC, the whole game in one play (2026-12-12). It passed. From Title to Ending, in one play of the Unity Editor, with no key by hand and no change to the code (modio at the commit "fix: Update the start press to use the home flag of the game"). The record is here so that the check can be made again.
+
+What it needs:
+
++ modio at that commit or later, on the PC, and the Unity Editor open on the game project (`stemic/game`) with no compile error.
++ Webio running, and the Unity MCP tools allowed in `docs/webio_allow.json`: `editor.status`, `editor.playmode.start`, `editor.playmode.stop`, `scene.open`, `component.add`, `gameobject.set_transform`, `runtime.simulate_key`, `console.status`, `console.get`, `capture.game_view`.
++ The scenes `Title`, `Level_1`, `Level_2`, `Level_3` and `Ending` in the build list. At the start of each level the body is at (0.00, 0.05, 0.00).
+
+The steps, as one group ask (139 calls). A call of `editor.status` is a pause of about 0.6 s; the table counts them.
+
+| No. | Step | Call | Pause after it |
+| --- | --- | --- | --- |
+| 1 | Stop any play | `editor.playmode.stop` | 2 status calls |
+| 2 | Open Title and drop any change | `scene.open` with path `Scenes/Title`, `additive` false, `save` false, `discard` true | 2 status calls |
+| 3 | Read the error list | `console.status`, `console.get` (tail 20, level error) | none |
+| 4 | Start play | `editor.playmode.start` | 9 status calls |
+| 5 | Press Start at Title | `runtime.simulate_key` with key `V` and action `press` (V is the Start key of the InputMapper) | 3 status calls |
+| 6 | Level 1: put the NPC on | `component.add` with target `/Human` and type `Modio.Runtime.CellWalkEdge` | none |
+| 7 | Level 1: wake the body | `gameobject.set_transform` with target `/Human` and position [0, 0.10, 0] | 28 status calls, then `console.get` (tail 400, level log), then 1 status call |
+| 8 | Level 2: steps 6 and 7 again | the same two calls | 22 status calls, then `console.get`, then 1 status call |
+| 9 | Level 3: steps 6 and 7 again | the same two calls | 29 status calls, then `console.get`, then 1 status call |
+| 10 | Press Start at Ending | `runtime.simulate_key` with key `V` | 8 status calls |
+| 11 | Read the end | `console.status`, `console.get` (tail 30, level error), `console.get` (tail 400, level log), `capture.game_view` | 1 status call |
+| 12 | Clean up | `editor.playmode.stop`, 3 status calls, `scene.open` with path `Scenes/Level_1` and `discard` true, 2 status calls, `console.status`, `console.get` (tail 20, level error) | 1 status call |
+
+Why the wake in step 7 is needed. The guide gives no first step until the body is on the ground (`if (!grounded) return`). The ground is known only from the touch calls `OnCollisionEnter` and `OnCollisionStay` of `ContactEdge`. When the NPC is put on during the play, the body is already at rest and gets no touch call, so the NPC did not move at all (the first try, 2026-12-12, 13:42 UTC, had no `way` line in 14 s). Lifting the body by 0.05 m makes it fall and touch the ground again, and then the NPC walks. That the body was still is not proved; the fix works. When the NPC is put on before the play (as the single-level checks did), this is not needed.
+
+What the log showed (UTC, 2026-12-12, 13:46 to 13:47):
+
+| No. | Part | From | To | What ended it |
+| --- | --- | --- | --- | --- |
+| 1 | Title | 46:26.7 `OnTitle invoked` | 46:31.9 | the key V: `LoadScene('Level_1')` |
+| 2 | Level 1 | 46:34.8 `start boxes=22` | 46:49.0 `Home.Returned fired` | `press start`, then `LoadScene('Level_2')` in the same frame |
+| 3 | Level 2 | 46:54.1 | 47:06.3 | `press start`, then `LoadScene('Level_3')` |
+| 4 | Level 3 | 47:09.9 | 47:26.0 | `press start`, then `LoadScene('Ending')` |
+| 5 | Ending | 47:26.2 `OnEnding invoked` | 47:29.7 | the key V: `LoadScene('Title')` |
+
+The clear takes about 14 s, 12 s and 16 s. The jumps made were 1 (Level 1), 2 (Level 2) and 4 (Level 3). The console had 0 errors, the compile had no failure, and after the clean up the play was stopped and the scene had no change.
+
+Limits of this check:
+
++ The putting on of the NPC at each level, and the key V at Title and at Ending, are made by the Webio calls, not by the game or by modio. Title and Ending have no Human, so the NPC cannot act there.
++ The gaps between levels are counted in pauses, not in a signal. They held with room to spare this time: the next `component.add` came 2 s to 4 s after the clear. If a clear is later than about 18 s (Level 1), 15 s (Level 2) or 19 s (Level 3), the next NPC would be put on the old level, so read the log before you trust a run.
++ One run only. The run was not made again.
