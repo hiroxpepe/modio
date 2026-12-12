@@ -60,6 +60,7 @@ change in as a commit.
 + [ ] TASK-053 [PHASE-06]: Add the crossing by pieces, with getting out of a stop
 + [ ] TASK-054 [PHASE-06]: Make the desk body round, with touch and a RayBox
 + [ ] TASK-055 [PHASE-06]: Run the crossing by pieces in the real scenes
++ [ ] TASK-056 [PHASE-06]: Add the map of 1 m cubes, made from the boxes of a level
 
 ## Detail
 
@@ -2578,3 +2579,24 @@ Put in on 2026-12-12 (§5.7.1). Made on the PC.
 
 1. `Level_1`, `Level_2` and `Level_3`, each: `HomeReturned fired` in the log, with no error in the console
 2. In no run is there a time of more than `3` seconds with no line of `[Modio Crossing]` and no change in the place of the body
+
+### TASK-056
+
+Put in on 2026-12-12 (§11.1), at the GO of the master. It is the first
+part of the world of 1 m cubes.
+
+**What is made, in `Scripts/Core/CellMap.cs` (namespace `Modio.Core`):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `public CellMap(float[,] boxes)` | Each row of `boxes` is the place of the base of a box (x, y, z: the middle across, the bottom, the middle ahead) and its size (x, y, z), as in `DeskLevel.Boxes` |
+| 2 | `public bool Solid(int i, int k, int j)` | True when a box has the middle `(i + 0.5, j + 0.5)` across and ahead in it (from its low side, not to its high side), and covers `0.5` or more of the height from `k` to `k + 1` |
+| 3 | `public float? StandHeight(int i, int k, int j)` | When `(i, k, j)` and `(i, k + 1, j)` are not solid and `(i, k - 1, j)` is solid: the highest top (bottom and height) of the boxes that make `(i, k - 1, j)` solid. If not, null |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CellMapTests.cs`, with `DeskLevel.Of(n).Boxes`:**
+
+1. `Level_1`: `StandHeight(0, 0, 0)` is `0` (the start)
+2. `Level_1`: `Solid(2, 0, 3)` is true (the block), and `StandHeight(2, 1, 3)` is `1`
+3. `Level_1`: `StandHeight(0, 0, 9)` and `StandHeight(0, 0, 10)` are null (the gap); `StandHeight(0, 0, 12)` is `-0.25` (the small ground after it)
+4. `Level_1`: `StandHeight(0, 0, 28)` is `0` (Home is at z `28.75`)
+5. `Level_3`: `StandHeight(-1, 1, 2)` is `1` (the top of the block), and `StandHeight(-3, 2, 5)` is `1.5` (the high ground)

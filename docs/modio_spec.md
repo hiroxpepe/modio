@@ -2210,3 +2210,43 @@ Every part of this spec was found by reading real code:
 
 **Modio adds one thing none of them hold: a past — and, by the same
 paths, a look at what is to come.**
+
+## 11. The world of 1 m cubes (2026-12-12)
+
+The crossing by pieces and points (§5.7) is not used now. The master
+saw it go round and round, keep too near the edges, and not get out of
+a stop. The master's word: think of the world as cubes of 1 m, as the
+pictures that go square by square in an old game, and test the moves first.
+
+### 11.1 The cells
+
++ A cell `(i, k, j)` is the cube from `(i, k, j)` to `(i + 1, k + 1, j + 1)`:
+  `i` is across (x), `k` is up (y), `j` is ahead (z). Its middle is
+  `(i + 0.5, k + 0.5, j + 0.5)`.
++ A cell is solid when a box of the level has the middle of the cell,
+  across and ahead, in it (from its low side, not to its high side),
+  and covers `0.5` or more of the height of the cell.
++ The body can stand in a cell when the cell and the cell over it are
+  not solid, and the cell under it is solid. It stands at the top of
+  the boxes that make the cell under it solid.
++ The boxes do not keep to the lines of the cells (some are at steps
+  of `0.25`); the rule above puts each of them on the cells in one way.
+
+### 11.2 The moves, as tested on the PC
+
+Tested in a PoC on 2026-12-12 (`Level_1` and `Level_3`, with the
+buttons given through `UseButtonSet`). Each move goes to the middle of
+a cell, so the body keeps `0.5` from the edge of a cell. Before each
+move, the body turns to the middle of its target cell, so a small
+error does not add up.
+
+| No. | Move | Buttons | What the PoC gave |
+| --- | --- | --- | --- |
+| 1 | Turn | `left` or `right`, with the body at rest | 90 degrees in about 0.75 seconds; ends 1 to 2 degrees off |
+| 2 | Walk, run | `up`; `y` and `up` to run | Ends 0.02 to 0.06 from the middle of the target cell |
+| 3 | Up 1 m onto a block | `y` and `up`, into the face of the block | Up in about 1 second, from the south and from the north |
+| 4 | Down 1 m | `up`, over the edge | Down in about 0.8 seconds |
+| 5 | Jump | `y` and `up`, then `b` for 0.35 seconds | By a run: 3.6 from rest, 4.5 after 0.7 of run (3 to 4 cells); by a walk: 1.6 (1 to 2 cells). The feet go 1.6 up by a run, 1.1 by a walk. A jump into the face of a block takes hold of its edge and goes up on it |
+
+A jump for a given cell is not yet fixed: the length of a jump comes
+from the run before it, so the run is to be chosen by the cells to go.

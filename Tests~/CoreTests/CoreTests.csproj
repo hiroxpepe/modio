@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\Scripts\Core\CellMap.cs" />
     <Compile Include="..\..\Scripts\Core\Found.cs" />
     <Compile Include="..\..\Scripts\Core\Self.cs" />
     <Compile Include="..\..\Scripts\Core\Seek.cs" />
@@ -59,6 +60,7 @@
     <Compile Include="PerceiveTests.cs" />
     <Compile Include="StageGateTests.cs" />
     <Compile Include="MemoryTests.cs" />
+    <Compile Include="CellMapTests.cs" />
     <Compile Include="MemoryDepthTests.cs" />
     <Compile Include="DeedTests.cs" />
     <Compile Include="MindTests.cs" />
