@@ -52,6 +52,7 @@ change in as a commit.
 + [x] TASK-045 [PHASE-06]: Keep a jump under what is over the head
 + [x] TASK-046 [PHASE-06]: Add the name in germio of each motion of Crossing
 + [ ] TASK-047 [PHASE-06]: Add CrossingEdge, which runs Crossing on a body in a real scene
++ [x] TASK-048 [PHASE-06]: Climb a step with no gap before it, in place of a jump
 
 ## Detail
 
@@ -2347,3 +2348,46 @@ Put in on 2026-12-12, by the master's word ("go on with what can be done while o
 The log is read whole before each play, and not cleared first (the lesson of 2026-12-12). With a game pad joined, the check is not run (`germio` TASK-100). Where a level does not pass, its log and a picture of the game view at the stop are kept, and the numbers of a jump are put right from the master's play (`germio` TASK-104) before the desk is run again.
 
 **Written on 2026-12-12, at the PC.** `Runtime/CrossingEdge.cs` builds with C# 9 against stand-in shapes of the Unity types it uses; the build in the real Unity and the three runs come next.
+
+### TASK-048
+
+Put in on 2026-12-12, by the master's word ("OK! GO! TDD!"). In the real `stemic`, the NPC of `TASK-047` got to `Home` in `Level_1`, but in `Level_2` it got stuck at a block `1` high with no gap before it: it jumped with `b` against the face, stayed `0.12` up, and did not get on. The way a body truly gets onto a block was then read from the code and measured: see `germio` `docs/npc_input_compat_checklist.md`, "How a body gets onto a block, and its odd ways". In short, the climb of `stemic` starts only at the frame its `RayBox` goes into the block with `y` held, then goes up `1.5` a second while up is held. The name `run` of `MotionButtons` holds up and `y`, so a run that comes to the block from far enough starts the climb (from the code; not yet checked in a run of the NPC). A jump stays only for a gap.
+
+**What is made, in `Scripts/Core/Crossing.cs`:**
+
+| No. | Part | Value or rule |
+| --- | --- | --- |
+| 1 | `CrossingMotion.Back` | a new motion, put last in the enum: going back |
+| 2 | `Crossing.MotionName` | `Back` gives `backward` (the down button, in `MotionButtons`) |
+| 3 | `Crossing.CLIMB_BACK` | `1.1`: how far from a step the body must be before it runs at it (`1.1` was enough when measured) |
+| 4 | A step to climb (`Crossing.CanClimb`) | on the ground, the rise comes first (as `riseFirst`), and the rise is higher than `WALK_UP` and no higher than `CLIMB_MOST` |
+| 5 | `Crossing.CLIMB_MOST` | `1`: the highest step climbed. `1` was measured. A higher rise may be the top of a box with room under it, which a body goes under, not up: the desk `Level_3` has one, `1.5` over the ground, and a body ran under it and fell |
+| 6 | `CrossingDeed.Step`, at a step to climb | when the deed is going back: `Back` while the rise is under `CLIMB_BACK` away, then `Run` and the going back ends. When it is not going back: `Run` when the rise is `CLIMB_BACK` or more away, or the ahead speed is `1` or more (coming at the step already); any other time, `Back`, and the going back starts. After the going back ends, the deed keeps `Run` until the climb starts or the step is gone, so the slow start of a real run does not turn it back. This comes after the turn to the way (`FACE_NEAR`) and before `Pick` |
+
+**What is made, in `Tests~/CoreTests/DeskWorld.cs`:**
+
+| No. | Part | Value or rule |
+| --- | --- | --- |
+| 1 | `BACK_SPEED` | `1`: the top speed going back (`Human`, `_BACKWARD_SPEED_LIMIT`) |
+| 2 | `CLIMB_SPEED` | `1.5`: the speed of a climb (`ClimbUp` of `stemic`) |
+| 3 | `Back` on the ground | the body goes back at `BACK_SPEED`, facing the same way |
+| 4 | The start of a climb | on the ground, the motion of the ground is `Run`, a wall stops the body this frame, and no wall stopped it the frame before (the odd way of the `RayBox`: only the frame it goes in) |
+| 5 | A climb | while the motion is `Run` or `Keep`, the body goes up `CLIMB_SPEED` a second and does not go across; when the feet are over the top of the wall, the climb ends and the body goes on across. Any other motion ends the climb, and the body falls |
+| 6 | `Climbs` | how many climbs started |
+
+**How to check it — write these Red first:**
+
+1. In `Tests~/CoreTests/CrossingTests.cs`: `MotionName(Back, "run")` gives `backward`
+2. In the same file, one `CrossingDeed`, on the ground, facing `Home` (heading `0`, `Home` at z `10`), each `Ahead` with no edge and a rise `1` high: (a) the rise `0.1` away, speed `0`: `Back`; (b) then `0.6` away, speed `1`: `Back`; (c) then `1.15` away: `Run`; (d) then `0.5` away, speed `3`: `Run`
+3. In `Tests~/CoreTests/CrossingDeskTests.cs`: `Level_2` meets `Home` with at least `1` climb; `Level_1` and `Level_3` still meet `Home`
+4. Then, on the PC: `Level_2` in the real `stemic`, as in `TASK-047`, gives `HomeReturned fired`
+
+**Made on 2026-12-12.** The 3 tests failed first (227 run, 224 passed), then all 227 of `CoreTests` passed, and the 106 of `ConventionTests` passed. `Crossing.cs` builds with C# 9, the language of Unity. Rows 5 and 6 (`CLIMB_MOST`, and the run kept after going back) were not in the first write-up; they came out of the desk runs and are put in the table above. The desk runs:
+
+| No. | Level | Before | Now |
+| --- | --- | --- | --- |
+| 1 | `Level_1` | `Home` at frame 1052, 2 jumps, 0 climbs | the same |
+| 2 | `Level_2` | `Home` at frame 2236, 5 jumps, 11 stops | `Home` at frame 2140, 4 jumps, 10 stops, 1 climb |
+| 3 | `Level_3` | `Home` at frame 3020, 6 jumps, 17 stops | `Home` at frame 6248, 4 jumps, 43 stops, 2 climbs |
+
+`Level_3` is slower: the climb at the start takes the body on another line, and near z `8.7` it goes between the same two places three times before it gets a way (the kept places that shut a way do not stop this). Its time is near the 7200 frames of the test. This is not yet looked into.

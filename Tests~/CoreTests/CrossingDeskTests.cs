@@ -33,7 +33,7 @@ namespace Modio.Tests.Core {
         // private static Methods [verb]
 
         /// <summary>Runs the NPC over a level, and says how it ended.</summary>
-        static string run(int number, out bool home_met) {
+        static string run(int number, out bool home_met, out int climbs) {
             DeskLevel level = DeskLevel.Of(number: number);
             var world = new DeskWorld(level: level);
             var deed = new CrossingDeed();
@@ -51,7 +51,8 @@ namespace Modio.Tests.Core {
                     CrossingStep step = deed.Step(x: world.X, z: world.Z, heading: world.Heading, y: world.Y, ahead_speed: world.AheadSpeed, home_x: level.HomeX, home_z: level.HomeZ, on_ground: world.OnGround, home_met: world.HomeMet, facing: facing, to_home: to_home);
                     if (step.Done) {
                         home_met = true;
-                        return level.Name + " met Home at frame " + frame + ", jumps " + jumps + ", stops " + stops;
+                        climbs = world.Climbs;
+                        return level.Name + " met Home at frame " + frame + ", jumps " + jumps + ", stops " + stops + ", climbs " + climbs;
                     }
                     want = world.Heading + step.Turn;
                     if (step.Motion == CrossingMotion.Keep) {
@@ -68,9 +69,11 @@ namespace Modio.Tests.Core {
                 world.Frame(motion: motion, want: want);
                 if (world.TakenAway) {
                     home_met = false;
+                    climbs = world.Climbs;
                     return level.Name + " taken away at frame " + frame + ", last at x " + world.X.ToString("F2") + " z " + world.Z.ToString("F2");
                 }
             }
+            climbs = world.Climbs;
             home_met = false;
             return level.Name + " ran out of time, at x " + world.X.ToString("F2") + " y " + world.Y.ToString("F2") + " z " + world.Z.ToString("F2") + ", jumps " + jumps + ", stops " + stops;
         }
@@ -80,21 +83,22 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Level1_TheNpcMeetsHome() {
-            string said = run(number: 1, out bool home_met);
+            string said = run(number: 1, out bool home_met, out int climbs);
             TestContext.Out.WriteLine(said);
             Assert.That(home_met, Is.True, said);
         }
 
         [Test]
         public void Level2_TheNpcMeetsHome() {
-            string said = run(number: 2, out bool home_met);
+            string said = run(number: 2, out bool home_met, out int climbs);
             TestContext.Out.WriteLine(said);
             Assert.That(home_met, Is.True, said);
+            Assert.That(climbs, Is.GreaterThanOrEqualTo(1), said);
         }
 
         [Test]
         public void Level3_TheNpcMeetsHome() {
-            string said = run(number: 3, out bool home_met);
+            string said = run(number: 3, out bool home_met, out int climbs);
             TestContext.Out.WriteLine(said);
             Assert.That(home_met, Is.True, said);
         }

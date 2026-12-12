@@ -9,7 +9,7 @@ namespace Modio.Core {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // public Enums [noun]
 
-    /// <summary>The motion one tick of crossing asks for. Keep is "nothing new"; CutJump is the abort_jump of germio.</summary>
+    /// <summary>The motion one tick of crossing asks for. Keep is "nothing new"; CutJump is the abort_jump of germio; Back is going back.</summary>
     public enum CrossingMotion {
         Keep,
 
@@ -23,7 +23,9 @@ namespace Modio.Core {
 
         Walk,
 
-        CutJump
+        CutJump,
+
+        Back
     }
 
     /// <summary>A way of jumping (docs/modio_spec.md 5.7, The length of a jump).</summary>
@@ -240,6 +242,12 @@ namespace Modio.Core {
         /// <summary>How near an edge or a rise the way of the jump is taken up.</summary>
         public const float APPROACH = 1f;
 
+        /// <summary>How far from a step to climb the body must be before it runs at it (TASK-048).</summary>
+        public const float CLIMB_BACK = 1.1f;
+
+        /// <summary>The highest step that is climbed: 1 was measured; a higher one may be the top of a box with room under it (TASK-048).</summary>
+        public const float CLIMB_MOST = 1f;
+
         /// <summary>How far ahead the ground is seen.</summary>
         public const float REACH = 6f;
 
@@ -263,6 +271,11 @@ namespace Modio.Core {
             }
             double time = (JUMP_SPEED + Math.Sqrt(root)) / FALL;
             return RUN_SPEED * time >= length;
+        }
+
+        /// <summary>True when the rise comes first, is too high to walk up and no higher than CLIMB_MOST: a step to climb, with no gap before it (TASK-048).</summary>
+        public static bool CanClimb(Ahead ahead) {
+            return riseFirst(ahead: ahead) && ahead.RiseHeight > WALK_UP && ahead.RiseHeight <= CLIMB_MOST + 0.001f;
         }
 
         /// <summary>Where a jump comes down at the height rise, ahead of where it starts, or -1.</summary>
@@ -397,6 +410,8 @@ namespace Modio.Core {
                     return "abort_jump";
                 case CrossingMotion.Stop:
                     return "stop";
+                case CrossingMotion.Back:
+                    return "backward";
                 default:
                     return last;
             }
@@ -487,6 +502,12 @@ namespace Modio.Core {
         /// <summary>How many steps of the jump were in the air.</summary>
         int _air_steps;
 
+        /// <summary>True from going back from a step to climb until the body is far enough to run at it (TASK-048).</summary>
+        bool _going_back;
+
+        /// <summary>True from the end of going back until the climb starts or the step is gone, so a slow start of the run does not turn it back (TASK-048).</summary>
+        bool _running_at;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -507,6 +528,11 @@ namespace Modio.Core {
             if (on_ground && Math.Abs(turn) > Crossing.FACE_NEAR) {
                 return new CrossingStep(motion: CrossingMotion.Idle, turn: turn, done: false);
             }
+            if (on_ground && Crossing.CanClimb(ahead: facing)) {
+                return new CrossingStep(motion: toClimb(rise: facing.RiseDistance, ahead_speed: ahead_speed), turn: turn, done: false);
+            }
+            _going_back = false;
+            _running_at = false;
             CrossingPick pick = Crossing.Pick(on_ground: on_ground, ahead: facing);
             if (pick.Blocked) {
                 double way = heading * Math.PI / 180.0;
@@ -528,6 +554,23 @@ namespace Modio.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        /// <summary>The motion at a step to climb: back until it is far enough, then a run (up and y), which starts the climb.</summary>
+        CrossingMotion toClimb(float rise, float ahead_speed) {
+            if (_going_back) {
+                if (rise < Crossing.CLIMB_BACK) {
+                    return CrossingMotion.Back;
+                }
+                _going_back = false;
+                _running_at = true;
+                return CrossingMotion.Run;
+            }
+            if (_running_at || rise >= Crossing.CLIMB_BACK || ahead_speed >= 1f) {
+                return CrossingMotion.Run;
+            }
+            _going_back = true;
+            return CrossingMotion.Back;
+        }
 
         /// <summary>The motion in the air, by the plan of the jump.</summary>
         CrossingMotion inTheAir(float y, float ahead_speed) {

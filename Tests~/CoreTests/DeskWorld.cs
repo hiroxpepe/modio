@@ -50,6 +50,12 @@ namespace Modio.Tests.Core {
         /// <summary>The frames from letting b go to the stop of going up (0.05 seconds).</summary>
         public const int CUT_FRAMES = 6;
 
+        /// <summary>The top speed going back (Human, _BACKWARD_SPEED_LIMIT).</summary>
+        public const float BACK_SPEED = 1f;
+
+        /// <summary>The speed of a climb (ClimbUp of stemic).</summary>
+        public const float CLIMB_SPEED = 1.5f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -96,6 +102,9 @@ namespace Modio.Tests.Core {
         /// <summary>True when the body meets Home.</summary>
         public bool HomeMet => Math.Abs(X - _level.HomeX) <= 0.4f && Math.Abs(Z - _level.HomeZ) <= 0.4f && Math.Abs(Y - HomeY) <= 1f;
 
+        /// <summary>How many climbs started.</summary>
+        public int Climbs { get; private set; }
+
         /// <summary>The speed across the ground, of any way.</summary>
         public float AheadSpeed => (float) Math.Sqrt((_speed_x * _speed_x) + (_speed_z * _speed_z));
 
@@ -110,6 +119,12 @@ namespace Modio.Tests.Core {
 
         /// <summary>The last motion on the ground, other than a jump.</summary>
         CrossingMotion _ground_motion = CrossingMotion.Idle;
+
+        /// <summary>True while the body climbs.</summary>
+        bool _climbing;
+
+        /// <summary>True when a wall stopped the body in the last frame.</summary>
+        bool _walled;
 
         /// <summary>Frames until a cut jump stops going up, or -1.</summary>
         int _cut_in = -1;
@@ -195,11 +210,15 @@ namespace Modio.Tests.Core {
             float most = TURN_SPEED * FRAME;
             Heading = Crossing.Turned(degrees: Heading + Math.Max(-most, Math.Min(most, turn)));
             double turned = Heading * Math.PI / 180.0;
+            if (_climbing) {
+                climb(motion: motion, turned: turned);
+                return;
+            }
             if (OnGround) {
                 if (motion != CrossingMotion.Jump && motion != CrossingMotion.Keep && motion != CrossingMotion.CutJump) {
                     _ground_motion = motion;
                 }
-                float speed_on_ground = _ground_motion == CrossingMotion.Run ? Crossing.RUN_SPEED : _ground_motion == CrossingMotion.Walk ? Crossing.WALK_SPEED : 0f;
+                float speed_on_ground = _ground_motion == CrossingMotion.Run ? Crossing.RUN_SPEED : _ground_motion == CrossingMotion.Walk ? Crossing.WALK_SPEED : _ground_motion == CrossingMotion.Back ? -BACK_SPEED : 0f;
                 _speed_x = speed_on_ground * (float) Math.Sin(turned);
                 _speed_z = speed_on_ground * (float) Math.Cos(turned);
                 if (motion == CrossingMotion.Jump) {
@@ -231,11 +250,23 @@ namespace Modio.Tests.Core {
             float next_x = X + (_speed_x * FRAME);
             float next_z = Z + (_speed_z * FRAME);
             float next_y = Y + (_speed_y * FRAME);
-            if (wall(x: next_x, z: next_z, feet: Math.Max(Y, next_y))) {
+            bool walled = wall(x: next_x, z: next_z, feet: Math.Max(Y, next_y));
+            if (walled) {
                 next_x = X;
                 next_z = Z;
                 _speed_x = 0f;
                 _speed_z = 0f;
+                if (OnGround && _ground_motion == CrossingMotion.Run && !_walled) {
+                    // As the climb of stemic: it starts only at the frame the RayBox goes into the block, with y held.
+                    _climbing = true;
+                    OnGround = false;
+                    _speed_y = 0f;
+                    Climbs++;
+                }
+            }
+            _walled = walled;
+            if (_climbing) {
+                return;
             }
             if (_speed_y > 0f && head(x: next_x, z: next_z, from: Y + BODY_HEIGHT, to: next_y + BODY_HEIGHT)) {
                 _speed_y = 0f;
@@ -265,6 +296,24 @@ namespace Modio.Tests.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        /// <summary>One frame of a climb: up at CLIMB_SPEED while the motion is a run; over the top, the climb ends. Any other motion lets the body fall.</summary>
+        void climb(CrossingMotion motion, double turned) {
+            if (motion != CrossingMotion.Run && motion != CrossingMotion.Keep) {
+                _climbing = false;
+                _speed_y = 0f;
+                return;
+            }
+            Y += CLIMB_SPEED * FRAME;
+            float ahead_x = X + (STEP * (float) Math.Sin(turned));
+            float ahead_z = Z + (STEP * (float) Math.Cos(turned));
+            if (!wall(x: ahead_x, z: ahead_z, feet: Y)) {
+                _climbing = false;
+                _walled = false;
+                OnGround = true;
+                _speed_y = 0f;
+            }
+        }
 
         /// <summary>The highest top under a place that the feet stand over or step up to, of a box not over the head; null when none.</summary>
         float? groundUnder(float x, float z, float feet) {

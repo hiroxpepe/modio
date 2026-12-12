@@ -201,6 +201,24 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void MotionName_Back_GivesBackward() {
+            Assert.That(Crossing.MotionName(motion: CrossingMotion.Back, last: "run"), Is.EqualTo("backward"));
+        }
+
+        [Test]
+        public void Step_AStepToClimb_GoesBackThenRuns() {
+            var deed = new CrossingDeed();
+            CrossingStep step(float rise, float speed) {
+                Ahead step_ahead = ahead(rise: rise, rise_height: 1f);
+                return deed.Step(x: 0f, z: 0f, heading: 0f, y: 0f, ahead_speed: speed, home_x: 0f, home_z: 10f, on_ground: true, home_met: false, facing: step_ahead, to_home: step_ahead);
+            }
+            Assert.That(step(rise: 0.1f, speed: 0f).Motion, Is.EqualTo(CrossingMotion.Back));
+            Assert.That(step(rise: 0.6f, speed: 1f).Motion, Is.EqualTo(CrossingMotion.Back));
+            Assert.That(step(rise: 1.15f, speed: 1f).Motion, Is.EqualTo(CrossingMotion.Run));
+            Assert.That(step(rise: 0.5f, speed: 3f).Motion, Is.EqualTo(CrossingMotion.Run));
+        }
+
+        [Test]
         public void MotionName_Keep_GivesTheLastName() {
             Assert.That(Crossing.MotionName(motion: CrossingMotion.Keep, last: "walk"), Is.EqualTo("walk"));
         }
