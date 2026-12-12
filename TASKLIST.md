@@ -2413,7 +2413,9 @@ Put in on 2026-12-12, by the master's word ("OK! GO! Check well for what is miss
 | 2 | Whether every piece of kind `Ground` or `Block` is turned square to the world (each turn is `0`, `90`, `180` or `270` round y, and `0` round x and z) | the `Transform` of each piece | row 3 |
 | 3 | Which way the normal of a contact points, from the piece to the body or from the body to the piece | after `TASK-051`: `ContactEdge` is put on the body, the body stands on the floor, and the side it gives is read (`Under` is right) | `TASK-051`, row 2 of its table |
 | 5 | Whether any piece of the three levels moves | the parts of each piece | §5.7.1, "Not yet known", row 8 |
-| 4 | How a body goes up a step of `0.25` at a walk: whether it goes up, and in what time | as in `germio` `docs/npc_input_compat_checklist.md`: the body is put before a step, up is held, the place is read again and again | row 4 |
+
+**Read on 2026-12-12.** Rows 1, 2, 4 and 5 are read, with the state of the editor as it should be at each step and no error in the console: no `Sight` on `/Human`; every piece and every part over it not turned at all (99 read); a step of `0.25` is not gone up at a walk (the body stops `0.17` from its side, and `Freeze` moves it east), and is gone up at once at a run; no piece moves. The design of §5.7.1 is made right by row 4 (a small step is a climb). Row 3 is read after `TASK-051`.
+| 4 | How a body goes up a step of `0.25`: at a walk, and at a run | as in `germio` `docs/npc_input_compat_checklist.md`: the body is put before a step, the keys are held, the place is read again and again | row 4 |
 
 ### TASK-050
 
@@ -2470,12 +2472,13 @@ Put in on 2026-12-12 (§5.7.1, the map and the links).
 | 2 | `enum LinkKind` | `None`, `Walk`, `Climb`, `GoDown`, `Jump` |
 | 3 | `readonly struct PieceLink` | `LinkKind Kind`, `float Gap`, `float Rise`, `float Way` (degrees, `0` north, `90` east, as `Crossing.WayOf`), `CrossingPlan Plan` (for a jump) |
 | 4 | `Pieces.LinkOf(Piece a, Piece b, float body_radius, float head_room, float fall_away)` | the link from `a` to `b`, by the table of §5.7.1. A `b` of kind `Wall`, or with its top at or under `fall_away`, gives `None`. A link is only across one side of `a`: `b` must be on that side (north, east, south or west of it), and the two must have at least two times `body_radius` of that side in common; any other `b` gives `None`. `Gap` is the space between the two sides (`0` or less when they meet). For a jump, the `Ahead` given to `Crossing.Plan` has the edge `0`, the gap `Gap`, the next height `Rise`, and the next length, the length of `b` on the way |
-| 5 | `sealed class PieceMap` | arrays made once: at most 64 pieces and 128 links. `Keep(Piece)` (a piece with the same id is changed), `Find(int id, out Piece)`, `Stops(int from, int to)` and `AddStop(int from, int to)` (how many times a link stopped), `IsShut(int from, int to)` (true at 2 stops or more) |
+| 5 | `Pieces.RAY_BASE` | `0.0425`: how high the base of the `RayBox` is over the feet. A rise over this is a climb (§5.7.1) |
+| 6 | `sealed class PieceMap` | arrays made once: at most 64 pieces and 128 links. `Keep(Piece)` (a piece with the same id is changed), `Find(int id, out Piece)`, `Stops(int from, int to)` and `AddStop(int from, int to)` (how many times a link stopped), `IsShut(int from, int to)` (true at 2 stops or more) |
 
 **How to check it — write these Red first, in `Tests~/CoreTests/PiecesTests.cs`. `a` is from x `-2.5` to `2.5`, z `0` to `5`, y `-0.5` to `0`; the radius is `0.15`; the room over the head is `-1`; `fall_away` is `-9.5`:**
 
 1. `b` x `-0.5` to `0.5`, z `5` to `6`, y `-0.5` to `0`: `Walk`, `Gap` `0`, `Rise` `0`, `Way` `0`
-2. `b` the same, y `0` to `1`: `Climb`, `Rise` `1`
+2. `b` the same, y `0` to `1`: `Climb`, `Rise` `1`; and y `-0.25` to `0.25` (a step of `0.25`): `Climb`, `Rise` `0.25`
 3. `b` the same, y `0` to `2`: `None`
 4. `b` x `-2.5` to `2.5`, z `5` to `10`, y `-3` to `-2.25`: `GoDown`, `Rise` `-2.25`
 5. `b` x `-2.5` to `2.5`, z `7.5` to `12.5`, y `-0.5` to `0`: `Jump`, `Gap` `2.5`, and its plan is not `None`
@@ -2524,7 +2527,7 @@ Put in on 2026-12-12 (§5.7.1, the desk). The desk body is made as the real one,
 
 | No. | Part | Value or rule |
 | --- | --- | --- |
-| 1 | The body | a round body of radius `0.15` (the collider of `Pete.prefab`): a piece stops the body when the circle meets its side and its top is over the feet plus `WALK_UP` |
+| 1 | The body | a round body of radius `0.15` (the collider of `Pete.prefab`): a piece stops the body when the circle meets its side and its top is over the feet plus `Pieces.RAY_BASE`, so a walk does not go up a step, as measured |
 | 2 | Standing | the body stands on the highest piece under its middle; it is against each piece whose side the circle meets |
 | 3 | Touch | each frame, the desk gives a `TouchState` the same calls as `ContactEdge` would: `Touch` with `Under` or the side, and `Leave` |
 | 4 | The `RayBox` | a box from `0.1625` to `0.2875` in front of the middle, from `0.0425` to `0.4675` over the feet, `0.125` wide; `RayIn` when it first meets a piece, `RayOut` when it no longer does |

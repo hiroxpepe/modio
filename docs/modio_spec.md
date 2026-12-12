@@ -1449,16 +1449,18 @@ end of a link.
 another piece. `gap` is the space between the sides of `A` and `B` on
 the way from `A` to `B` (`0` or less when they meet); `rise` is the top
 of `B` less the top of `A`. The numbers named are those of §5.7
-(`WALK_UP` `0.3`, `CLIMB_MOST` `1`, `FALL_MOST` `3`), and
-`BODY_HEIGHT` is the height of the body's collider (`0.8`).
+(`CLIMB_MOST` `1`, `FALL_MOST` `3`); `BODY_HEIGHT` is the height of
+the body's collider (`0.8`); and `RAY_BASE` is how high the base of the
+`RayBox` is over the feet (`0.0425`, below). A real body does not walk
+up a step any higher than that (measured, below).
 
 | No. | When | Link |
 | --- | --- | --- |
 | 1 | the base of `B` is at the top of `A` plus `BODY_HEIGHT`, or higher | none: `B` is over the head, with room under it. It only limits the room over the head |
-| 2 | `gap` is `0` or less, and `rise` is from `-WALK_UP` to `WALK_UP` | walk |
-| 3 | `gap` is `0` or less, and `rise` is over `WALK_UP` and no more than `CLIMB_MOST` | climb |
+| 2 | `gap` is `0` or less, and `rise` is from `-RAY_BASE` to `RAY_BASE` | walk |
+| 3 | `gap` is `0` or less, and `rise` is over `RAY_BASE` and no more than `CLIMB_MOST` | climb |
 | 4 | `gap` is `0` or less, and `rise` is over `CLIMB_MOST` | none: a wall |
-| 5 | `gap` is `0` or less, and `rise` is under `-WALK_UP` and no less than `-FALL_MOST` | go down (walk off the side) |
+| 5 | `gap` is `0` or less, and `rise` is under `-RAY_BASE` and no less than `-FALL_MOST` | go down (walk off the side) |
 | 6 | `gap` is over `0`, and `Crossing.Plan` (§5.7) finds a way of jumping, with the edge at the side of `A`, the gap, `rise` as the next height, the length of `B` on the way as the landing length, and the room over the head from the pieces over the way | jump |
 | 7 | any other | none |
 
@@ -1487,9 +1489,14 @@ starts only at the frame the `RayBox` goes into a piece with `y` held
 This takes the place of going back `CLIMB_BACK` (`1.1`) in `TASK-048`.
 
 **A run holds `y`.** So a run into the side of any piece that comes
-up more than `0.0425` over the feet starts a climb. A walk link over a
-small step is taken at a walk (up, no `y`), so no climb is started by
-chance.
+up more than `RAY_BASE` over the feet starts a climb. This is how a
+real body gets up even a small step. Measured on 2026-12-12, at the one
+small step of the three levels (`0.25` high, in `Level_1`, from x
+`-0.5` to `2` and z `11.25` to `13.75` up to the ground to the north):
+at a walk (up only), the body came to a stop `0.17` from the side, did
+not go up, and went on moving east (`Freeze` of `germio`); at a run (up
+and `y`), it was on the top at the first read, and ran on north. So a
+step of any height over `RAY_BASE`, up to `CLIMB_MOST`, is a climb.
 
 **How a move ends, read by touch.**
 
@@ -1533,14 +1540,14 @@ back of `TASK-048` is replaced by the `RayBox` steps above.
 
 | No. | Point | How it is settled |
 | --- | --- | --- |
-| 1 | Whether the `Human` of `stemic` has a `Sight` on it: no scene or prefab in the repository names it | read on the PC, through the MCP tools, before the eye is used; if none, one is put on in the run |
+| 1 | Whether the `Human` of `stemic` has a `Sight` on it | read on the PC, 2026-12-12: it has not, in all three levels (its parts are `Rigidbody`, `CapsuleCollider`, `Human_Abilities`, `Animator` and `SimpleAnimation`). One is put on in the run |
 | 2 | The eye height of `Sight` is `1.6` by default; the body is `0.8` high | the eye is put at the top of the body's collider, `0.8` over the feet |
-| 3 | Whether the pieces of the three levels are all turned square to the world (bounds work only for such boxes) | read on the PC, through the MCP tools |
-| 4 | How a real body goes up a step of `WALK_UP` or less at a walk | measured on the PC, through the MCP tools, as in `germio` `docs/npc_input_compat_checklist.md` |
+| 3 | Whether the pieces of the three levels are all turned square to the world (bounds work only for such boxes) | read on the PC, 2026-12-12: every piece and every part over it is not turned at all (99 read) |
+| 4 | How a real body goes up a small step | measured on the PC, 2026-12-12: not at a walk; at a run, by the climb ("A run holds `y`", above) |
 | 5 | Whether the `RayBox` is always a child of the body (it is found by its name in `stemic`) | read in the scenes: it is, in all three levels; `ContactEdge` takes the `RayBox` under its own body only |
 | 6 | Whether `OnCollisionStay` gives the contacts with no garbage | `Collision.GetContacts` into an array made once; checked by the zero-garbage test of `TASK-031` |
 | 7 | Which way Unity points the normal of a contact | read on the PC (`TASK-049`) |
-| 8 | Whether any piece of the three levels moves | read on the PC (`TASK-049`); this design takes every piece as still |
+| 8 | Whether any piece of the three levels moves | read on the PC, 2026-12-12: no piece has a script or an `Animator` (each of the 22 pieces of each level has only a `MeshFilter`, a `MeshRenderer` and a `BoxCollider`). Every piece is still. Each level has 10 grounds and 12 blocks, and no wall; the name of each holds its size, as `Block_1.0x1.0x1.0_Green_1` |
 | 9 | `Freeze` of `germio` moves a body that is against a side with up held | a move ends as stopped as soon as the body is against a piece with no climb under way ("How a move ends", row 3), so `Freeze` is not waited on |
 
 ## 6. What Modio needs, and what stands today
