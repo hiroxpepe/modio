@@ -804,6 +804,10 @@ A meeting (`OnCollisionEnter`) says one thing, and says it well:
 **Modio uses a meeting to close a deed, never to open one.** This is
 why `seek` will not take a meeting, in any form, ever.
 
+**Touch, as the body's own feel, is not a meeting (settled 2026-12-12,
+the master's word).** The body may use what it touches to know its own
+ground under the feet and what it is up against, inside a move. See §5.7.1.
+
 ## 4. Remember
 
 ### 4.1 The four posts
@@ -1399,6 +1403,145 @@ over the head is not taken, and the NPC tries another way. It gets to
 `Home` in all three levels: `Level_1` in 8.8 seconds, `Level_2` in 19,
 and `Level_3` in 25. The second check, in the real `stemic` on the PC,
 is next.
+
+#### 5.7.1 Crossing by pieces and by touch (settled 2026-12-12)
+
+**Why it was made again.** In the real `stemic` (`TASK-047`, `TASK-048`),
+the NPC got to `Home` in `Level_1`, but not in `Level_2`. It came to a
+stop with its middle `0.02` to `0.05` from the side of the ground it
+stood on, less than the half of its body (`0.15`), and did
+nothing more for about 40 seconds. It went up to a block with its face
+against it, and jumped, and stayed `0.12` up. The plan saw only
+lengths on lines thrown down; it did not know what thing it stood on,
+which thing it was against, or which way was which. The master's word:
+think in the pieces of the level, use what the body touches, and get
+out of a stop.
+
+**The three senses.**
+
+| No. | Sense | Part | What it gives |
+| --- | --- | --- | --- |
+| 1 | Eye | the seeking of §3 and §3.7: `SightEdge`, `BroadPhaseEdge`, `RayEdge`, `HeadingEdge`, and the name of a thing (`INameSource`) | each piece in sight, with its kind (`Ground`, `Block`, `Wall`, as `germio` names them) and its bounds: the lowest and highest x, y and z of its collider. This takes the place of the lines that `CrossingEdge` threw down and up by itself |
+| 2 | Touch | a new thin part on the body, `ContactEdge` | the piece the body stands on, and each piece it is against, with the side (north, east, south or west; +z is north, +x is east), from `OnCollisionEnter`, `OnCollisionStay` and `OnCollisionExit`; and the piece the `RayBox` of `stemic` is in, from its `OnTriggerEnter` and `OnTriggerExit` |
+| 3 | Mind | `Scripts/Core`, no Unity | the map of pieces, the links between them, the path, and getting out of a stop. Tested on the desk |
+
+Both edges only give what they get; they make no choice (§3.2).
+
+**Touch is the body's own feel, not a meeting (settled 2026-12-12, the
+master's word).** §2.1 and §3.8 keep their rule: a meeting is the proof
+of arrival, it closes a deed and never opens one, and `seek` never
+takes a meeting. Touch, here, is how the body knows the ground under it
+and what it is up against, the way a person knows the floor under their
+feet without looking. It is used only inside a move (§5.7) and never
+to find a thing or to open a deed.
+
+**A piece.** Every ground and block of `stemic` has a `BoxCollider`
+(§3.7). A piece is kept as its id, its kind, and its bounds. Its top is
+its highest y; its base is its lowest y. Only things of the kinds
+`Ground`, `Block` and `Wall` are kept as pieces; a `Wall` is never
+stood on. A link is only across one side of `A` (north, east, south or
+west), and only when `A` and `B` have at least the size of the body
+(two times its radius) of that side in common. A piece whose top is at
+or under the height that takes the body away (`Despawn`) is never the
+end of a link.
+
+**The links between two pieces.** `A` is the piece stood on; `B` is
+another piece. `gap` is the space between the sides of `A` and `B` on
+the way from `A` to `B` (`0` or less when they meet); `rise` is the top
+of `B` less the top of `A`. The numbers named are those of §5.7
+(`WALK_UP` `0.3`, `CLIMB_MOST` `1`, `FALL_MOST` `3`), and
+`BODY_HEIGHT` is the height of the body's collider (`0.8`).
+
+| No. | When | Link |
+| --- | --- | --- |
+| 1 | the base of `B` is at the top of `A` plus `BODY_HEIGHT`, or higher | none: `B` is over the head, with room under it. It only limits the room over the head |
+| 2 | `gap` is `0` or less, and `rise` is from `-WALK_UP` to `WALK_UP` | walk |
+| 3 | `gap` is `0` or less, and `rise` is over `WALK_UP` and no more than `CLIMB_MOST` | climb |
+| 4 | `gap` is `0` or less, and `rise` is over `CLIMB_MOST` | none: a wall |
+| 5 | `gap` is `0` or less, and `rise` is under `-WALK_UP` and no less than `-FALL_MOST` | go down (walk off the side) |
+| 6 | `gap` is over `0`, and `Crossing.Plan` (§5.7) finds a way of jumping, with the edge at the side of `A`, the gap, `rise` as the next height, the length of `B` on the way as the landing length, and the room over the head from the pieces over the way | jump |
+| 7 | any other | none |
+
+**Keeping off the side.** The inside of a piece is its bounds made
+smaller by the radius of the body's collider (`0.15`) on every side. A
+piece not wide enough for that has, as its inside, the line down its
+middle.
+The body stops and turns only with its middle inside the piece it
+stands on. For a walk or a going down, it goes from the inside straight
+over the side. For a jump or a climb, it goes from the inside to the
+side, on the way to `B`.
+
+**The climb, by the `RayBox` (read from the scenes, 2026-12-12).** The
+`RayBox` is a trigger child of the body, at `(0, 0.2, 0.225)` from it,
+`0.125` by `0.425` by `0.125`. So it goes out `0.2875` in front of the
+middle, and its base is `0.0425` over the feet. The climb of `stemic`
+starts only at the frame the `RayBox` goes into a piece with `y` held
+(see `germio` `docs/npc_input_compat_checklist.md`).
+
+| No. | Step | When it ends |
+| --- | --- | --- |
+| 1 | If the `RayBox` is in `B`: go back | the `RayBox` comes out of `B` |
+| 2 | Run at `B` (up and `y`) | the `RayBox` goes into `B` (its enter): the climb starts |
+| 3 | Keep the run | the body stands on `B`: done |
+
+This takes the place of going back `CLIMB_BACK` (`1.1`) in `TASK-048`.
+
+**A run holds `y`.** So a run into the side of any piece that comes
+up more than `0.0425` over the feet starts a climb. A walk link over a
+small step is taken at a walk (up, no `y`), so no climb is started by
+chance.
+
+**How a move ends, read by touch.**
+
+| No. | What touch says | The move is |
+| --- | --- | --- |
+| 1 | the body stands on `B` | done |
+| 2 | the body stands on a third piece `C` | over; the path is made again from `C` |
+| 3 | the body still stands on `A` and is against a piece, and no climb is under way | stopped |
+| 4 | a climb was started, and the body does not stand on `B` after the time of the climb (`rise` over `1.5` a second) and `1` second more | stopped |
+| 5 | the piece stood on and the pieces touched have not changed for `3` seconds while a move is under way | stopped (the last guard) |
+| 6 | the body went under the height that takes it away | lost; nothing more is done |
+
+**Getting out of a stop.** Go back until the body is against nothing
+(the last touch comes to an end), then walk to the middle of the inside of
+`A`, then make the path again. Each link keeps how many times it
+stopped. At the second stop, the link is shut, and is never taken
+again in this run.
+
+**The path.** From the piece stood on, the links known are followed to
+the piece under `Home` (the place of `Home` is given, as before; the
+piece under it is known once it is seen). The path with the smallest number
+of links is taken; a jump counts as two links, so a walk round is taken
+over a jump of the same length.
+
+**Looking.** When no path to `Home` is known: (1) turn round in the
+middle of the inside of the piece stood on,
+to see what is near (one spread of its sight each turn); (2) if still none, walk to the side of the inside
+nearest to `Home`, and look again; (3) if still none, take the link to
+the nearest piece not yet stood on.
+
+**The map.** At most 64 pieces and 128 links are kept, in arrays made
+once, so a tick makes no garbage. Pieces are kept as places (§4.3): a
+scene read again makes them new.
+
+**What goes.** `CrossingEdge` no longer throws its own lines; it takes
+the eye and touch. `germio`'s `GroundProbe` (`TASK-106` to `TASK-109`)
+is then not used by `modio`; whether to keep it is for later. The going
+back of `TASK-048` is replaced by the `RayBox` steps above.
+
+**Not yet known (each is a task, or is said in one):**
+
+| No. | Point | How it is settled |
+| --- | --- | --- |
+| 1 | Whether the `Human` of `stemic` has a `Sight` on it: no scene or prefab in the repository names it | read on the PC, through the MCP tools, before the eye is used; if none, one is put on in the run |
+| 2 | The eye height of `Sight` is `1.6` by default; the body is `0.8` high | the eye is put at the top of the body's collider, `0.8` over the feet |
+| 3 | Whether the pieces of the three levels are all turned square to the world (bounds work only for such boxes) | read on the PC, through the MCP tools |
+| 4 | How a real body goes up a step of `WALK_UP` or less at a walk | measured on the PC, through the MCP tools, as in `germio` `docs/npc_input_compat_checklist.md` |
+| 5 | Whether the `RayBox` is always a child of the body (it is found by its name in `stemic`) | read in the scenes: it is, in all three levels; `ContactEdge` takes the `RayBox` under its own body only |
+| 6 | Whether `OnCollisionStay` gives the contacts with no garbage | `Collision.GetContacts` into an array made once; checked by the zero-garbage test of `TASK-031` |
+| 7 | Which way Unity points the normal of a contact | read on the PC (`TASK-049`) |
+| 8 | Whether any piece of the three levels moves | read on the PC (`TASK-049`); this design takes every piece as still |
+| 9 | `Freeze` of `germio` moves a body that is against a side with up held | a move ends as stopped as soon as the body is against a piece with no climb under way ("How a move ends", row 3), so `Freeze` is not waited on |
 
 ## 6. What Modio needs, and what stands today
 

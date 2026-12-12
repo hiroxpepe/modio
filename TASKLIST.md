@@ -53,6 +53,13 @@ change in as a commit.
 + [x] TASK-046 [PHASE-06]: Add the name in germio of each motion of Crossing
 + [ ] TASK-047 [PHASE-06]: Add CrossingEdge, which runs Crossing on a body in a real scene
 + [x] TASK-048 [PHASE-06]: Climb a step with no gap before it, in place of a jump
++ [ ] TASK-049 [PHASE-06]: Read on the PC what the design of crossing by pieces needs
++ [ ] TASK-050 [PHASE-06]: Give the bounds of each piece the eye finds
++ [ ] TASK-051 [PHASE-06]: Add touch, the body's own feel of what it stands on and is against
++ [ ] TASK-052 [PHASE-06]: Add the map of pieces and the links between them
++ [ ] TASK-053 [PHASE-06]: Add the crossing by pieces, with getting out of a stop
++ [ ] TASK-054 [PHASE-06]: Make the desk body round, with touch and a RayBox
++ [ ] TASK-055 [PHASE-06]: Run the crossing by pieces in the real scenes
 
 ## Detail
 
@@ -2391,3 +2398,153 @@ Put in on 2026-12-12, by the master's word ("OK! GO! TDD!"). In the real `stemic
 | 3 | `Level_3` | `Home` at frame 3020, 6 jumps, 17 stops | `Home` at frame 6248, 4 jumps, 43 stops, 2 climbs |
 
 `Level_3` is slower: the climb at the start takes the body on another line, and near z `8.7` it goes between the same two places three times before it gets a way (the kept places that shut a way do not stop this). Its time is near the 7200 frames of the test. This is not yet looked into.
+
+**Changed on 2026-12-12, after the runs in the real `Level_2`:** the going back by `CLIMB_BACK` is replaced by the steps of the `RayBox` (`docs/modio_spec.md` §5.7.1, `TASK-053`).
+
+### TASK-049
+
+Put in on 2026-12-12, by the master's word ("OK! GO! Check well for what is missing, left out, or run from!"). The design is `docs/modio_spec.md` §5.7.1. Made on the PC, through the MCP tools of `stemic`, before `TASK-050` to `TASK-055` are checked in a real scene. Nothing is changed in the scenes; each scene is opened with its changes thrown away.
+
+**What is read, in `Level_1`, `Level_2` and `Level_3`:**
+
+| No. | What | How | Written into |
+| --- | --- | --- | --- |
+| 1 | Whether `/Human` has a `Sight` (`germio`) | the parts of `/Human` | §5.7.1, "Not yet known", row 1 |
+| 2 | Whether every piece of kind `Ground` or `Block` is turned square to the world (each turn is `0`, `90`, `180` or `270` round y, and `0` round x and z) | the `Transform` of each piece | row 3 |
+| 3 | Which way the normal of a contact points, from the piece to the body or from the body to the piece | after `TASK-051`: `ContactEdge` is put on the body, the body stands on the floor, and the side it gives is read (`Under` is right) | `TASK-051`, row 2 of its table |
+| 5 | Whether any piece of the three levels moves | the parts of each piece | §5.7.1, "Not yet known", row 8 |
+| 4 | How a body goes up a step of `0.25` at a walk: whether it goes up, and in what time | as in `germio` `docs/npc_input_compat_checklist.md`: the body is put before a step, up is held, the place is read again and again | row 4 |
+
+### TASK-050
+
+Put in on 2026-12-12 (§5.7.1, the eye). The eye gives the bounds of each piece it finds.
+
+**What is made:**
+
+| No. | Where | What |
+| --- | --- | --- |
+| 1 | `Scripts/Core/IBroadPhaseSource.cs`, `RawHit` | two new properties, `Vector3 Min` and `Vector3 Max` (the lowest and highest x, y and z of the collider). A second constructor `RawHit(int id_value, Vector3 closest_point, Vector3 min, Vector3 max)`. The first constructor stays, and gives `Min` and `Max` the same as `closest_point` |
+| 2 | `Runtime/BroadPhaseEdge.cs`, `Find` | gives `c.bounds.min` and `c.bounds.max` to the second constructor |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/BroadPhaseLogicTests.cs`:**
+
+1. `new RawHit(id_value: 1, closest_point: (0, 0, 1), min: (-1, -0.5, 0.5), max: (1, 0, 1.5))` gives the same `Min` and `Max`
+2. `new RawHit(id_value: 1, closest_point: (0, 0, 1))` gives `Min` and `Max` of `(0, 0, 1)`
+
+Then, on the PC: one `Find` in `Level_2` gives, for the floor under the start, the bounds of its `BoxCollider`.
+
+### TASK-051
+
+Put in on 2026-12-12 (§5.7.1, touch).
+
+**What is made, in `Scripts/Core/Touch.cs` (namespace `Modio.Core`):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `enum TouchSide` | `Under`, `Over`, `North`, `East`, `South`, `West`: where the piece is from the body. North is +z, east is +x |
+| 2 | `Touch.SideOf(Vector3 normal)` | `normal` points from the piece to the body (if `TASK-049` row 3 says Unity gives it the other way, `ContactEdge` turns it round before the call). `normal.Y` of `0.707` or more: `Under`. `-0.707` or less: `Over`. Any other: by the larger of `abs(X)` and `abs(Z)` (`Z` when they are the same): `Z` under `0` gives `North`, over `0` gives `South`; `X` under `0` gives `East`, over `0` gives `West` |
+| 3 | `sealed class TouchState` | arrays made once: the piece stood on (`int`, `0` for none), up to 8 pieces against (id and side), up to 8 pieces the `RayBox` is in |
+| 4 | `TouchState.Touch(int piece_id, TouchSide side)` | `Under` sets the piece stood on; a side keeps the piece and its side (a second call for the same piece changes its side); `Over` is not kept |
+| 5 | `TouchState.Leave(int piece_id)` | takes the piece out: as the piece stood on (to `0`), and out of the pieces against |
+| 6 | `TouchState.RayIn(int piece_id)` and `RayOut(int piece_id)` | put a piece in, and take it out of, the pieces the `RayBox` is in |
+| 7 | `Standing` (`int`), `AgainstCount` (`int`), `AgainstAt(int index, out int piece_id, out TouchSide side)`, `IsRayIn(int piece_id)` (`bool`) | what is kept |
+
+**What is made, in `Runtime/ContactEdge.cs` (namespace `Modio.Runtime`, a `MonoBehaviour` on the body):** it holds one `TouchState` (`State`). In `Start`, it finds the child of its own body named `RayBox`, and puts a small part on it (`RayBoxRelay`, in the same file) that passes its `OnTriggerEnter` and `OnTriggerExit` to `RayIn` and `RayOut`. In `OnCollisionEnter` and `OnCollisionStay`, it reads the contacts with `Collision.GetContacts` into an array of 8 made once, and calls `Touch` with the instance id of the other collider's object and `Touch.SideOf`. In `OnCollisionExit`, it calls `Leave`. It makes no choice.
+
+**How to check it — write these Red first, in `Tests~/CoreTests/TouchTests.cs`:**
+
+1. `SideOf`: `(0, 1, 0)` `Under`; `(0, -1, 0)` `Over`; `(0, 0, -1)` `North`; `(-1, 0, 0)` `East`; `(0, 0, 1)` `South`; `(1, 0, 0)` `West`; `(0.6, 0.8, 0)` `Under`; `(0.8, 0.6, 0)` `West`
+2. `Touch(5, Under)`: `Standing` is `5`. Then `Touch(7, North)`: `AgainstCount` `1`, and `AgainstAt(0)` gives `7` and `North`. Then `Leave(7)`: `AgainstCount` `0`. Then `Leave(5)`: `Standing` `0`
+3. `RayIn(9)`: `IsRayIn(9)` is true; then `RayOut(9)`: false
+4. 64 calls of each method make **0** bytes (the test's own thread)
+
+### TASK-052
+
+Put in on 2026-12-12 (§5.7.1, the map and the links).
+
+**What is made, in `Scripts/Core/Pieces.cs` (namespace `Modio.Core`):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `readonly struct Piece` | `int Id`, `string Kind`, `Vector3 Min`, `Vector3 Max`; `Top` is `Max.Y`, `Base` is `Min.Y` |
+| 2 | `enum LinkKind` | `None`, `Walk`, `Climb`, `GoDown`, `Jump` |
+| 3 | `readonly struct PieceLink` | `LinkKind Kind`, `float Gap`, `float Rise`, `float Way` (degrees, `0` north, `90` east, as `Crossing.WayOf`), `CrossingPlan Plan` (for a jump) |
+| 4 | `Pieces.LinkOf(Piece a, Piece b, float body_radius, float head_room, float fall_away)` | the link from `a` to `b`, by the table of §5.7.1. A `b` of kind `Wall`, or with its top at or under `fall_away`, gives `None`. A link is only across one side of `a`: `b` must be on that side (north, east, south or west of it), and the two must have at least two times `body_radius` of that side in common; any other `b` gives `None`. `Gap` is the space between the two sides (`0` or less when they meet). For a jump, the `Ahead` given to `Crossing.Plan` has the edge `0`, the gap `Gap`, the next height `Rise`, and the next length, the length of `b` on the way |
+| 5 | `sealed class PieceMap` | arrays made once: at most 64 pieces and 128 links. `Keep(Piece)` (a piece with the same id is changed), `Find(int id, out Piece)`, `Stops(int from, int to)` and `AddStop(int from, int to)` (how many times a link stopped), `IsShut(int from, int to)` (true at 2 stops or more) |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/PiecesTests.cs`. `a` is from x `-2.5` to `2.5`, z `0` to `5`, y `-0.5` to `0`; the radius is `0.15`; the room over the head is `-1`; `fall_away` is `-9.5`:**
+
+1. `b` x `-0.5` to `0.5`, z `5` to `6`, y `-0.5` to `0`: `Walk`, `Gap` `0`, `Rise` `0`, `Way` `0`
+2. `b` the same, y `0` to `1`: `Climb`, `Rise` `1`
+3. `b` the same, y `0` to `2`: `None`
+4. `b` x `-2.5` to `2.5`, z `5` to `10`, y `-3` to `-2.25`: `GoDown`, `Rise` `-2.25`
+5. `b` x `-2.5` to `2.5`, z `7.5` to `12.5`, y `-0.5` to `0`: `Jump`, `Gap` `2.5`, and its plan is not `None`
+6. `b` x `-2.5` to `2.5`, z `2` to `4`, y `1.5` to `2`: `None` (over the head)
+7. `b` x `2.4` to `3.4`, z `5` to `6`, y `-0.5` to `0` (it has only `0.1` of the side in common with `a`): `None`
+8. `b` x `2.5` to `3.5`, z `0` to `5`, y `-0.5` to `0`: `Walk`, `Way` `90`
+9. `PieceMap`: `AddStop(1, 2)` once, `IsShut(1, 2)` false; twice, true; `IsShut(2, 1)` false
+10. `b` as in row 4, with y `-10` to `-9.5`: `None` (at the height that takes the body away)
+11. `b` as in row 1, of kind `Wall`: `None`
+12. 64 calls of `LinkOf` make **0** bytes
+
+### TASK-053
+
+Put in on 2026-12-12 (§5.7.1, the mind). It takes the place of `CrossingDeed` for a run in a scene; `CrossingDeed` and its tests stay as they are.
+
+**What is made, in `Scripts/Core/PieceCrossing.cs` (namespace `Modio.Core`):** `sealed class PieceCrossing`, with `CrossingStep Step(float x, float z, float y, float heading, float ahead_speed, float body_radius, TouchState touch, PieceMap map, float home_x, float home_z, bool home_met)`. Each step, it does, in this order:
+
+| No. | When | What it gives |
+| --- | --- | --- |
+| 1 | `home_met` | done |
+| 2 | no piece stood on, and no move under way | `Keep` (in the air) |
+| 3 | a move is under way | the move's own next step, and its end, by the tables of §5.7.1 ("How a move ends", and the climb by the `RayBox`) |
+| 4 | the move has stopped | going out of a stop, by §5.7.1, and `AddStop` on the link |
+| 5 | the middle of the body is not inside the piece stood on | `Walk` to the middle of its inside |
+| 6 | a path to the piece under `Home` is known | the first link of the path with the smallest number of links (a jump counts as two), leaving out shut links: the move starts |
+| 7 | none | looking, by §5.7.1 |
+
+A move of `Walk` or `GoDown` uses `Walk`; `Climb` uses `Back` and `Run` by the `RayBox`; `Jump` uses `Crossing.Pick` with an `Ahead` made from the pieces: the edge is the space from the middle of the body to the side of `a` on the way, the gap and the next height are those of the link, the next length is the length of `b` on the way, and the room over the head is the lowest base of a kept piece over the way (from the side of `a` to the far side of `b`) less the top of `a`, or `-1` when none.
+
+The piece under `Home` is the kept piece of kind `Ground` or `Block` whose bounds hold the x and z of `Home`, with the highest top no higher than `Home`. The path is found with arrays made once.
+
+**How to check it — write these Red first, in `Tests~/CoreTests/PieceCrossingTests.cs`, with a `PieceMap` and a `TouchState` made in the test:**
+
+1. Two ways to the piece under `Home`: three walks, or one jump of the same length: the first move is the first walk
+2. A climb to `b`, with `IsRayIn(b)` true and the body against `b`: `Back`. Then `RayOut(b)`: `Run`. Then `RayIn(b)`: still `Run`. Then `Touch(b, Under)`: the move is done
+3. A walk that stops (the body still stands on `a`, and is against a piece, for one step): `Back`; it stops a second time: the link is shut, and another link is taken
+4. The body stands on `a`, with its middle `0.05` from the side of `a`: `Walk`, and the turn is to the middle of the inside of `a`
+5. No path, and the piece under `Home` not seen: the body turns round in place (`Idle` with a turn)
+6. 64 steps make **0** bytes
+
+### TASK-054
+
+Put in on 2026-12-12 (§5.7.1, the desk). The desk body is made as the real one, so that the stops of the real runs are seen on the desk first.
+
+**What is made, in `Tests~/CoreTests/DeskWorld.cs`:**
+
+| No. | Part | Value or rule |
+| --- | --- | --- |
+| 1 | The body | a round body of radius `0.15` (the collider of `Pete.prefab`): a piece stops the body when the circle meets its side and its top is over the feet plus `WALK_UP` |
+| 2 | Standing | the body stands on the highest piece under its middle; it is against each piece whose side the circle meets |
+| 3 | Touch | each frame, the desk gives a `TouchState` the same calls as `ContactEdge` would: `Touch` with `Under` or the side, and `Leave` |
+| 4 | The `RayBox` | a box from `0.1625` to `0.2875` in front of the middle, from `0.0425` to `0.4675` over the feet, `0.125` wide; `RayIn` when it first meets a piece, `RayOut` when it no longer does |
+| 5 | The climb | starts only at a `RayIn`, while the motion of the ground is `Run`; goes up `1.5` a second while the motion is `Run` or `Keep`; ends when the feet are at the top of the piece |
+| 6 | The eye | each 4 frames, the pieces whose nearest point is in the `Sight` of `germio` (reach `30`, half yaw `90`, half pitch `45`, the eye at `0.8` over the feet), with no piece between the eye and that point, are given to the `PieceMap` |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/PieceDeskTests.cs` (the same 3 levels, the same 7200 frames as `CrossingDeskTests`):**
+
+1. `Level_1`, `Level_2` and `Level_3`: the NPC of `PieceCrossing` meets `Home`
+2. `Level_2`, the body put on the floor at x `-0.25`, z `24.05`, facing north, against the block of `1`: it climbs the block, and meets `Home`
+3. `Level_2`, the body put at x `-1.96`, z `20.82`, on the top of `-1.25` (where the real run stood still): it meets `Home`
+4. In no run does the body stand still (the same place, to `0.01`) for more than `3` seconds
+
+### TASK-055
+
+Put in on 2026-12-12 (§5.7.1). Made on the PC.
+
+**What is made, in `Runtime/CrossingEdge.cs`:** it no longer throws its own lines, and no longer uses `GroundProbe`. In `Start`, it finds `SightEdge`, `BroadPhaseEdge`, `RayEdge`, `HeadingEdge` and `ContactEdge` on its own body (if `TASK-049` found no `Sight`, the run puts one on, with the eye at `0.8`). Each 4 frames, it gives the pieces found to its `PieceMap` (the kind by `INameSource`, the bounds by `TASK-050`), and calls `PieceCrossing.Step`. Each frame, the motion goes to `MotionButtons` as now. The log: one line starting `[Modio Crossing]` at the start of each move (the kind, the two pieces and the way), at its end (how it ended), at each stop and each going out of a stop, at each looking, and when `Home` is met.
+
+**How to check it, on the PC, with the state of the editor read as on 2026-12-12 (at the start, after the scene is opened, before play, in play, and at the end):**
+
+1. `Level_1`, `Level_2` and `Level_3`, each: `HomeReturned fired` in the log, with no error in the console
+2. In no run is there a time of more than `3` seconds with no line of `[Modio Crossing]` and no change in the place of the body
