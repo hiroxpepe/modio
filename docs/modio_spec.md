@@ -2250,3 +2250,12 @@ error does not add up.
 
 A jump for a given cell is not yet fixed: the length of a jump comes
 from the run before it, so the run is to be chosen by the cells to go.
+
+### 11.3 The way over the cells
+
+The way from a cell to the cell of Home is the way of least cost over
+the steps walk, climb, drop and jump, in 8 ways. The rules and their
+numbers are in `TASK-057`: each number comes from the PoC (§11.2) or
+from the trace of the master. On the three levels of `stemic`, the way
+of `Level_3` goes as the master went: up onto the block, a jump on a
+corner way to the high ground, then up by climbs and jumps to Home.

@@ -61,6 +61,7 @@ change in as a commit.
 + [ ] TASK-054 [PHASE-06]: Make the desk body round, with touch and a RayBox
 + [ ] TASK-055 [PHASE-06]: Run the crossing by pieces in the real scenes
 + [ ] TASK-056 [PHASE-06]: Add the map of 1 m cubes, made from the boxes of a level
++ [ ] TASK-057 [PHASE-06]: Add the way over the cells from a start to the cell of Home
 
 ## Detail
 
@@ -2600,3 +2601,35 @@ part of the world of 1 m cubes.
 3. `Level_1`: `StandHeight(0, 0, 9)` and `StandHeight(0, 0, 10)` are null (the gap); `StandHeight(0, 0, 12)` is `-0.25` (the small ground after it)
 4. `Level_1`: `StandHeight(0, 0, 28)` is `0` (Home is at z `28.75`)
 5. `Level_3`: `StandHeight(-1, 1, 2)` is `1` (the top of the block), and `StandHeight(-3, 2, 5)` is `1.5` (the high ground)
+
+### TASK-057
+
+Put in on 2026-12-12 (§11.3), at the GO of the master. It finds the way
+over the cells of `TASK-056`, with the moves tested in the PoC (§11.2).
+
+**What is made, in `Scripts/Core/CellMap.cs` and `Scripts/Core/CellWay.cs` (namespace `Modio.Core`):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `CellMap.LowAcross`, `HighAcross`, `LowUp`, `HighUp`, `LowAhead`, `HighAhead` | The cells the boxes take up: the floor of the low sides and the ceiling of the high sides, across (x), up (y) and ahead (z) |
+| 2 | `enum CellMove { Walk, Climb, Drop, Jump }` | The kind of a step |
+| 3 | `readonly struct CellStep(CellMove move, int i, int k, int j, int cells)` | One step: its kind and the cell it ends in; `cells` is how many cells a jump goes (`0` for the others) |
+| 4 | `static IReadOnlyList<CellStep> CellWay.Find(CellMap map, int i, int k, int j, int goal_i, int goal_j)` | The way of least cost from the cell `(i, k, j)` to a cell over `(goal_i, goal_j)`, not with the start in it; empty when there is none |
+
+**The rules of a step**, from a cell `(i, k, j)` where the body stands at `h`. The ways are the 8 ways in this order: `(0, 1)`, `(1, 0)`, `(0, -1)`, `(-1, 0)`, `(1, 1)`, `(1, -1)`, `(-1, -1)`, `(-1, 1)` (across, ahead). A cell is clear when it and the cell over it are not solid. A step on a corner way needs the two cells at its sides, `(i + di, k, j)` and `(i, k, j + dj)`, to be clear.
+
+| No. | Step | When | Cost |
+| --- | --- | --- | --- |
+| 1 | Walk | The body can stand in `(i + di, k, j + dj)`, at not more than `0.25` up or down from `h` | `1`, or `1.4` on a corner way |
+| 2 | Climb | Not on a corner way. `(i + di, k, j + dj)` is solid; the body can stand in `(i + di, k + 1, j + dj)` at not more than `1` over `h`; `(i, k + 1, j)` and `(i, k + 2, j)` are not solid | `2` |
+| 3 | Drop | `(i + di, k, j + dj)` is clear and the body cannot stand in it. Going down from `k - 1` to `k - 2`: the first cell that is solid ends it with no step; the first cell the body can stand in is the step | `1.5` |
+| 4 | Jump | For `n` from `2` to `4`: the length is `n`, or `n × 1.414` on a corner way; it is not more than `3.6`, or `4.5` when the body can stand in `(i - di, k, j - dj)` at not more than `0.25` up or down from `h` (a run before it). Each cell `m` from `1` to `n - 1` on the way is clear (on a corner way, its two side cells too); if not, no longer jump is looked at. The end: going down from `k + 2` to `k - 2` over `(i + n·di, i + n·dj)`, the first cell the body can stand in, if it is not more than `1.25` over `h` and not more than `2` under it; a solid cell before it ends the look | `2 + n` |
+
+The heights: `1` is the block of the PoC; `1.25` is the most the master went up by a jump in `Level_3` (the trace of 2026-12-12); `3.6` and `4.5` are the jumps of the PoC; `2` is two cells. The look goes over the cells from `LowAcross - 1` to `HighAcross`, `LowAhead - 1` to `HighAhead`, and `LowUp` to `HighUp + 2`.
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CellWayTests.cs`, with `DeskLevel.Of(n).Boxes` and the start `(0, 0, 0)`, the goal `(0, 28)` (Home is at z `28.75`):**
+
+1. `Level_1`: the last step ends in `(0, 0, 28)`; the body can stand in the cell of every step; there is at least one `Jump`
+2. `Level_2`: the last step ends in `(0, -5, 28)`; there is at least one `Drop`
+3. `Level_3`: the last step ends in `(0, 5, 28)`; the first `Climb` ends in `(-1, 1, 2)` (the block); there is at least one `Jump`
+4. A map of the box `{ 0, -0.5, 0, 3, 0.5, 3 }` only, with the goal `(0, 28)`: the way is empty
