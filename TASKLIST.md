@@ -51,15 +51,15 @@ change in as a commit.
 + [x] TASK-044 [PHASE-06]: Add the way of each jump to Crossing, so it lands on small ground
 + [x] TASK-045 [PHASE-06]: Keep a jump under what is over the head
 + [x] TASK-046 [PHASE-06]: Add the name in germio of each motion of Crossing
-+ [ ] TASK-047 [PHASE-06]: Add CrossingEdge, which runs Crossing on a body in a real scene
++ [xx] TASK-047 [PHASE-06]: Add CrossingEdge, which runs Crossing on a body in a real scene — dropped, the cells of 1 m took its place
 + [x] TASK-048 [PHASE-06]: Climb a step with no gap before it, in place of a jump
-+ [ ] TASK-049 [PHASE-06]: Read on the PC what the design of crossing by pieces needs
-+ [ ] TASK-050 [PHASE-06]: Give the bounds of each piece the eye finds
-+ [ ] TASK-051 [PHASE-06]: Add touch, the body's own feel of what it stands on and is against
-+ [ ] TASK-052 [PHASE-06]: Add the map of pieces and the links between them
-+ [ ] TASK-053 [PHASE-06]: Add the crossing by pieces, with getting out of a stop
-+ [ ] TASK-054 [PHASE-06]: Make the desk body round, with touch and a RayBox
-+ [ ] TASK-055 [PHASE-06]: Run the crossing by pieces in the real scenes
++ [xx] TASK-049 [PHASE-06]: Read on the PC what the design of crossing by pieces needs — dropped, the cells of 1 m took its place
++ [xx] TASK-050 [PHASE-06]: Give the bounds of each piece the eye finds — dropped, the cells of 1 m took its place
++ [xx] TASK-051 [PHASE-06]: Add touch, the body's own feel of what it stands on and is against — dropped, the cells of 1 m took its place
++ [xx] TASK-052 [PHASE-06]: Add the map of pieces and the links between them — dropped, the cells of 1 m took its place
++ [xx] TASK-053 [PHASE-06]: Add the crossing by pieces, with getting out of a stop — dropped, the cells of 1 m took its place
++ [xx] TASK-054 [PHASE-06]: Make the desk body round, with touch and a RayBox — dropped, the cells of 1 m took its place
++ [xx] TASK-055 [PHASE-06]: Run the crossing by pieces in the real scenes — dropped, the cells of 1 m took its place
 + [x] TASK-056 [PHASE-06]: Add the map of 1 m cubes, made from the boxes of a level
 + [x] TASK-057 [PHASE-06]: Add the way over the cells from a start to the cell of Home
 + [x] TASK-058 [PHASE-06]: Add the walk that gives the buttons for one step over the cells
@@ -2341,6 +2341,8 @@ Put in on 2026-12-12, by the master's word ("go on with what can be done while o
 
 ### TASK-047
 
+**Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
+
 Put in on 2026-12-12, by the master's word ("go on with what can be done while out"). The second check of §5.7: the NPC of `TASK-042` to `TASK-046` in the real `stemic`. It is made on the PC, as it needs a real Unity to check it.
 
 **What is made, in `Runtime/CrossingEdge.cs` (namespace `Modio.Runtime`), a `MonoBehaviour` put on the body (`Human`) in place of the player:**
@@ -2415,6 +2417,8 @@ Put in on 2026-12-12, by the master's word ("OK! GO! TDD!"). In the real `stemic
 
 ### TASK-049
 
+**Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
+
 Put in on 2026-12-12, by the master's word ("OK! GO! Check well for what is missing, left out, or run from!"). The design is `docs/modio_spec.md` §5.7.1. Made on the PC, through the MCP tools of `stemic`, before `TASK-050` to `TASK-055` are checked in a real scene. Nothing is changed in the scenes; each scene is opened with its changes thrown away.
 
 **What is read, in `Level_1`, `Level_2` and `Level_3`:**
@@ -2430,6 +2434,8 @@ Put in on 2026-12-12, by the master's word ("OK! GO! Check well for what is miss
 | 4 | How a body goes up a step of `0.25`: at a walk, and at a run | as in `germio` `docs/npc_input_compat_checklist.md`: the body is put before a step, the keys are held, the place is read again and again | row 4 |
 
 ### TASK-050
+
+**Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
 
 Put in on 2026-12-12 (§5.7.1, the eye). The eye gives the bounds of each piece it finds.
 
@@ -2448,6 +2454,8 @@ Put in on 2026-12-12 (§5.7.1, the eye). The eye gives the bounds of each piece 
 Then, on the PC: one `Find` in `Level_2` gives, for the floor under the start, the bounds of its `BoxCollider`.
 
 ### TASK-051
+
+**Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
 
 Put in on 2026-12-12 (§5.7.1, touch).
 
@@ -2473,6 +2481,8 @@ Put in on 2026-12-12 (§5.7.1, touch).
 4. 64 calls of each method make **0** bytes (the test's own thread)
 
 ### TASK-052
+
+**Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
 
 Put in on 2026-12-12 (§5.7.1, the map and the links).
 
@@ -2503,6 +2513,8 @@ Put in on 2026-12-12 (§5.7.1, the map and the links).
 12. 64 calls of `LinkOf` make **0** bytes
 
 ### TASK-053
+
+**Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
 
 Put in on 2026-12-12 (§5.7.1, the mind). It takes the place of `CrossingDeed` for a run in a scene; `CrossingDeed` and its tests stay as they are.
 
@@ -2545,6 +2557,8 @@ The piece under `Home` is the kept piece of kind `Ground` or `Block` whose bound
 
 ### TASK-054
 
+**Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
+
 Put in on 2026-12-12 (§5.7.1, the desk). The desk body is made as the real one, so that the stops of the real runs are seen on the desk first.
 
 **What is made, in `Tests~/CoreTests/DeskWorld.cs`:**
@@ -2568,6 +2582,8 @@ Put in on 2026-12-12 (§5.7.1, the desk). The desk body is made as the real one,
 4. In no run does the body stand still (the same place, to `0.01`) for more than `3` seconds
 
 ### TASK-055
+
+**Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
 
 Put in on 2026-12-12 (§5.7.1). Made on the PC.
 
@@ -2876,6 +2892,8 @@ Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written he
 
 Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-065` is done. The buttons go to the body of the NPC only. Today `CellWalkEdge` gives them to every `InputMapper`, so it takes the body of the player.
 
+Check on 2026-12-12: not done. `CellWalkEdge.Start` still gives the set of buttons to every `InputMapper` of the scene, so it also takes the body of the player. The check of the whole game passed only because the scene holds one body. Left: give the set only to the `InputMapper` of the body that holds `CellWalkEdge`.
+
 ### TASK-067
 
 Put in on 2026-12-12, at the GO of the master (TDD). The game moves on the presses in `germio.json`. The NPC must make the same presses. The order is:
@@ -2949,3 +2967,9 @@ Limits of this check:
 + The putting on of the NPC at each level, and the key V at Title and at Ending, are made by the Webio calls, not by the game or by modio. Title and Ending have no Human, so the NPC cannot act there.
 + The gaps between levels are counted in pauses, not in a signal. They held with room to spare this time: the next `component.add` came 2 s to 4 s after the clear. If a clear is later than about 18 s (Level 1), 15 s (Level 2) or 19 s (Level 3), the next NPC would be put on the old level, so read the log before you trust a run.
 + One run only. The run was not made again.
+
+Left in this task, after the check on 2026-12-12. It is open, not done:
+
+1. The press at Title and at Ending is made by the Webio call `runtime.simulate_key`, not by the NPC.
+2. `PressOrder.Plan` is not called by any code that runs in a scene. The three presses in the levels come from `StartPress.Due` in `CellWalkEdge`.
+3. The task for the NPC play on the PC, named above as a separate task, is not yet put in this list.
