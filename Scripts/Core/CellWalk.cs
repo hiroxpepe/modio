@@ -67,6 +67,9 @@ namespace Modio.Core {
         /// <summary>How far the body may run with no jump before it jumps at any speed.</summary>
         const float JUMP_LAST = 0.25f;
 
+        /// <summary>How much longer than its flight says the body is in the air, in seconds: measured on the PC.</summary>
+        const float AIR_MORE = 0.1f;
+
         /// <summary>How far past the target a flight may come down before up is let go.</summary>
         const float PAST_ROOM = 0.1f;
 
@@ -344,7 +347,7 @@ namespace Modio.Core {
             float left = past ? -far : far;
             float over = (y - FEET) - _stand;
             if (!_let_go) {
-                float lands = speed * JumpFlight.TimeLeft(speed_up: speed_up, over: over, cut: true);
+                float lands = speed * (JumpFlight.TimeLeft(speed_up: speed_up, over: over, cut: true) + AIR_MORE);
                 if (lands >= left || (speed_up < 0f && time - _phase_time > 0.1)) {
                     _let_go = true;
                     _let_go_time = time;

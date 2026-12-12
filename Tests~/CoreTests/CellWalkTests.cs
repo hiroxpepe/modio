@@ -71,6 +71,8 @@ namespace Modio.Tests.Core {
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.7f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(RUN | WalkButtons.Jump));
             Assert.That(walk.Next(x: 0.5f, y: 0.6f, z: 1.0f, heading: 0f, speed: 4f, speed_up: 4f, grounded: false, time: 0.2), Is.EqualTo(RUN | WalkButtons.Jump));
+            // By the flight alone it would come down at 3.29, short of 3.5; with 0.1 seconds more, at 3.69: b is let go.
+            Assert.That(walk.Next(x: 0.5f, y: 0.9f, z: 1.3f, heading: 0f, speed: 4f, speed_up: 3f, grounded: false, time: 0.3), Is.EqualTo(RUN));
             Assert.That(walk.Next(x: 0.5f, y: 1.2f, z: 1.6f, heading: 0f, speed: 4f, speed_up: 2f, grounded: false, time: 0.35), Is.EqualTo(RUN));
         }
 
