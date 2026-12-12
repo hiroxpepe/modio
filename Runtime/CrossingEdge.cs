@@ -208,6 +208,9 @@ namespace Modio.Runtime {
                 _said_move = _crossing.Move;
                 _said_to = _crossing.MoveTo;
             }
+            if (step.Motion != _motion) {
+                Debug.Log("[Modio Crossing] motion " + step.Motion + " frame=" + _frame + " at " + place + " heading=" + heading.ToString("F0") + " turn=" + step.Turn.ToString("F0") + " speed=" + ahead_speed.ToString("F2") + " stood=" + touch.Standing + " against=" + touch.AgainstCount);
+            }
             _want = heading + step.Turn;
             _motion = step.Motion;
         }
