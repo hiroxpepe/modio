@@ -67,7 +67,7 @@ change in as a commit.
 + [x] TASK-060 [PHASE-06]: Add room for small errors of a number to the map of cells
 + [x] TASK-061 [PHASE-06]: Add the flight of a jump, worked out from how long the jump button is held
 + [x] TASK-062 [PHASE-06]: Add a body on the desk moved by buttons, checked against the play of the master
-+ [ ] TASK-063 [PHASE-06]: Make the way over the cells again from the real moves of the body
++ [x] TASK-063 [PHASE-06]: Make the way over the cells again from the real moves of the body
 + [ ] TASK-064 [PHASE-06]: Make the walk part again, to run, jump and climb as the body truly does
 + [ ] TASK-065 [PHASE-06]: Make the map only from what the eye of the NPC has seen
 + [ ] TASK-066 [PHASE-06]: Give the buttons to the body of the NPC only, not to the player
@@ -2785,11 +2785,65 @@ Not kept: the move by the side of a block (§11.5, No. 10), and the sound and th
 
 ### TASK-063
 
-Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-062` is done. The way (`TASK-057`) made again: a run to the next cell, a climb of any height up a face, a jump whose length comes from `JumpFlight` and the speed of a run, and going down off an edge.
+Put in on 2026-12-12 (§11.6), at the GO of the master. The way (`TASK-057`) made again from the real moves of the body. Every number is from the code (§11.5), from `JumpFlight` (`TASK-061`), or from the trace of the master.
+
+**What is changed, in `Scripts/Core/CellWay.cs`:** `CellMove.Walk` is named `CellMove.Run`. The steps from a cell the body stands in, at height `h`, in the 8 ways:
+
+| No. | Step | Rule | Cost (seconds) |
+| --- | --- | --- | --- |
+| 1 | `Run` | The next cell, at the same `k`, is one to stand in, its height is within `0.3` of `h` (a small rise is gone up of itself by a run), and the straight line between the middles of the two cells is open: `CellMap.Open(from_x, from_z, from_height, to_x, to_z, step)` is true when, at every `0.125` of the line, there is a top of a box under the feet no more than `step` (`0.3`) off the one before, and no box in the way of the body (`0.15` wide, `0.8` high). So a corner way over a place with no ground is not a run | `0.28` times the length (`1`, or `1.414`) |
+| 2 | `Climb` | A straight way only. The next cell at `k` is solid, the cell over it is one to stand in, no more than `1` over `h`, and the two cells over the body are not solid | `1.6` |
+| 3 | `Drop` | The next cell at `k` is clear and not one to stand in; the first cell to stand in under it, down to 3 cells, with no solid cell before it | `1` and `0.3` for each cell down |
+| 4 | `Jump` | `n` cells on (`2` to `5`): the cells between are clear (and their sides, on a corner way); the first cell to stand in at the end, from 2 cells up to 3 down. With `rise` its height over `h` and `d` the length less `0.2`: `rise` is no more than `1.5`; `d / 4.9` is not under the shortest time in the air that gets up to `rise`, and `d / 3.3` is not over `AirTime(FULL_HOLD, rise) - 0.05`. `3.3` and `4.9` are the least and the most speed of a run | `1.2` and `0.25` for each cell |
+
+The search takes the least cost first, with the cost of a straight run to the goal added to the cost so far, so it keeps toward the goal; it stops at the first cell over the goal.
+
+**How to check it — in `Tests~/CoreTests/CellWayTests.cs` (the 4 tests of `TASK-057` are made again):**
+
+| No. | Test | Passes when |
+| --- | --- | --- |
+| 1 | `Find_Level1_HasAWayWithAJumpOverTheGap` | the way ends at `(0, 0, 28)`, and has a `Jump` from a cell with `j` of `8` or less to one with `j` of `11` or more |
+| 5 | `Open_OnAGroundAndOverAGap`, `Open_ACornerWayOverNoGround_IsNotOpen` (in `CellMapTests.cs`) | a straight line on one ground is open; a line over the gap of `Level_1`, and a corner way over a place with no ground under it, are not |
+| 2 | `Find_Level2_GoesDownToHome` | the way ends at `(0, -5, 28)`; every `Jump` and `Drop` of it keeps the rules of the table |
+| 3 | `Find_Level3_GoesUpToHome` | the way ends at `(0, 5, 28)`, and has a `Climb` or a `Jump` up |
+| 4 | `Find_NoWay_IsEmpty` | as before |
 
 ### TASK-064
 
-Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-063` is done. The walk part (`TASK-058`) made again: it runs on with no stop at each cell, turns as it runs, works out the hold of `b` from its speed at the start of a jump, and gets on a face the odd way (back, then `y` and up).
+Put in on 2026-12-12 (§11.6), at the GO of the master. The walk part (`TASK-058`) made again, and the part that joins the map, the way and the walk (`CellGuide`), so the part in the scene only reads the body and gives the buttons. Both are checked on the desk body (`TASK-062`) before the PC.
+
+**What is made:**
+
+| No. | Where | What |
+| --- | --- | --- |
+| 1 | `Scripts/Core/JumpFlight.cs` | `static float TimeLeft(float speed_up, float over, bool cut)`: the seconds till the feet are down to a height, from a speed up `speed_up` and a height `over` over it. With `cut` true, as if `b` is let go now: for `CUT_LAG` the flight goes on, then the speed up is made `0` if it is over `0`. `0` when the feet are under the height and going down |
+| 2 | `Scripts/Core/CellWalk.cs` | `void Begin(CellStep step, float stand, float x, float y, float z, double time, bool go_on)`: `stand` is the height of the target cell; `go_on` is true when the step after is a `Run`, so this one does not stop at its end |
+| 3 | `Scripts/Core/CellWalk.cs` | `void BeginTo(float target_x, float target_z, float x, float y, float z, double time)`: a `Run` to a place, with a stop |
+| 4 | `Scripts/Core/CellWalk.cs` | `WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time)`; `bool Done`; `bool Failed` (the step did not end in its time) |
+| 5 | `Scripts/Core/CellGuide.cs` | `CellGuide(float[,] boxes, float home_x, float home_z)`; `WalkButtons Next(...)` with the same numbers as `CellWalk.Next`; `bool Ended`; `string Note` (one line for each new step, for the console) |
+
+**The moves of `CellWalk`** (`turn` is the degrees from the way the body faces to the target):
+
+| No. | Move | What it does |
+| --- | --- | --- |
+| 1 | `Run` | If `turn` is over `30`: no button till the speed is `0`, then `Left` or `Right` till `turn` is within `2`. Then `Run` and `Up`, with `Left` or `Right` when `turn` is over `2`. With `go_on`: it turns to a place `1` past the target on the line of the step, so it keeps to that line, and is done `0.05` before the target on that line. If not: it does not turn nearer than `0.4` of the target; no button from `0.12` of the target (or past it); done when the speed is under `0.05` |
+| 2 | `Climb` | Turns at rest till `turn` is within `2`. Then `Run` and `Up`. When the feet are up to `stand` less `0.1` and the body is within `0.12` of the target (or past it): no button; done when the speed is under `0.05`. If the body does not go up or on for `0.6` seconds: `Down` for `0.45` seconds, then `Run` and `Up` again (the odd way). A `Run` that is stopped goes back the same way |
+| 3 | `Drop` | Turns at rest. Then `Up` only (a walk) till the body is `0.05` under where it started; then no button (the stop of `Human` makes its speed `0`, and it comes straight down). Done when it is `0.3` or more under the start and its speed up is `0` |
+| 4 | `Jump` | Turns at rest till `turn` is within `1`. Then `Run` and `Up`; when it has gone `0.15` and its speed is `3` or more, `Jump` is added. `Jump` is let go when the place it would come down, with `TimeLeft(speed_up, over, cut: true)` at its speed now, is at the target or past it. After that, and not before `CUT_LAG` and `0.03` seconds more, `Up` is let go while the place it would come down (`cut: false`) is more than `0.1` past the target. On the ground again (not before `0.2` seconds): no button; done when the speed is under `0.05` |
+| 5 | All | `Failed` when a step is not done in `6` seconds |
+
+**What `CellGuide` does:** it makes the `CellMap`; the goal is the cell under `Home`. When the body is on the ground and no step is going: the cell of the body is `(floor x, ceil(feet - 0.05), floor z)`, or the one over or under it if the body can not stand there. If the body is not where the way said (or there is no way yet, or the step failed), it finds the way again. It begins the next step of the way (`go_on` by the step after). In the goal cell, it does one `BeginTo` to the place of `Home`, then it is ended. With no way, it is ended.
+
+**How to check it:**
+
+| No. | File | Test | Passes when |
+| --- | --- | --- | --- |
+| 1 | `JumpFlightTests.cs` | `TimeLeft_WithACut_IsTheLagAndTheFall` | `TimeLeft(speed_up: 3f, over: 0f, cut: true)` is `0.05 + sqrt(2 * 0.1377 / 9.81)` within `0.005` (`0.1377` is `3 * 0.05 - 9.81 * 0.05 * 0.05 / 2`) |
+| 2 | `JumpFlightTests.cs` | `TimeLeft_WithNoCut_IsTheWholeFlight` | `TimeLeft(speed_up: 3f, over: 0f, cut: false)` is `2 * 3 / 9.81` within `0.005`; `TimeLeft(speed_up: -1f, over: -0.5f, cut: false)` is `0` |
+| 3 | `CellWalkTests.cs` (made again) | `Next_RunNotFacing_StopsThenTurns`, `Next_RunFacing_RunsAndStopsAtTheTarget`, `Next_RunGoingOn_IsDoneWithNoStop`, `Next_Drop_WalksOffThenLetsGo`, `Next_Jump_LetsGoWhenItWouldComeDownAtTheTarget`, `Next_ClimbStopped_GoesBackThenOnAgain` | each gives the buttons of the table above, for the states the test gives |
+| 4 | `CellGuideTests.cs` | `Next_OnTheDeskBody_GetsToHome` for `Level_1`, `Level_2` and `Level_3`, three cases each: as given; and with every number of the boxes off by `0.000002` or `-0.000002`, the body starting `0.003` off, `0.3` up and turned `1.5` degrees, as in a real scene | a `DeskHuman` at the start, given the buttons of `CellGuide.Next` each frame, comes within `0.4` of `Home` across the ground in under `90` seconds, with its feet not under `fall_away` |
+
+**Made on the desk on 2026-12-12 (the PC is next).** The new tests failed first, with the parts empty. On the desk body the NPC gets to `Home` in all three levels, in all nine cases: `Level_1` in about `14` seconds (a jump of 4 cells over the gap), `Level_2` in about `12` (two jumps of 5 cells down), `Level_3` in about `13` (four jumps up). The first try got there only from a start with no error: with the start a little off, the body went round a corner over a place with no ground and fell. The line of a run is now looked at (`CellMap.Open`), and a run that goes on keeps to its line; the tests of `Open` were written after this was found.
 
 ### TASK-065
 

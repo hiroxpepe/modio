@@ -60,6 +60,24 @@ namespace Modio.Core {
             return cut + (float)System.Math.Sqrt(2f * (peak - rise) / FALL);
         }
 
+        /// <summary>The seconds till the feet are down to a height, from a speed up and a height over it.</summary>
+        public static float TimeLeft(float speed_up, float over, bool cut) {
+            float first = 0f;
+            if (cut) {
+                first = CUT_LAG;
+                over += (speed_up * CUT_LAG) - (FALL * CUT_LAG * CUT_LAG / 2f);
+                speed_up -= FALL * CUT_LAG;
+                if (speed_up > 0f) {
+                    speed_up = 0f;
+                }
+            }
+            float under = (speed_up * speed_up) + (2f * FALL * over);
+            if (under < 0f || (over < 0f && speed_up <= 0f)) {
+                return first;
+            }
+            return first + ((speed_up + (float)System.Math.Sqrt(under)) / FALL);
+        }
+
         /// <summary>The hold whose time in the air is nearest the one given, or -1.</summary>
         public static float HoldFor(float air_time, float rise) {
             if (rise > Peak(hold: FULL_HOLD)) {

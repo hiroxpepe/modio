@@ -10,7 +10,7 @@ namespace Modio.Core {
     // public Enums [noun]
 
     /// <summary>The kind of a step over the cells (TASK-057).</summary>
-    public enum CellMove { Walk, Climb, Drop, Jump }
+    public enum CellMove { Run, Climb, Drop, Jump }
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // public Classes
@@ -59,25 +59,34 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>The most a walk goes up or down.</summary>
-        const float WALK_STEP = 0.25f;
+        /// <summary>The most the height of the next cell is off, for a run.</summary>
+        const float RUN_STEP = 0.3f;
 
         /// <summary>The most a climb goes up.</summary>
         const float CLIMB_UP = 1f;
 
-        /// <summary>The most a jump goes up (the trace of the master, Level_3).</summary>
-        const float JUMP_UP = 1.25f;
+        /// <summary>The most cells a drop goes down.</summary>
+        const int DROP_CELLS = 3;
 
-        /// <summary>The most a jump goes down.</summary>
-        const float JUMP_DOWN = 2f;
+        /// <summary>The most a jump goes up.</summary>
+        const float JUMP_UP = 1.5f;
 
-        /// <summary>The length of a jump from rest (the PoC).</summary>
-        const double JUMP_AT_REST = 3.6;
+        /// <summary>The most cells a jump goes on.</summary>
+        const int JUMP_CELLS = 5;
 
-        /// <summary>The length of a jump after a run (the PoC).</summary>
-        const double JUMP_AFTER_RUN = 4.5;
+        /// <summary>How far the body runs before the jump button.</summary>
+        const float JUMP_RUN = 0.2f;
 
-        /// <summary>The length of a step on a corner way, in cells.</summary>
+        /// <summary>The least and the most speed of a run.</summary>
+        const float LOW_SPEED = 3.3f, HIGH_SPEED = 4.9f;
+
+        /// <summary>The time kept free at the long end of a jump.</summary>
+        const float AIR_ROOM = 0.05f;
+
+        /// <summary>The cost of a run of 1 m, in seconds.</summary>
+        const double RUN_COST = 0.28;
+
+        /// <summary>The length of a corner way.</summary>
         const double CORNER = 1.414;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -96,10 +105,11 @@ namespace Modio.Core {
             var open = new Heap();
             var start = (i, k, j);
             cost[start] = 0;
-            open.Push(cost: 0, cell: start);
+            open.Push(cost: far(i: i, j: j, goal_i: goal_i, goal_j: goal_j), cell: start);
             while (open.Count > 0) {
-                (double now, (int, int, int) cell) = open.Pop();
-                if (now > cost[cell]) {
+                (double key, (int, int, int) cell) = open.Pop();
+                double now = cost[cell];
+                if (key > now + far(i: cell.Item1, j: cell.Item3, goal_i: goal_i, goal_j: goal_j) + 0.000001) {
                     continue;
                 }
                 if (cell.Item1 == goal_i && cell.Item3 == goal_j) {
@@ -123,7 +133,7 @@ namespace Modio.Core {
                     }
                     cost[next] = total;
                     before[next] = (cell, step);
-                    open.Push(cost: total, cell: next);
+                    open.Push(cost: total + far(i: step.I, j: step.J, goal_i: goal_i, goal_j: goal_j), cell: next);
                 }
             }
             return new List<CellStep>();
@@ -131,6 +141,11 @@ namespace Modio.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
+
+        // The least cost from a cell to the goal: a straight run. It keeps the search toward the goal.
+        static double far(int i, int j, int goal_i, int goal_j) {
+            return RUN_COST * System.Math.Sqrt(((goal_i - i) * (goal_i - i)) + ((goal_j - j) * (goal_j - j)));
+        }
 
         static bool inside(CellMap map, int i, int k, int j) {
             return i >= map.LowAcross - 1 && i <= map.HighAcross && j >= map.LowAhead - 1 && j <= map.HighAhead && k >= map.LowUp && k <= map.HighUp + 2;
@@ -153,44 +168,38 @@ namespace Modio.Core {
                 int next_i = i + step_i;
                 int next_j = j + step_j;
                 bool sides = !corner || (clear(map: map, i: next_i, k: k, j: j) && clear(map: map, i: i, k: k, j: next_j));
-                // Walk.
-                float? walk = map.StandHeight(i: next_i, k: k, j: next_j);
-                if (walk is not null && System.Math.Abs(walk.Value - height) <= WALK_STEP + CellMap.NEAR && sides) {
-                    yield return (new CellStep(move: CellMove.Walk, i: next_i, k: k, j: next_j, cells: 0), corner ? 1.4 : 1.0);
+                // Run.
+                float? run = map.StandHeight(i: next_i, k: k, j: next_j);
+                if (run is not null && System.Math.Abs(run.Value - height) <= RUN_STEP + CellMap.NEAR && map.Open(from_x: i + 0.5f, from_z: j + 0.5f, from_height: height, to_x: next_i + 0.5f, to_z: next_j + 0.5f, step: RUN_STEP)) {
+                    yield return (new CellStep(move: CellMove.Run, i: next_i, k: k, j: next_j, cells: 0), RUN_COST * (corner ? CORNER : 1.0));
                 }
                 // Climb.
                 if (!corner && map.Solid(i: next_i, k: k, j: next_j)) {
                     float? up = map.StandHeight(i: next_i, k: k + 1, j: next_j);
                     if (up is not null && up.Value - height <= CLIMB_UP + CellMap.NEAR && !map.Solid(i: i, k: k + 1, j: j) && !map.Solid(i: i, k: k + 2, j: j)) {
-                        yield return (new CellStep(move: CellMove.Climb, i: next_i, k: k + 1, j: next_j, cells: 0), 2.0);
+                        yield return (new CellStep(move: CellMove.Climb, i: next_i, k: k + 1, j: next_j, cells: 0), 1.6);
                     }
                 }
                 // Drop.
-                if (clear(map: map, i: next_i, k: k, j: next_j) && walk is null && sides) {
-                    for (int down = k - 1; down >= k - 2; down--) {
+                if (clear(map: map, i: next_i, k: k, j: next_j) && run is null && sides) {
+                    for (int down = k - 1; down >= k - DROP_CELLS; down--) {
                         if (map.Solid(i: next_i, k: down, j: next_j)) {
                             break;
                         }
                         if (map.StandHeight(i: next_i, k: down, j: next_j) is not null) {
-                            yield return (new CellStep(move: CellMove.Drop, i: next_i, k: down, j: next_j, cells: 0), 1.5);
+                            yield return (new CellStep(move: CellMove.Drop, i: next_i, k: down, j: next_j, cells: 0), 1.0 + (0.3 * (k - down)));
                             break;
                         }
                     }
                 }
                 // Jump.
-                float? behind = map.StandHeight(i: i - step_i, k: k, j: j - step_j);
-                bool run = behind is not null && System.Math.Abs(behind.Value - height) <= WALK_STEP + CellMap.NEAR;
-                for (int n = 2; n <= 4; n++) {
-                    double length = corner ? n * CORNER : n;
-                    if (length > (run ? JUMP_AFTER_RUN : JUMP_AT_REST)) {
-                        break;
-                    }
+                for (int n = 2; n <= JUMP_CELLS; n++) {
                     bool open_way = true;
                     for (int on = 1; on < n; on++) {
                         int on_i = i + (step_i * on);
                         int on_j = j + (step_j * on);
                         bool side_cells = !corner || (clear(map: map, i: on_i, k: k, j: on_j - step_j) && clear(map: map, i: on_i - step_i, k: k, j: on_j));
-                        if (!clear(map: map, i: on_i, k: k, j: on_j) || !side_cells) {
+                        if (!clear(map: map, i: on_i, k: k, j: on_j) || map.Solid(i: on_i, k: k + 2, j: on_j) || !side_cells) {
                             open_way = false;
                             break;
                         }
@@ -200,11 +209,12 @@ namespace Modio.Core {
                     }
                     int end_i = i + (step_i * n);
                     int end_j = j + (step_j * n);
-                    for (int to = k + 2; to >= k - 2; to--) {
+                    float length = (float)(corner ? n * CORNER : n) - JUMP_RUN;
+                    for (int to = k + 2; to >= k - DROP_CELLS; to--) {
                         float? land = map.StandHeight(i: end_i, k: to, j: end_j);
                         if (land is not null) {
-                            if (land.Value - height <= JUMP_UP + CellMap.NEAR && height - land.Value <= JUMP_DOWN + CellMap.NEAR) {
-                                yield return (new CellStep(move: CellMove.Jump, i: end_i, k: to, j: end_j, cells: n), 2.0 + n);
+                            if (reach(length: length, rise: land.Value - height)) {
+                                yield return (new CellStep(move: CellMove.Jump, i: end_i, k: to, j: end_j, cells: n), 1.2 + (0.25 * n));
                             }
                             break;
                         }
@@ -214,6 +224,20 @@ namespace Modio.Core {
                     }
                 }
             }
+        }
+
+        // True when a jump of this length, up this rise, is one the body can do at any speed of a run.
+        static bool reach(float length, float rise) {
+            if (rise > JUMP_UP + CellMap.NEAR) {
+                return false;
+            }
+            float longest = JumpFlight.AirTime(hold: JumpFlight.FULL_HOLD, rise: rise);
+            float least_hold = JumpFlight.HoldFor(air_time: 0f, rise: rise);
+            if (longest < 0f || least_hold < 0f) {
+                return false;
+            }
+            float shortest = JumpFlight.AirTime(hold: least_hold, rise: rise);
+            return length / HIGH_SPEED >= shortest && length / LOW_SPEED <= longest - AIR_ROOM;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

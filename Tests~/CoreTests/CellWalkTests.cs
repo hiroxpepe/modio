@@ -12,74 +12,85 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The buttons for one step over the cells (TASK-058, §11.4). The body is at (0.5, 0, 0.5).
+    /// The buttons for one step over the cells, by the real moves of the body (TASK-064, §11.6).
+    /// The body starts at (0.5, 0.055, 0.5): the middle of the cell (0, 0, 0), its feet at 0.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
     public class CellWalkTests {
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Turn and walk
+        // Const [nouns]
 
-        [Test, Description("Not facing the target, the body turns to it")]
-        public void Next_NotFacing_Turns() {
-            var walk = walkTo(move: CellMove.Walk, j: 1);
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 0.5f, heading: 30f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Left));
-            walk = walkTo(move: CellMove.Walk, j: 1);
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 0.5f, heading: 330f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Right));
+        const WalkButtons RUN = WalkButtons.Run | WalkButtons.Up;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Run
+
+        [Test, Description("Not facing the target, a run first comes to rest, then turns")]
+        public void Next_RunNotFacing_StopsThenTurns() {
+            CellWalk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: false);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 90f, speed: 2f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.None));
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 90f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(WalkButtons.Left));
         }
 
-        [Test, Description("Facing the target, a walk goes up")]
-        public void Next_Facing_Walks() {
-            var walk = walkTo(move: CellMove.Walk, j: 1);
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 0.5f, heading: 0f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Up));
+        [Test, Description("Facing the target, a run goes, lets go near the target, and is done at rest")]
+        public void Next_RunFacing_RunsAndStopsAtTheTarget() {
+            CellWalk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: false);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.4f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(WalkButtons.None));
             Assert.That(walk.Done, Is.False);
-        }
-
-        [Test, Description("Past the middle of the target, the walk rests, then is done when still")]
-        public void Next_PastTheMiddle_RestsAndIsDone() {
-            var walk = walkTo(move: CellMove.Walk, j: 1);
-            walk.Next(x: 0.5f, y: 0f, z: 0.5f, heading: 0f, grounded: true, still: true, time: 0);
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 1.6f, heading: 0f, grounded: true, still: false, time: 0.5), Is.EqualTo(WalkButtons.None));
-            walk.Next(x: 0.5f, y: 0f, z: 1.6f, heading: 0f, grounded: true, still: true, time: 0.6);
+            walk.Next(x: 0.5f, y: 0.055f, z: 1.45f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.4);
             Assert.That(walk.Done, Is.True);
         }
 
-        [Test, Description("A walk to a place turns to that place, not to the middle of a cell, and rests past it")]
-        public void Next_WalkToAPlace_TurnsToThePlaceAndRests() {
-            var walk = new CellWalk();
-            walk.BeginTo(target_x: 0f, target_z: 28.75f, x: 0.5f, y: 0f, z: 28.5f, time: 0);
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 28.5f, heading: 0f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Left));
-            walk = new CellWalk();
-            walk.BeginTo(target_x: 0f, target_z: 28.75f, x: 0.5f, y: 0f, z: 28.5f, time: 0);
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 28.5f, heading: -63.4f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Up));
-            Assert.That(walk.Next(x: -0.05f, y: 0f, z: 28.78f, heading: -63.4f, grounded: true, still: false, time: 0.5), Is.EqualTo(WalkButtons.None));
+        [Test, Description("With a run after it, a run is done near the target with the buttons still held")]
+        public void Next_RunGoingOn_IsDoneWithNoStop() {
+            CellWalk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: true);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.25f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(RUN));
+            Assert.That(walk.Done, Is.False);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.47f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.35), Is.EqualTo(RUN));
+            Assert.That(walk.Done, Is.True);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Climb and jump
+        // Drop, jump and climb
 
-        [Test, Description("A climb runs up into the face, and rests when it is up and past the middle")]
-        public void Next_Climb_RunsUpThenRests() {
-            var walk = walkTo(move: CellMove.Climb, j: 1);
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 0.5f, heading: 0f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Run | WalkButtons.Up));
-            Assert.That(walk.Next(x: 0.5f, y: 0.9f, z: 1.6f, heading: 0f, grounded: true, still: false, time: 1), Is.EqualTo(WalkButtons.None));
+        [Test, Description("A drop walks off the edge, lets go when the body starts down, and is done on the ground under")]
+        public void Next_Drop_WalksOffThenLetsGo() {
+            CellWalk walk = begin(move: CellMove.Drop, k: -1, j: 1, stand: -1f, cells: 0, go_on: false);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.Up));
+            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 1.1f, heading: 0f, speed: 2f, speed_up: -0.5f, grounded: true, time: 0.5), Is.EqualTo(WalkButtons.None));
+            Assert.That(walk.Done, Is.False);
+            walk.Next(x: 0.5f, y: -0.945f, z: 1.1f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 1.0);
+            Assert.That(walk.Done, Is.True);
         }
 
-        [Test, Description("A jump runs, presses b for 0.35 seconds, runs on, and lets go near the target")]
-        public void Next_Jump_RunsPressesAndLetsGo() {
-            var walk = walkTo(move: CellMove.Jump, j: 3);
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 0.5f, heading: 0f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Run | WalkButtons.Up));
-            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 1.0f, heading: 0f, grounded: true, still: false, time: 1), Is.EqualTo(WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump));
-            Assert.That(walk.Next(x: 0.5f, y: 1f, z: 2.0f, heading: 0f, grounded: false, still: false, time: 1.4), Is.EqualTo(WalkButtons.Run | WalkButtons.Up));
-            Assert.That(walk.Next(x: 0.5f, y: 0.5f, z: 3.4f, heading: 0f, grounded: false, still: false, time: 1.5), Is.EqualTo(WalkButtons.None));
+        [Test, Description("A jump holds b till the body would come down at the target, then lets b go")]
+        public void Next_Jump_LetsGoWhenItWouldComeDownAtTheTarget() {
+            CellWalk walk = begin(move: CellMove.Jump, k: 0, j: 3, stand: 0f, cells: 3, go_on: false);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.7f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(RUN | WalkButtons.Jump));
+            Assert.That(walk.Next(x: 0.5f, y: 0.6f, z: 1.0f, heading: 0f, speed: 4f, speed_up: 4f, grounded: false, time: 0.2), Is.EqualTo(RUN | WalkButtons.Jump));
+            Assert.That(walk.Next(x: 0.5f, y: 1.2f, z: 1.6f, heading: 0f, speed: 4f, speed_up: 2f, grounded: false, time: 0.35), Is.EqualTo(RUN));
+        }
+
+        [Test, Description("A climb that does not go up goes back, then comes to the face again")]
+        public void Next_ClimbStopped_GoesBackThenOnAgain() {
+            CellWalk walk = begin(move: CellMove.Climb, k: 1, j: 1, stand: 1f, cells: 0, go_on: false);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(RUN));
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.65), Is.EqualTo(WalkButtons.Down));
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.4f, heading: 0f, speed: 1f, speed_up: 0f, grounded: true, time: 0.9), Is.EqualTo(WalkButtons.Down));
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.2f, heading: 0f, speed: 1f, speed_up: 0f, grounded: true, time: 1.15), Is.EqualTo(RUN));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        static CellWalk walkTo(CellMove move, int j) {
+        // A walk begun from the middle of the cell (0, 0, 0), to the cell (0, k, j).
+        static CellWalk begin(CellMove move, int k, int j, float stand, int cells, bool go_on) {
             var walk = new CellWalk();
-            walk.Begin(step: new CellStep(move: move, i: 0, k: 0, j: j, cells: move == CellMove.Jump ? j : 0), x: 0.5f, y: 0f, z: 0.5f, time: 0);
+            walk.Begin(step: new CellStep(move: move, i: 0, k: k, j: j, cells: cells), stand: stand, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: go_on);
             return walk;
         }
     }

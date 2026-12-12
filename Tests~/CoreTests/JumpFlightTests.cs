@@ -76,6 +76,18 @@ namespace Modio.Tests.Core {
             }
         }
 
+        [Test, Description("With b let go now, the flight goes on for the lag, then the body comes down from there")]
+        public void TimeLeft_WithACut_IsTheLagAndTheFall() {
+            float want = 0.05f + (float)System.Math.Sqrt(2 * 0.1377 / 9.81);
+            Assert.That(JumpFlight.TimeLeft(speed_up: 3f, over: 0f, cut: true), Is.EqualTo(want).Within(0.005f));
+        }
+
+        [Test, Description("With no cut, the time left is the whole flight; under the height and going down, it is 0")]
+        public void TimeLeft_WithNoCut_IsTheWholeFlight() {
+            Assert.That(JumpFlight.TimeLeft(speed_up: 3f, over: 0f, cut: false), Is.EqualTo(2f * 3f / 9.81f).Within(0.005f));
+            Assert.That(JumpFlight.TimeLeft(speed_up: -1f, over: -0.5f, cut: false), Is.EqualTo(0f));
+        }
+
         [Test, Description("A time out of reach gives the nearest end; a rise out of reach gives -1")]
         public void HoldFor_OutOfReach_GivesTheNearestEnd() {
             Assert.That(JumpFlight.HoldFor(air_time: 0f, rise: 0f), Is.EqualTo(0f));

@@ -79,6 +79,23 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // A straight run (TASK-063)
+
+        [Test, Description("On one ground a straight line is open; over the gap of Level_1 it is not")]
+        public void Open_OnAGroundAndOverAGap() {
+            var map = new CellMap(boxes: DeskLevel.Of(number: 1).Boxes);
+            Assert.That(map.Open(from_x: 0.5f, from_z: 0.5f, from_height: 0f, to_x: 0.5f, to_z: 1.5f, step: 0.3f), Is.True);
+            Assert.That(map.Open(from_x: 0.5f, from_z: 8.5f, from_height: 0f, to_x: 0.5f, to_z: 9.5f, step: 0.3f), Is.False);
+        }
+
+        [Test, Description("A corner way over a place with no ground under it is not open")]
+        public void Open_ACornerWayOverNoGround_IsNotOpen() {
+            var map = new CellMap(boxes: DeskLevel.Of(number: 1).Boxes);
+            Assert.That(map.Open(from_x: 1.5f, from_z: 8.5f, from_height: 0f, to_x: 2.5f, to_z: 9.5f, step: 0.3f), Is.False);
+            Assert.That(map.Open(from_x: 2.5f, from_z: 8.5f, from_height: 0f, to_x: 2.5f, to_z: 9.5f, step: 0.3f), Is.True);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
         // The boxes, with the error added to every number.

@@ -1,0 +1,147 @@
+// Copyright (c) STUDIO MeowToon. All rights reserved.
+// Licensed under the MIT License. See LICENSE in the project root for license information.
+
+#nullable enable
+
+using System.Collections.Generic;
+
+namespace Modio.Core {
+    ///////////////////////////////////////////////////////////////////////////////////////////////////
+    // public Classes
+
+    /// <summary>
+    /// Takes a body to Home over the cells: it joins the map, the way and the walk (TASK-064, §11.6).
+    /// The part in the scene only reads the body and gives the buttons.
+    /// </summary>
+    /// <author>h.adachi (STUDIO MeowToon)</author>
+    public sealed class CellGuide {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>How far the place of the body is over its feet.</summary>
+        const float FEET = 0.055f;
+
+        /// <summary>How far under the feet the cell of the body is looked for.</summary>
+        const float FEET_ROOM = 0.05f;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Fields
+
+        /// <summary>The map of the cells.</summary>
+        readonly CellMap _map;
+
+        /// <summary>The walk of the step now.</summary>
+        readonly CellWalk _walk = new CellWalk();
+
+        /// <summary>The cell of Home.</summary>
+        readonly int _goal_i, _goal_j;
+
+        /// <summary>The place of Home.</summary>
+        readonly float _home_x, _home_z;
+
+        /// <summary>The way now.</summary>
+        IReadOnlyList<CellStep>? _way;
+
+        /// <summary>The next step of the way.</summary>
+        int _at;
+
+        /// <summary>The cell the last step was to end in.</summary>
+        (int i, int k, int j) _want;
+
+        /// <summary>True while a step is being walked; true once the last run to Home is begun.</summary>
+        bool _walking, _touching;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Constructor
+
+        /// <summary>Makes the map from the boxes; the goal is the cell under Home.</summary>
+        public CellGuide(float[,] boxes, float home_x, float home_z) {
+            _map = new CellMap(boxes: boxes);
+            _home_x = home_x;
+            _home_z = home_z;
+            _goal_i = (int)System.Math.Floor(home_x);
+            _goal_j = (int)System.Math.Floor(home_z);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Properties [noun, adjective]
+
+        /// <summary>True once the body is at Home, or there is no way.</summary>
+        public bool Ended { get; private set; }
+
+        /// <summary>One line for each new step, for the console; empty when there is none this frame.</summary>
+        public string Note { get; private set; } = "";
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Methods [verb]
+
+        /// <summary>The buttons for now.</summary>
+        public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
+            Note = "";
+            if (Ended) {
+                return WalkButtons.None;
+            }
+            WalkButtons held = WalkButtons.None;
+            if (_walking) {
+                held = _walk.Next(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
+                if (!_walk.Done && !_walk.Failed) {
+                    return held;
+                }
+                _walking = false;
+                if (_walk.Failed) {
+                    _way = null;
+                    Note = "failed ";
+                }
+                if (_touching) {
+                    Ended = true;
+                    Note += "ended at home";
+                    return WalkButtons.None;
+                }
+            }
+            if (!grounded) {
+                return held;
+            }
+            int i = (int)System.Math.Floor(x), j = (int)System.Math.Floor(z);
+            int k = (int)System.Math.Ceiling((y - FEET) - FEET_ROOM);
+            if (_map.StandHeight(i: i, k: k, j: j) is null) {
+                if (_map.StandHeight(i: i, k: k + 1, j: j) is not null) {
+                    k++;
+                } else if (_map.StandHeight(i: i, k: k - 1, j: j) is not null) {
+                    k--;
+                } else {
+                    return held;
+                }
+            }
+            if (i == _goal_i && j == _goal_j) {
+                _touching = true;
+                _walking = true;
+                _walk.BeginTo(target_x: _home_x, target_z: _home_z, x: x, y: y, z: z, time: time);
+                Note += "touch from (" + i + "," + k + "," + j + ")";
+                return _walk.Next(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
+            }
+            if (_way is null || _at >= _way.Count || (i, k, j) != _want) {
+                _way = CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j);
+                _at = 0;
+                if (_way.Count == 0) {
+                    Ended = true;
+                    Note += "no way from (" + i + "," + k + "," + j + ")";
+                    return WalkButtons.None;
+                }
+                Note += "way " + _way.Count + " ";
+            }
+            CellStep step = _way[_at];
+            bool go_on = false;
+            if (step.Move == CellMove.Run && _at + 1 < _way.Count && _way[_at + 1].Move == CellMove.Run) {
+                CellStep after = _way[_at + 1];
+                go_on = after.I - step.I == step.I - i && after.J - step.J == step.J - j;
+            }
+            float stand = _map.StandHeight(i: step.I, k: step.K, j: step.J) ?? (y - FEET);
+            _walk.Begin(step: step, stand: stand, x: x, y: y, z: z, time: time, go_on: go_on);
+            _want = (step.I, step.K, step.J);
+            _at++;
+            _walking = true;
+            Note += step.Move + (step.Move == CellMove.Jump ? " " + step.Cells : "") + " from (" + i + "," + k + "," + j + ") to (" + step.I + "," + step.K + "," + step.J + ")" + (go_on ? " on" : "");
+            return _walk.Next(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
+        }
+    }
+}

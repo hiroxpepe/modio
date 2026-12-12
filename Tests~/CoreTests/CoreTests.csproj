@@ -20,6 +20,7 @@
     <Compile Include="..\..\Scripts\Core\CellWay.cs" />
     <Compile Include="..\..\Scripts\Core\CellWalk.cs" />
     <Compile Include="..\..\Scripts\Core\JumpFlight.cs" />
+    <Compile Include="..\..\Scripts\Core\CellGuide.cs" />
     <Compile Include="..\..\Scripts\Core\Found.cs" />
     <Compile Include="..\..\Scripts\Core\Self.cs" />
     <Compile Include="..\..\Scripts\Core\Seek.cs" />
@@ -69,6 +70,7 @@
     <Compile Include="JumpFlightTests.cs" />
     <Compile Include="DeskHuman.cs" />
     <Compile Include="DeskHumanTests.cs" />
+    <Compile Include="CellGuideTests.cs" />
     <Compile Include="MemoryDepthTests.cs" />
     <Compile Include="DeedTests.cs" />
     <Compile Include="MindTests.cs" />

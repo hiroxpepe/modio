@@ -19,6 +19,18 @@ namespace Modio.Core {
         /// <summary>How much of the height of a cell a box covers, at the least, to make it solid.</summary>
         const float COVER = 0.5f;
 
+        /// <summary>How far apart the points looked at on a line are.</summary>
+        const float SAMPLE = 0.125f;
+
+        /// <summary>How wide the body is from its middle, and how high.</summary>
+        const float BODY_WIDE = 0.15f, BODY_HIGH = 0.8f;
+
+        /// <summary>How many cells past the boxes, each way, the tops are kept for.</summary>
+        const int ROOM = 8;
+
+        /// <summary>A top kept as this or under is no top: the cell is not solid.</summary>
+        const float NONE = -1000000f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -31,8 +43,11 @@ namespace Modio.Core {
         /// <summary>The boxes, as given.</summary>
         readonly float[,] _boxes;
 
-        /// <summary>The tops found so far, by cell.</summary>
-        readonly System.Collections.Generic.Dictionary<(int, int, int), float?> _tops = new System.Collections.Generic.Dictionary<(int, int, int), float?>();
+        /// <summary>The tops found so far, by cell: not a number when not yet looked at, under NONE when not solid.</summary>
+        readonly float[] _tops;
+
+        /// <summary>How many cells the tops are kept for, across, up and ahead.</summary>
+        readonly int _count_across, _count_up, _count_ahead;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -55,6 +70,13 @@ namespace Modio.Core {
                 HighUp = n == 0 ? high_up : System.Math.Max(HighUp, high_up);
                 LowAhead = n == 0 ? low_ahead : System.Math.Min(LowAhead, low_ahead);
                 HighAhead = n == 0 ? high_ahead : System.Math.Max(HighAhead, high_ahead);
+            }
+            _count_across = (HighAcross - LowAcross) + (2 * ROOM);
+            _count_up = (HighUp - LowUp) + (2 * ROOM);
+            _count_ahead = (HighAhead - LowAhead) + (2 * ROOM);
+            _tops = new float[_count_across * _count_up * _count_ahead];
+            for (int n = 0; n < _tops.Length; n++) {
+                _tops[n] = float.NaN;
             }
         }
 
@@ -95,17 +117,55 @@ namespace Modio.Core {
             return topOf(i: i, k: k - 1, j: j);
         }
 
+        /// <summary>
+        /// True when the body can run in a straight line from one place to another: at each point of
+        /// the line there is a top under its feet, no more than the step off the one before, and no
+        /// box in its way.
+        /// </summary>
+        public bool Open(float from_x, float from_z, float from_height, float to_x, float to_z, float step) {
+            float length = (float)System.Math.Sqrt(((to_x - from_x) * (to_x - from_x)) + ((to_z - from_z) * (to_z - from_z)));
+            int count = System.Math.Max(1, (int)System.Math.Ceiling(length / SAMPLE));
+            float height = from_height;
+            for (int n = 1; n <= count; n++) {
+                float x = from_x + ((to_x - from_x) * n / count);
+                float z = from_z + ((to_z - from_z) * n / count);
+                float? top = null;
+                for (int box = 0; box < _boxes.GetLength(0); box++) {
+                    float high = _boxes[box, 1] + _boxes[box, 4];
+                    bool over = System.Math.Abs(x - _boxes[box, 0]) <= (_boxes[box, 3] / 2f) + NEAR && System.Math.Abs(z - _boxes[box, 2]) <= (_boxes[box, 5] / 2f) + NEAR;
+                    if (over && high <= height + step + NEAR && (top is null || high > top)) {
+                        top = high;
+                    }
+                    bool near = System.Math.Abs(x - _boxes[box, 0]) < (_boxes[box, 3] / 2f) + BODY_WIDE && System.Math.Abs(z - _boxes[box, 2]) < (_boxes[box, 5] / 2f) + BODY_WIDE;
+                    if (near && high > height + step + NEAR && _boxes[box, 1] < height + BODY_HIGH) {
+                        return false;
+                    }
+                }
+                if (top is null || height - top.Value > step + NEAR) {
+                    return false;
+                }
+                height = top.Value;
+            }
+            return true;
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
         // The highest top of the boxes that make the cell solid, or null when none does.
         float? topOf(int i, int k, int j) {
-            if (_tops.TryGetValue((i, k, j), out float? known)) {
-                return known;
+            int across = (i - LowAcross) + ROOM, up = (k - LowUp) + ROOM, ahead = (j - LowAhead) + ROOM;
+            if (across < 0 || across >= _count_across || up < 0 || up >= _count_up || ahead < 0 || ahead >= _count_ahead) {
+                return topFrom(i: i, k: k, j: j);
             }
-            float? found = topFrom(i: i, k: k, j: j);
-            _tops[(i, k, j)] = found;
-            return found;
+            int at = (((across * _count_up) + up) * _count_ahead) + ahead;
+            float known = _tops[at];
+            if (float.IsNaN(known)) {
+                float? found = topFrom(i: i, k: k, j: j);
+                known = found ?? NONE;
+                _tops[at] = known;
+            }
+            return known <= NONE ? null : known;
         }
 
         // The highest top of the boxes that make the cell solid, worked out from the boxes.
