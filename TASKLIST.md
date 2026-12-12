@@ -72,6 +72,15 @@ change in as a commit.
 + [ ] TASK-065 [PHASE-06]: Make the map only from what the eye of the NPC has seen
 + [ ] TASK-066 [PHASE-06]: Give the buttons to the body of the NPC only, not to the player
 + [ ] TASK-067 [PHASE-06]: Make the NPC press Start in the right order, from Title to Ending
++ [ ] TASK-068 [PHASE-06]: Cut a found box to the range that was seen
++ [ ] TASK-069 [PHASE-06]: Let the map of cells take one box at a time
++ [ ] TASK-070 [PHASE-06]: Tell which cells the eye sees
++ [ ] TASK-071 [PHASE-06]: Know Home only after it has been seen
++ [ ] TASK-072 [PHASE-06]: Go to the edge of the known when Home is not seen
++ [ ] TASK-073 [PHASE-06]: Look around with a reason and a limit
++ [ ] TASK-074 [PHASE-06]: Show the cells that are not seen, for the one who looks
++ [ ] TASK-075 [PHASE-06]: Give the mind two doors and let fear and sense of direction show
++ [ ] TASK-076 [PHASE-06]: Press Start at Title and Ending by a part of the scene
 
 ## Detail
 
@@ -2886,7 +2895,9 @@ Still not good: the body comes to rest at each change of its way (about twice th
 
 ### TASK-065
 
-Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-064` is done. The map is made only from the boxes the eye has found (`TASK-050`), and kept in memory; the NPC is never given the whole level (§5.7).
+Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is in §11.7 and is cut in the tasks `TASK-068` to `TASK-074`. The map is made only from the boxes the eye has found, and kept in memory; the NPC is never given the whole level. (`TASK-050` was dropped; the box of a found thing is now cut by `TASK-068`.) This task is done when `TASK-068` to `TASK-074` are done and the check on the PC below passes.
+
+The check on the PC, when the tasks are done: (1) the log at the start gives 0 boxes known, and the number grows as the body walks, and is not the whole level at the start; (2) `CellWalkEdge` holds no call of `FindObjectsByType<Collider>` (a search of the file); (3) the three levels are cleared with a body of no fear and a sense of direction of 1, by the way of `TASK-067`; (4) the log of looking shows no place looked at twice, and no more than 360 degrees turned in one place; (5) three pictures from `capture.game_view` (at the start, half way, at Home) show the dark grey going from the cells as they are seen.
 
 ### TASK-066
 
@@ -2973,3 +2984,131 @@ Left in this task, after the check on 2026-12-12. It is open, not done:
 1. The press at Title and at Ending is made by the Webio call `runtime.simulate_key`, not by the NPC.
 2. `PressOrder.Plan` is not called by any code that runs in a scene. The three presses in the levels come from `StartPress.Due` in `CellWalkEdge`.
 3. The task for the NPC play on the PC, named above as a separate task, is not yet put in this list.
+
+Detail of 2026-12-13 for `TASK-066` (§11.7.1 row 9). Today `CellWalkEdge.Start` gives the set of buttons to every `InputMapper` of the scene. Change it to give the set to the `InputMapper` of the body that holds the part (found on the same object or its parent), and to none other. This cannot be tested in the core, since it is a call of the engine. The check is on the PC: make a scene with two bodies, the part on one only; the other body must not move while the first walks to Home. The log gives the name of the body that was given the buttons.
+
+Detail of 2026-12-13 for `TASK-067`: the press at Home is done (`StartPress.Due`). What is left is the press at Title and at Ending, by a part of the scene (`TASK-076`).
+
+### TASK-068
+
+Put in on 2026-12-13, at the GO of the master (§11.7.2). A found box is cut to the range that was seen, so a floor that is seen in part is not known whole.
+
+Files: `Scripts/Core/SeenBox.cs` (class `SeenBox`, namespace `Modio.Core`) and `Tests~/CoreTests/SeenBoxTests.cs`.
+
+What is made: `public static float[]? Clip(float[] box, float eye_x, float eye_z, float reach)`. A box is a row as `CellMap` takes it: the middle across, the bottom, the middle ahead, then the size across, up and ahead. The answer is the same row cut, across and ahead, to the square from `eye - reach` to `eye + reach`; the height is not cut. It is null when the box does not touch the square.
+
+First RED, in `SeenBoxTests`, each test under 0.1 second:
+
++ `Clip_CutsAFloorToTheReach`: the box `{0f, -1f, 16f, 20f, 1f, 40f}` (across -10 to 10, ahead -4 to 36), eye at 0 and 0, reach 5. The answer is `{0f, -1f, 0.5f, 10f, 1f, 9f}`, each number to 0.001.
++ `Clip_GivesNothingForABoxOutOfReach`: the box `{20f, 0f, 0f, 2f, 1f, 2f}` gives null.
++ `Clip_KeepsABoxThatIsInsideTheReach`: the box `{1f, 0f, 1f, 2f, 1f, 2f}` gives the same row.
+
+Done when the three tests pass. The call of `Clip` in `BroadPhaseEdge` is joined in `TASK-069`.
+
+### TASK-069
+
+Put in on 2026-12-13, at the GO of the master (§11.7.4). The map takes a box only when it is given.
+
+Files: `Scripts/Core/CellMap.cs` and `Tests~/CoreTests/CellMapLearnTests.cs`.
+
+What is made: a second constructor `CellMap(int low_across, int high_across, int low_up, int high_up, int low_ahead, int high_ahead)` that makes an empty block of cells; `public void Learn(float[] box)` that takes one box (the row of `TASK-068`) and clears the tops kept for the cells that box covers, and for no other; and `public void MarkSeen(int i, int k, int j)` with `public bool IsSeen(int i, int k, int j)`. The first constructor stays. The block must hold every box of the three levels (across -9.8 to 4.8, up -5.5 to 8.0, ahead -1.2 to 32.5, from the start at 0 and 0.05 and 0); a proposal is across -32 to 32, up -16 to 16, ahead -16 to 80, set when the first test is written.
+
+First RED, in `CellMapLearnTests` (the numbers of the cell are checked against `StandHeight` when the test is written):
+
++ `Learn_GivesAStandOnlyAfterTheFloorIsGiven`: a block as in the proposal; the floor `{0f, -1f, 10f, 4f, 1f, 20f}`. Before `Learn`, `StandHeight(0, 0, 10)` is null; after it, it is 0 to 0.01.
++ `Learn_DoesNotChangeACellThatTheBoxDoesNotCover`: the cell `(20, 0, 10)` has no stand before and after the same `Learn`.
++ `MarkSeen_IsKeptForThatCellOnly`: after `MarkSeen(0, 0, 3)`, `IsSeen(0, 0, 3)` is true and `IsSeen(0, 0, 4)` is false.
+
+Then `CellWalkEdge` gives each box found by the eye, cut by `SeenBox.Clip`, to `Learn`, and the call that reads every `Collider` of the scene goes. A change in the log: the number of boxes known, at the start and at each new box.
+
+### TASK-070
+
+Put in on 2026-12-13, at the GO of the master (§11.7.3). Which cells the eye sees.
+
+Files: `Scripts/Core/SeenCells.cs` and `Tests~/CoreTests/SeenCellsTests.cs`.
+
+What is made: `public static bool Contains(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, int cell_i, int cell_k, int cell_j)`. The middle of a cell is `(i + 0.5, k + 0.5, j + 0.5)`. A heading of 0 is ahead (the positive z), and a turn to the right (the positive x) is a positive angle. True when the middle is within `reach` of the eye, within `half_yaw` of the heading across, and within `half_pitch` up or down.
+
+First RED, in `SeenCellsTests`: the eye at 0.5, 1.6, 0.5, heading 0, reach 5, `half_yaw` 60, `half_pitch` 45:
+
++ `Contains_SaysYesForACellAhead`: the cell `(0, 0, 3)` is true.
++ `Contains_SaysNoForACellBehind`: `(0, 0, -3)` is false.
++ `Contains_SaysNoForACellPastTheReach`: `(0, 0, 7)` is false.
++ `Contains_SaysNoForACellTooFarToTheSide`: `(4, 0, 2)` is false (63 degrees across).
+
+The next RED tests, one at a time: a solid box in the way hides the cell behind it (the stepping of 11.7.3), and a cell that is seen and has no box is marked seen in the map.
+
+### TASK-071
+
+Put in on 2026-12-13, at the GO of the master (§11.7.5). Home is known only after it has been seen.
+
+Files: `Scripts/Core/CellGuide.cs` and `Tests~/CoreTests/CellGuideHomeSeenTests.cs`.
+
+What is made: a constructor `CellGuide(CellMap map)` with no Home; `public bool HomeKnown { get; }`; and `public void SeeHome(float home_x, float home_z)` that sets the goal cell as the constructor of today does. The constructor of today stays for the tests that are made.
+
+First RED: `HomeKnown_IsFalseAtTheStart` (the map is empty), and `HomeKnown_IsTrueAfterSeeHome` (`SeeHome(0f, 28.75f)`). Then `CellWalkEdge` calls `SeeHome` when a box named `Home` is among the boxes the eye found (by `Tag` and `INameSource`), and no longer calls `GameObject.Find("Home")`.
+
+### TASK-072
+
+Put in on 2026-12-13, at the GO of the master (§11.7.5). The edge of the known.
+
+Files: `Scripts/Core/CellFrontier.cs` and `Tests~/CoreTests/CellFrontierTests.cs`.
+
+What is made: `public static bool Nearest(CellMap map, int from_i, int from_k, int from_j, out int goal_i, out int goal_j)`. An edge cell is a cell that can be stood on and is seen, and has at least one cell next to it, in the 8 directions at its own level, that is not seen. The answer is the nearest by the cost of `CellWay`; false when there is none.
+
+First RED: `Nearest_GivesFalseWhenNothingIsSeen` (an empty map), and `Nearest_GivesTheCellThatTouchesAnUnseenCell` (one cell that can be stood on, marked seen, with the cells next to it not seen: the answer is that cell). Then the way of `CellGuide` goes to the cell of `Nearest` when `HomeKnown` is false.
+
+### TASK-073
+
+Put in on 2026-12-13, at the GO of the master (§11.7.6). The body looks around only with a reason, and only once in a place.
+
+Files: `Scripts/Core/LookAround.cs` and `Tests~/CoreTests/LookAroundTests.cs`.
+
+What is made: `public sealed class LookAround` with `public LookAround()`; `public void Cover(float heading_degrees, float half_yaw)` that marks as seen each of the 8 directions (the middles at 0, 45, 90 and so on, from the heading, to the right) whose middle is within `half_yaw` of the heading; `public bool Done { get; }` that is true when all 8 are seen; `public float? Next(float heading_degrees, bool edge_in_view, bool home_in_view)` that gives the angle to turn (positive to the right) or null; and `public void NewPlace()` that clears the marks.
+
+`Next` gives null when an edge is in view, when Home is in view, or when `Done`. Otherwise it gives the angle that puts the middle of the nearest direction that is not seen straight ahead, by the shorter way round, and to the right when both ways are equal.
+
+First RED, in `LookAroundTests`:
+
++ `Next_GivesNothingWhenAnEdgeIsInView` and `Next_GivesNothingWhenHomeIsInView`.
++ `Next_TurnsToTheNearestDirectionThatIsNotSeen`: after `Cover(0f, 60f)` the directions 0, 45 and -45 are seen; `Next(0f, false, false)` is 90 (the two ways are equal, so to the right).
++ `Done_IsTrueAfterFourCoversAtRightAngles`: `Cover(0f, 60f)`, `Cover(90f, 60f)`, `Cover(180f, 60f)` and `Cover(270f, 60f)` give `Done` true, and then `Next(0f, false, false)` is null.
++ `NewPlace_ClearsTheMarks`.
+
+The reason for each turn goes in the log (11.7.6 row 7); the log line is made in `CellWalkEdge`, from the answer of `Next`.
+
+### TASK-074
+
+Put in on 2026-12-13, at the GO of the master (§11.7.8). A view of what is not seen, for the one who looks.
+
+Files: `Runtime/UnseenTint.cs` (a part, for the editor and a development build only), and `Tests~/CoreTests/DebugViewKeptOutTests.cs`.
+
+What is made: the part gives a dark grey, with `MaterialPropertyBlock` on `_Color` and `_BaseColor`, to each thing drawn in the scene that holds a box not yet in the map, and takes it off when that box is taken. On the floor it puts a thin mark of 1 m on each seen cell. When play stops, and when the part is taken away, every colour and mark is taken off. No shared material and no file is changed.
+
+First RED, in the core: `NoFileOfCoreNamesTheTint`: no file under `Scripts/Core` holds the word `UnseenTint`. The rest is checked on the PC, with three pictures of `capture.game_view` (see `TASK-065`), and with a look at the changes kept in `stemic` after play (there must be none).
+
+Needs `TASK-069` (the map that says what is seen).
+
+### TASK-075
+
+Put in on 2026-12-13, at the GO of the master (§11.7.7). The mind gets two doors, and the nature shows in the way.
+
+Files: `Scripts/Core/IMind.cs`, `Runtime/EngineMind.cs`, `Scripts/Core/SightLimit.cs` and `Tests~/CoreTests/SightLimitTests.cs`.
+
+What is made: in `IMind`, `float SenseOfDirection { get; }` (0 to 1) and `float Need(string need)`; `EngineMind` fills them from `animo`; and `public static float Reach(float reach, float fear)` in `SightLimit`, with `fear` from 0 to 1 (`Runtime` changes the scale of `animo` to this).
+
+First RED, in `SightLimitTests`:
+
++ `Reach_IsWholeWhenThereIsNoFear`: `Reach(30f, 0f)` is 30 to 0.001.
++ `Reach_NeverGrowsWithFear`: for `fear` 0, 0.25, 0.5, 0.75 and 1 the answers never go up.
++ `Reach_IsNeverNothing`: `Reach(30f, 1f)` is over 0.
+
+The form of the rule, and the use of the sense of direction in the map, are made after the first tests, and the numbers are measured on the PC.
+
+Blocked until `animo` holds the sense of direction (not found in the code on 2026-12-13). Put it first in the list of `animo`.
+
+### TASK-076
+
+Put in on 2026-12-13, at the GO of the master (§11.7.1 row 10). The press of Start at Title and at Ending by a part of the scene.
+
+Today these two presses are made by Webio, with `runtime.simulate_key`. A part of the scene (`Runtime`) must press Start there, by the same rule table of germio.json. How a part reads that table at run time is not known yet: first read it in `germio` (a reading only, no code), and write the answer in this task. Then the first RED is written.

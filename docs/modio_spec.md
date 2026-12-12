@@ -2320,4 +2320,129 @@ against the play of the master; the way and the walk part made again from
 the real moves; the map made only from what the eye has seen; and the
 buttons given to the body of the NPC only. Until `TASK-065` and
 `TASK-066` are done, the NPC still reads the whole level and takes the
-body of the player: these two are owed, and are not hidden.
+body of the player: these two are owed, and are not hidden. They are put in detail in §11.7.
+
+### 11.7 The NPC that knows only what it has seen (2026-12-13)
+
+**The rule.** The NPC acts only on what its own eye has seen. Every number
+comes from the body (`Sight`, §3.7.3) or from the mind (`animo`); the
+`Runtime` part holds no number of its own. This is the design of `TASK-065`,
+`TASK-066` and `TASK-067`, cut into the tasks `TASK-068` to `TASK-076`.
+
+**What is owed today.** The check of the whole game (2026-12-12) passed with a
+map of the whole level, a Home that was found by name, and buttons given to
+every body that can take them (§11.6). The three owed things are put right
+here, in this order, and each is written in the list of tasks.
+
+#### 11.7.1 The flow
+
+| No. | Step | What it does | Where it lives |
+| --- | --- | --- | --- |
+| 1 | The eye | `Sight` (`reach`, `halfYaw`, `halfPitch`, `eyeHeight`, `eyes`) gives a wide check, then the wedge, then one line (§3.7) | `Runtime` reads it once (§3.7.6) |
+| 2 | A found box | The box of each thing found is cut to the range that was seen (11.7.2) | `Scripts/Core/SeenBox.cs` |
+| 3 | The seen cells | A cell is seen when its middle is in the wedge and no seen solid box is in the way (11.7.3) | `Scripts/Core/SeenCells.cs` |
+| 4 | The map | `CellMap` takes a box only when it is given, one at a time (11.7.4) | `Scripts/Core/CellMap.cs` |
+| 5 | Home | Home is known only after it has been seen (11.7.5) | `Scripts/Core/CellGuide.cs` |
+| 6 | The edge of the known | When Home is not seen, the way goes to the nearest cell that touches a cell not yet seen (11.7.5) | `Scripts/Core/CellFrontier.cs` |
+| 7 | Looking around | When nothing in view gives a way, the body turns to look, by the rules of 11.7.6 | `Scripts/Core/LookAround.cs` |
+| 8 | The way and the walk | `CellWay`, `CellWalk` and `JumpFlight` stay as they are (§11.3, §11.4) | `Scripts/Core` |
+| 9 | The buttons | The set of buttons goes to the `InputMapper` of the body that holds the part, and to no other (`TASK-066`) | `Runtime/CellWalkEdge.cs` |
+| 10 | Start | At Home, and beaten: press Start (`StartPress.Due`, as in germio.json). At Title and Ending a part of the scene reads the same rule table (`TASK-076`) | `Scripts/Core/StartPress.cs` |
+
+#### 11.7.2 A found box is cut to what was seen
+
+`BroadPhaseEdge` gives the bounds of the whole collider. A floor is one big
+box, so the whole floor would be known when a small part of it is seen. So the
+box is cut, in across and ahead, to the square of side `2 * reach` round the
+eye, before the map takes it. The height is not cut. This is the first
+step; the cut by the wedge is not made yet (not known if it is needed).
+
+#### 11.7.3 The cells that are seen
+
+A cell is seen when its middle is inside `reach`, `halfYaw` and `halfPitch`
+from the eye, and when a straight line from the eye to its middle, stepped
+cell by cell, does not go through a solid cell of a box already taken. A cell
+that is seen and holds no box is known to be empty. This is how a hole in the ground is known:
+the cells over it are seen, and no floor is in them. The cost of the stepping
+is to be measured on the PC; a test of the core must keep to 0.1 second.
+
+#### 11.7.4 The map that grows
+
++ `CellMap` has a second constructor that makes an empty map of a fixed block of cells (`arena`) round the start, and a method `Learn` that takes one box. `Learn` clears the tops kept for the cells that box covers, and for no other.
++ The three levels reach, from the start at (0, 0.05, 0): across -9.8 to 4.8, up -5.5 to 8.0, and ahead -1.2 to 32.5 (measured from `DeskLevels` on 2026-12-13). A test keeps every box of the three levels inside the block. The numbers of the block are set when the first test is written.
++ A map is made for each level, and thrown away when the level changes. When the body falls and the level goes back to its start (`sig_despawn`), the map stays, for it is the same level.
++ `Learn` is the only place that makes new things. A tick that finds no new box makes nothing (zero garbage, `TASK-031`).
+
+#### 11.7.5 Home, and the edge of the known
+
+Home is not given to the guide at the start. It is known when a box with the
+name `Home` has been seen (by the way of `Tag` and `INameSource`, §3.6). Until
+then the way goes to the nearest cell that can be stood on and touches a cell
+that is not yet seen (`CellFrontier`). When Home is seen, the way goes to Home.
+Three levels have Home 28.75 ahead of the start, so Home is not seen from the
+start, and the NPC has to go and look.
+
+#### 11.7.6 Looking around
+
+The body turns on the spot only when it has a reason, and the reason is put in
+the log. The rules:
+
+| No. | Rule | What it says |
+| --- | --- | --- |
+| 1 | When | Only when no cell of the edge of the known is in view and Home is not in view. If one is in view the body walks to it; if Home is in view it goes to Home. |
+| 2 | What is kept | The place where the body stands is cut in 8 directions of 45 degrees (as the moves are). Each is marked seen or not seen. |
+| 3 | Where to turn | To the nearest direction that is not seen, by the shorter way round. |
+| 4 | When to stop | When the wedge covers that direction, it is marked seen, and the body goes on to the next. At once, if a new edge or Home comes into view. |
+| 5 | The limit | When all 8 are seen, the place is done. **The body never looks around again in that place.** |
+| 6 | When nothing is found | The body goes to the next nearest edge of the known. |
+| 7 | The reason | Every turn has a reason in the log (`no_edge_in_view`, for example). A turn with no reason fails a test. |
+| 8 | In the log | The place, the reason and the angle turned, for each look. On the PC the total turned in one place must not be over 360 degrees, and no place is looked at twice. |
+
+Not known yet: how fast the body turns (a number was measured earlier, to be
+found in the code), and if the body has a head (`Sight` `eyes`) that can turn
+without the body. If it has, a turn of the head comes first.
+
+#### 11.7.7 The mind, and how it shows in the way
+
+`IMind` is given two more doors: `float SenseOfDirection { get; }` (0 to 1) and
+`float Need(string need)` (settled by the master on 2026-11-14, in
+`docs/place_memory_design.md`). `Runtime` reads them once at the start, as it
+reads `Sight`, and gives `Scripts/Core` plain numbers.
+
+| No. | Value | Shows in | Form (the numbers are measured later) |
+| --- | --- | --- | --- |
+| 1 | `fear` (a Need of `animo`) | The range that is looked at | The range used is never more than `reach`. With no fear it is the whole `reach`. More fear gives less, and never nothing. And the body looks all round when it comes into a new place |
+| 2 | The sense of direction | How many seen boxes stay in the map | At 1 all stay. Lower, the boxes of the least `Depth` are let go first, and a place may be looked at again |
+| 3 | `Depth` | The order in which they are let go | As §3.2 of `place_memory_design.md` |
+
+A body with no fear and a sense of direction of 1 must clear the three levels
+as it does today. That is the test that comes first. That a nature shows is
+shown by a number from the PC: a nature with more fear takes more steps or time
+in the same level.
+
+`animo` has `fear` as a Need. The sense of direction is in the design of
+`animo` (schema 1.5) but was not found in its code on 2026-12-13, so it is the
+first thing `animo` owes. Its scale for `fear` looks to be 0 to 100 in the
+examples; `Runtime` changes it to 0 to 1 (not known yet).
+
+#### 11.7.8 A view of what is not seen, for the one who looks
+
+For debugging only. A part in `Runtime` (`UnseenTint`), in the editor and in a
+development build only, gives a dark grey to everything that has not been seen,
+and takes it off when it is seen. The rules:
+
++ The colour is put with `MaterialPropertyBlock`, on both `_Color` and `_BaseColor`, and never on a shared material, so no file changes.
++ All the colours are taken off when play stops, and when the part is taken away.
++ The part reads every thing drawn in the scene, but it only gives colour. Nothing it reads goes to the NPC (a test keeps it out of `Scripts/Core`).
++ A floor is one box, so it cannot show a part seen. A thin mark of 1 m is put on each seen cell of the floor.
++ What is seen is taken from the same set as the map, so the picture and the knowledge cannot differ.
+
+The picture is also the first proof that the NPC does not know the whole level:
+`capture.game_view` can take it.
+
+#### 11.7.9 What is still owed, and not hidden
+
++ The wish of the mind (to go home, to look, to rest) should come from `animo` through a deed (`Seek`, `Deed`). The NPC has one wish only, to reach Home, so there is no deed layer here. This is a debt.
++ The sense of direction is not yet in `animo` (11.7.7).
++ The way of looking when Home is not in view (11.7.5, 11.7.6) is a proposal of 2026-12-13 and is not found in the older design papers.
++ The height of the head, and whether the body has a head that turns, are not known.
