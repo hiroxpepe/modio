@@ -1511,7 +1511,7 @@ direction, not only north, east, south and west.
 | --- | --- | --- |
 | 1 | The jump | a run jump: `y` and up held, and `b` held, not let go, so the jump goes up all the way (feet up to `JUMP_TOP`, `1.77` measured; `1.83` from the code) |
 | 2 | How high a face is met | the `RayBox` goes from `RAY_BASE` to `RAY_TOP` (`0.4675`) over the feet; so, over the top of `A`, from `RAY_BASE` up to `JUMP_TOP` plus `RAY_TOP` (`2.24`), going up, and from there down again, coming down |
-| 3 | When it is a link | `B` is apart from `A` across (no side link between them; `B` may be higher, as high, or lower), the space across from `A` to `B` on a straight line (at any angle) is no more than `GRAB_REACH`, no other kept piece is between them (in the space between, made wider by the radius) from the top of `A` plus `RAY_BASE` to the top of `A` plus `JUMP_TOP` plus `0.8`, and the flight comes to `B` high enough (row 4) |
+| 3 | When it is a link | `B` is apart from `A` across (no side link between them), the top of `B` is over the top of `A` plus `RAY_BASE` (a run jump to a piece as high or lower goes past a small piece: read in the real `Level_2` on 2026-12-12, from a block of `1` to a block of `1`, the body went over it and off the level), the space across from `A` to `B` on a straight line (at any angle) is no more than `GRAB_REACH`, no other kept piece is between them (in the space between, made wider by the radius) from the top of `A` plus `RAY_BASE` to the top of `A` plus `JUMP_TOP` plus `0.8`, and the flight comes to `B` high enough (row 4) |
 | 4 | High enough | at the space across, the feet are at the top of `A` plus `6.0 t` less `9.81 t t` over `2`, with `t` the space across over `3.25`; the top of the `RayBox` must be at least `GRAB_MORE` (`0.1`) over the base of `B` |
 | 5 | `GRAB_REACH` | `4.5`. Measured: a run jump with `b` held went `5.4` across to come down `0.5` higher (row "Measured with `b` held", below). It is kept under that, to have room. The speed across in the air was more than `3.25`; why is not yet known |
 | 6 | The aim | the point of `B` nearest `A`, `AIM_IN` (`0.5`) inside its sides (its middle when it is smaller): never a corner |
@@ -1548,7 +1548,10 @@ speed at its start.
 turn. While it moves (`0.5` or more a second), it goes on, and turns at
 once, up to `STEER_MOST` (`30` degrees); over that, it stops and turns in
 place. From still, it turns in place to `FACE_NEAR` (`5` degrees) first,
-so a run or a jump starts on its way. At the side, a jump is always
+so a run or a jump starts on its way. A place nearer than `NEAR_PLACE`
+(`1`) is walked to only when it is faced to `FACE_NEAR`, so the body does
+not go round and round it (read in the real `Level_2` on 2026-12-12: on a
+block of `1`, the body went round the start of its run). At the side, a jump is always
 taken. Read in the real `Level_2` on 2026-12-12: a walk with a turn of
 `5` degrees stopped and went again each `4` frames.
 
@@ -1584,7 +1587,7 @@ when the crystal is seen, go to it; jump down; do not go back").**
 | 2 | No turning round | the body never turns round in place to look. It sees what is in front of it (the sight is `180` degrees wide) as it goes |
 | 3 | When the crystal is seen | a path to the piece under it, when that piece is known; if not, the link to the piece nearest the crystal (across and up or down) |
 | 4 | When the crystal is not seen | the link to a piece not yet stood on: the lowest first, then the one most in front of the way faced |
-| 5 | Not going back | a piece already stood on is never taken by rule 3 or 4. When there is no other link, the body walks on to the side of its piece most in front, and looks again |
+| 5 | Not going back | a piece already stood on is never taken by rule 3 or 4. When there is no other link, the path through pieces stood on to a new piece is taken; when there is none, the body walks on to the side of its piece most in front, and stands there (it does not turn) |
 | 6 | Going down | a link to a lower piece (go down) is a walk to the side, and a jump off it with the walk (`b` with up, no `y`), so the body is clear of the side |
 | 7 | A run that needs room | a jump whose way needs the run speed is a link only when the piece stood on is at least `RUN_ROOM` (`0.6`) long on the way (the body gets to the run speed in about `0.2`, as its speed goes up by `30` a second); the body goes back only while there is ground of its piece behind it (to `BACK_ROOM`, `0.3`, from the back side) |
 

@@ -60,6 +60,9 @@ namespace Modio.Core {
         /// <summary>How far from the back side of its piece the body stops going back.</summary>
         public const float BACK_ROOM = 0.3f;
 
+        /// <summary>Nearer than this, a place is walked to only when it is faced (FACE_NEAR), so the body does not go round it.</summary>
+        public const float NEAR_PLACE = 1f;
+
         /// <summary>Under this speed, the body is still, for the turn at which it goes on.</summary>
         public const float STILL_SPEED = 0.5f;
 
@@ -262,6 +265,9 @@ namespace Modio.Core {
                 return none;
             }
             float rise = to_piece.Top - from_piece.Top;
+            if (to_piece.Top < from_piece.Top + Pieces.RAY_BASE) {
+                return none;
+            }
             float flight = across / Crossing.RUN_SPEED;
             float feet = from_piece.Top + (Crossing.JUMP_SPEED * flight) - (0.5f * Crossing.FALL * flight * flight);
             if (feet + RAY_TOP < to_piece.Base + GRAB_MORE) {
@@ -551,7 +557,8 @@ namespace Modio.Core {
         /// <summary>A step of walking to a place: a turn in place first when the place is more than STEER_MOST off the way faced; under that, the body walks and turns at once.</summary>
         static CrossingStep walkTo(float x, float z, float heading, float to_x, float to_z) {
             float turn = Crossing.Turned(degrees: Crossing.WayOf(x: to_x - x, z: to_z - z) - heading);
-            return new CrossingStep(motion: Math.Abs(turn) > STEER_MOST ? CrossingMotion.Idle : CrossingMotion.Walk, turn: turn, done: false);
+            float most = far(x: x, z: z, to_x: to_x, to_z: to_z) < NEAR_PLACE ? Crossing.FACE_NEAR : STEER_MOST;
+            return new CrossingStep(motion: Math.Abs(turn) > most ? CrossingMotion.Idle : CrossingMotion.Walk, turn: turn, done: false);
         }
 
         /// <summary>A step that keeps the motion under way.</summary>
@@ -784,7 +791,7 @@ namespace Modio.Core {
                 if (out_far > THERE) {
                     return walkWithin(from_piece: from_piece, map: map, x: x, z: z, heading: heading, to_x: clamp(value: x + (ahead_x * out_far), low: low_x, high: high_x), to_z: clamp(value: z + (ahead_z * out_far), low: low_z, high: high_z), body_radius: body_radius);
                 }
-                return new CrossingStep(motion: CrossingMotion.Idle, turn: STEER_MOST, done: false);
+                return new CrossingStep(motion: CrossingMotion.Idle, turn: 0f, done: false);
             }
             startMove(from: from_piece.ID, to: best, link: best_link, x: x, y: y, z: z, time: time, map: map, home_x: home_x, home_z: home_z, body_radius: body_radius);
             return moveStep(x: x, z: z, y: y, heading: heading, ahead_speed: ahead_speed, body_radius: body_radius, touch: touch, map: map, time: time);

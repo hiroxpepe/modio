@@ -120,6 +120,9 @@ namespace Modio.Tests.Core {
             CrossingStep looking = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 2.5f, heading: 0f, home_x: 0f, home_y: 0f, home_z: 20f, time: 0f);
             Assert.That(looking.Motion, Is.EqualTo(CrossingMotion.Walk));
             Assert.That(Math.Abs(looking.Turn), Is.LessThanOrEqualTo(Crossing.FACE_NEAR));
+            CrossingStep at_the_side = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 4.75f, heading: 0f, home_x: 0f, home_y: 0f, home_z: 20f, time: 0.1f);
+            Assert.That(at_the_side.Motion, Is.EqualTo(CrossingMotion.Idle));
+            Assert.That(at_the_side.Turn, Is.EqualTo(0f));
         }
 
         [Test]
@@ -227,6 +230,18 @@ namespace Modio.Tests.Core {
             CrossingStep walking = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 0f, heading: 20f, home_x: 0f, home_y: 0f, home_z: 10f, time: 0f);
             Assert.That(walking.Motion, Is.EqualTo(CrossingMotion.Walk));
             Assert.That(walking.Turn, Is.EqualTo(-20f).Within(0.5f));
+        }
+
+        [Test]
+        public void Step_AWalkToANearPlaceWithATurn_TurnsInPlaceFirst() {
+            var map = new PieceMap();
+            map.Keep(piece: piece(id: 1, low_x: -5f, high_x: 5f, low_z: -5f, high_z: 15f, low_y: -0.5f, high_y: 0f));
+            var touch = new TouchState();
+            touch.Touch(piece_id: 1, side: TouchSide.Under);
+            var crossing = new PieceCrossing();
+            CrossingStep turning = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 0f, heading: 20f, home_x: 0f, home_y: 0f, home_z: 0.6f, time: 0f);
+            Assert.That(turning.Motion, Is.EqualTo(CrossingMotion.Idle));
+            Assert.That(turning.Turn, Is.EqualTo(-20f).Within(0.5f));
         }
 
         [Test]

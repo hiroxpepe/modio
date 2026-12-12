@@ -2523,12 +2523,13 @@ The piece under `Home` is the kept piece of kind `Ground` or `Block` whose bound
 9. The same, with the base of the ground too high for the flight to meet its face: it is no jump that takes hold
 10. A walk to `Home` with a turn of `20`: `Walk`, with the turn (§5.7.1, "Turning while moving")
 11. A jump of `3` across, the body still at `0.2` from the side: the move stays the jump, and the next step is `Back` (§5.7.1, "A jump with no room for its run")
-12. No link: `Walk` on to the side in front, with no turn round (§5.7.1, "Looking", rows 2 and 5)
+12. No link: `Walk` on to the side in front; at the side, `Idle` with no turn (§5.7.1, "Looking", rows 2 and 5)
 13. The crystal not seen, a higher and a lower new piece: the move goes down to the lower one (row 4)
 14. A piece stood on is not taken again, when another link is there (row 5)
 15. Going down: `Walk` away from the side and when still; `Jump` at the side while moving (row 6)
 16. A run jump from a piece of `0.5`: no jump (row 7)
 17. `PieceEye.InSight`: a point in the sight with nothing on the line is seen; not when a piece is on the line, out of the yaw, or out of reach
+18. A walk to `Home` `0.6` ahead with a turn of `20`: `Idle`, with the turn (§5.7.1, "Turning while moving", `NEAR_PLACE`)
 
 ### TASK-054
 
