@@ -2371,7 +2371,7 @@ Put in on 2026-12-12, by the master's word ("OK! GO! TDD!"). In the real `stemic
 | 5 | `Crossing.CLIMB_MOST` | `1`: the highest step climbed. `1` was measured. A higher rise may be the top of a box with room under it, which a body goes under, not up: the desk `Level_3` has one, `1.5` over the ground, and a body ran under it and fell |
 | 6 | `CrossingDeed.Step`, at a step to climb | when the deed is going back: `Back` while the rise is under `CLIMB_BACK` away, then `Run` and the going back ends. When it is not going back: `Run` when the rise is `CLIMB_BACK` or more away, or the ahead speed is `1` or more (coming at the step already); any other time, `Back`, and the going back starts. After the going back ends, the deed keeps `Run` until the climb starts or the step is gone, so the slow start of a real run does not turn it back. This comes after the turn to the way (`FACE_NEAR`) and before `Pick` |
 
-**What is made, in `Tests~/CoreTests/DeskWorld.cs`:**
+**What is made, in `Tests~/CoreTests/PieceDesk.cs`:**
 
 | No. | Part | Value or rule |
 | --- | --- | --- |
@@ -2494,7 +2494,7 @@ Put in on 2026-12-12 (§5.7.1, the map and the links).
 
 Put in on 2026-12-12 (§5.7.1, the mind). It takes the place of `CrossingDeed` for a run in a scene; `CrossingDeed` and its tests stay as they are.
 
-**What is made, in `Scripts/Core/PieceCrossing.cs` (namespace `Modio.Core`):** `sealed class PieceCrossing`, with `CrossingStep Step(float x, float z, float y, float heading, float ahead_speed, float body_radius, TouchState touch, PieceMap map, float home_x, float home_z, bool home_met)`. Each step, it does, in this order:
+**What is made, in `Scripts/Core/PieceCrossing.cs` (namespace `Modio.Core`):** `sealed class PieceCrossing`, with `CrossingStep Step(float x, float z, float y, float heading, float ahead_speed, float body_radius, TouchState touch, PieceMap map, float home_x, float home_y, float home_z, bool home_met, float time, float fall_away)`. Each step, it does, in this order:
 
 | No. | When | What it gives |
 | --- | --- | --- |
@@ -2502,8 +2502,8 @@ Put in on 2026-12-12 (§5.7.1, the mind). It takes the place of `CrossingDeed` f
 | 2 | no piece stood on, and no move under way | `Keep` (in the air) |
 | 3 | a move is under way | the move's own next step, and its end, by the tables of §5.7.1 ("How a move ends", and the climb by the `RayBox`) |
 | 4 | the move has stopped | going out of a stop, by §5.7.1, and `AddStop` on the link |
-| 5 | the middle of the body is not inside the piece stood on | `Walk` to the middle of its inside |
-| 6 | a path to the piece under `Home` is known | the first link of the path with the smallest number of links (a jump counts as two), leaving out shut links: the move starts |
+| 5 | the middle of the body is not inside the piece stood on | `Walk` to the nearest point of its inside, going round a piece on it that is too high to walk over |
+| 6 | a path to the piece under `Home` is known | the first link of the path with the smallest weight (a link is `2`; a jump, and a jump that takes hold, are `5`), leaving out shut links: the move starts |
 | 7 | none | looking, by §5.7.1 |
 
 A move of `Walk` or `GoDown` uses `Walk`; `Climb` uses `Back` and `Run` by the `RayBox`; `Jump` uses `Crossing.Pick` with an `Ahead` made from the pieces: the edge is the space from the middle of the body to the side of `a` on the way, the gap and the next height are those of the link, the next length is the length of `b` on the way, and the room over the head is the lowest base of a kept piece over the way (from the side of `a` to the far side of `b`) less the top of `a`, or `-1` when none.
@@ -2518,6 +2518,9 @@ The piece under `Home` is the kept piece of kind `Ground` or `Block` whose bound
 4. The body stands on `a`, with its middle `0.05` from the side of `a`: `Walk`, and the turn is to the middle of the inside of `a`
 5. No path, and the piece under `Home` not seen: the body turns round in place (`Idle` with a turn)
 6. 64 steps make **0** bytes
+7. The body on a block of `1`, and a higher ground apart from it across (§5.7.1, "Jumping, and taking hold"): the move is a jump that takes hold, to that ground
+8. The same, with a piece between them in the heights of the jump: it is no jump that takes hold
+9. The same, with the base of the ground too high for the flight to meet its face: it is no jump that takes hold
 
 ### TASK-054
 
@@ -2529,10 +2532,10 @@ Put in on 2026-12-12 (§5.7.1, the desk). The desk body is made as the real one,
 | --- | --- | --- |
 | 1 | The body | a round body of radius `0.15` (the collider of `Pete.prefab`): a piece stops the body when the circle meets its side and its top is over the feet plus `Pieces.RAY_BASE`, so a walk does not go up a step, as measured |
 | 2 | Standing | the body stands on the highest piece under its middle; it is against each piece whose side the circle meets |
-| 3 | Touch | each frame, the desk gives a `TouchState` the same calls as `ContactEdge` would: `Touch` with `Under` or the side, and `Leave` |
+| 3 | Touch | each frame, the desk gives a `TouchState` the same calls as `ContactEdge` would: `Touch` with `Under` or the side, and `Leave`. A side is felt up to `0.17` from the middle (the radius, and a little more than the way gone in one frame) |
 | 4 | The `RayBox` | a box from `0.1625` to `0.2875` in front of the middle, from `0.0425` to `0.4675` over the feet, `0.125` wide; `RayIn` when it first meets a piece, `RayOut` when it no longer does |
-| 5 | The climb | starts only at a `RayIn`, while the motion of the ground is `Run`; goes up `1.5` a second while the motion is `Run` or `Keep`; ends when the feet are at the top of the piece |
-| 6 | The eye | each 4 frames, the pieces whose nearest point is in the `Sight` of `germio` (reach `30`, half yaw `90`, half pitch `45`, the eye at `0.8` over the feet), with no piece between the eye and that point, are given to the `PieceMap` |
+| 5 | The climb | starts only at a `RayIn` while `y` is held (the motion is `Run`, or `Keep` or `Jump` after a `Run` on the ground), on the ground or in the air; goes up `1.5` a second while the motion is `Run` or `Keep`; ends when the feet are at the top of the piece |
+| 6 | The eye | each 12 frames, the pieces with a point in the `Sight` of `germio` (reach `30`, half yaw `90`, half pitch `45`, the eye at `0.8` over the feet), with no piece between the eye and that point, are given to the `PieceMap`. The point is the nearest point of the piece; when that is out of sight, the point of the piece nearest a place `2`, `4`, `8` or `16` ahead, and half as much down (`PieceEye`, so the real eye does the same) |
 
 **How to check it — write these Red first, in `Tests~/CoreTests/PieceDeskTests.cs` (the same 3 levels, the same 7200 frames as `CrossingDeskTests`):**
 

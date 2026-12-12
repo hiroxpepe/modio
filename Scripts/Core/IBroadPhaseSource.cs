@@ -8,9 +8,9 @@ namespace Modio.Core {
     // public Classes
 
     /// <summary>
-    /// One hit stage one's own broad sphere turned up, told in two fields —
+    /// One hit stage one's own broad sphere turned up, told in plain fields —
     /// never a real Unity Collider past the thin edge (TASK-028) that fills
-    /// this.
+    /// this. The bounds (TASK-050) are those of the collider.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public readonly struct RawHit {
@@ -20,6 +20,15 @@ namespace Modio.Core {
         public RawHit(int id_value, Vector3 closest_point) {
             ID = id_value;
             ClosestPoint = closest_point;
+            Min = closest_point;
+            Max = closest_point;
+        }
+
+        public RawHit(int id_value, Vector3 closest_point, Vector3 min, Vector3 max) {
+            ID = id_value;
+            ClosestPoint = closest_point;
+            Min = min;
+            Max = max;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -30,6 +39,12 @@ namespace Modio.Core {
 
         /// <summary>A world point — Collider.ClosestPoint, at the real edge.</summary>
         public Vector3 ClosestPoint { get; }
+
+        /// <summary>The lowest x, y and z of the collider (TASK-050); the closest point when not given.</summary>
+        public Vector3 Min { get; }
+
+        /// <summary>The highest x, y and z of the collider (TASK-050); the closest point when not given.</summary>
+        public Vector3 Max { get; }
     }
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////

@@ -47,6 +47,9 @@
     <Compile Include="..\..\Scripts\Core\SeekResolver.cs" />
     <Compile Include="..\..\Scripts\Core\EdgeMath.cs" />
     <Compile Include="..\..\Scripts\Core\Crossing.cs" />
+    <Compile Include="..\..\Scripts\Core\Touch.cs" />
+    <Compile Include="..\..\Scripts\Core\Pieces.cs" />
+    <Compile Include="..\..\Scripts\Core\PieceCrossing.cs" />
     <Compile Include="..\..\Scripts\Tools\Seen.cs" />
     <Compile Include="..\..\Scripts\Tools\Trace.cs" />
     <Compile Include="..\..\Scripts\Tools\Runner.cs" />
@@ -80,6 +83,11 @@
     <Compile Include="DeskLevels.cs" />
     <Compile Include="DeskWorld.cs" />
     <Compile Include="CrossingDeskTests.cs" />
+    <Compile Include="TouchTests.cs" />
+    <Compile Include="PiecesTests.cs" />
+    <Compile Include="PieceCrossingTests.cs" />
+    <Compile Include="PieceDesk.cs" />
+    <Compile Include="PieceDeskTests.cs" />
   </ItemGroup>
 
 </Project>

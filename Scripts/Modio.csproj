@@ -44,6 +44,9 @@
     <Compile Include="Core\NameSourceAdapter.cs" />
     <Compile Include="Core\EdgeMath.cs" />
     <Compile Include="Core\Crossing.cs" />
+    <Compile Include="Core\Touch.cs" />
+    <Compile Include="Core\Pieces.cs" />
+    <Compile Include="Core\PieceCrossing.cs" />
     <Compile Include="Tools\Seen.cs" />
     <Compile Include="Tools\Trace.cs" />
     <Compile Include="Tools\Runner.cs" />

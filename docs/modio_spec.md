@@ -1509,12 +1509,13 @@ direction, not only north, east, south and west.
 
 | No. | Point | Value or rule |
 | --- | --- | --- |
-| 1 | The jump | a run jump: `y` and up held, and `b` held, not let go, so the jump goes up all the way (feet up to `JUMP_TOP`, `1.83`, from the code) |
-| 2 | How high a face is met | the `RayBox` goes from `RAY_BASE` to `RAY_TOP` (`0.4675`) over the feet; so, over the top of `A`, from `RAY_BASE` up to `JUMP_TOP` plus `RAY_TOP` (`2.30`), going up, and from there down again, coming down |
-| 3 | When it is a link | the face of `B` that faces `A` has some part from the top of `A` plus `RAY_BASE` to the top of `A` plus `2.30`, and the space across from the side of `A` to that face, on a straight line (at any angle), is no more than `GRAB_REACH` |
-| 4 | `GRAB_REACH` | how far a run jump goes before the feet come back down to the top of `A`: `2` times `6.0` over `9.81` seconds at `3.25` a second, `3.97`, less the front of the `RayBox` past the middle (`0.2875`): `3.68`. From the code; not yet measured |
-| 5 | The aim | the middle of that face of `B`, as seen from `A`: never a corner |
-| 6 | The move | from the inside of `A`, a run straight at the aim, the jump at the side of `A`, and `y` and up held until the body stands on `B` |
+| 1 | The jump | a run jump: `y` and up held, and `b` held, not let go, so the jump goes up all the way (feet up to `JUMP_TOP`, `1.77` measured; `1.83` from the code) |
+| 2 | How high a face is met | the `RayBox` goes from `RAY_BASE` to `RAY_TOP` (`0.4675`) over the feet; so, over the top of `A`, from `RAY_BASE` up to `JUMP_TOP` plus `RAY_TOP` (`2.24`), going up, and from there down again, coming down |
+| 3 | When it is a link | `B` is apart from `A` across (no side link between them), the top of `B` is over the top of `A` plus `RAY_BASE`, the space across from `A` to `B` on a straight line (at any angle) is no more than `GRAB_REACH`, no other kept piece is between them (in the space between, made wider by the radius) from the top of `A` plus `RAY_BASE` to the top of `A` plus `JUMP_TOP` plus `0.8`, and the flight comes to `B` high enough (row 4) |
+| 4 | High enough | at the space across, the feet are at the top of `A` plus `6.0 t` less `9.81 t t` over `2`, with `t` the space across over `3.25`; the top of the `RayBox` must be at least `GRAB_MORE` (`0.1`) over the base of `B` |
+| 5 | `GRAB_REACH` | `4.5`. Measured: a run jump with `b` held went `5.4` across to come down `0.5` higher (row "Measured with `b` held", below). It is kept under that, to have room. The speed across in the air was more than `3.25`; why is not yet known |
+| 6 | The aim | the point of `B` nearest `A`, `AIM_IN` (`0.5`) inside its sides (its middle when it is smaller): never a corner |
+| 7 | The move | walk on `A` to the start of the run: `RUN_UP` (`1.5`) back from the side of `A` nearest `B`, on the line to the aim, inside `A`; face the aim; run (`y` and up); jump at the side of `A` (`TAKE_OFF`); keep the run (`y`, up and `b`) in the air until the body stands on `B` |
 
 Measured once, on 2026-12-12, in `Level_3`: from the top of the block
 of `1` (x `-1` to `0`, z `2` to `3`), a run jump to the north west
@@ -1522,8 +1523,19 @@ of `1` (x `-1` to `0`, z `2` to `3`), a run jump to the north west
 under it (x `-7.25` to `-2.25`, z `4.5` to `9.5`, from `1.0` to `1.5`)
 at the feet `0.66`, went up it, and got on its top. **It was a chance,
 not a way** (the master's word): `b` was let go at once, which cut the
-jump short at `0.34` up, and only the corner was met. Rows 1 and 5 above
-are set by this.
+jump short at `0.34` up, and only the corner was met.
+
+**Measured with `b` held, on 2026-12-12, in `Level_3`.** From the top of
+the same block, at `-36`, with `y`, up and `b` held: the feet went up
+`1.77` (the code gives `1.83`); the body went over the east face of that
+ground and came down on its top, at the feet `1.5`, with no climb. From
+where it went up to where it came down was about `5.4` across. Rows 1
+and 5 above are set by this.
+
+**A jump with no room for its run.** When a jump is not possible
+from where the body is, and the side of `A` is nearer than `RUN_UP`,
+the body goes back to `RUN_UP` from the side, and runs again. When the
+jump is still not possible at the side, the move ends as stopped.
 
 **How a move ends, read by touch.**
 
@@ -1576,7 +1588,7 @@ back of `TASK-048` is replaced by the `RayBox` steps above.
 | 7 | Which way Unity points the normal of a contact | read on the PC (`TASK-049`) |
 | 8 | Whether any piece of the three levels moves | read on the PC, 2026-12-12: no piece has a script or an `Animator` (each of the 22 pieces of each level has only a `MeshFilter`, a `MeshRenderer` and a `BoxCollider`). Every piece is still. Each level has 10 grounds and 12 blocks, and no wall; the name of each holds its size, as `Block_1.0x1.0x1.0_Green_1` |
 | 9 | `Freeze` of `germio` moves a body that is against a side with up held | a move ends as stopped as soon as the body is against a piece with no climb under way ("How a move ends", row 3), so `Freeze` is not waited on |
-| 10 | A run jump with `b` held, to the middle of a face, and `GRAB_REACH` | to be measured on the PC, as the first check of the taking hold |
+| 10 | A run jump with `b` held, to the middle of a face, and `GRAB_REACH` | measured on the PC, 2026-12-12: up `1.77`, about `5.4` across to come down `0.5` higher ("Measured with `b` held") |
 
 ## 6. What Modio needs, and what stands today
 

@@ -123,5 +123,27 @@ namespace Modio.Tests.Core {
 
             Assert.That(into, Has.Count.EqualTo(1));
         }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The bounds of a hit (modio TASK-050)
+
+        [Test]
+        public void RawHit_KeepsTheBoundsGiven() {
+            var hit = new RawHit(id_value: 1, closest_point: new Vector3(x: 0f, y: 0f, z: 1f), min: new Vector3(x: -1f, y: -0.5f, z: 0.5f), max: new Vector3(x: 1f, y: 0f, z: 1.5f));
+            Assert.That(hit.Min.X, Is.EqualTo(-1f));
+            Assert.That(hit.Min.Y, Is.EqualTo(-0.5f));
+            Assert.That(hit.Min.Z, Is.EqualTo(0.5f));
+            Assert.That(hit.Max.X, Is.EqualTo(1f));
+            Assert.That(hit.Max.Y, Is.EqualTo(0f));
+            Assert.That(hit.Max.Z, Is.EqualTo(1.5f));
+        }
+
+        [Test]
+        public void RawHit_WithNoBounds_GivesTheClosestPoint() {
+            var hit = new RawHit(id_value: 1, closest_point: new Vector3(x: 0f, y: 0f, z: 1f));
+            Assert.That(hit.Min.Z, Is.EqualTo(1f));
+            Assert.That(hit.Max.Z, Is.EqualTo(1f));
+            Assert.That(hit.Max.X, Is.EqualTo(0f));
+        }
     }
 }

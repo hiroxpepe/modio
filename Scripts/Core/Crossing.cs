@@ -395,6 +395,22 @@ namespace Modio.Core {
             return new CrossingPick(motion: motion, blocked: false, blocked_distance: -1f, plan: plan);
         }
 
+        /// <summary>The motion in the air, by the plan of a jump: the step of the air given (1 is the first), the height now, and the height when the jump started.</summary>
+        public static CrossingMotion AirMotion(CrossingPlan plan, int air_steps, float y, float jump_y, float ahead_speed) {
+            switch (plan.Way) {
+                case CrossingJump.ShortRun:
+                    return air_steps == 1 ? CrossingMotion.CutJump : CrossingMotion.Run;
+                case CrossingJump.ShortWalk:
+                    return air_steps == 1 ? CrossingMotion.CutJump : CrossingMotion.Idle;
+                case CrossingJump.Run:
+                    return CrossingMotion.Run;
+                case CrossingJump.Still:
+                    return y >= jump_y + plan.Rise + 0.1f && ahead_speed < plan.Aim ? CrossingMotion.Run : CrossingMotion.Idle;
+                default:
+                    return CrossingMotion.Idle;
+            }
+        }
+
         /// <summary>The name in germio of a motion (one of the seven doing-states); Keep gives <paramref name="last"/>.</summary>
         public static string MotionName(CrossingMotion motion, string last) {
             switch (motion) {
@@ -575,18 +591,7 @@ namespace Modio.Core {
         /// <summary>The motion in the air, by the plan of the jump.</summary>
         CrossingMotion inTheAir(float y, float ahead_speed) {
             _air_steps++;
-            switch (_plan.Way) {
-                case CrossingJump.ShortRun:
-                    return _air_steps == 1 ? CrossingMotion.CutJump : CrossingMotion.Run;
-                case CrossingJump.ShortWalk:
-                    return _air_steps == 1 ? CrossingMotion.CutJump : CrossingMotion.Idle;
-                case CrossingJump.Run:
-                    return CrossingMotion.Run;
-                case CrossingJump.Still:
-                    return y >= _jump_y + _plan.Rise + 0.1f && ahead_speed < _plan.Aim ? CrossingMotion.Run : CrossingMotion.Idle;
-                default:
-                    return CrossingMotion.Idle;
-            }
+            return Crossing.AirMotion(plan: _plan, air_steps: _air_steps, y: y, jump_y: _jump_y, ahead_speed: ahead_speed);
         }
 
         /// <summary>Keeps a place that shut a way.</summary>
