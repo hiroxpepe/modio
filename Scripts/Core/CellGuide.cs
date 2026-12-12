@@ -72,6 +72,9 @@ namespace Modio.Core {
         /// <summary>True once the body is at Home, or there is no way.</summary>
         public bool Ended { get; private set; }
 
+        /// <summary>True only after the body has walked to Home and the walk did not fail (TASK-066 RED).</summary>
+        public bool ReachedHome { get; private set; }
+
         /// <summary>One line for each new step, for the console; empty when there is none this frame.</summary>
         public string Note { get; private set; } = "";
 
@@ -98,6 +101,7 @@ namespace Modio.Core {
                 }
                 if (_touching) {
                     Ended = true;
+                    ReachedHome = !_walk.Failed;
                     Note += "ended at home";
                     return WalkButtons.None;
                 }

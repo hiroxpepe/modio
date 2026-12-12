@@ -20,6 +20,8 @@
     <Compile Include="..\..\Scripts\Core\CellWay.cs" />
     <Compile Include="..\..\Scripts\Core\CellWalk.cs" />
     <Compile Include="..\..\Scripts\Core\JumpFlight.cs" />
+    <Compile Include="..\..\Scripts\Core\PressOrder.cs" />
+    <Compile Include="..\..\Scripts\Core\StartPress.cs" />
     <Compile Include="..\..\Scripts\Core\CellGuide.cs" />
     <Compile Include="..\..\Scripts\Core\Found.cs" />
     <Compile Include="..\..\Scripts\Core\Self.cs" />
@@ -100,6 +102,9 @@
     <Compile Include="PieceCrossingTests.cs" />
     <Compile Include="PieceDesk.cs" />
     <Compile Include="PieceDeskTests.cs" />
+    <Compile Include="PressOrderTests.cs" />
+    <Compile Include="StartPressTests.cs" />
+    <Compile Include="CellGuideHomeTests.cs" />
   </ItemGroup>
 
 </Project>

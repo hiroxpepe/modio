@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Germio;
 using Germio.Core;
+using Germio.Systems;
 using Modio.Core;
 using Vector3 = UnityEngine.Vector3;
 
@@ -30,6 +31,12 @@ namespace Modio.Runtime {
         /// <summary>The start of each line in the console.</summary>
         const string MARK = "[Modio Cells] ";
 
+        /// <summary>The name of the game system object in the scene.</summary>
+        const string GAME_SYSTEM = "GameSystem";
+
+        /// <summary>The frames the Start button is held, so the game sees one press.</summary>
+        const int START_HOLD = 6;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -47,6 +54,15 @@ namespace Modio.Runtime {
 
         /// <summary>True once the end is put in the console.</summary>
         bool _told;
+
+        /// <summary>The game system, for the clear flag.</summary>
+        GameSystem? _game;
+
+        /// <summary>The frames left to hold Start.</summary>
+        int _start_frames;
+
+        /// <summary>True once Start was pressed in this level.</summary>
+        bool _start_given;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // update Methods
@@ -102,7 +118,21 @@ namespace Modio.Runtime {
                 _told = true;
                 Debug.Log(MARK + "ended at " + place.ToString("F2"));
             }
-            _set.Tick(held: heldOf(buttons: buttons));
+            if (_game == null) {
+                GameObject? system = GameObject.Find(GAME_SYSTEM);
+                _game = system != null ? system.GetComponent<GameSystem>() : null;
+            }
+            int held = heldOf(buttons: buttons);
+            if (!_start_given && _game != null && StartPress.Due(atHome: _guide.ReachedHome, beaten: _game.Beat)) {
+                _start_given = true;
+                _start_frames = START_HOLD;
+                Debug.Log(MARK + "press start at " + place.ToString("F2"));
+            }
+            if (_start_frames > 0) {
+                held |= 1 << ButtonSet.IndexOf(name: "start");
+                _start_frames--;
+            }
+            _set.Tick(held: held);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

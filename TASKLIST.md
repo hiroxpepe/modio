@@ -71,6 +71,7 @@ change in as a commit.
 + [x] TASK-064 [PHASE-06]: Make the walk part again, to run, jump and climb as the body truly does
 + [ ] TASK-065 [PHASE-06]: Make the map only from what the eye of the NPC has seen
 + [ ] TASK-066 [PHASE-06]: Give the buttons to the body of the NPC only, not to the player
++ [ ] TASK-067 [PHASE-06]: Make the NPC press Start in the right order, from Title to Ending
 
 ## Detail
 
@@ -2874,3 +2875,30 @@ Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written he
 ### TASK-066
 
 Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-065` is done. The buttons go to the body of the NPC only. Today `CellWalkEdge` gives them to every `InputMapper`, so it takes the body of the player.
+
+### TASK-067
+
+Put in on 2026-12-12, at the GO of the master (TDD). The game moves on the presses in `germio.json`. The NPC must make the same presses. The order is:
+
+1. Title: press Start. Rule `rule_title_to_level_1` (no condition).
+2. Level 1: the body reaches Home and the clear signal `vol_home` runs. Then press Start. Rule `rule_level_1_to_level_2` needs `flags.player_at_home && flags.is_beat`.
+3. Level 2: the same, after the clear. Rule `rule_level_2_to_level_3`.
+4. Level 3: the same, after the clear. Rule `rule_level_3_to_ending`.
+5. Ending: press Start (`rule_ending_to_title`) to go back to Title.
+
+So the plan has 5 presses, in this order: title, level_1, level_2, level_3, ending. All of them use `signal_btn_start_pressed`.
+
+A fall (`sig_despawn`) or Select sends the level back to its start. This task does not change those rules.
+
+The first RED test, in `Tests~/CoreTests/PressOrderTests.cs`:
+
++ Name: `Start_AtTitle_ChoosesLevelOne`.
++ Make a press plan from the list of the 4 steps above, with the names of the signals as text.
++ Assert the plan has 4 steps in that order, and the 1st is `signal_btn_start_pressed` at scene `title`.
++ Time limit: 100 ms. No file, no Unity, no real time.
+
+Done when the RED test builds and fails, then the next RED tests are written one step at a time (TASK-067 only covers the plan). The NPC play on the PC is a separate task after this.
+
+Step for TASK-066 (RED written on 2026-12-12). The rule is `StartPress.Due(atHome, beaten)`: true only when `atHome` and `beaten` are both true. The test is in `Tests~/CoreTests/StartPressTests.cs`. It fails now, because `Due` returns false. The body wiring (giving Start to the NPC body) is not done yet and is the next GREEN step.
+
+Step for TASK-066 (2026-12-12). `CellGuide.ReachedHome` is true only when the walk to Home ends and did not fail. The test is `Tests~/CoreTests/CellGuideHomeTests.cs` and it passes. The 10 CellGuide tests pass. Not done yet: reading `flags.is_beat` in the Unity edge, and giving Start to the NPC body.
