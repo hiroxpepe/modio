@@ -2345,3 +2345,5 @@ Put in on 2026-12-12, by the master's word ("go on with what can be done while o
 | 3 | `Level_3` | the same | the same |
 
 The log is read whole before each play, and not cleared first (the lesson of 2026-12-12). With a game pad joined, the check is not run (`germio` TASK-100). Where a level does not pass, its log and a picture of the game view at the stop are kept, and the numbers of a jump are put right from the master's play (`germio` TASK-104) before the desk is run again.
+
+**Written on 2026-12-12, at the PC.** `Runtime/CrossingEdge.cs` builds with C# 9 against stand-in shapes of the Unity types it uses; the build in the real Unity and the three runs come next.
