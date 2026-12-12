@@ -1,0 +1,274 @@
+// Copyright (c) STUDIO MeowToon. All rights reserved.
+// Licensed under the MIT License. See LICENSE in the project root for license information.
+
+#nullable enable
+
+using System;
+
+using Modio.Core;
+
+namespace Modio.Tests.Core {
+    ///////////////////////////////////////////////////////////////////////////////////////////////////
+    // public Classes
+
+    /// <summary>
+    /// A level on the desk, with one body crossing it (modio TASK-043). The
+    /// body is a point, moved by the numbers of a jump of docs/modio_spec.md
+    /// 5.7. The ground ahead follows the rule of the GroundProbe of germio,
+    /// written again here, as Scripts/Core names nothing of germio, with the
+    /// ground seen as a line cast down from SEEN_OVER over the feet.
+    /// </summary>
+    /// <author>h.adachi (STUDIO MeowToon)</author>
+    public sealed class DeskWorld {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>The time of one frame.</summary>
+        public const float FRAME = 1f / 120f;
+
+        /// <summary>How tall the body is: a box with its base over this is over the head.</summary>
+        public const float BODY_HEIGHT = 0.8f;
+
+        /// <summary>How fast the body turns, in degrees a second.</summary>
+        public const float TURN_SPEED = 120f;
+
+        /// <summary>The step of the ground ahead, as in germio.</summary>
+        public const float STEP = 0.05f;
+
+        /// <summary>How much lower ground may be and still be under the feet, as in germio.</summary>
+        public const float DROP = 0.5f;
+
+        /// <summary>How much higher ground must be to be a rise, as in germio.</summary>
+        public const float RISE = 0.25f;
+
+        /// <summary>The push of a run, as Human.cs (12 times 7.5 a second, each second).</summary>
+        public const float AIR_PUSH = 90f;
+
+        /// <summary>How far over the feet the ground ahead is looked for (over the most a jump goes up).</summary>
+        public const float SEEN_OVER = 2f;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Fields
+
+        /// <summary>The level.</summary>
+        readonly DeskLevel _level;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Constructor
+
+        /// <summary>Puts a body on the ground at the start of the level, facing +z.</summary>
+        public DeskWorld(DeskLevel level) {
+            _level = level;
+            X = 0f;
+            Z = 0f;
+            Y = groundUnder(x: 0f, z: 0f, feet: 10f) ?? 0f;
+            OnGround = true;
+            HomeY = groundUnder(x: level.HomeX, z: level.HomeZ, feet: 100f) ?? 0f;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Properties [noun, adjective]
+
+        /// <summary>Where the body is, across.</summary>
+        public float X { get; private set; }
+
+        /// <summary>The height of the feet.</summary>
+        public float Y { get; private set; }
+
+        /// <summary>Where the body is, ahead.</summary>
+        public float Z { get; private set; }
+
+        /// <summary>The way the body faces, in degrees.</summary>
+        public float Heading { get; private set; }
+
+        /// <summary>True when the body stands on the ground.</summary>
+        public bool OnGround { get; private set; }
+
+        /// <summary>True when the body went under the height that takes it away.</summary>
+        public bool TakenAway { get; private set; }
+
+        /// <summary>The height of the ground under Home.</summary>
+        public float HomeY { get; }
+
+        /// <summary>True when the body meets Home.</summary>
+        public bool HomeMet => Math.Abs(X - _level.HomeX) <= 0.4f && Math.Abs(Z - _level.HomeZ) <= 0.4f && Math.Abs(Y - HomeY) <= 1f;
+
+        /// <summary>The speed across.</summary>
+        float _speed_x;
+
+        /// <summary>The speed up.</summary>
+        float _speed_y;
+
+        /// <summary>The speed ahead.</summary>
+        float _speed_z;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Methods [verb]
+
+        /// <summary>The ground ahead, the way of <paramref name="way"/> degrees, by the rule of germio.</summary>
+        public Ahead Look(float way) {
+            double turned = way * Math.PI / 180.0;
+            float way_x = (float) Math.Sin(turned);
+            float way_z = (float) Math.Cos(turned);
+            float edge = -1f;
+            float gap = -1f;
+            float next = 0f;
+            float rise = -1f;
+            float rise_height = 0f;
+            float drop = -1f;
+            int steps = (int) Math.Round(Crossing.REACH / STEP);
+            for (int i = 0; i <= steps; i++) {
+                float distance = i * STEP;
+                float? height = groundSeen(x: X + (way_x * distance), z: Z + (way_z * distance), feet: Y);
+                bool under = height.HasValue && height.Value >= Y - DROP;
+                if (rise < 0f && edge < 0f && height.HasValue && height.Value > Y + RISE) {
+                    rise = distance;
+                    rise_height = height.Value - Y;
+                }
+                if (edge < 0f) {
+                    if (!under) {
+                        edge = distance;
+                        drop = height.HasValue ? Y - height.Value : -1f;
+                    }
+                    continue;
+                }
+                if (under) {
+                    gap = distance - edge;
+                    next = height!.Value - Y;
+                    break;
+                }
+            }
+            return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop);
+        }
+
+        /// <summary>One frame: the body turns toward <paramref name="want"/> degrees and does <paramref name="motion"/>.</summary>
+        public void Frame(CrossingMotion motion, float want) {
+            float turn = Crossing.Turned(degrees: want - Heading);
+            float most = TURN_SPEED * FRAME;
+            Heading = Crossing.Turned(degrees: Heading + Math.Max(-most, Math.Min(most, turn)));
+            double turned = Heading * Math.PI / 180.0;
+            if (OnGround) {
+                bool going = motion == CrossingMotion.Run || motion == CrossingMotion.Jump;
+                _speed_x = going ? Crossing.RUN_SPEED * (float) Math.Sin(turned) : 0f;
+                _speed_z = going ? Crossing.RUN_SPEED * (float) Math.Cos(turned) : 0f;
+                if (motion == CrossingMotion.Jump) {
+                    _speed_y = Crossing.JUMP_SPEED;
+                    OnGround = false;
+                }
+            }
+            if (!OnGround) {
+                _speed_y -= Crossing.FALL * FRAME;
+                bool running = motion == CrossingMotion.Run || motion == CrossingMotion.Jump;
+                float speed = (float) Math.Sqrt((_speed_x * _speed_x) + (_speed_y * _speed_y) + (_speed_z * _speed_z));
+                if (running && speed < Crossing.RUN_SPEED) {
+                    // As Human.cs: the push of a run goes on in the air while the whole speed is under the top speed.
+                    _speed_x += AIR_PUSH * FRAME * (float) Math.Sin(turned);
+                    _speed_z += AIR_PUSH * FRAME * (float) Math.Cos(turned);
+                }
+            }
+            float next_x = X + (_speed_x * FRAME);
+            float next_z = Z + (_speed_z * FRAME);
+            float next_y = Y + (_speed_y * FRAME);
+            if (wall(x: next_x, z: next_z, feet: Math.Max(Y, next_y))) {
+                next_x = X;
+                next_z = Z;
+                _speed_x = 0f;
+                _speed_z = 0f;
+            }
+            if (_speed_y > 0f && head(x: next_x, z: next_z, from: Y + BODY_HEIGHT, to: next_y + BODY_HEIGHT)) {
+                _speed_y = 0f;
+                next_y = Y;
+            }
+            X = next_x;
+            Z = next_z;
+            float? ground = groundUnder(x: X, z: Z, feet: Math.Max(Y, next_y));
+            if (OnGround) {
+                if (ground.HasValue && ground.Value >= Y - 0.05f) {
+                    Y = ground.Value;
+                } else {
+                    OnGround = false;
+                    _speed_y = 0f;
+                }
+            } else if (_speed_y <= 0f && ground.HasValue && next_y <= ground.Value) {
+                Y = ground.Value;
+                _speed_y = 0f;
+                OnGround = true;
+            } else {
+                Y = next_y;
+            }
+            if (Y < _level.FallAway) {
+                TakenAway = true;
+            }
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private Methods [verb]
+
+        /// <summary>The highest top under a place that the feet stand over or step up to, of a box not over the head; null when none.</summary>
+        float? groundUnder(float x, float z, float feet) {
+            float? best = null;
+            float[,] boxes = _level.Boxes;
+            for (int i = 0; i < boxes.GetLength(0); i++) {
+                if (!over(i: i, x: x, z: z)) {
+                    continue;
+                }
+                float top = boxes[i, 1] + boxes[i, 4];
+                if (boxes[i, 1] >= feet + BODY_HEIGHT || top > feet + Crossing.WALK_UP + 0.001f) {
+                    if (top > feet + Crossing.WALK_UP + 0.001f && boxes[i, 1] < feet + BODY_HEIGHT) {
+                        // a box too high to step up to: still its top, for the ground ahead.
+                        if (!best.HasValue || top > best.Value) {
+                            best = top;
+                        }
+                    }
+                    continue;
+                }
+                if (!best.HasValue || top > best.Value) {
+                    best = top;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>The ground seen at a place, as a line cast down from SEEN_OVER over the feet would find it: the highest top no higher than that; null when none.</summary>
+        float? groundSeen(float x, float z, float feet) {
+            float? best = null;
+            float[,] boxes = _level.Boxes;
+            for (int i = 0; i < boxes.GetLength(0); i++) {
+                float top = boxes[i, 1] + boxes[i, 4];
+                if (over(i: i, x: x, z: z) && top <= feet + SEEN_OVER && (!best.HasValue || top > best.Value)) {
+                    best = top;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>True when a box too high to step up to stands at the place.</summary>
+        bool wall(float x, float z, float feet) {
+            float[,] boxes = _level.Boxes;
+            for (int i = 0; i < boxes.GetLength(0); i++) {
+                float top = boxes[i, 1] + boxes[i, 4];
+                if (over(i: i, x: x, z: z) && top > feet + Crossing.WALK_UP && boxes[i, 1] < feet + BODY_HEIGHT) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when the base of a box lies between two heights of the head.</summary>
+        bool head(float x, float z, float from, float to) {
+            float[,] boxes = _level.Boxes;
+            for (int i = 0; i < boxes.GetLength(0); i++) {
+                if (over(i: i, x: x, z: z) && boxes[i, 1] >= from && boxes[i, 1] <= to) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when the place is over box i.</summary>
+        bool over(int i, float x, float z) {
+            float[,] boxes = _level.Boxes;
+            return Math.Abs(x - boxes[i, 0]) <= boxes[i, 3] / 2f && Math.Abs(z - boxes[i, 2]) <= boxes[i, 5] / 2f;
+        }
+    }
+}

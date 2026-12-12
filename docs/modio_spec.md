@@ -1356,6 +1356,15 @@ The desk check is only as good as the numbers of a jump. Where the PC
 check goes wrong and the desk check does not, the numbers are put
 right from the master's play first, and the desk check is run again.
 
+**The first run on the desk (2026-12-12, `TASK-043`):** the NPC gets to
+`Home` in `Level_1` in 8.7 seconds, with 2 jumps. In `Level_2` and
+`Level_3` it jumps past a small ground and falls away. A jump is
+always the longest one, and in the air `Human` takes no stop (its
+`Ready` needs the ground). So the length of a jump must be set before
+it starts: by the speed on the ground (a walk or a run), and by cutting
+the jump short (`abort_jump`). For that, the NPC must see how long the
+next ground is, past the gap. This is the next design of this section.
+
 ## 6. What Modio needs, and what stands today
 
 ### 6.1 From `germio`

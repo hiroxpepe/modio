@@ -43,6 +43,7 @@
     <Compile Include="Core\IWorldNamesFacing.cs" />
     <Compile Include="Core\NameSourceAdapter.cs" />
     <Compile Include="Core\EdgeMath.cs" />
+    <Compile Include="Core\Crossing.cs" />
     <Compile Include="Tools\Seen.cs" />
     <Compile Include="Tools\Trace.cs" />
     <Compile Include="Tools\Runner.cs" />

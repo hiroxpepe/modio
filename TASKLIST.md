@@ -46,6 +46,8 @@ change in as a commit.
 + [ ] TASK-039 [PHASE-XX]: Add DeedRunner, one per NPC, driving its own deed each tick
 + [ ] TASK-040 [PHASE-XX]: Check that the Tag list of `stemic` holds one entry for each named item
 + [ ] TASK-041 [PHASE-XX]: Carry the Tag text through `Found` and `TargetMark` to `update_inventory.key`
++ [x] TASK-042 [PHASE-06]: Add Crossing, which picks the motion over a gap or a step
++ [~] TASK-043 [PHASE-06]: Check Crossing on the desk, over the three levels of stemic
 
 ## Detail
 
@@ -2114,3 +2116,93 @@ Cut out of TASK-022 on 2026-11-14, so that each task is 8 hours or less. A check
 ### TASK-041
 
 Cut out of TASK-022 on 2026-11-14. How `Found` (and `TargetMark` behind it) carries the real text of the Tag through to `update_inventory.key`, so that a `Rule` may write `"$target"` and get back the true name of the item, not a plain `g_1042`. **Done, once**: a Red test first, then the carry is built, and the test passes.
+
+### TASK-042
+
+Put in on 2026-12-12, by the master's word ("go on, TDD"). The parts of `docs/modio_spec.md`, §5.7, with no Unity, in `Scripts/Core/Crossing.cs` (namespace `Modio.Core`). `Scripts/Core` names nothing of `germio`, so the ground ahead comes in as plain numbers (`Ahead`), the same six as `germio`'s `GroundLook` (its TASK-102 and TASK-106).
+
+**Angles:** in degrees; a way of `0` is `+z`, and a way grows to the right (`+x` is `90`), as the turn of a body in Unity.
+
+**What is made:**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `Ahead` | a `readonly struct`: `EdgeDistance`, `GapLength`, `NextHeight`, `RiseDistance`, `RiseHeight`, `DropHeight`, made from the six, in that order |
+| 2 | `CrossingMotion` | an `enum`: `Keep`, `Idle`, `Run`, `Jump`, `Stop`. `Keep` is "nothing new" |
+| 3 | `CrossingPick` | a `readonly struct`: `Motion`, `Blocked` (`true` when the way is shut), `BlockedDistance` (how far ahead it is shut, or `-1`) |
+| 4 | `Crossing.CanJump(float length, float rise)` | `true` when a running jump goes `length` ahead and `rise` up: `RUN_SPEED * t >= length`, with `t = (JUMP_SPEED + sqrt(JUMP_SPEED² - 2 * FALL * rise)) / FALL`; `false` when the root is of a number under `0` |
+| 5 | `Crossing.Pick(bool on_ground, Ahead ahead)` | the motion of one tick, by the table below |
+| 6 | `CrossingDeed` | a `sealed class`, one for each NPC: the ways tried and the places that shut a way. `Step(...)` gives a `CrossingStep` (`Motion`, `Turn`, `Done`) |
+
+**The numbers (`Crossing`):** `WALK_UP` `0.3`, `TAKE_OFF` `0.3`, `FALL_MOST` `3`, `JUMP_SPEED` `6`, `RUN_SPEED` `3.25`, `FALL` `9.81`, `FACE_NEAR` `10`, `WAY_SHUT` `15`, `REACH` `6`, and `WAYS` `{ 0, 30, -30, 60, -60, 90, -90 }`.
+
+**Decision table of `Pick`** (a rise is first when `RiseDistance` is `0` or more, and there is no edge or the rise is nearer than it):
+
+| No. | On ground | Ahead | `Motion` | `Blocked` |
+| --- | --- | --- | --- | --- |
+| 1 | no | any | `Keep` | no |
+| 2 | yes | no rise and no edge | `Run` | no |
+| 3 | yes | a rise first, `RiseHeight` no more than `WALK_UP` | `Run` | no |
+| 4 | yes | a rise first, more than `TAKE_OFF` away | `Run` | no |
+| 5 | yes | a rise first, near, `CanJump(RiseDistance, RiseHeight)` | `Jump` | no |
+| 6 | yes | a rise first, near, not as row 5 | `Stop` | yes, at `RiseDistance` |
+| 7 | yes | an edge first, more than `TAKE_OFF` away | `Run` | no |
+| 8 | yes | an edge first, near, `GapLength` `0` or more, `CanJump(EdgeDistance + GapLength, NextHeight)` | `Jump` | no |
+| 9 | yes | an edge first, near, `DropHeight` from `0` to `FALL_MOST` | `Run` | no |
+| 10 | yes | an edge first, near, not as rows 8 and 9 | `Stop` | yes, at `EdgeDistance` |
+
+**`CrossingDeed.Step(float x, float z, float heading, float home_x, float home_z, bool on_ground, bool home_met, Ahead facing, Ahead to_home)`**, each tick; `facing` is the ground ahead the way the body faces, `to_home` the ground ahead on the line to `Home`:
+
+| No. | When | `Motion` | `Turn` | `Done` | Then |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `home_met` | `Idle` | `0` | yes | — |
+| 2 | the way tried is not `0`, `on_ground`, and `Pick(true, to_home)` is not `Blocked` | as rows 3 to 5 | | no | the way tried goes back to `0` first |
+| 3 | `on_ground`, the turn to the way wanted is over `FACE_NEAR` | `Idle` | the turn | no | — |
+| 4 | `Pick(on_ground, facing)` is `Blocked` | `Stop` | the turn | no | the place shut is kept; the way tried goes to the next of `WAYS` with no kept place, as far as `REACH`, whose way from here is less than `WAY_SHUT` degrees off it; after the last, back to the first |
+| 5 | else | `Pick(on_ground, facing).Motion` | the turn | no | — |
+
+The way wanted is the way to `Home` (from `x`, `z` to `home_x`, `home_z`) plus the way tried. The turn is the way wanted less `heading`, put between `-180` and `180`.
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CrossingTests.cs` (namespace `Modio.Tests.Core`):**
+
+1. `CanJump(2.75, 1.5)` is `true`; `CanJump(2.9, 1.5)` is `false`; `CanJump(0, 1.83)` is `true`; `CanJump(0, 1.9)` is `false`
+2. `Pick` rows 1 to 10, one `Ahead` each: row 2 all `-1`; row 3 a rise of `0.25` at `0.2`; row 4 a rise of `1` at `2`; row 5 a rise of `1` at `0.2`; row 6 a rise of `2` at `0.2` (blocked at `0.2`); row 7 an edge at `2`; row 8 an edge at `0.2`, a gap of `1`, next `0`; row 9 an edge at `0.2`, no gap, a drop of `2.25`; row 10 an edge at `0.2`, no gap, a drop of `-1` (blocked at `0.2`)
+3. `Step` at `(0, 0)` facing `0`, `Home` at `(0, 10)`, open ground: `Run`, turn `0`
+4. the same, facing `90`: `Idle`, turn `-90`
+5. the same facing `0`, with `facing` shut by row 10: `Stop`; the next `Step` with open ground wants the way `30` (turn `30`, `Idle`)
+6. after row 5, a `Step` with `to_home` open: the way tried is `0` again (turn `0`, `Run`)
+7. `home_met`: `Done`
+8. 64 calls of `Step` with open ground make **0** bytes (the test's own thread)
+
+**Made on 2026-12-12.** The 8 tests failed first, with the bodies empty, then all of `CoreTests` passed, and the 106 of `ConventionTests` passed. One rule was put right before the code: a kept place shuts a way by its angle (`WAY_SHUT`), not by its distance from the line, as a place just ahead is near every line.
+
+### TASK-043
+
+Put in on 2026-12-12, by the master's word ("go on, TDD"). The desk check of `docs/modio_spec.md`, §5.7: the NPC of `TASK-042` gets to `Home` in `Level_1`, `Level_2` and `Level_3` of `stemic`, with no Unity. It is a PoC: what it shows is only as good as the numbers of a jump (§5.7).
+
+**What is made, in `Tests~/CoreTests/` only (no part of `Scripts/`):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `DeskLevels.cs` | the 22 boxes of each level (place of the base, size), the start and `Home`, and the height that takes a body away (`-5`, `-9.5`, `-5`), read from the scene files of `stemic` on 2026-12-12 and put on steps of `0.25` |
+| 2 | `DeskWorld.cs` | the ground under a place (the highest top of a box under it, of a box whose base is under the head, `0.8` over the feet), the ground ahead (the rule of `germio`'s `GroundProbe.Look`, written again here, as `Scripts/Core` names nothing of `germio`), and a body |
+| 3 | The body | a point, at `1/120` a frame: turns `120` degrees a second; on the ground, `Run` goes `3.25` a second the way it faces, `Idle` and `Stop` stand; `Jump` sets the speed up to `JUMP_SPEED`; in the air it falls by `FALL` and keeps its speed ahead; it goes up a step of no more than `WALK_UP` of itself; a box over that stops it; it meets `Home` when it is within `0.4` of it across and `1` of it in height |
+| 4 | The run | one `CrossingDeed`; the ground ahead and the step each `4` frames; for no more than `60` seconds of game time |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CrossingDeskTests.cs`:**
+
+1. `Level_1`: `Home` is met, and the body is never taken away
+2. `Level_2`: the same
+3. `Level_3`: the same
+
+A test that does not pass is not made to pass by a change of the numbers of a jump; it is put down as found, with where the body stopped.
+
+**Run on 2026-12-12, in part.** Three things of the desk were put right while running it, each one from the code of `Human`, not to make a test pass: the push of a run goes on in the air while the whole speed is under the top speed (`Human.cs`, `ReadyForAnyGround`); the ground ahead is seen as a line cast down from 2 over the feet would find it, so a high ground with room under it is seen; and a step comes each 4 frames.
+
+| No. | Level | Found |
+| --- | --- | --- |
+| 1 | `Level_1` | `Home` met at frame 1048 (8.7 seconds), with 2 jumps. The test runs each time |
+| 2 | `Level_2` | The body jumps down onto the small ground of 2.5 near z 18.75, goes past it, and falls away. The test is run by hand |
+| 3 | `Level_3` | The body gets up to a height of 2.5, then jumps for a box of 1 near z 19, goes past it, and falls away. The test is run by hand |
+
+Both come from one thing: a jump is always the longest one. In the air, `Human` takes no stop (`Ready` needs the ground), so the length of a jump is set before it starts: by the speed on the ground (a walk or a run) and by cutting the jump short (`abort_jump`). For that, the NPC needs to see how long the next ground is, past the gap. This is the next design, in `docs/modio_spec.md`, §5.7.
