@@ -2865,6 +2865,8 @@ The desk body is made harder the same way: its feet are on a box only when its m
 
 Still not good: the body comes to rest at each change of its way (about twice the time of the master), and three jumps came down `0.3` to `0.5` past the place they were for (on the ground they were for, every time).
 
+**The jump put right, and checked on the PC again (2026-12-12).** With `0.1` seconds more in the time left of a jump, all three levels were cleared again at the first try, with no fall and no error: `Level_1` in `15.5` seconds, `Level_2` in `11.6`, `Level_3` in `15.6`. The 7 jumps came down from `0.25` short of the place they were for to `0.24` past it (before: up to `0.57` past it).
+
 ### TASK-065
 
 Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-064` is done. The map is made only from the boxes the eye has found (`TASK-050`), and kept in memory; the NPC is never given the whole level (§5.7).
