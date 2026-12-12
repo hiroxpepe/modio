@@ -2550,6 +2550,19 @@ Put in on 2026-12-12 (§5.7.1). Made on the PC.
 
 **What is made, in `Runtime/CrossingEdge.cs`:** it no longer throws its own lines, and no longer uses `GroundProbe`. In `Start`, it finds `SightEdge`, `BroadPhaseEdge`, `RayEdge`, `HeadingEdge` and `ContactEdge` on its own body (if `TASK-049` found no `Sight`, the run puts one on, with the eye at `0.8`). Each 4 frames, it gives the pieces found to its `PieceMap` (the kind by `INameSource`, the bounds by `TASK-050`), and calls `PieceCrossing.Step`. Each frame, the motion goes to `MotionButtons` as now. The log: one line starting `[Modio Crossing]` at the start of each move (the kind, the two pieces and the way), at its end (how it ended), at each stop and each going out of a stop, at each looking, and when `Home` is met.
 
+**The parts it uses (put in on 2026-12-12, at the GO of the master):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `Pieces.KindOf(string name)`, in `Scripts/Core/Pieces.cs` | the kind of a piece by its name, as `Like` of `germio`: a name holding `Ground` gives `Pieces.GROUND`, `Block` gives `Pieces.BLOCK`, `Wall` gives `Pieces.WALL`, any other gives `""` (checked in that order) |
+| 2 | The names | in `Start`, each collider of the scene that is not a trigger is kept by the instance id of its object, with its kind by `KindOf`; `CrossingEdge` is the `INameSource` of `PieceEye.Take` from that table, and gives the piece stood on to the `PieceMap` with the bounds of its collider |
+| 3 | `BroadPhaseEdge` | its array of colliders is made `64` long (a level has `22` pieces, and `16` was too few for a reach of `30`) |
+| 4 | `Sight` | when the body has none, `CrossingEdge` puts one on in `Awake`, with its own values (reach `30`, half yaw `90`, half pitch `45`); the eye is at `0.8` over the feet, not the `1.6` of `Sight` |
+| 5 | The feet and `Home` | the feet are the place of the body less `0.055`; `home_y` is the height of `Home`; `Home` is met when the body is `0.4` or less from it across, and its feet are `1` or less from it up or down |
+| 6 | The speed ahead | the speed of the body along the way it faces (under `0` when it goes back) |
+
+**How to check `KindOf` — write this Red first, in `Tests~/CoreTests/PiecesTests.cs`:** `Ground_5.0x0.5x5.0_Blue_1` gives `Pieces.GROUND`; `Block_1.0x1.0x1.0_Green_1` gives `Pieces.BLOCK`; `Wall_1` gives `Pieces.WALL`; `Despawn`, `Home` and `""` give `""`.
+
 **How to check it, on the PC, with the state of the editor read as on 2026-12-12 (at the start, after the scene is opened, before play, in play, and at the end):**
 
 1. `Level_1`, `Level_2` and `Level_3`, each: `HomeReturned fired` in the log, with no error in the console

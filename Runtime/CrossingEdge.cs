@@ -4,7 +4,7 @@
 #nullable enable
 
 #if UNITY_5_3_OR_NEWER
-using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Germio;
 using Germio.Core;
@@ -12,33 +12,41 @@ using Modio.Core;
 using Vector3 = UnityEngine.Vector3;
 
 namespace Modio.Runtime {
+    ///////////////////////////////////////////////////////////////////////////////////////////////////
+    // public Classes
+
     /// <summary>
-    /// The thin Unity edge of crossing (TASK-047): put on a body (Human) in
-    /// place of the player, it looks at the ground ahead with lines cast in
-    /// the scene, asks CrossingDeed for the motion each 4 frames, and gives
-    /// the buttons of that motion to every InputMapper of the scene through a
-    /// ButtonSet. No choice of its own stands here. See docs/modio_spec.md 5.7.
+    /// The thin Unity edge of the crossing by pieces (TASK-055): put on a
+    /// body (Human) in place of the player. Each 4 frames, it gives the
+    /// pieces in sight (BroadPhaseEdge, RayEdge, the Sight of germio) and the
+    /// piece stood on (ContactEdge) to its PieceMap, and asks PieceCrossing
+    /// for the motion; each frame, it gives the buttons of that motion to
+    /// every InputMapper of the scene through a ButtonSet. No choice of its
+    /// own stands here. See docs/modio_spec.md 5.7.1.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [DefaultExecutionOrder(-1000)]
-    public class CrossingEdge : MonoBehaviour {
+    public class CrossingEdge : MonoBehaviour, INameSource {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
         /// <summary>How far under the place of the body its feet are (the base of the collider of Pete.prefab).</summary>
         const float FEET_BELOW = 0.055f;
 
-        /// <summary>How far over the feet the lines that look at the ground start.</summary>
-        const float SEEN_OVER = 2f;
+        /// <summary>How far over the feet the eye is.</summary>
+        const float EYE = 0.8f;
 
-        /// <summary>How far a line that looks goes.</summary>
-        const float CAST_FAR = 10f;
+        /// <summary>The radius of the body (the collider of Pete.prefab).</summary>
+        const float BODY_RADIUS = 0.15f;
 
-        /// <summary>The frames between two steps of the deed.</summary>
+        /// <summary>The frames between two steps.</summary>
         const int STEP_FRAMES = 4;
 
-        /// <summary>How far under the feet ground may be for the body to stand on it.</summary>
-        const float GROUND_NEAR = 0.15f;
+        /// <summary>How near Home the body must be across to meet it.</summary>
+        const float HOME_NEAR = 0.4f;
+
+        /// <summary>How near Home the feet must be up or down to meet it.</summary>
+        const float HOME_UP = 1f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
@@ -50,15 +58,22 @@ namespace Modio.Runtime {
         readonly MotionButtons _buttons = new MotionButtons();
 
         /// <summary>The crossing of this body.</summary>
-        readonly CrossingDeed _deed = new CrossingDeed();
+        readonly PieceCrossing _crossing = new PieceCrossing();
 
-        /// <summary>The hits of one cast line.</summary>
-        readonly RaycastHit[] _hits = new RaycastHit[16];
+        /// <summary>The pieces seen or touched.</summary>
+        readonly PieceMap _map = new PieceMap();
 
-        /// <summary>The colliders of this body, passed over by every line.</summary>
-        Collider[] _own = Array.Empty<Collider>();
+        /// <summary>The hits of one look.</summary>
+        readonly RawHit[] _hits = new RawHit[64];
 
-        /// <summary>The body.</summary>
+        /// <summary>Each collider of the scene that is not a trigger, by the instance id of its object, with its kind.</summary>
+        readonly Dictionary<int, (string Kind, Collider Collider)> _names = new Dictionary<int, (string Kind, Collider Collider)>();
+
+        /// <summary>The parts of this body.</summary>
+        Sight? _sight;
+        BroadPhaseEdge? _broad;
+        RayEdge? _rays;
+        ContactEdge? _contact;
         Rigidbody? _body;
 
         /// <summary>Home.</summary>
@@ -66,15 +81,6 @@ namespace Modio.Runtime {
 
         /// <summary>Under this height, the body is taken away (the place of Despawn).</summary>
         float _fall_away = float.MinValue;
-
-        /// <summary>The height of the feet, for the looks of this step.</summary>
-        float _feet;
-
-        /// <summary>The ground under a place, for GroundProbe.</summary>
-        Func<float, float, float?>? _ground_y;
-
-        /// <summary>What is over a place, for GroundProbe.</summary>
-        Func<float, float, float?>? _over_y;
 
         /// <summary>The motion of the last step.</summary>
         CrossingMotion _motion = CrossingMotion.Idle;
@@ -94,24 +100,58 @@ namespace Modio.Runtime {
         /// <summary>True when the body went under the height that takes it away.</summary>
         bool _fell;
 
+        /// <summary>The move last said in the log, and the piece it goes to.</summary>
+        LinkKind _said_move = LinkKind.None;
+        int _said_to;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Methods [verb]
+
+        /// <summary>The kind of the object of an instance id (INameSource): Ground, Block, Wall, or "".</summary>
+        public (string Kind, string ID) NameOf(int instance_id) {
+            return _names.TryGetValue(instance_id, out (string Kind, Collider Collider) named) ? (named.Kind, "") : ("", "");
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Methods [verb]
 
-        void Start() {
+        void Awake() {
+            _sight = GetComponent<Sight>();
+            if (_sight == null) {
+                _sight = gameObject.AddComponent<Sight>();
+            }
+            _broad = GetComponent<BroadPhaseEdge>();
+            if (_broad == null) {
+                _broad = gameObject.AddComponent<BroadPhaseEdge>();
+            }
+            _rays = GetComponent<RayEdge>();
+            if (_rays == null) {
+                _rays = gameObject.AddComponent<RayEdge>();
+            }
+            _contact = GetComponent<ContactEdge>();
+            if (_contact == null) {
+                _contact = gameObject.AddComponent<ContactEdge>();
+            }
             _body = GetComponent<Rigidbody>();
-            _own = GetComponentsInChildren<Collider>();
+        }
+
+        void Start() {
+            foreach (Collider collider in FindObjectsByType<Collider>(FindObjectsSortMode.None)) {
+                if (collider.isTrigger) {
+                    continue;
+                }
+                _names[collider.gameObject.GetInstanceID()] = (Pieces.KindOf(name: collider.gameObject.name), collider);
+            }
             _home = GameObject.Find("Home")?.transform;
             GameObject? despawn = GameObject.Find("Despawn");
             if (despawn != null) {
                 _fall_away = despawn.transform.position.y;
             }
-            _ground_y = groundAt;
-            _over_y = overAt;
             foreach (InputMapper mapper in FindObjectsByType<InputMapper>(FindObjectsSortMode.None)) {
                 mapper.UseButtonSet(set: _set);
             }
             _want = Crossing.Turned(degrees: transform.eulerAngles.y);
-            Debug.Log("[Modio Crossing] start home=" + (_home != null ? _home.position.ToString() : "none") + " fall_away=" + _fall_away);
+            Debug.Log("[Modio Crossing] start home=" + (_home != null ? _home.position.ToString() : "none") + " fall_away=" + _fall_away + " colliders=" + _names.Count);
         }
 
         void Update() {
@@ -120,18 +160,18 @@ namespace Modio.Runtime {
                 return;
             }
             Vector3 place = transform.position;
-            _feet = place.y - FEET_BELOW;
+            float feet = place.y - FEET_BELOW;
             float heading = Crossing.Turned(degrees: transform.eulerAngles.y);
-            bool on_ground = grounded(place: place);
-            if (!_fell && _feet < _fall_away) {
+            if (!_fell && feet < _fall_away) {
                 _fell = true;
                 Debug.Log("[Modio Crossing] fell frame=" + _frame + " at " + place);
             }
             if (_frame % STEP_FRAMES == 0 && !_done) {
-                step(place: place, heading: heading, on_ground: on_ground);
+                step(place: place, feet: feet, heading: heading);
             }
             _frame++;
             string name = Crossing.MotionName(motion: _motion, last: _last);
+            bool on_ground = _contact != null && _contact.State.Standing != 0;
             if (on_ground && _motion != CrossingMotion.Jump && _motion != CrossingMotion.Keep && _motion != CrossingMotion.CutJump) {
                 _last = name;
             }
@@ -142,77 +182,34 @@ namespace Modio.Runtime {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
-        /// <summary>One step of the deed.</summary>
-        void step(Vector3 place, float heading, bool on_ground) {
-            Vector3 home = _home!.position;
-            float home_way = Crossing.WayOf(x: home.x - place.x, z: home.z - place.z);
-            Ahead facing = look(place: place, way: heading);
-            Ahead to_home = Mathf.Abs(Crossing.Turned(degrees: home_way - heading)) < 0.5f ? facing : look(place: place, way: home_way);
+        /// <summary>One step: look, keep the piece stood on, and ask PieceCrossing.</summary>
+        void step(Vector3 place, float feet, float heading) {
+            TouchState touch = _contact!.State;
+            var eye = new Modio.Core.Vector3(x: place.x, y: feet + EYE, z: place.z);
+            int found = _broad!.Find(origin: eye, radius: _sight!.Reach, buffer: _hits);
+            PieceEye.Take(eye: eye, heading: heading, reach: _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, hits: _hits, hit_count: found, names: this, rays: _rays!, map: _map);
+            if (touch.Standing != 0 && _names.TryGetValue(touch.Standing, out (string Kind, Collider Collider) stood) && Pieces.IsPiece(kind: stood.Kind)) {
+                Bounds bounds = stood.Collider.bounds;
+                _map.Keep(piece: new Piece(id: touch.Standing, kind: stood.Kind, min: new Modio.Core.Vector3(x: bounds.min.x, y: bounds.min.y, z: bounds.min.z), max: new Modio.Core.Vector3(x: bounds.max.x, y: bounds.max.y, z: bounds.max.z)));
+            }
             Vector3 speed = _body != null ? _body.linearVelocity : Vector3.zero;
-            float ahead_speed = Mathf.Sqrt((speed.x * speed.x) + (speed.z * speed.z));
-            bool home_met = Mathf.Abs(place.x - home.x) <= 0.4f && Mathf.Abs(place.z - home.z) <= 0.4f && Mathf.Abs(_feet - home.y) <= 1f;
-            CrossingStep step = _deed.Step(x: place.x, z: place.z, heading: heading, y: _feet, ahead_speed: ahead_speed, home_x: home.x, home_z: home.z, on_ground: on_ground, home_met: home_met, facing: facing, to_home: to_home);
+            Vector3 ahead = transform.forward;
+            float ahead_speed = (speed.x * ahead.x) + (speed.z * ahead.z);
+            Vector3 home = _home!.position;
+            bool home_met = Mathf.Abs(place.x - home.x) <= HOME_NEAR && Mathf.Abs(place.z - home.z) <= HOME_NEAR && Mathf.Abs(feet - home.y) <= HOME_UP;
+            CrossingStep step = _crossing.Step(x: place.x, z: place.z, y: feet, heading: heading, ahead_speed: ahead_speed, body_radius: BODY_RADIUS, touch: touch, map: _map, home_x: home.x, home_y: home.y, home_z: home.z, home_met: home_met, time: Time.time, fall_away: _fall_away);
             if (step.Done) {
                 _done = true;
                 Debug.Log("[Modio Crossing] home frame=" + _frame + " at " + place);
                 return;
             }
+            if (_crossing.Move != _said_move || _crossing.MoveTo != _said_to) {
+                Debug.Log("[Modio Crossing] move " + _crossing.Move + " from " + touch.Standing + " to " + _crossing.MoveTo + " frame=" + _frame + " at " + place + " heading=" + heading.ToString("F0") + " pieces=" + _map.Count);
+                _said_move = _crossing.Move;
+                _said_to = _crossing.MoveTo;
+            }
             _want = heading + step.Turn;
-            if (step.Motion == CrossingMotion.Jump && _motion != CrossingMotion.Jump) {
-                Debug.Log("[Modio Crossing] jump frame=" + _frame + " at " + place + " edge=" + facing.EdgeDistance + " gap=" + facing.GapLength + " next=" + facing.NextHeight + " length=" + facing.NextLength + " rise=" + facing.RiseHeight + " room=" + facing.HeadRoom);
-            }
-            if (step.Motion == CrossingMotion.Stop && _motion != CrossingMotion.Stop) {
-                Debug.Log("[Modio Crossing] stop frame=" + _frame + " at " + place + " heading=" + heading);
-            }
             _motion = step.Motion;
-        }
-
-        /// <summary>The ground ahead, the way of <paramref name="way"/> degrees, as plain numbers.</summary>
-        Ahead look(Vector3 place, float way) {
-            float turned = way * Mathf.Deg2Rad;
-            GroundLook seen = GroundProbe.Look(x: place.x, z: place.z, dir_x: Mathf.Sin(turned), dir_z: Mathf.Cos(turned), foot_y: _feet, ground_y: _ground_y!, over_y: _over_y);
-            return new Ahead(edge_distance: seen.EdgeDistance, gap_length: seen.GapLength, next_height: seen.NextHeight, rise_distance: seen.RiseDistance, rise_height: seen.RiseHeight, drop_height: seen.DropHeight, next_length: seen.NextLength, head_room: seen.HeadRoom);
-        }
-
-        /// <summary>The ground under a place: a line cast down from SEEN_OVER over the feet.</summary>
-        float? groundAt(float x, float z) {
-            return nearestHit(from: new Vector3(x, _feet + SEEN_OVER, z), way: Vector3.down);
-        }
-
-        /// <summary>What is over a place: a line cast up from SEEN_OVER over the feet.</summary>
-        float? overAt(float x, float z) {
-            return nearestHit(from: new Vector3(x, _feet + SEEN_OVER, z), way: Vector3.up);
-        }
-
-        /// <summary>The height of the nearest hit of a line, passing over this body and over triggers; null when none.</summary>
-        float? nearestHit(Vector3 from, Vector3 way) {
-            int count = Physics.RaycastNonAlloc(from, way, _hits, CAST_FAR + SEEN_OVER, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue;
-            float? height = null;
-            for (int i = 0; i < count; i++) {
-                if (own(collider: _hits[i].collider) || _hits[i].distance >= best) {
-                    continue;
-                }
-                best = _hits[i].distance;
-                height = _hits[i].point.y;
-            }
-            return height;
-        }
-
-        /// <summary>True when ground is no more than GROUND_NEAR under the feet.</summary>
-        bool grounded(Vector3 place) {
-            float? ground = nearestHit(from: new Vector3(place.x, _feet + 0.1f, place.z), way: Vector3.down);
-            return ground.HasValue && _feet - ground.Value <= GROUND_NEAR;
-        }
-
-        /// <summary>True when the collider is one of this body.</summary>
-        bool own(Collider collider) {
-            foreach (Collider one in _own) {
-                if (one == collider) {
-                    return true;
-                }
-            }
-            return false;
         }
     }
 }

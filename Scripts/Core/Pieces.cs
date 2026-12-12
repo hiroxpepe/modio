@@ -133,6 +133,20 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
+        /// <summary>The kind of a piece by its name, as Like of germio: Ground, Block or Wall, checked in that order; "" for any other name.</summary>
+        public static string KindOf(string name) {
+            if (name.Contains(value: GROUND)) {
+                return GROUND;
+            }
+            if (name.Contains(value: BLOCK)) {
+                return BLOCK;
+            }
+            if (name.Contains(value: WALL)) {
+                return WALL;
+            }
+            return "";
+        }
+
         /// <summary>True when a kind is kept as a piece.</summary>
         public static bool IsPiece(string kind) {
             return kind == GROUND || kind == BLOCK || kind == WALL;

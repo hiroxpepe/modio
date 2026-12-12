@@ -14,13 +14,15 @@ namespace Modio.Runtime {
     /// triggers there, and none of them is a thing ever sought). No logic
     /// of its own stands here — the hand-off into the wedge check is
     /// BroadPhaseLogic's own work (TASK-034, already built and Green).
+    /// It also gives the bounds of each collider (TASK-050), and holds up
+    /// to 64 colliders (TASK-055: a level has 22 pieces).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public class BroadPhaseEdge : MonoBehaviour, Modio.Core.IBroadPhaseSource {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        readonly Collider[] _colliders = new Collider[16];
+        readonly Collider[] _colliders = new Collider[64];
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Methods [verb]
@@ -39,9 +41,12 @@ namespace Modio.Runtime {
             for (int i = 0; i < count && written < buffer.Length; i++) {
                 Collider c = _colliders[i];
                 Vector3 closest = c.ClosestPoint(unity_origin);
+                Bounds bounds = c.bounds;
                 buffer[written] = new Modio.Core.RawHit(
                     id_value: c.gameObject.GetInstanceID(),
-                    closest_point: new Modio.Core.Vector3(x: closest.x, y: closest.y, z: closest.z));
+                    closest_point: new Modio.Core.Vector3(x: closest.x, y: closest.y, z: closest.z),
+                    min: new Modio.Core.Vector3(x: bounds.min.x, y: bounds.min.y, z: bounds.min.z),
+                    max: new Modio.Core.Vector3(x: bounds.max.x, y: bounds.max.y, z: bounds.max.z));
                 written++;
             }
             return written;

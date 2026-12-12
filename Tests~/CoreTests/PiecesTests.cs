@@ -35,6 +35,19 @@ namespace Modio.Tests.Core {
         static PieceLink link(Piece to_piece) => Pieces.LinkOf(from_piece: from_piece(), to_piece: to_piece, body_radius: 0.15f, head_room: -1f, fall_away: -9.5f);
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The kind by the name
+
+        [Test]
+        public void KindOf_GivesTheKindByTheName() {
+            Assert.That(Pieces.KindOf(name: "Ground_5.0x0.5x5.0_Blue_1"), Is.EqualTo(Pieces.GROUND));
+            Assert.That(Pieces.KindOf(name: "Block_1.0x1.0x1.0_Green_1"), Is.EqualTo(Pieces.BLOCK));
+            Assert.That(Pieces.KindOf(name: "Wall_1"), Is.EqualTo(Pieces.WALL));
+            Assert.That(Pieces.KindOf(name: "Despawn"), Is.EqualTo(""));
+            Assert.That(Pieces.KindOf(name: "Home"), Is.EqualTo(""));
+            Assert.That(Pieces.KindOf(name: ""), Is.EqualTo(""));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // The links
 
         [Test]
