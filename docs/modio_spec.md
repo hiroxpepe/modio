@@ -1462,7 +1462,8 @@ up a step any higher than that (measured, below).
 | 4 | `gap` is `0` or less, and `rise` is over `CLIMB_MOST` | none: a wall |
 | 5 | `gap` is `0` or less, and `rise` is under `-RAY_BASE` and no less than `-FALL_MOST` | go down (walk off the side) |
 | 6 | `gap` is over `0`, and `Crossing.Plan` (§5.7) finds a way of jumping, with the edge at the side of `A`, the gap, `rise` as the next height, the length of `B` on the way as the landing length, and the room over the head from the pieces over the way | jump |
-| 7 | any other | none |
+| 7 | none of rows 2 to 6, and a run jump from the side of `A` takes hold of a face of `B` ("Jumping, and taking hold", below) | jump and take hold |
+| 8 | any other | none |
 
 **Keeping off the side.** The inside of a piece is its bounds made
 smaller by the radius of the body's collider (`0.15`) on every side. A
@@ -1497,6 +1498,32 @@ at a walk (up only), the body came to a stop `0.17` from the side, did
 not go up, and went on moving east (`Freeze` of `germio`); at a run (up
 and `y`), it was on the top at the first read, and ran on north. So a
 step of any height over `RAY_BASE`, up to `CLIMB_MOST`, is a climb.
+
+**Jumping, and taking hold (the master's word: an important move).**
+Climb has no need of the ground, so a body that jumps with `y` held
+takes hold of a face its `RayBox` meets in the air, and goes up it
+(`germio` `docs/npc_input_compat_checklist.md`, "Jumping, and taking
+hold in the air"). This is the way onto a ground with room under it, and
+onto a piece higher than `CLIMB_MOST`, and the way across in any
+direction, not only north, east, south and west.
+
+| No. | Point | Value or rule |
+| --- | --- | --- |
+| 1 | The jump | a run jump: `y` and up held, and `b` held, not let go, so the jump goes up all the way (feet up to `JUMP_TOP`, `1.83`, from the code) |
+| 2 | How high a face is met | the `RayBox` goes from `RAY_BASE` to `RAY_TOP` (`0.4675`) over the feet; so, over the top of `A`, from `RAY_BASE` up to `JUMP_TOP` plus `RAY_TOP` (`2.30`), going up, and from there down again, coming down |
+| 3 | When it is a link | the face of `B` that faces `A` has some part from the top of `A` plus `RAY_BASE` to the top of `A` plus `2.30`, and the space across from the side of `A` to that face, on a straight line (at any angle), is no more than `GRAB_REACH` |
+| 4 | `GRAB_REACH` | how far a run jump goes before the feet come back down to the top of `A`: `2` times `6.0` over `9.81` seconds at `3.25` a second, `3.97`, less the front of the `RayBox` past the middle (`0.2875`): `3.68`. From the code; not yet measured |
+| 5 | The aim | the middle of that face of `B`, as seen from `A`: never a corner |
+| 6 | The move | from the inside of `A`, a run straight at the aim, the jump at the side of `A`, and `y` and up held until the body stands on `B` |
+
+Measured once, on 2026-12-12, in `Level_3`: from the top of the block
+of `1` (x `-1` to `0`, z `2` to `3`), a run jump to the north west
+(`-42`) took hold of the south east corner of the ground with room
+under it (x `-7.25` to `-2.25`, z `4.5` to `9.5`, from `1.0` to `1.5`)
+at the feet `0.66`, went up it, and got on its top. **It was a chance,
+not a way** (the master's word): `b` was let go at once, which cut the
+jump short at `0.34` up, and only the corner was met. Rows 1 and 5 above
+are set by this.
 
 **How a move ends, read by touch.**
 
@@ -1549,6 +1576,7 @@ back of `TASK-048` is replaced by the `RayBox` steps above.
 | 7 | Which way Unity points the normal of a contact | read on the PC (`TASK-049`) |
 | 8 | Whether any piece of the three levels moves | read on the PC, 2026-12-12: no piece has a script or an `Animator` (each of the 22 pieces of each level has only a `MeshFilter`, a `MeshRenderer` and a `BoxCollider`). Every piece is still. Each level has 10 grounds and 12 blocks, and no wall; the name of each holds its size, as `Block_1.0x1.0x1.0_Green_1` |
 | 9 | `Freeze` of `germio` moves a body that is against a side with up held | a move ends as stopped as soon as the body is against a piece with no climb under way ("How a move ends", row 3), so `Freeze` is not waited on |
+| 10 | A run jump with `b` held, to the middle of a face, and `GRAB_REACH` | to be measured on the PC, as the first check of the taking hold |
 
 ## 6. What Modio needs, and what stands today
 
