@@ -9,6 +9,7 @@ using UnityEngine;
 using Germio;
 using Germio.Core;
 using Modio.Core;
+using Vector3 = UnityEngine.Vector3;
 
 namespace Modio.Runtime {
     /// <summary>
