@@ -9,7 +9,7 @@ namespace Modio.Core {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // public Enums [noun]
 
-    /// <summary>The motion one tick of crossing asks for. Keep is "nothing new".</summary>
+    /// <summary>The motion one tick of crossing asks for. Keep is "nothing new"; CutJump is the abort_jump of germio.</summary>
     public enum CrossingMotion {
         Keep,
 
@@ -19,7 +19,26 @@ namespace Modio.Core {
 
         Jump,
 
-        Stop
+        Stop,
+
+        Walk,
+
+        CutJump
+    }
+
+    /// <summary>A way of jumping (docs/modio_spec.md 5.7, The length of a jump).</summary>
+    public enum CrossingJump {
+        None,
+
+        Run,
+
+        Walk,
+
+        ShortRun,
+
+        ShortWalk,
+
+        Still
     }
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -35,13 +54,14 @@ namespace Modio.Core {
         // Constructor
 
         /// <summary>Makes the numbers of the ground ahead.</summary>
-        public Ahead(float edge_distance, float gap_length, float next_height, float rise_distance, float rise_height, float drop_height) {
+        public Ahead(float edge_distance, float gap_length, float next_height, float rise_distance, float rise_height, float drop_height, float next_length = -1f) {
             EdgeDistance = edge_distance;
             GapLength = gap_length;
             NextHeight = next_height;
             RiseDistance = rise_distance;
             RiseHeight = rise_height;
             DropHeight = drop_height;
+            NextLength = next_length;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -64,6 +84,39 @@ namespace Modio.Core {
 
         /// <summary>At the edge, the height of the feet less the ground there, or -1.</summary>
         public float DropHeight { get; }
+
+        /// <summary>How long the ground landed on goes on, from where it starts, or -1.</summary>
+        public float NextLength { get; }
+    }
+
+    /// <summary>The way of a jump, picked before it starts.</summary>
+    /// <author>h.adachi (STUDIO MeowToon)</author>
+    public readonly struct CrossingPlan {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Constructor
+
+        /// <summary>Makes a plan.</summary>
+        public CrossingPlan(CrossingJump way, float aim, float landing, float rise) {
+            Way = way;
+            Aim = aim;
+            Landing = landing;
+            Rise = rise;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Properties [noun, adjective]
+
+        /// <summary>The way of jumping, or None.</summary>
+        public CrossingJump Way { get; }
+
+        /// <summary>For Still, the speed ahead to push up to in the air.</summary>
+        public float Aim { get; }
+
+        /// <summary>Where it comes down, ahead of where the jump starts.</summary>
+        public float Landing { get; }
+
+        /// <summary>The height of the ground landed on, over the feet.</summary>
+        public float Rise { get; }
     }
 
     /// <summary>What one tick of crossing picked.</summary>
@@ -73,10 +126,11 @@ namespace Modio.Core {
         // Constructor
 
         /// <summary>Makes a pick.</summary>
-        public CrossingPick(CrossingMotion motion, bool blocked, float blocked_distance) {
+        public CrossingPick(CrossingMotion motion, bool blocked, float blocked_distance, CrossingPlan plan = default) {
             Motion = motion;
             Blocked = blocked;
             BlockedDistance = blocked_distance;
+            Plan = plan;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -90,6 +144,9 @@ namespace Modio.Core {
 
         /// <summary>How far ahead the way is shut, or -1.</summary>
         public float BlockedDistance { get; }
+
+        /// <summary>The plan of the jump ahead, when there is one.</summary>
+        public CrossingPlan Plan { get; }
     }
 
     /// <summary>What one step of a crossing deed gives back.</summary>
@@ -150,10 +207,31 @@ namespace Modio.Core {
         public const float FALL = 9.81f;
 
         /// <summary>A turn over this many degrees is made before moving.</summary>
-        public const float FACE_NEAR = 10f;
+        public const float FACE_NEAR = 5f;
 
         /// <summary>A kept place less than this many degrees off a way shuts it.</summary>
         public const float WAY_SHUT = 15f;
+
+        /// <summary>The top speed ahead, walking.</summary>
+        public const float WALK_SPEED = 1.5f;
+
+        /// <summary>The speed up at the start of a walk jump.</summary>
+        public const float WALK_JUMP_SPEED = 4.8f;
+
+        /// <summary>How long after the start a short jump is cut.</summary>
+        public const float CUT_AFTER = 0.1f;
+
+        /// <summary>How far in from each end of the ground landed on a body comes down.</summary>
+        public const float LAND_MARGIN = 0.3f;
+
+        /// <summary>The push of a run, each second.</summary>
+        public const float PUSH = 90f;
+
+        /// <summary>The time of one step of a flight.</summary>
+        public const float FRAME = 1f / 120f;
+
+        /// <summary>How near an edge or a rise the way of the jump is taken up.</summary>
+        public const float APPROACH = 1f;
 
         /// <summary>How far ahead the ground is seen.</summary>
         public const float REACH = 6f;
@@ -163,6 +241,9 @@ namespace Modio.Core {
 
         /// <summary>The ways tried, off the line to Home, in degrees, in order.</summary>
         public static readonly float[] WAYS = { 0f, 30f, -30f, 60f, -60f, 90f, -90f };
+
+        /// <summary>The speeds ahead a still jump may push up to, in order.</summary>
+        public static readonly float[] STILL_SPEEDS = { 0.75f, 1.5f, 2.25f, 3.25f };
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
@@ -177,31 +258,118 @@ namespace Modio.Core {
             return RUN_SPEED * time >= length;
         }
 
+        /// <summary>Where a jump comes down at the height rise, ahead of where it starts, or -1.</summary>
+        public static float Flight(CrossingJump way, float aim, float rise) {
+            bool walk = way == CrossingJump.Walk || way == CrossingJump.ShortWalk;
+            bool cut = way == CrossingJump.ShortRun || way == CrossingJump.ShortWalk;
+            bool run = way == CrossingJump.Run || way == CrossingJump.ShortRun;
+            float ahead_speed = run ? RUN_SPEED : walk ? WALK_SPEED : 0f;
+            float up_speed = walk ? WALK_JUMP_SPEED : JUMP_SPEED;
+            float top = way == CrossingJump.Still ? aim : RUN_SPEED;
+            float distance = 0f;
+            float height = 0f;
+            float highest = 0f;
+            bool was_cut = false;
+            int cut_step = (int) Math.Round(CUT_AFTER / FRAME);
+            int steps = (int) Math.Round(3f / FRAME);
+            for (int i = 0; i < steps; i++) {
+                if (cut && !was_cut && i + 1 >= cut_step && up_speed > 0f) {
+                    up_speed = 0f;
+                    was_cut = true;
+                }
+                up_speed -= FALL * FRAME;
+                bool push = run || (way == CrossingJump.Still && height >= rise + 0.1f && ahead_speed < aim);
+                if (push && Math.Sqrt((ahead_speed * ahead_speed) + (up_speed * up_speed)) < RUN_SPEED) {
+                    ahead_speed = Math.Min(top, ahead_speed + (PUSH * FRAME));
+                }
+                distance += ahead_speed * FRAME;
+                height += up_speed * FRAME;
+                highest = Math.Max(highest, height);
+                if (up_speed < 0f && height <= rise) {
+                    return highest >= rise ? distance : -1f;
+                }
+            }
+            return -1f;
+        }
+
+        /// <summary>The way of jumping that comes down nearest the middle of the ground landed on.</summary>
+        public static CrossingPlan Plan(Ahead ahead) {
+            bool rise_first = riseFirst(ahead: ahead);
+            float first;
+            float start;
+            float rise;
+            bool drop = false;
+            if (rise_first) {
+                first = ahead.RiseDistance;
+                start = ahead.RiseDistance;
+                rise = ahead.RiseHeight;
+            } else if (ahead.EdgeDistance >= 0f && ahead.GapLength >= 0f) {
+                first = ahead.EdgeDistance;
+                start = ahead.EdgeDistance + ahead.GapLength;
+                rise = ahead.NextHeight;
+            } else if (ahead.EdgeDistance >= 0f && ahead.DropHeight >= 0f) {
+                first = ahead.EdgeDistance;
+                start = ahead.EdgeDistance;
+                rise = -ahead.DropHeight;
+                drop = true;
+            } else {
+                return new CrossingPlan(way: CrossingJump.None, aim: 0f, landing: -1f, rise: 0f);
+            }
+            float take = Math.Max(0f, first - TAKE_OFF);
+            float length = ahead.NextLength;
+            float low = start + LAND_MARGIN - take;
+            float high = length < 0f ? low + 1f : start + length - LAND_MARGIN - take;
+            if (high < low) {
+                low = start - take;
+                high = start + length - take;
+            }
+            float middle = (low + high) / 2f;
+            CrossingPlan best = new CrossingPlan(way: CrossingJump.None, aim: 0f, landing: -1f, rise: rise);
+            float nearest = float.MaxValue;
+            if (drop) {
+                float fall_time = (float) Math.Sqrt(2.0 * ahead.DropHeight / FALL);
+                consider(way: CrossingJump.Walk, aim: 0f, landing: first - take + (WALK_SPEED * fall_time), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+                consider(way: CrossingJump.Run, aim: 0f, landing: first - take + (RUN_SPEED * fall_time), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+                return best;
+            }
+            consider(way: CrossingJump.Run, aim: 0f, landing: Flight(way: CrossingJump.Run, aim: 0f, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            consider(way: CrossingJump.Walk, aim: 0f, landing: Flight(way: CrossingJump.Walk, aim: 0f, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            consider(way: CrossingJump.ShortRun, aim: 0f, landing: Flight(way: CrossingJump.ShortRun, aim: 0f, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            consider(way: CrossingJump.ShortWalk, aim: 0f, landing: Flight(way: CrossingJump.ShortWalk, aim: 0f, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            foreach (float aim in STILL_SPEEDS) {
+                consider(way: CrossingJump.Still, aim: aim, landing: Flight(way: CrossingJump.Still, aim: aim, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            }
+            return best;
+        }
+
         /// <summary>The motion of one tick.</summary>
         public static CrossingPick Pick(bool on_ground, Ahead ahead) {
             if (!on_ground) {
                 return new CrossingPick(motion: CrossingMotion.Keep, blocked: false, blocked_distance: -1f);
             }
-            bool rise_first = ahead.RiseDistance >= 0f && (ahead.EdgeDistance < 0f || ahead.RiseDistance < ahead.EdgeDistance);
-            if (rise_first) {
-                if (ahead.RiseHeight <= WALK_UP || ahead.RiseDistance > TAKE_OFF) {
+            bool rise_first = riseFirst(ahead: ahead);
+            if (rise_first && ahead.RiseHeight <= WALK_UP) {
+                return go(motion: CrossingMotion.Run);
+            }
+            if (!rise_first && ahead.EdgeDistance < 0f) {
+                return go(motion: CrossingMotion.Run);
+            }
+            float first = rise_first ? ahead.RiseDistance : ahead.EdgeDistance;
+            if (first > APPROACH) {
+                return go(motion: CrossingMotion.Run);
+            }
+            CrossingPlan plan = Plan(ahead: ahead);
+            if (plan.Way == CrossingJump.None) {
+                if (first > TAKE_OFF) {
                     return go(motion: CrossingMotion.Run);
                 }
-                if (CanJump(length: ahead.RiseDistance, rise: ahead.RiseHeight)) {
-                    return go(motion: CrossingMotion.Jump);
-                }
-                return new CrossingPick(motion: CrossingMotion.Stop, blocked: true, blocked_distance: ahead.RiseDistance);
+                return new CrossingPick(motion: CrossingMotion.Stop, blocked: true, blocked_distance: first);
             }
-            if (ahead.EdgeDistance < 0f || ahead.EdgeDistance > TAKE_OFF) {
-                return go(motion: CrossingMotion.Run);
-            }
-            if (ahead.GapLength >= 0f && CanJump(length: ahead.EdgeDistance + ahead.GapLength, rise: ahead.NextHeight)) {
-                return go(motion: CrossingMotion.Jump);
-            }
-            if (ahead.DropHeight >= 0f && ahead.DropHeight <= FALL_MOST) {
-                return go(motion: CrossingMotion.Run);
-            }
-            return new CrossingPick(motion: CrossingMotion.Stop, blocked: true, blocked_distance: ahead.EdgeDistance);
+            bool slow = plan.Way == CrossingJump.Walk || plan.Way == CrossingJump.ShortWalk || plan.Way == CrossingJump.Still;
+            CrossingMotion approach = slow ? CrossingMotion.Walk : CrossingMotion.Run;
+            bool drop = !rise_first && ahead.GapLength < 0f;
+            CrossingMotion motion = first > TAKE_OFF || drop ? approach : CrossingMotion.Jump;
+            return new CrossingPick(motion: motion, blocked: false, blocked_distance: -1f, plan: plan);
         }
 
         /// <summary>The angle of the way to a place x and z off, in degrees: 0 is +z, 90 is +x.</summary>
@@ -226,6 +394,23 @@ namespace Modio.Core {
         /// <summary>A pick of an open way.</summary>
         static CrossingPick go(CrossingMotion motion) {
             return new CrossingPick(motion: motion, blocked: false, blocked_distance: -1f);
+        }
+
+        /// <summary>True when a rise comes before any edge.</summary>
+        static bool riseFirst(Ahead ahead) {
+            return ahead.RiseDistance >= 0f && (ahead.EdgeDistance < 0f || ahead.RiseDistance < ahead.EdgeDistance);
+        }
+
+        /// <summary>Takes a way of jumping when it comes down in the place, nearer the middle than the best so far.</summary>
+        static void consider(CrossingJump way, float aim, float landing, float rise, float low, float high, float middle, ref CrossingPlan best, ref float nearest) {
+            if (landing < low || landing > high) {
+                return;
+            }
+            float off = Math.Abs(landing - middle);
+            if (off < nearest) {
+                nearest = off;
+                best = new CrossingPlan(way: way, aim: aim, landing: landing, rise: rise);
+            }
         }
     }
 
@@ -260,14 +445,30 @@ namespace Modio.Core {
         /// <summary>The place in Crossing.WAYS of the way tried.</summary>
         int _way;
 
+        /// <summary>True from a jump by a plan until the ground is met again.</summary>
+        bool _jumping;
+
+        /// <summary>The plan of the jump under way.</summary>
+        CrossingPlan _plan;
+
+        /// <summary>The height of the feet when the jump started.</summary>
+        float _jump_y;
+
+        /// <summary>How many steps of the jump were in the air.</summary>
+        int _air_steps;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
         /// <summary>One tick of the deed.</summary>
-        public CrossingStep Step(float x, float z, float heading, float home_x, float home_z, bool on_ground, bool home_met, Ahead facing, Ahead to_home) {
+        public CrossingStep Step(float x, float z, float heading, float y, float ahead_speed, float home_x, float home_z, bool on_ground, bool home_met, Ahead facing, Ahead to_home) {
             if (home_met) {
                 return new CrossingStep(motion: CrossingMotion.Idle, turn: 0f, done: true);
             }
+            if (!on_ground && _jumping) {
+                return new CrossingStep(motion: inTheAir(y: y, ahead_speed: ahead_speed), turn: 0f, done: false);
+            }
+            _jumping = false;
             float home_way = Crossing.WayOf(x: home_x - x, z: home_z - z);
             if (_way != 0 && on_ground && !Crossing.Pick(on_ground: true, ahead: to_home).Blocked) {
                 _way = 0;
@@ -283,11 +484,37 @@ namespace Modio.Core {
                 nextWay(x: x, z: z, home_way: home_way);
                 return new CrossingStep(motion: CrossingMotion.Stop, turn: turn, done: false);
             }
+            if (pick.Motion == CrossingMotion.Jump) {
+                if (pick.Plan.Way == CrossingJump.Still && ahead_speed > 0.1f) {
+                    return new CrossingStep(motion: CrossingMotion.Stop, turn: turn, done: false);
+                }
+                _jumping = true;
+                _plan = pick.Plan;
+                _jump_y = y;
+                _air_steps = 0;
+            }
             return new CrossingStep(motion: pick.Motion, turn: turn, done: false);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        /// <summary>The motion in the air, by the plan of the jump.</summary>
+        CrossingMotion inTheAir(float y, float ahead_speed) {
+            _air_steps++;
+            switch (_plan.Way) {
+                case CrossingJump.ShortRun:
+                    return _air_steps == 1 ? CrossingMotion.CutJump : CrossingMotion.Run;
+                case CrossingJump.ShortWalk:
+                    return _air_steps == 1 ? CrossingMotion.CutJump : CrossingMotion.Idle;
+                case CrossingJump.Run:
+                    return CrossingMotion.Run;
+                case CrossingJump.Still:
+                    return y >= _jump_y + _plan.Rise + 0.1f && ahead_speed < _plan.Aim ? CrossingMotion.Run : CrossingMotion.Idle;
+                default:
+                    return CrossingMotion.Idle;
+            }
+        }
 
         /// <summary>Keeps a place that shut a way.</summary>
         void keep(float x, float z) {

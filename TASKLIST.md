@@ -48,6 +48,7 @@ change in as a commit.
 + [ ] TASK-041 [PHASE-XX]: Carry the Tag text through `Found` and `TargetMark` to `update_inventory.key`
 + [x] TASK-042 [PHASE-06]: Add Crossing, which picks the motion over a gap or a step
 + [~] TASK-043 [PHASE-06]: Check Crossing on the desk, over the three levels of stemic
++ [x] TASK-044 [PHASE-06]: Add the way of each jump to Crossing, so it lands on small ground
 
 ## Detail
 
@@ -2206,3 +2207,61 @@ A test that does not pass is not made to pass by a change of the numbers of a ju
 | 3 | `Level_3` | The body gets up to a height of 2.5, then jumps for a box of 1 near z 19, goes past it, and falls away. The test is run by hand |
 
 Both come from one thing: a jump is always the longest one. In the air, `Human` takes no stop (`Ready` needs the ground), so the length of a jump is set before it starts: by the speed on the ground (a walk or a run) and by cutting the jump short (`abort_jump`). For that, the NPC needs to see how long the next ground is, past the gap. This is the next design, in `docs/modio_spec.md`, §5.7.
+
+### TASK-044
+
+Put in on 2026-12-12, by the master's word ("go on"). `docs/modio_spec.md`, §5.7, "The length of a jump", in `Scripts/Core/Crossing.cs`.
+
+**What changes:**
+
+| No. | Part | Change |
+| --- | --- | --- |
+| 1 | `Ahead` | takes `next_length` after `drop_height` (`-1` when not given): `NextLength`, as `germio`'s `GroundLook` (its TASK-108) |
+| 2 | `CrossingMotion` | `Walk` and `CutJump` are put on the end |
+| 3 | `CrossingJump` | a new `enum`: `None`, `Run`, `Walk`, `ShortRun`, `ShortWalk`, `Still` |
+| 4 | `Crossing` numbers | `WALK_SPEED` `1.5`, `WALK_JUMP_SPEED` `4.8`, `CUT_AFTER` `0.1`, `LAND_MARGIN` `0.3`, `PUSH` `90`, `FRAME` `1/120`, `APPROACH` `1`, `STILL_SPEEDS` `{ 0.75, 1.5, 2.25, 3.25 }` |
+| 5 | `Crossing.Flight(CrossingJump way, float aim, float rise)` | where a jump comes down at the height `rise`, ahead of where it starts, stepped at `FRAME` for no more than 3 seconds; `-1` when the top of the jump is under `rise`. Speed ahead at the start: `RUN_SPEED` (`Run`, `ShortRun`), `WALK_SPEED` (`Walk`, `ShortWalk`), `0` (`Still`). Speed up: `WALK_JUMP_SPEED` (`Walk`, `ShortWalk`), else `JUMP_SPEED`. Each step: the speed up goes to `0` once, at the step `CUT_AFTER / FRAME` (the 12th), for `ShortRun` and `ShortWalk` while it is over `0`; the speed up falls by `FALL * FRAME`; a push (`PUSH * FRAME`, the speed ahead no more than `RUN_SPEED`, or `aim` for `Still`) comes while the whole speed is under `RUN_SPEED`, for `Run` and `ShortRun`, and for `Still` while the height is `rise + 0.1` or more and the speed ahead is under `aim`; then the place moves. It comes down at the first step where the speed up is under `0` and the height is no more than `rise` |
+| 6 | `Crossing.Plan(Ahead ahead)` | a `CrossingPlan` (`Way`, `Aim`, `Landing`): the way of jumping that comes down nearest the middle of the ground landed on, and `None` when no way comes down on it |
+| 7 | `CrossingPick` | holds the `Plan` |
+| 8 | `CrossingDeed.Step` | takes `y` and `ahead_speed` (the speed of the body across the ground) after `heading`, and runs the plan in the air |
+
+**`Crossing.Plan`:** the first thing ahead (a rise, or an edge) is at `first`; the jump starts at `take = max(0, first - TAKE_OFF)`. The ground landed on starts at `start` (as `germio` TASK-108) and goes on `NextLength`; the place to come down is from `start + LAND_MARGIN - take` to `start + NextLength - LAND_MARGIN - take` (when that is empty, the whole of the ground; when `NextLength` is `-1`, from `start + LAND_MARGIN - take` to `1` more). The ways tried: for a rise or a gap, `Run`, `Walk`, `ShortRun`, `ShortWalk`, and `Still` at each of `STILL_SPEEDS`, each by `Flight` at the height of the ground landed on; for a drop with no gap, `Walk` and `Run` alone, coming down at `first - take + speed * sqrt(2 * DropHeight / FALL)`. Of the ways that come down in the place, the one nearest its middle; the first tried, when two are as near.
+
+**Decision table of `Pick`, put in place of rows 3 to 10 of `TASK-042`:**
+
+| No. | On ground | Ahead | `Motion` | `Blocked` |
+| --- | --- | --- | --- | --- |
+| 1 | yes | a rise first, `RiseHeight` no more than `WALK_UP` | `Run` | no |
+| 2 | yes | a rise or an edge first, more than `APPROACH` away | `Run` | no |
+| 3 | yes | as row 2 but nearer, a plan, more than `TAKE_OFF` away | `Walk` for a plan of `Walk`, `ShortWalk` or `Still`, else `Run` | no |
+| 4 | yes | as row 3, no more than `TAKE_OFF` away | `Jump` for a rise or a gap; for a drop, as row 3 | no |
+| 5 | yes | no plan, more than `TAKE_OFF` away | `Run` | no |
+| 6 | yes | no plan, no more than `TAKE_OFF` away | `Stop` | yes, at `first` |
+
+**`CrossingDeed`, the plan of a jump:** when `Pick` gives `Jump` with a plan of `Still` and `ahead_speed` is over `0.1`, the step gives `Stop`; else it gives `Jump`, and keeps the plan and `y`. In the air, while a plan is kept:
+
+| No. | Plan | `Motion` in the air |
+| --- | --- | --- |
+| 1 | `ShortRun`, `ShortWalk`, the first step in the air | `CutJump` |
+| 2 | `Run`, `ShortRun` | `Run` |
+| 3 | `Walk`, `ShortWalk` | `Idle` |
+| 4 | `Still`, `y` at least the kept `y` and the height of the ground landed on and `0.1`, `ahead_speed` under `Aim` | `Run` |
+| 5 | `Still`, else | `Idle` |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CrossingTests.cs` (the numbers from the same steps, worked out on 2026-12-12):**
+
+1. `Flight`: `Run` at `0`: `3.954`; `Walk` at `0`: `1.4625`; `ShortRun` at `0`: `1.3542`; `ShortWalk` at `0`: `0.5625`; `Still` at `1.5` and `1.25`: `0.9562` (each within `0.01`); `Walk` at `1.25`: `-1`
+2. `Plan` of an edge at `0.2`, a gap of `0.5`, next `0`, `NextLength` `1.5`: `Walk`
+3. `Plan` of an edge at `0.3`, a gap of `0.25`, next `1.25`, `NextLength` `1`: `Still`, `Aim` `1.5`
+4. `Plan` of an edge at `0.2`, a gap of `3`, next `0`, `NextLength` `3`: `Run`
+5. `Plan` of an edge at `0.2`, a gap of `5`, next `0`, `NextLength` `1`: `None`
+6. `Plan` of an edge at `0.2`, no gap, a drop of `2.25`, `NextLength` `2.5`: `Walk`
+7. `Pick` of an edge at `0.8`, a gap of `0.5`, next `0`, `NextLength` `1.5`: `Walk`; at `0.2`: `Jump`
+8. a `Step` that jumps by a plan of `ShortRun` (an edge at `0.2`, a gap of `1.2`, next `-0.5`, `NextLength` `1`), then a step in the air: `CutJump`
+9. the plan of row 3, with `ahead_speed` `1`: `Stop`; with `0`: `Jump`; in the air at `0.5` over the kept `y`: `Idle`; at `1.5` over it, `ahead_speed` `0`: `Run`; at `1.5` over it, `ahead_speed` `1.6`: `Idle`
+
+The tests of `TASK-042` for `Pick` rows 7 to 10 and for `Step` are put right to the new rows and the new `Step`; `TASK-043` is run again, and `Level_2` and `Level_3` run each time once they pass.
+
+**Made on 2026-12-12.** The new tests failed first, with the bodies empty, then all 219 of `CoreTests` passed, and the 106 of `ConventionTests` passed. Three things were put right while making it: the step at which a short jump is cut is counted as a whole number (the 12th), as adding `FRAME` twelve times does not give `0.1` to the last figure; `FACE_NEAR` is `5`, not `10`, the same as `TURN_NEAR` of `germio`'s `MotionButtons`, as a body facing 8 degrees off its way along an edge saw the edge and stopped; and the motion of a cut jump is named `CutJump` (the `abort_jump` of `germio`), as the first word of that name is not in the word list.
+
+**`TASK-043` run again, the same day:** `Level_1` meets `Home` at frame 1052 (2 jumps); `Level_2` meets `Home` at frame 2276 (5 jumps, 11 stops), and now runs each time; `Level_3` gets up to the height of 3.75, and on the last jump its head meets a box over it, so it falls. The plan does not yet look over the head; that is the next step.

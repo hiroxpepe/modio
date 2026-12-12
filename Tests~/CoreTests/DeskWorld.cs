@@ -47,6 +47,9 @@ namespace Modio.Tests.Core {
         /// <summary>How far over the feet the ground ahead is looked for (over the most a jump goes up).</summary>
         public const float SEEN_OVER = 2f;
 
+        /// <summary>The frames from letting b go to the stop of going up (0.05 seconds).</summary>
+        public const int CUT_FRAMES = 6;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -93,6 +96,9 @@ namespace Modio.Tests.Core {
         /// <summary>True when the body meets Home.</summary>
         public bool HomeMet => Math.Abs(X - _level.HomeX) <= 0.4f && Math.Abs(Z - _level.HomeZ) <= 0.4f && Math.Abs(Y - HomeY) <= 1f;
 
+        /// <summary>The speed across the ground, of any way.</summary>
+        public float AheadSpeed => (float) Math.Sqrt((_speed_x * _speed_x) + (_speed_z * _speed_z));
+
         /// <summary>The speed across.</summary>
         float _speed_x;
 
@@ -101,6 +107,12 @@ namespace Modio.Tests.Core {
 
         /// <summary>The speed ahead.</summary>
         float _speed_z;
+
+        /// <summary>The last motion on the ground, other than a jump.</summary>
+        CrossingMotion _ground_motion = CrossingMotion.Idle;
+
+        /// <summary>Frames until a cut jump stops going up, or -1.</summary>
+        int _cut_in = -1;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
@@ -138,7 +150,30 @@ namespace Modio.Tests.Core {
                     break;
                 }
             }
-            return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop);
+            float start;
+            float level;
+            if (rise >= 0f && (edge < 0f || rise < edge)) {
+                start = rise;
+                level = Y + rise_height;
+            } else if (edge >= 0f && gap >= 0f) {
+                start = edge + gap;
+                level = Y + next;
+            } else if (edge >= 0f && drop >= 0f) {
+                start = edge;
+                level = Y - drop;
+            } else {
+                return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop);
+            }
+            float land_length = Crossing.REACH - start;
+            for (int i = (int) Math.Round(start / STEP); i <= steps; i++) {
+                float distance = i * STEP;
+                float? height = groundSeen(x: X + (way_x * distance), z: Z + (way_z * distance), feet: Y);
+                if (!height.HasValue || height.Value < level - DROP || height.Value > level + RISE) {
+                    land_length = distance - start;
+                    break;
+                }
+            }
+            return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop, next_length: land_length);
         }
 
         /// <summary>One frame: the body turns toward <paramref name="want"/> degrees and does <paramref name="motion"/>.</summary>
@@ -148,17 +183,31 @@ namespace Modio.Tests.Core {
             Heading = Crossing.Turned(degrees: Heading + Math.Max(-most, Math.Min(most, turn)));
             double turned = Heading * Math.PI / 180.0;
             if (OnGround) {
-                bool going = motion == CrossingMotion.Run || motion == CrossingMotion.Jump;
-                _speed_x = going ? Crossing.RUN_SPEED * (float) Math.Sin(turned) : 0f;
-                _speed_z = going ? Crossing.RUN_SPEED * (float) Math.Cos(turned) : 0f;
+                if (motion != CrossingMotion.Jump && motion != CrossingMotion.Keep && motion != CrossingMotion.CutJump) {
+                    _ground_motion = motion;
+                }
+                float speed_on_ground = _ground_motion == CrossingMotion.Run ? Crossing.RUN_SPEED : _ground_motion == CrossingMotion.Walk ? Crossing.WALK_SPEED : 0f;
+                _speed_x = speed_on_ground * (float) Math.Sin(turned);
+                _speed_z = speed_on_ground * (float) Math.Cos(turned);
                 if (motion == CrossingMotion.Jump) {
-                    _speed_y = Crossing.JUMP_SPEED;
+                    // As Human: a jump with up held and not y is of the power of a walk; any other, 1.25 times it.
+                    _speed_y = _ground_motion == CrossingMotion.Walk ? Crossing.WALK_JUMP_SPEED : Crossing.JUMP_SPEED;
                     OnGround = false;
+                    _cut_in = -1;
+                }
+            } else if (motion == CrossingMotion.CutJump && _cut_in < 0 && _speed_y > 0f) {
+                // As Human: a jump cut short stops going up 0.05 seconds after b is let go.
+                _cut_in = CUT_FRAMES;
+            }
+            if (_cut_in > 0) {
+                _cut_in--;
+                if (_cut_in == 0 && _speed_y > 0f) {
+                    _speed_y = 0f;
                 }
             }
             if (!OnGround) {
                 _speed_y -= Crossing.FALL * FRAME;
-                bool running = motion == CrossingMotion.Run || motion == CrossingMotion.Jump;
+                bool running = motion == CrossingMotion.Run;
                 float speed = (float) Math.Sqrt((_speed_x * _speed_x) + (_speed_y * _speed_y) + (_speed_z * _speed_z));
                 if (running && speed < Crossing.RUN_SPEED) {
                     // As Human.cs: the push of a run goes on in the air while the whole speed is under the top speed.

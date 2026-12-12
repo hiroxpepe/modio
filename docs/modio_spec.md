@@ -1365,6 +1365,34 @@ it starts: by the speed on the ground (a walk or a run), and by cutting
 the jump short (`abort_jump`). For that, the NPC must see how long the
 next ground is, past the gap. This is the next design of this section.
 
+**The length of a jump (put in 2026-12-12, after the first run).** The
+ground ahead gives one more number, `NextLength`: how long the ground
+landed on goes on, from where it starts (the risen ground, the ground
+past the gap, or the ground under the edge). The body lands well on it
+when it comes down between `LAND_MARGIN` (`0.3`) past its start and
+`LAND_MARGIN` short of its end. Before a jump, the deed works out where
+each way of jumping comes down, by stepping the flight at `1/120` with
+the numbers of a jump, and takes the one that comes down nearest the
+middle of the ground:
+
+| No. | Way of jumping | On the ground before it | Up at | In the air |
+| --- | --- | --- | --- | --- |
+| 1 | a run jump | `run` | `6` | `run`: the push goes on while the whole speed is under `3.25` |
+| 2 | a walk jump | `walk` | `4.8` | no push |
+| 3 | a short run jump | `run` | `6`, cut short at once | `abort_jump`, then `run` |
+| 4 | a short walk jump | `walk` | `4.8`, cut short at once | `abort_jump` |
+| 5 | a still jump | `stop` | `6` | `run` only while higher than the ground landed on, and under a speed ahead the deed picks (`0.75`, `1.5`, `2.25` or `3.25`) |
+
+Going down off an edge is worked out the same way, at a walk or a run.
+How `Human` takes these (a walk at once after a run, a push in the air)
+is worked out from its code and is checked only on the PC.
+
+**The second run on the desk (2026-12-12, `TASK-044`):** the NPC gets to
+`Home` in `Level_1` and `Level_2`. In `Level_3` it gets up to a height
+of 3.75 (a still jump up onto a box of 1), and on the last jump its
+head meets a box over it, and it falls. The plan does not yet look over
+the head.
+
 ## 6. What Modio needs, and what stands today
 
 ### 6.1 From `germio`

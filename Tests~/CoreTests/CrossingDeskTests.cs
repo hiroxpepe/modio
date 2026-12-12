@@ -45,7 +45,7 @@ namespace Modio.Tests.Core {
             for (int frame = 0; frame < FRAMES_MOST; frame++) {
                 if (frame % STEP_FRAMES == 0) {
                     float home_way = Crossing.WayOf(x: level.HomeX - world.X, z: level.HomeZ - world.Z);
-                    CrossingStep step = deed.Step(x: world.X, z: world.Z, heading: world.Heading, home_x: level.HomeX, home_z: level.HomeZ, on_ground: world.OnGround, home_met: world.HomeMet, facing: world.Look(way: world.Heading), to_home: world.Look(way: home_way));
+                    CrossingStep step = deed.Step(x: world.X, z: world.Z, heading: world.Heading, y: world.Y, ahead_speed: world.AheadSpeed, home_x: level.HomeX, home_z: level.HomeZ, on_ground: world.OnGround, home_met: world.HomeMet, facing: world.Look(way: world.Heading), to_home: world.Look(way: home_way));
                     if (step.Done) {
                         home_met = true;
                         return level.Name + " met Home at frame " + frame + ", jumps " + jumps + ", stops " + stops;
@@ -55,7 +55,9 @@ namespace Modio.Tests.Core {
                         motion = ground_motion;
                     } else {
                         motion = step.Motion;
-                        ground_motion = step.Motion == CrossingMotion.Jump ? CrossingMotion.Run : step.Motion;
+                        if (world.OnGround && step.Motion != CrossingMotion.Jump) {
+                            ground_motion = step.Motion;
+                        }
                         jumps += step.Motion == CrossingMotion.Jump ? 1 : 0;
                         stops += step.Motion == CrossingMotion.Stop ? 1 : 0;
                     }
@@ -80,14 +82,14 @@ namespace Modio.Tests.Core {
             Assert.That(home_met, Is.True, said);
         }
 
-        [Test, Explicit("Found 2026-12-12: the body jumps down onto the small ground of 2.5 at z 18.75 too far, and falls past it (no way yet to make a jump shorter). Run by hand.")]
+        [Test]
         public void Level2_TheNpcMeetsHome() {
             string said = run(number: 2, out bool home_met);
             TestContext.Out.WriteLine(said);
             Assert.That(home_met, Is.True, said);
         }
 
-        [Test, Explicit("Found 2026-12-12: the body gets up to 2.5, then jumps for a box of 1 at z 19 and falls past it (no way yet to make a jump shorter). Run by hand.")]
+        [Test, Explicit("Found 2026-12-12 (second run): the body gets up to 3.75, then on the last jump its head meets a box over it, and it falls (the plan does not yet look over the head). Run by hand.")]
         public void Level3_TheNpcMeetsHome() {
             string said = run(number: 3, out bool home_met);
             TestContext.Out.WriteLine(said);
