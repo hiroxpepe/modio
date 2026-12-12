@@ -60,15 +60,15 @@ change in as a commit.
 + [ ] TASK-053 [PHASE-06]: Add the crossing by pieces, with getting out of a stop
 + [ ] TASK-054 [PHASE-06]: Make the desk body round, with touch and a RayBox
 + [ ] TASK-055 [PHASE-06]: Run the crossing by pieces in the real scenes
-+ [ ] TASK-056 [PHASE-06]: Add the map of 1 m cubes, made from the boxes of a level
-+ [ ] TASK-057 [PHASE-06]: Add the way over the cells from a start to the cell of Home
-+ [ ] TASK-058 [PHASE-06]: Add the walk that gives the buttons for one step over the cells
-+ [ ] TASK-059 [PHASE-06]: Add the part in the scene that walks the body over the cells to Home
++ [x] TASK-056 [PHASE-06]: Add the map of 1 m cubes, made from the boxes of a level
++ [x] TASK-057 [PHASE-06]: Add the way over the cells from a start to the cell of Home
++ [x] TASK-058 [PHASE-06]: Add the walk that gives the buttons for one step over the cells
++ [x] TASK-059 [PHASE-06]: Add the part in the scene that walks the body over the cells to Home
 + [x] TASK-060 [PHASE-06]: Add room for small errors of a number to the map of cells
 + [x] TASK-061 [PHASE-06]: Add the flight of a jump, worked out from how long the jump button is held
 + [x] TASK-062 [PHASE-06]: Add a body on the desk moved by buttons, checked against the play of the master
 + [x] TASK-063 [PHASE-06]: Make the way over the cells again from the real moves of the body
-+ [ ] TASK-064 [PHASE-06]: Make the walk part again, to run, jump and climb as the body truly does
++ [x] TASK-064 [PHASE-06]: Make the walk part again, to run, jump and climb as the body truly does
 + [ ] TASK-065 [PHASE-06]: Make the map only from what the eye of the NPC has seen
 + [ ] TASK-066 [PHASE-06]: Give the buttons to the body of the NPC only, not to the player
 
@@ -2854,6 +2854,16 @@ Put in on 2026-12-12 (§11.6), at the GO of the master. The walk part (`TASK-058
 | 3 | The way, the walk and the guide use that place, not the middle: a run and a jump are from place to place (`CellWalk.Begin` takes `line_x`, `line_z`, the place the step is from, and `target_x`, `target_z`); the cell of the body is, of the 27 cells round it, the one it can stand in within `0.3` of the height of its feet whose place is nearest (no more than `0.9` away) | `CellWay`, `CellWalk`, `CellGuide` |
 
 The desk body is made harder the same way: its feet are on a box only when its middle is over the box. Tests: `StandPlace_WithTheMiddleOnTheEdgeOfABox_IsInFromTheEdge`, `Solid_WithTheMiddleOnTheEdgeOfABox_IsSolid`, and the nine cases of `Next_OnTheDeskBody_GetsToHome`.
+
+**Checked on the PC on 2026-12-12 (`stemic`, through the MCP tools, with no hand on the keys).** With `CellWalkEdge` on the `Human`, the NPC got to `Home` in all three levels at the first try, with no fall and no error in the console (`Home.Returned fired` each time). This is also the check of `TASK-056` to `TASK-059`.
+
+| No. | Level | Time from the start of the level | Jumps |
+| --- | --- | --- | --- |
+| 1 | `Level_1` | `17.1` seconds | 1, of 4 cells, over the gap |
+| 2 | `Level_2` | `11.4` seconds | 2, of 5 cells, down `2.25` and `2.5` |
+| 3 | `Level_3` | `15.5` seconds | 4, up `1.5`, `1.0`, `1.25` and `1.25` |
+
+Still not good: the body comes to rest at each change of its way (about twice the time of the master), and three jumps came down `0.3` to `0.5` past the place they were for (on the ground they were for, every time).
 
 ### TASK-065
 
