@@ -44,6 +44,17 @@ namespace Modio.Tests.Core {
             Assert.That(walk.Done, Is.True);
         }
 
+        [Test, Description("A walk to a place turns to that place, not to the middle of a cell, and rests past it")]
+        public void Next_WalkToAPlace_TurnsToThePlaceAndRests() {
+            var walk = new CellWalk();
+            walk.BeginTo(target_x: 0f, target_z: 28.75f, x: 0.5f, y: 0f, z: 28.5f, time: 0);
+            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 28.5f, heading: 0f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Left));
+            walk = new CellWalk();
+            walk.BeginTo(target_x: 0f, target_z: 28.75f, x: 0.5f, y: 0f, z: 28.5f, time: 0);
+            Assert.That(walk.Next(x: 0.5f, y: 0f, z: 28.5f, heading: -63.4f, grounded: true, still: true, time: 0), Is.EqualTo(WalkButtons.Up));
+            Assert.That(walk.Next(x: -0.05f, y: 0f, z: 28.78f, heading: -63.4f, grounded: true, still: false, time: 0.5), Is.EqualTo(WalkButtons.None));
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Climb and jump
 

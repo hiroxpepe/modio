@@ -97,6 +97,16 @@ namespace Modio.Core {
             takeWay(x: x, y: y, z: z);
         }
 
+        /// <summary>Starts a walk from the place of the body to the place (target_x, target_z), not to the middle of a cell.</summary>
+        public void BeginTo(float target_x, float target_z, float x, float y, float z, double time) {
+            int i = (int)System.Math.Floor(target_x);
+            int j = (int)System.Math.Floor(target_z);
+            Begin(step: new CellStep(move: CellMove.Walk, i: i, k: (int)System.Math.Ceiling(y), j: j, cells: 1), x: x, y: y, z: z, time: time);
+            _target_x = target_x;
+            _target_z = target_z;
+            takeWay(x: x, y: y, z: z);
+        }
+
         /// <summary>The buttons for now.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, bool grounded, bool still, double time) {
             if (Done) {

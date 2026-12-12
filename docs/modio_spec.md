@@ -2266,4 +2266,7 @@ The walk part gives the buttons for one step at a time, as the PoC did
 (`TASK-058`): turn to the middle of the next cell, then the move of
 the step, then rest. After each step, the way is found again from the
 cell the body is in, so a jump that goes too far, or a step that goes
-wrong, does not end the run (`TASK-059`).
+wrong, does not end the run (`TASK-059`). When the body is in the goal cell, the last
+walk goes to the place of `Home` itself, not to the middle of the
+cell, because the crystal is only 0.5 m wide and may be on the line
+between two cells.
