@@ -186,5 +186,33 @@ namespace Modio.Tests.Core {
             Assert.That(Crossing.Plan(ahead: ahead(edge: 0.25f, gap: 1f, next: 1.25f, length: 3f)).Way, Is.EqualTo(CrossingJump.Run));
             Assert.That(Crossing.Plan(ahead: ahead(edge: 0.25f, gap: 1f, next: 1.25f, length: 3f, room: 2.25f)).Way, Is.EqualTo(CrossingJump.None));
         }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The name in germio of each motion (modio TASK-046)
+
+        [Test]
+        public void MotionName_GivesTheNameOfEachMotion() {
+            Assert.That(Crossing.MotionName(motion: CrossingMotion.Idle, last: "run"), Is.EqualTo("idle"));
+            Assert.That(Crossing.MotionName(motion: CrossingMotion.Run, last: "run"), Is.EqualTo("run"));
+            Assert.That(Crossing.MotionName(motion: CrossingMotion.Walk, last: "run"), Is.EqualTo("walk"));
+            Assert.That(Crossing.MotionName(motion: CrossingMotion.Jump, last: "run"), Is.EqualTo("jump"));
+            Assert.That(Crossing.MotionName(motion: CrossingMotion.CutJump, last: "run"), Is.EqualTo("abort_jump"));
+            Assert.That(Crossing.MotionName(motion: CrossingMotion.Stop, last: "run"), Is.EqualTo("stop"));
+        }
+
+        [Test]
+        public void MotionName_Keep_GivesTheLastName() {
+            Assert.That(Crossing.MotionName(motion: CrossingMotion.Keep, last: "walk"), Is.EqualTo("walk"));
+        }
+
+        [Test]
+        public void MotionName_MakesNoBytes() {
+            Crossing.MotionName(motion: CrossingMotion.Run, last: "run");
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 64; i++) {
+                Crossing.MotionName(motion: (CrossingMotion) (i % 7), last: "run");
+            }
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+        }
     }
 }

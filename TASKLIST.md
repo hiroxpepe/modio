@@ -50,6 +50,8 @@ change in as a commit.
 + [x] TASK-043 [PHASE-06]: Check Crossing on the desk, over the three levels of stemic
 + [x] TASK-044 [PHASE-06]: Add the way of each jump to Crossing, so it lands on small ground
 + [x] TASK-045 [PHASE-06]: Keep a jump under what is over the head
++ [x] TASK-046 [PHASE-06]: Add the name in germio of each motion of Crossing
++ [ ] TASK-047 [PHASE-06]: Add CrossingEdge, which runs Crossing on a body in a real scene
 
 ## Detail
 
@@ -2292,3 +2294,54 @@ Then `TASK-043` is run again.
 **Made on 2026-12-12.** The 2 tests failed first, then all 222 of `CoreTests` passed, and the 106 of `ConventionTests` passed.
 
 **`TASK-043` run again, the same day: all three levels pass.** `Level_1` meets `Home` at frame 1052 (2 jumps), `Level_2` at frame 2276 (5 jumps, 11 stops), and `Level_3` at frame 3020 (6 jumps, 17 stops); the three tests run each time. To keep each one under 100 ms (they took up to 250 ms), the desk looks only at the boxes near the way of a look, looks at the room over the head only when a rise or an edge is within `APPROACH`, and does not look again on the line to `Home` when the body faces it; the levels come out the same, frame for frame. Each test now takes from 15 to 61 ms.
+
+### TASK-046
+
+Put in on 2026-12-12, by the master's word ("go on with what can be done while out"). The motion of `Crossing` is given to `germio`'s `MotionButtons` by name, one of the seven doing-states (§7.5). This part gives the name, with no Unity, so the part in the scene (`TASK-047`) holds no choice of its own.
+
+**What is made, in `Scripts/Core/Crossing.cs`:** `Crossing.MotionName(CrossingMotion motion, string last)`:
+
+| No. | `motion` | Name |
+| --- | --- | --- |
+| 1 | `Keep` | `last` |
+| 2 | `Idle` | `idle` |
+| 3 | `Run` | `run` |
+| 4 | `Walk` | `walk` |
+| 5 | `Jump` | `jump` |
+| 6 | `CutJump` | `abort_jump` |
+| 7 | `Stop` | `stop` |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CrossingTests.cs`:**
+
+1. rows 2 to 7, with `last` `run`: the names of the table
+2. `Keep` with `last` `walk`: `walk`
+3. 64 calls make **0** bytes (the test's own thread)
+
+**Made on 2026-12-12.** The 3 tests failed first, with the body empty, then all 225 of `CoreTests` passed, and the 106 of `ConventionTests` passed. `Crossing.cs` builds with C# 9, the language of Unity.
+
+### TASK-047
+
+Put in on 2026-12-12, by the master's word ("go on with what can be done while out"). The second check of §5.7: the NPC of `TASK-042` to `TASK-046` in the real `stemic`. It is made on the PC, as it needs a real Unity to check it.
+
+**What is made, in `Runtime/CrossingEdge.cs` (namespace `Modio.Runtime`), a `MonoBehaviour` put on the body (`Human`) in place of the player:**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | Order | `[DefaultExecutionOrder(-1000)]`, so the buttons of a frame are set before any `InputMapper` reads them |
+| 2 | Start | finds `Home` by name, makes one `ButtonSet`, one `MotionButtons` and one `CrossingDeed`, and gives the set to every `InputMapper` of the scene (`UseButtonSet`, `germio` TASK-100); logs `[Modio Crossing] start` |
+| 3 | The feet | the place of the body less `FEET_BELOW` (`0.055`: the base of the collider of `Pete.prefab`, 0.345 less half of 0.8, from its place) |
+| 4 | The ground ahead | each 4 frames, `germio`'s `GroundProbe.Look` the way the body faces, and on the line to `Home` (the same look, when the body faces `Home` to within 0.5 degrees). `ground_y` casts a line down from `SEEN_OVER` (`2`) over the feet, as far as 10 under them; `over_y` casts a line up from `SEEN_OVER` over the feet, as far as 10. Both pass over the colliders of the body and over triggers. The six numbers and `HeadRoom` become an `Ahead` |
+| 5 | On the ground | a line cast down from 0.1 over the feet hits something within 0.15 |
+| 6 | The step | each 4 frames, `CrossingDeed.Step`, with the turn of the body (`transform.eulerAngles.y`, put between `-180` and `180`), the speed across the ground of its `Rigidbody`, and `Home` met when the body is within 0.4 of it across and 1 in height |
+| 7 | Each frame | the motion name (`Crossing.MotionName`, `TASK-046`) and the turn still to make go to `MotionButtons.Next`; the held value goes to `ButtonSet.Tick` |
+| 8 | The log | one line, starting with `[Modio Crossing]`, at the start, at each jump (with its way), at each stop (with the place), when `Home` is met (with the frame), and when the body goes under the height that takes it away |
+
+**Checked on the PC, through MCP, with no change saved to a scene:**
+
+| No. | Level | What is done | Passes when |
+| --- | --- | --- | --- |
+| 1 | `Level_1` | `CrossingEdge` put on `Human` (`component.add`), then played | `HomeReturned fired` in the log, and `[Modio Crossing] home` |
+| 2 | `Level_2` | the same | the same |
+| 3 | `Level_3` | the same | the same |
+
+The log is read whole before each play, and not cleared first (the lesson of 2026-12-12). With a game pad joined, the check is not run (`germio` TASK-100). Where a level does not pass, its log and a picture of the game view at the stop are kept, and the numbers of a jump are put right from the master's play (`germio` TASK-104) before the desk is run again.

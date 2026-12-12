@@ -382,6 +382,26 @@ namespace Modio.Core {
             return new CrossingPick(motion: motion, blocked: false, blocked_distance: -1f, plan: plan);
         }
 
+        /// <summary>The name in germio of a motion (one of the seven doing-states); Keep gives <paramref name="last"/>.</summary>
+        public static string MotionName(CrossingMotion motion, string last) {
+            switch (motion) {
+                case CrossingMotion.Idle:
+                    return "idle";
+                case CrossingMotion.Run:
+                    return "run";
+                case CrossingMotion.Walk:
+                    return "walk";
+                case CrossingMotion.Jump:
+                    return "jump";
+                case CrossingMotion.CutJump:
+                    return "abort_jump";
+                case CrossingMotion.Stop:
+                    return "stop";
+                default:
+                    return last;
+            }
+        }
+
         /// <summary>The angle of the way to a place x and z off, in degrees: 0 is +z, 90 is +x.</summary>
         public static float WayOf(float x, float z) {
             return (float) (Math.Atan2(x, z) * 180.0 / Math.PI);
