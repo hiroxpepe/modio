@@ -1287,6 +1287,75 @@ nothing.
 | Stands in something easier  | Ending Failed is honest; seeming to succeed is not                |
 | Runs past its lock          | 30 seconds, and the lock is let go (§5.3)                         |
 
+### 5.7 Crossing — over a gap, or up a step (a PoC)
+
+Put in on 2026-12-12, on the master's word. This is the first test of
+the whole stack: an NPC with the body of `stemic`'s Pete gets to the
+goal (`Home`) of `Level_1`, `Level_2` and `Level_3` by itself.
+It sees only what its sight gives, and keeps only what its memory
+holds. **It is never given the whole level.** Moving a body is not the
+aim; the aim is that seeing, remembering and doing, together, get it
+there.
+
+**The parts, by layer:**
+
+| No. | Layer | What it does here | Stands today |
+| --- | --- | --- | --- |
+| 1 | `animo` | wants to get to `Home` | for the PoC, a plain mind stands in place of the engine (§5.3), and always wants to get to `Home` |
+| 2 | Modio, seeing | sees `Home`, and the ground ahead the way it faces: `GroundProbe.Look` of `germio` (`EdgeDistance`, `GapLength`, `NextHeight`, `RiseDistance`, `RiseHeight`) | `GroundProbe` is built in `germio` (its TASK-102). One more number is needed: how far down the ground is, just past an edge (`DropHeight`) |
+| 3 | Modio, remembering | a place it could not get past is written as `edge` (§4.5), and is left out after | built |
+| 4 | Modio, doing | picks the `motion` each tick, by the table below | new |
+| 5 | `germio`, body | turns a `motion` into the buttons held for `Human`, through `ButtonSet` | the way in is built (its TASK-070, TASK-100); the turn from a `motion` to buttons is not |
+
+**The numbers of a jump** are those of `germio`'s `ROADMAP.md`, PLAN-06
+(worked out from the code, not yet checked): up at 6.0 a second when
+running, a top speed ahead of 3.25, and a fall of 9.81. A running jump
+from the edge gets over a gap `g` up a rise `h` when
+`3.25 * t >= g`, with `t = (6.0 + sqrt(36 - 2 * 9.81 * h)) / 9.81`.
+Once the master's play has numbers (a look, `germio` TASK-104),
+they take the place of these.
+
+**Decision table of the move step, each tick, facing the way of the
+deed:**
+
+| No. | On ground | Ahead | `motion` | Then |
+| --- | --- | --- | --- | --- |
+| 1 | no | any | nothing new (the jump goes on) | — |
+| 2 | yes | no edge and no rise as far as `GroundProbe.REACH` | `run` | — |
+| 3 | yes | a rise of `0.3` or less | `run` | the body goes up it of itself |
+| 4 | yes | a rise a jump gets up, nearer than `TAKE_OFF` | `run` and `jump` | — |
+| 5 | yes | a gap a jump gets over, to the next height, the edge nearer than `TAKE_OFF` | `run` and `jump` | — |
+| 6 | yes | an edge with ground below it, no more than `FALL_MOST` down | `run` | the body goes off the edge, down to that ground |
+| 7 | yes | an edge or a rise a jump does not get past, nearer than `TAKE_OFF` | `stop` | the place is written as `edge`; the deed ends Failed (§5.5) |
+| 8 | any | `Home` met (§3.8) | — | Done |
+
+**Which way a deed faces.** The first deed faces `Home`. A deed that
+ends Failed (row 7) is followed by one that faces away from the line to
+`Home` by the next of `0`, `+30`, `-30`, `+60`, `-60`, `+90` and
+`-90` degrees, leaving out a way whose ground ahead holds a place
+written as `edge`. A deed that faces away from `Home` ends Done when
+the ground ahead on the line to `Home` is open by rows 2 to 6, so the
+next deed faces `Home` again.
+
+**To be settled by the PoC:**
+
+| No. | Value | First guess | Why |
+| --- | --- | --- | --- |
+| 1 | `TAKE_OFF` | `0.3` | how near the edge a jump starts. Too far, and the gap is longer; too near, and the body is past the edge |
+| 2 | `FALL_MOST` | `3` | `Level_2` goes down `2.25` at one edge; the ground that takes a body away lies `5` below the start |
+| 3 | The ways tried | `0` to `90` degrees, by `30` | the way through `Level_1` turns at two corners |
+
+**How the PoC is checked:**
+
+| No. | Where | What | Passes when |
+| --- | --- | --- | --- |
+| 1 | the desk (`dotnet test`) | the 22 boxes of each level, taken from the scene files as data, and a body moved by the numbers of a jump above, at `1/120` a frame | the NPC meets `Home` in all three levels, with no deed over 30 seconds (§5.3) |
+| 2 | the PC (`stemic`, through MCP) | the same NPC in the real levels | `HomeReturned fired` in the log of each of the three levels |
+
+The desk check is only as good as the numbers of a jump. Where the PC
+check goes wrong and the desk check does not, the numbers are put
+right from the master's play first, and the desk check is run again.
+
 ## 6. What Modio needs, and what stands today
 
 ### 6.1 From `germio`
@@ -1858,6 +1927,7 @@ by with this whole part never read back once against it.
 | 6 | Reading a level's rules            | `germio`'s own `Grapher.RulesByActor` sorts them, but nothing calls it yet: a reader — a tool, a page, an editor — is owed.                                                                                                                                                                                                                                                                                                                                                                                   |
 | 7 | `IMind` wired to a real `Engine`   | **Found true, `TASK-021`.** `animo.Engine` holds almost every member `IMind` asks for, but two do not truly match: `Lock` wants a plain `bool`, `Engine.Lock` takes a real `LockMode`; `Affect`'s own arity differs too. A thin `EngineMind` adapter is designed in full in `TASK-021`, but not one line of it stands built. No real `.asmdef` stands for `Modio` either (`TASK-023`)                                                                                                                         |
 | 8 | The head, turned apart from a Deed | **Held in `sight_checklist.md` §4, 2026-09-20.** `Sight` moves to `germio`, not `Modio` (keeps the depend-on-nothing order true, and keeps the wedge check open to `dotnet test`). The head's own turn, while `Explore` runs, is `stemic`'s own work, wholly apart from any `Deed` — `Modio` never knows it runs. A real target's own `Choice.Angle` (already built, `TASK-019`) could feed it once `Runtime/` stands and truly fills a `Choice`; until then, only a made-up, `Sight`-free sweep may be built |
+| 9 | Crossing (§5.7)                    | **Put in 2026-12-12, as a PoC.** Designed, not built. Its first test is the three levels of `stemic`                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ---
 
