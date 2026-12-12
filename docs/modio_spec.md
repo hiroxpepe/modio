@@ -2231,6 +2231,10 @@ pictures that go square by square in an old game, and test the moves first.
   the boxes that make the cell under it solid.
 + The boxes do not keep to the lines of the cells (some are at steps
   of `0.25`); the rule above puts each of them on the cells in one way.
++ Put right on 2026-12-12 (`TASK-064`): a cell with its middle on the
+  edge of a box is solid, and the place to stand at in a cell is
+  `0.25` or more in from the sides of the box under it, so it may be a
+  little off the middle of the cell.
 
 ### 11.2 The moves, as tested on the PC
 

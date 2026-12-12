@@ -79,6 +79,31 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The edge of a box (found on the PC, 2026-12-12)
+
+        [Test, Description("With the middle of a cell on the edge of a ground, the place to stand at is 0.25 in from the edge: the body came down on the edge and fell off")]
+        public void StandPlace_WithTheMiddleOnTheEdgeOfABox_IsInFromTheEdge() {
+            var map = new CellMap(boxes: DeskLevel.Of(number: 1).Boxes);
+            Assert.That(map.StandPlace(i: -1, k: 0, j: 12, x: out float x, z: out float z), Is.EqualTo(-0.25f));
+            Assert.That(x, Is.EqualTo(-0.25f).Within(0.001f));
+            Assert.That(z, Is.EqualTo(12.5f).Within(0.001f));
+            Assert.That(map.StandPlace(i: 0, k: 0, j: 12, x: out x, z: out z), Is.EqualTo(-0.25f));
+            Assert.That(x, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(map.StandPlace(i: -2, k: 0, j: 12, x: out x, z: out z), Is.Null);
+        }
+
+        [Test, Description("A cell with its middle on the edge of a block is solid; over it, the place to stand at is in from the edge")]
+        public void Solid_WithTheMiddleOnTheEdgeOfABox_IsSolid() {
+            var map = new CellMap(boxes: new float[,] { { 0f, -0.5f, 0f, 9f, 0.5f, 9f }, { 1f, 0f, 0.5f, 1f, 1f, 1f } });
+            Assert.That(map.Solid(i: 0, k: 0, j: 0), Is.True);
+            Assert.That(map.Solid(i: 1, k: 0, j: 0), Is.True);
+            Assert.That(map.StandPlace(i: 0, k: 1, j: 0, x: out float x, z: out float z), Is.EqualTo(1f));
+            Assert.That(x, Is.EqualTo(0.75f).Within(0.001f));
+            Assert.That(map.StandPlace(i: 1, k: 1, j: 0, x: out x, z: out z), Is.EqualTo(1f));
+            Assert.That(x, Is.EqualTo(1.25f).Within(0.001f));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // A straight run (TASK-063)
 
         [Test, Description("On one ground a straight line is open; over the gap of Level_1 it is not")]

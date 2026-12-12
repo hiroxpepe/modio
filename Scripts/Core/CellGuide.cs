@@ -24,6 +24,9 @@ namespace Modio.Core {
         /// <summary>How far under the feet the cell of the body is looked for.</summary>
         const float FEET_ROOM = 0.05f;
 
+        /// <summary>How far the height of a cell may be off the feet, and how far its place may be from the body, to be the cell of the body.</summary>
+        const float HEIGHT_ROOM = 0.3f, PLACE_ROOM = 0.9f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -88,9 +91,10 @@ namespace Modio.Core {
                     return held;
                 }
                 _walking = false;
+                Note = "done; ";
                 if (_walk.Failed) {
                     _way = null;
-                    Note = "failed ";
+                    Note = "failed; ";
                 }
                 if (_touching) {
                     Ended = true;
@@ -101,16 +105,8 @@ namespace Modio.Core {
             if (!grounded) {
                 return held;
             }
-            int i = (int)System.Math.Floor(x), j = (int)System.Math.Floor(z);
-            int k = (int)System.Math.Ceiling((y - FEET) - FEET_ROOM);
-            if (_map.StandHeight(i: i, k: k, j: j) is null) {
-                if (_map.StandHeight(i: i, k: k + 1, j: j) is not null) {
-                    k++;
-                } else if (_map.StandHeight(i: i, k: k - 1, j: j) is not null) {
-                    k--;
-                } else {
-                    return held;
-                }
+            if (!find(x: x, feet: y - FEET, z: z, i: out int i, k: out int k, j: out int j, place_x: out float place_x, place_z: out float place_z)) {
+                return held;
             }
             if (i == _goal_i && j == _goal_j) {
                 _touching = true;
@@ -135,13 +131,48 @@ namespace Modio.Core {
                 CellStep after = _way[_at + 1];
                 go_on = after.I - step.I == step.I - i && after.J - step.J == step.J - j;
             }
-            float stand = _map.StandHeight(i: step.I, k: step.K, j: step.J) ?? (y - FEET);
-            _walk.Begin(step: step, stand: stand, x: x, y: y, z: z, time: time, go_on: go_on);
+            float stand = _map.StandPlace(i: step.I, k: step.K, j: step.J, x: out float target_x, z: out float target_z) ?? (y - FEET);
+            _walk.Begin(step: step, line_x: place_x, line_z: place_z, target_x: target_x, target_z: target_z, stand: stand, x: x, y: y, z: z, time: time, go_on: go_on);
             _want = (step.I, step.K, step.J);
             _at++;
             _walking = true;
             Note += step.Move + (step.Move == CellMove.Jump ? " " + step.Cells : "") + " from (" + i + "," + k + "," + j + ") to (" + step.I + "," + step.K + "," + step.J + ")" + (go_on ? " on" : "");
             return _walk.Next(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private Methods [verb]
+
+        // The cell the body is in: of the cells round it that it can stand in, at about the height of
+        // its feet, the one whose place to stand at is nearest. False when there is none.
+        bool find(float x, float feet, float z, out int i, out int k, out int j, out float place_x, out float place_z) {
+            int at_i = (int)System.Math.Floor(x), at_j = (int)System.Math.Floor(z), at_k = (int)System.Math.Ceiling(feet - FEET_ROOM);
+            i = at_i;
+            k = at_k;
+            j = at_j;
+            place_x = x;
+            place_z = z;
+            float nearest = float.MaxValue;
+            for (int step_i = -1; step_i <= 1; step_i++) {
+                for (int step_j = -1; step_j <= 1; step_j++) {
+                    for (int step_k = -1; step_k <= 1; step_k++) {
+                        float? stand = _map.StandPlace(i: at_i + step_i, k: at_k + step_k, j: at_j + step_j, x: out float cell_x, z: out float cell_z);
+                        if (stand is null || System.Math.Abs(stand.Value - feet) > HEIGHT_ROOM) {
+                            continue;
+                        }
+                        float far = ((cell_x - x) * (cell_x - x)) + ((cell_z - z) * (cell_z - z));
+                        if (far < nearest && far <= PLACE_ROOM * PLACE_ROOM) {
+                            nearest = far;
+                            i = at_i + step_i;
+                            k = at_k + step_k;
+                            j = at_j + step_j;
+                            place_x = cell_x;
+                            place_z = cell_z;
+                        }
+                    }
+                }
+            }
+            return nearest < float.MaxValue;
         }
     }
 }

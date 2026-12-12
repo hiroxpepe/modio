@@ -2845,6 +2845,16 @@ Put in on 2026-12-12 (§11.6), at the GO of the master. The walk part (`TASK-058
 
 **Made on the desk on 2026-12-12 (the PC is next).** The new tests failed first, with the parts empty. On the desk body the NPC gets to `Home` in all three levels, in all nine cases: `Level_1` in about `14` seconds (a jump of 4 cells over the gap), `Level_2` in about `12` (two jumps of 5 cells down), `Level_3` in about `13` (four jumps up). The first try got there only from a start with no error: with the start a little off, the body went round a corner over a place with no ground and fell. The line of a run is now looked at (`CellMap.Open`), and a run that goes on keeps to its line; the tests of `Open` were written after this was found.
 
+**Found on the PC on 2026-12-12 (`Level_1`), and put right.** The NPC jumped the gap to a cell whose middle is on the edge of the ground past it (the ground starts at `x = -0.5`, the middle of the cell is `-0.5`): it fell off the side, the level started again, and at the second try it got to `Home` (`Home.Returned fired`, 13.8 seconds after the start). The cells and the boxes are not on the same lines, so three rules are made new, each with its tests written first:
+
+| No. | Rule | Where |
+| --- | --- | --- |
+| 1 | A cell is solid when a box covers `0.5` of its height and the middle of the cell is in the box or within `0.1` of its sides | `CellMap.Solid` |
+| 2 | The place to stand at in a cell is the place nearest its middle that is `0.25` or more in from the sides of the box under it (the middle of the box, for a box under `0.5` wide); the cell is one to stand in when that place is no more than `0.3` off its middle. `float? StandPlace(int i, int k, int j, out float x, out float z)` gives the height and the place | `CellMap.StandPlace` |
+| 3 | The way, the walk and the guide use that place, not the middle: a run and a jump are from place to place (`CellWalk.Begin` takes `line_x`, `line_z`, the place the step is from, and `target_x`, `target_z`); the cell of the body is, of the 27 cells round it, the one it can stand in within `0.3` of the height of its feet whose place is nearest (no more than `0.9` away) | `CellWay`, `CellWalk`, `CellGuide` |
+
+The desk body is made harder the same way: its feet are on a box only when its middle is over the box. Tests: `StandPlace_WithTheMiddleOnTheEdgeOfABox_IsInFromTheEdge`, `Solid_WithTheMiddleOnTheEdgeOfABox_IsSolid`, and the nine cases of `Next_OnTheDeskBody_GetsToHome`.
+
 ### TASK-065
 
 Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-064` is done. The map is made only from the boxes the eye has found (`TASK-050`), and kept in memory; the NPC is never given the whole level (§5.7).

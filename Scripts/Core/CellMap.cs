@@ -19,6 +19,16 @@ namespace Modio.Core {
         /// <summary>How much of the height of a cell a box covers, at the least, to make it solid.</summary>
         const float COVER = 0.5f;
 
+        /// <summary>
+        /// How far past its sides a box makes a cell solid, and how far inside its sides it is stood on.
+        /// The boxes of a level are at steps of 0.25, so this is only for a cell with its middle on
+        /// the edge of a box: it is solid, and it is not one to stand on.
+        /// </summary>
+        const float EDGE = 0.1f;
+
+        /// <summary>How far in from the sides of a box the body stands, and how far off the middle of a cell that place may be.</summary>
+        const float INSET = 0.25f, REACH = 0.3f;
+
         /// <summary>How far apart the points looked at on a line are.</summary>
         const float SAMPLE = 0.125f;
 
@@ -45,6 +55,12 @@ namespace Modio.Core {
 
         /// <summary>The tops found so far, by cell: not a number when not yet looked at, under NONE when not solid.</summary>
         readonly float[] _tops;
+
+        /// <summary>The tops to stand on found so far, by cell, kept as the tops are.</summary>
+        readonly float[] _stands;
+
+        /// <summary>The place to stand at on each of those tops, across and ahead.</summary>
+        readonly float[] _place_x, _place_z;
 
         /// <summary>How many cells the tops are kept for, across, up and ahead.</summary>
         readonly int _count_across, _count_up, _count_ahead;
@@ -75,8 +91,12 @@ namespace Modio.Core {
             _count_up = (HighUp - LowUp) + (2 * ROOM);
             _count_ahead = (HighAhead - LowAhead) + (2 * ROOM);
             _tops = new float[_count_across * _count_up * _count_ahead];
+            _stands = new float[_tops.Length];
+            _place_x = new float[_tops.Length];
+            _place_z = new float[_tops.Length];
             for (int n = 0; n < _tops.Length; n++) {
                 _tops[n] = float.NaN;
+                _stands[n] = float.NaN;
             }
         }
 
@@ -106,15 +126,42 @@ namespace Modio.Core {
 
         /// <summary>True when the cell is solid.</summary>
         public bool Solid(int i, int k, int j) {
-            return topOf(i: i, k: k, j: j) is not null;
+            int at = placeOf(i: i, k: k, j: j);
+            if (at < 0) {
+                return topFrom(i: i, k: k, j: j, stand: false, x: out _, z: out _) is not null;
+            }
+            if (float.IsNaN(_tops[at])) {
+                _tops[at] = topFrom(i: i, k: k, j: j, stand: false, x: out _, z: out _) ?? NONE;
+            }
+            return _tops[at] > NONE;
         }
 
         /// <summary>The height the body stands at in the cell, or null when it cannot stand there.</summary>
         public float? StandHeight(int i, int k, int j) {
+            return StandPlace(i: i, k: k, j: j, x: out _, z: out _);
+        }
+
+        /// <summary>
+        /// The height the body stands at in the cell, and the place it stands at: the middle of the
+        /// cell, or a place a little off it, so the body is well in from the edge of the box under it.
+        /// Null when the body cannot stand there.
+        /// </summary>
+        public float? StandPlace(int i, int k, int j, out float x, out float z) {
+            x = i + 0.5f;
+            z = j + 0.5f;
             if (Solid(i: i, k: k, j: j) || Solid(i: i, k: k + 1, j: j)) {
                 return null;
             }
-            return topOf(i: i, k: k - 1, j: j);
+            int at = placeOf(i: i, k: k - 1, j: j);
+            if (at < 0) {
+                return topFrom(i: i, k: k - 1, j: j, stand: true, x: out x, z: out z);
+            }
+            if (float.IsNaN(_stands[at])) {
+                _stands[at] = topFrom(i: i, k: k - 1, j: j, stand: true, x: out _place_x[at], z: out _place_z[at]) ?? NONE;
+            }
+            x = _place_x[at];
+            z = _place_z[at];
+            return _stands[at] <= NONE ? null : _stands[at];
         }
 
         /// <summary>
@@ -150,42 +197,57 @@ namespace Modio.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private Methods [verb]
+        // private static Methods [verb]
 
-        // The highest top of the boxes that make the cell solid, or null when none does.
-        float? topOf(int i, int k, int j) {
-            int across = (i - LowAcross) + ROOM, up = (k - LowUp) + ROOM, ahead = (j - LowAhead) + ROOM;
-            if (across < 0 || across >= _count_across || up < 0 || up >= _count_up || ahead < 0 || ahead >= _count_ahead) {
-                return topFrom(i: i, k: k, j: j);
+        // The place nearest the middle of a cell that is well in from the sides of a box, on one line.
+        static float inside(float middle, float box_middle, float size) {
+            float half = (size / 2f) - INSET;
+            if (half <= 0f) {
+                return box_middle;
             }
-            int at = (((across * _count_up) + up) * _count_ahead) + ahead;
-            float known = _tops[at];
-            if (float.IsNaN(known)) {
-                float? found = topFrom(i: i, k: k, j: j);
-                known = found ?? NONE;
-                _tops[at] = known;
-            }
-            return known <= NONE ? null : known;
+            return System.Math.Max(box_middle - half, System.Math.Min(box_middle + half, middle));
         }
 
-        // The highest top of the boxes that make the cell solid, worked out from the boxes.
-        float? topFrom(int i, int k, int j) {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private Methods [verb]
+
+        // Where the numbers of a cell are kept, or -1 when the cell is too far from the boxes.
+        int placeOf(int i, int k, int j) {
+            int across = (i - LowAcross) + ROOM, up = (k - LowUp) + ROOM, ahead = (j - LowAhead) + ROOM;
+            if (across < 0 || across >= _count_across || up < 0 || up >= _count_up || ahead < 0 || ahead >= _count_ahead) {
+                return -1;
+            }
+            return (((across * _count_up) + up) * _count_ahead) + ahead;
+        }
+
+        // The highest top of the boxes that make the cell solid (or, with stand, that the body stands
+        // on over the cell, and the place it stands at), or null when none does.
+        float? topFrom(int i, int k, int j, bool stand, out float x, out float z) {
             float across = i + 0.5f;
             float ahead = j + 0.5f;
+            x = across;
+            z = ahead;
             float? top = null;
             for (int n = 0; n < _boxes.GetLength(0); n++) {
-                float x = _boxes[n, 0], bottom = _boxes[n, 1], z = _boxes[n, 2];
-                float size_x = _boxes[n, 3], size_y = _boxes[n, 4], size_z = _boxes[n, 5];
-                if (across < x - (size_x / 2f) - NEAR || across >= x + (size_x / 2f) - NEAR || ahead < z - (size_z / 2f) - NEAR || ahead >= z + (size_z / 2f) - NEAR) {
-                    continue;
-                }
-                float high = bottom + size_y;
+                float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
                 float cover = System.Math.Min(k + 1f, high) - System.Math.Max(k, bottom);
                 if (cover < COVER - NEAR) {
                     continue;
                 }
+                float at_x = across, at_z = ahead;
+                if (stand) {
+                    at_x = inside(middle: across, box_middle: _boxes[n, 0], size: _boxes[n, 3]);
+                    at_z = inside(middle: ahead, box_middle: _boxes[n, 2], size: _boxes[n, 5]);
+                    if (System.Math.Abs(at_x - across) > REACH + NEAR || System.Math.Abs(at_z - ahead) > REACH + NEAR) {
+                        continue;
+                    }
+                } else if (System.Math.Abs(across - _boxes[n, 0]) > (_boxes[n, 3] / 2f) + EDGE || System.Math.Abs(ahead - _boxes[n, 2]) > (_boxes[n, 5] / 2f) + EDGE) {
+                    continue;
+                }
                 if (top is null || high > top) {
                     top = high;
+                    x = at_x;
+                    z = at_z;
                 }
             }
             return top;

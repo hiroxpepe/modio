@@ -94,6 +94,9 @@ namespace Modio.Core {
         /// <summary>The place at Begin.</summary>
         float _from_x, _from_y, _from_z;
 
+        /// <summary>The start of the line of the step: the place to stand at in the cell the step is from.</summary>
+        float _line_x, _line_z;
+
         /// <summary>The last place the body was seen to move from.</summary>
         float _mark_x, _mark_y, _mark_z;
 
@@ -130,14 +133,16 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
-        /// <summary>Starts a step from the place of the body, to the middle of the cell of the step.</summary>
-        public void Begin(CellStep step, float stand, float x, float y, float z, double time, bool go_on) {
+        /// <summary>Starts a step from the place of the body, to the place to stand at in the cell of the step.</summary>
+        public void Begin(CellStep step, float line_x, float line_z, float target_x, float target_z, float stand, float x, float y, float z, double time, bool go_on) {
             _move = step.Move;
-            _target_x = step.I + 0.5f;
-            _target_z = step.J + 0.5f;
+            _target_x = target_x;
+            _target_z = target_z;
             _stand = stand;
             _go_on = go_on && step.Move == CellMove.Run;
             start(x: x, y: y, z: z, time: time);
+            _line_x = line_x;
+            _line_z = line_z;
         }
 
         /// <summary>Starts a run from the place of the body to a place, with a stop.</summary>
@@ -162,7 +167,7 @@ namespace Modio.Core {
             _heading = heading;
             float to_x = _target_x - x, to_z = _target_z - z;
             float far = (float)System.Math.Sqrt((to_x * to_x) + (to_z * to_z));
-            bool past = ((_target_x - _from_x) * to_x) + ((_target_z - _from_z) * to_z) <= 0f;
+            bool past = ((_target_x - _line_x) * to_x) + ((_target_z - _line_z) * to_z) <= 0f;
             float turn = far > 0.01f ? turnOf(from: heading, to: (float)(System.Math.Atan2(to_x, to_z) * 180.0 / System.Math.PI)) : 0f;
             if (_phase == Phase.Rest) {
                 Done = speed < REST_SPEED && grounded;
@@ -230,6 +235,8 @@ namespace Modio.Core {
             _from_x = x;
             _from_y = y;
             _from_z = z;
+            _line_x = x;
+            _line_z = z;
             _begun = time;
             _turning = false;
             _let_go = false;
@@ -265,7 +272,7 @@ namespace Modio.Core {
         WalkButtons run(float x, float y, float z, float turn, float far, bool past, double time) {
             if (_go_on) {
                 // The body keeps to the line of the step: it turns to a place past the target, on that line.
-                float line_x = _target_x - _from_x, line_z = _target_z - _from_z;
+                float line_x = _target_x - _line_x, line_z = _target_z - _line_z;
                 float line = (float)System.Math.Sqrt((line_x * line_x) + (line_z * line_z));
                 if (line < 0.01f) {
                     Done = true;

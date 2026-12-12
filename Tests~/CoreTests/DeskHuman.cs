@@ -261,13 +261,14 @@ namespace Modio.Tests.Core {
             // Across and ahead, one after the other, stopped by a side.
             float feet = Y - FEET;
             float next_x = X + (_speed_x * FORCE_STEP);
-            if (sideAt(x: next_x, z: Z, feet: feet)) {
+            bool in_a_side = sideAt(x: X, z: Z, feet: feet);
+            if (!in_a_side && sideAt(x: next_x, z: Z, feet: feet)) {
                 _speed_x = 0f;
             } else {
                 X = next_x;
             }
             float next_z = Z + (_speed_z * FORCE_STEP);
-            if (sideAt(x: X, z: next_z, feet: feet)) {
+            if (!in_a_side && sideAt(x: X, z: next_z, feet: feet)) {
                 _speed_z = 0f;
             } else {
                 Z = next_z;
@@ -376,7 +377,7 @@ namespace Modio.Tests.Core {
                 if (top > feet + STEP_OVER) {
                     continue;
                 }
-                if (Math.Abs(X - _boxes[n, 0]) > (_boxes[n, 3] / 2f) + (WIDE / 2f) || Math.Abs(Z - _boxes[n, 2]) > (_boxes[n, 5] / 2f) + (WIDE / 2f)) {
+                if (Math.Abs(X - _boxes[n, 0]) > _boxes[n, 3] / 2f || Math.Abs(Z - _boxes[n, 2]) > _boxes[n, 5] / 2f) {
                     continue;
                 }
                 if (found < 0 || top > topOf(box: found)) {

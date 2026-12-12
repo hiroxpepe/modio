@@ -156,7 +156,7 @@ namespace Modio.Core {
         }
 
         static IEnumerable<(CellStep step, double cost)> stepsOf(CellMap map, int i, int k, int j) {
-            float? stand = map.StandHeight(i: i, k: k, j: j);
+            float? stand = map.StandPlace(i: i, k: k, j: j, x: out float from_x, z: out float from_z);
             if (stand is null) {
                 yield break;
             }
@@ -169,8 +169,8 @@ namespace Modio.Core {
                 int next_j = j + step_j;
                 bool sides = !corner || (clear(map: map, i: next_i, k: k, j: j) && clear(map: map, i: i, k: k, j: next_j));
                 // Run.
-                float? run = map.StandHeight(i: next_i, k: k, j: next_j);
-                if (run is not null && System.Math.Abs(run.Value - height) <= RUN_STEP + CellMap.NEAR && map.Open(from_x: i + 0.5f, from_z: j + 0.5f, from_height: height, to_x: next_i + 0.5f, to_z: next_j + 0.5f, step: RUN_STEP)) {
+                float? run = map.StandPlace(i: next_i, k: k, j: next_j, x: out float run_x, z: out float run_z);
+                if (run is not null && System.Math.Abs(run.Value - height) <= RUN_STEP + CellMap.NEAR && map.Open(from_x: from_x, from_z: from_z, from_height: height, to_x: run_x, to_z: run_z, step: RUN_STEP)) {
                     yield return (new CellStep(move: CellMove.Run, i: next_i, k: k, j: next_j, cells: 0), RUN_COST * (corner ? CORNER : 1.0));
                 }
                 // Climb.
@@ -209,10 +209,10 @@ namespace Modio.Core {
                     }
                     int end_i = i + (step_i * n);
                     int end_j = j + (step_j * n);
-                    float length = (float)(corner ? n * CORNER : n) - JUMP_RUN;
                     for (int to = k + 2; to >= k - DROP_CELLS; to--) {
-                        float? land = map.StandHeight(i: end_i, k: to, j: end_j);
+                        float? land = map.StandPlace(i: end_i, k: to, j: end_j, x: out float land_x, z: out float land_z);
                         if (land is not null) {
+                            float length = (float)System.Math.Sqrt(((land_x - from_x) * (land_x - from_x)) + ((land_z - from_z) * (land_z - from_z))) - JUMP_RUN;
                             if (reach(length: length, rise: land.Value - height)) {
                                 yield return (new CellStep(move: CellMove.Jump, i: end_i, k: to, j: end_j, cells: n), 1.2 + (0.25 * n));
                             }
