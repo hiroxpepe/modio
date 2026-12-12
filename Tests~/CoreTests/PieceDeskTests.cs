@@ -27,7 +27,7 @@ namespace Modio.Tests.Core {
         const int FRAMES_MOST = 7200;
 
         /// <summary>The frames between two looks of the eye.</summary>
-        const int LOOK_FRAMES = 12;
+        const int LOOK_FRAMES = 8;
 
         /// <summary>The frames between two steps.</summary>
         const int STEP_FRAMES = 4;

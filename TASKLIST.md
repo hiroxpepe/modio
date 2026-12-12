@@ -2521,6 +2521,8 @@ The piece under `Home` is the kept piece of kind `Ground` or `Block` whose bound
 7. The body on a block of `1`, and a higher ground apart from it across (§5.7.1, "Jumping, and taking hold"): the move is a jump that takes hold, to that ground
 8. The same, with a piece between them in the heights of the jump: it is no jump that takes hold
 9. The same, with the base of the ground too high for the flight to meet its face: it is no jump that takes hold
+10. A walk to `Home` with a turn of `20`: `Walk`, with the turn (§5.7.1, "Turning while moving")
+11. A jump of `3` across, the body still at `0.2` from the side: the move stays the jump, and the next step is `Back` (§5.7.1, "A jump with no room for its run")
 
 ### TASK-054
 

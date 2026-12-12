@@ -161,6 +161,33 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void Step_AWalkWithASmallTurn_GoesOnWalking() {
+            var map = new PieceMap();
+            map.Keep(piece: piece(id: 1, low_x: -5f, high_x: 5f, low_z: -5f, high_z: 15f, low_y: -0.5f, high_y: 0f));
+            var touch = new TouchState();
+            touch.Touch(piece_id: 1, side: TouchSide.Under);
+            var crossing = new PieceCrossing();
+            CrossingStep walking = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 0f, heading: 20f, home_x: 0f, home_y: 0f, home_z: 10f, time: 0f);
+            Assert.That(walking.Motion, Is.EqualTo(CrossingMotion.Walk));
+            Assert.That(walking.Turn, Is.EqualTo(-20f).Within(0.5f));
+        }
+
+        [Test]
+        public void Step_AJumpWithNoRoomForItsRun_GoesBackAndDoesNotStop() {
+            var map = new PieceMap();
+            map.Keep(piece: piece(id: 1, low_x: -5f, high_x: 5f, low_z: -5f, high_z: 5f, low_y: -0.5f, high_y: 0f));
+            map.Keep(piece: piece(id: 2, low_x: -5f, high_x: 5f, low_z: 8f, high_z: 12f, low_y: -0.5f, high_y: 0f));
+            var touch = new TouchState();
+            touch.Touch(piece_id: 1, side: TouchSide.Under);
+            var crossing = new PieceCrossing();
+            step(crossing: crossing, map: map, touch: touch, x: 0f, z: 4.8f, heading: 0f, home_x: 0f, home_y: 0f, home_z: 10f, time: 0f);
+            Assert.That(crossing.Move, Is.EqualTo(LinkKind.Jump));
+            CrossingStep second = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 4.78f, heading: 0f, home_x: 0f, home_y: 0f, home_z: 10f, time: 0.1f);
+            Assert.That(crossing.Move, Is.EqualTo(LinkKind.Jump));
+            Assert.That(second.Motion, Is.EqualTo(CrossingMotion.Back));
+        }
+
+        [Test]
         public void Step_MakesNoBytes() {
             var map = new PieceMap();
             map.Keep(piece: piece(id: 1, low_x: -1f, high_x: 1f, low_z: 0f, high_z: 2f, low_y: -0.5f, high_y: 0f));

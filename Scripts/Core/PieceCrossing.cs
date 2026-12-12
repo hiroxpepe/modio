@@ -54,6 +54,15 @@ namespace Modio.Core {
         /// <summary>How far inside a piece a run jump that takes hold aims, from its sides.</summary>
         public const float AIM_IN = 0.5f;
 
+        /// <summary>The most turn, in degrees, at which the body goes on moving and turns at once; over it, the body stops and turns in place. A stop of germio puts the speed to 0 (the up button let go), so small turns must not stop it.</summary>
+        public const float STEER_MOST = 30f;
+
+        /// <summary>Under this speed, the body is still, for the turn at which it goes on.</summary>
+        public const float STILL_SPEED = 0.5f;
+
+        /// <summary>The part of the speed of a way of jumping the body must have at the side to jump.</summary>
+        public const float SPEED_PART = 0.8f;
+
         /// <summary>How far back from the side a run jump that takes hold starts its run, to get to the run speed.</summary>
         public const float RUN_UP = 1.5f;
 
@@ -288,6 +297,25 @@ namespace Modio.Core {
                 return true;
             }
             return false;
+        }
+
+        /// <summary>The most turn at which the body goes on: STEER_MOST while it moves; FACE_NEAR from still, so a jump or a run starts on its way.</summary>
+        static float turnMost(float ahead_speed) {
+            return Math.Abs(ahead_speed) < STILL_SPEED ? Crossing.FACE_NEAR : STEER_MOST;
+        }
+
+        /// <summary>The speed across a way of jumping needs at the side: the run speed for a run, the walk speed for a walk, 0 for a jump from still.</summary>
+        static float speedOf(CrossingJump way) {
+            switch (way) {
+                case CrossingJump.Run:
+                case CrossingJump.ShortRun:
+                    return Crossing.RUN_SPEED;
+                case CrossingJump.Walk:
+                case CrossingJump.ShortWalk:
+                    return Crossing.WALK_SPEED;
+                default:
+                    return 0f;
+            }
         }
 
         /// <summary>The range on one line between two pieces: the gap when they are apart, or what they have in common.</summary>
@@ -525,10 +553,10 @@ namespace Modio.Core {
             return new CrossingStep(motion: CrossingMotion.Idle, turn: ahead_off, done: false);
         }
 
-        /// <summary>A step of walking to a place: a turn in place first when the place is more than FACE_NEAR off the way faced.</summary>
+        /// <summary>A step of walking to a place: a turn in place first when the place is more than STEER_MOST off the way faced; under that, the body walks and turns at once.</summary>
         static CrossingStep walkTo(float x, float z, float heading, float to_x, float to_z) {
             float turn = Crossing.Turned(degrees: Crossing.WayOf(x: to_x - x, z: to_z - z) - heading);
-            return new CrossingStep(motion: Math.Abs(turn) > Crossing.FACE_NEAR ? CrossingMotion.Idle : CrossingMotion.Walk, turn: turn, done: false);
+            return new CrossingStep(motion: Math.Abs(turn) > STEER_MOST ? CrossingMotion.Idle : CrossingMotion.Walk, turn: turn, done: false);
         }
 
         /// <summary>A step that keeps the motion under way.</summary>
@@ -611,7 +639,7 @@ namespace Modio.Core {
                 _climb_running = true;
             }
             if (_move == LinkKind.JumpGrab) {
-                return grabStep(x: x, z: z, y: y, heading: heading, from_piece: from_piece, map: map, body_radius: body_radius);
+                return grabStep(x: x, z: z, y: y, heading: heading, ahead_speed: ahead_speed, from_piece: from_piece, map: map, body_radius: body_radius);
             }
             bool along_z = _way == 0f || _way == 180f;
             float low = along_z ? Math.Max(from_piece.Min.X, to_piece.Min.X) + body_radius : Math.Max(from_piece.Min.Z, to_piece.Min.Z) + body_radius;
@@ -625,7 +653,7 @@ namespace Modio.Core {
             if (Math.Abs(side - lined) > THERE && touch.Standing == _from && !_climb_started) {
                 return along_z ? walkWithin(from_piece: from_piece, map: map, x: x, z: z, heading: heading, to_x: lined, to_z: z, body_radius: body_radius) : walkWithin(from_piece: from_piece, map: map, x: x, z: z, heading: heading, to_x: x, to_z: lined, body_radius: body_radius);
             }
-            if (Math.Abs(turn) > Crossing.FACE_NEAR) {
+            if (Math.Abs(turn) > turnMost(ahead_speed: ahead_speed)) {
                 return new CrossingStep(motion: CrossingMotion.Idle, turn: turn, done: false);
             }
             switch (_move) {
@@ -661,19 +689,20 @@ namespace Modio.Core {
             float room = headRoom(from_piece: from_piece, to_piece: to_piece, way: _way, map: map);
             Ahead ahead = new Ahead(edge_distance: Math.Max(0f, edge), gap_length: _link.Gap, next_height: _link.Rise, rise_distance: -1f, rise_height: 0f, drop_height: -1f, next_length: length, head_room: room);
             CrossingPick pick = Crossing.Pick(on_ground: true, ahead: ahead);
-            if (pick.Blocked && _backed) {
-                _gave_up = true;
-            } else if (pick.Blocked && edge < RUN_UP && _link.Plan.Way != CrossingJump.None) {
-                _backing = true;
-                _backed = true;
-            }
             if (_backing) {
                 if (edge < RUN_UP) {
                     return new CrossingStep(motion: CrossingMotion.Back, turn: turn, done: false);
                 }
                 _backing = false;
             }
-            if (pick.Blocked) {
+            bool slow = pick.Motion == CrossingMotion.Jump && ahead_speed < SPEED_PART * speedOf(way: pick.Plan.Way);
+            if ((pick.Blocked || slow) && !_backed && edge < RUN_UP && _link.Plan.Way != CrossingJump.None) {
+                _backing = true;
+                _backed = true;
+                return new CrossingStep(motion: CrossingMotion.Back, turn: turn, done: false);
+            }
+            if (pick.Blocked || slow) {
+                _gave_up = _backed;
                 return new CrossingStep(motion: CrossingMotion.Stop, turn: turn, done: false);
             }
             if (pick.Motion == CrossingMotion.Jump) {
@@ -690,7 +719,14 @@ namespace Modio.Core {
 
         /// <summary>Looking, when no path to Home is known (5.7.1).</summary>
         CrossingStep look(float x, float z, float y, float heading, float ahead_speed, float body_radius, TouchState touch, PieceMap map, Piece from_piece, float home_x, float home_z, float time, float fall_away, float low_x, float high_x, float low_z, float high_z) {
-            if (_look_stage == 0 || _look_stage == 2) {
+            if (_look_stage == 2) {
+                float home_turn = Crossing.Turned(degrees: Crossing.WayOf(x: home_x - x, z: home_z - z) - heading);
+                if (Math.Abs(home_turn) > Crossing.FACE_NEAR) {
+                    return new CrossingStep(motion: CrossingMotion.Idle, turn: home_turn, done: false);
+                }
+                _look_stage = 3;
+            }
+            if (_look_stage == 0) {
                 if (_look_from < 0f) {
                     _look_from = time;
                 }
@@ -851,7 +887,7 @@ namespace Modio.Core {
         }
 
         /// <summary>A step of a run jump that takes hold: walk to the place the run starts from, face the aim, run, and jump at the side of the piece stood on; in the air, keep the run (y held).</summary>
-        CrossingStep grabStep(float x, float z, float y, float heading, Piece from_piece, PieceMap map, float body_radius) {
+        CrossingStep grabStep(float x, float z, float y, float heading, float ahead_speed, Piece from_piece, PieceMap map, float body_radius) {
             if (!_run_ready) {
                 if (far(x: x, z: z, to_x: _run_x, to_z: _run_z) > THERE / 2f) {
                     return walkWithin(from_piece: from_piece, map: map, x: x, z: z, heading: heading, to_x: _run_x, to_z: _run_z, body_radius: body_radius);
@@ -860,7 +896,7 @@ namespace Modio.Core {
             }
             float way = Crossing.WayOf(x: _aim_x - x, z: _aim_z - z);
             float turn = Crossing.Turned(degrees: way - heading);
-            if (Math.Abs(turn) > Crossing.FACE_NEAR) {
+            if (Math.Abs(turn) > turnMost(ahead_speed: ahead_speed)) {
                 return new CrossingStep(motion: CrossingMotion.Idle, turn: turn, done: false);
             }
             double turned = way * Math.PI / 180.0;

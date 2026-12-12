@@ -1533,9 +1533,24 @@ where it went up to where it came down was about `5.4` across. Rows 1
 and 5 above are set by this.
 
 **A jump with no room for its run.** When a jump is not possible
-from where the body is, and the side of `A` is nearer than `RUN_UP`,
-the body goes back to `RUN_UP` from the side, and runs again. When the
-jump is still not possible at the side, the move ends as stopped.
+from where the body is, or the body is slower at the side than `0.8`
+times the speed its way of jumping needs (`3.25` for a run, the walk
+speed for a walk, `0` from still), and the side of `A` is nearer than
+`RUN_UP`, the body goes back to `RUN_UP` from the side, and runs again.
+When the jump is still not possible at the side, the move ends as
+stopped. Read in the real `Level_2` on 2026-12-12: the body stood still
+at the side, the jump was not taken, and the move ended at once; and a
+run jump from still would be short, as the body of `germio` has no
+speed at its start.
+
+**Turning while moving.** Letting the up button go is a stop in
+`germio`: the speed is put to `0`. So the body does not stop for a small
+turn. While it moves (`0.5` or more a second), it goes on, and turns at
+once, up to `STEER_MOST` (`30` degrees); over that, it stops and turns in
+place. From still, it turns in place to `FACE_NEAR` (`5` degrees) first,
+so a run or a jump starts on its way. At the side, a jump is always
+taken. Read in the real `Level_2` on 2026-12-12: a walk with a turn of
+`5` degrees stopped and went again each `4` frames.
 
 **How a move ends, read by touch.**
 
@@ -1563,8 +1578,9 @@ over a jump of the same length.
 **Looking.** When no path to `Home` is known: (1) turn round in the
 middle of the inside of the piece stood on,
 to see what is near (one spread of its sight each turn); (2) if still none, walk to the side of the inside
-nearest to `Home`, and look again; (3) if still none, take the link to
-the nearest piece not yet stood on.
+nearest to `Home`, and turn to face `Home` (no second turn round, so
+the body does not have to turn back again for the move); (3) if still
+none, take the link to the nearest piece not yet stood on.
 
 **The map.** At most 64 pieces and 128 links are kept, in arrays made
 once, so a tick makes no garbage. Pieces are kept as places (§4.3): a
