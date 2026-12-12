@@ -114,6 +114,15 @@ namespace Modio.Tests.Core {
         /// <summary>Frames until a cut jump stops going up, or -1.</summary>
         int _cut_in = -1;
 
+        /// <summary>True when the look under way needs the room over the head.</summary>
+        bool _room_needed;
+
+        /// <summary>The boxes near the way of the look under way.</summary>
+        readonly int[] _near = new int[64];
+
+        /// <summary>How many of _near are kept.</summary>
+        int _near_count;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -122,6 +131,7 @@ namespace Modio.Tests.Core {
             double turned = way * Math.PI / 180.0;
             float way_x = (float) Math.Sin(turned);
             float way_z = (float) Math.Cos(turned);
+            nearTheWay(way_x: way_x, way_z: way_z);
             float edge = -1f;
             float gap = -1f;
             float next = 0f;
@@ -150,6 +160,9 @@ namespace Modio.Tests.Core {
                     break;
                 }
             }
+            float near = rise >= 0f && (edge < 0f || rise < edge) ? rise : edge;
+            // Only a jump near at hand needs the room over the head; the desk looks no further, to stay quick.
+            _room_needed = near >= 0f && near <= Crossing.APPROACH;
             float start;
             float level;
             if (rise >= 0f && (edge < 0f || rise < edge)) {
@@ -162,7 +175,7 @@ namespace Modio.Tests.Core {
                 start = edge;
                 level = Y - drop;
             } else {
-                return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop);
+                return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop, head_room: roomOver(way_x: way_x, way_z: way_z, end: Crossing.REACH));
             }
             float land_length = Crossing.REACH - start;
             for (int i = (int) Math.Round(start / STEP); i <= steps; i++) {
@@ -173,7 +186,7 @@ namespace Modio.Tests.Core {
                     break;
                 }
             }
-            return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop, next_length: land_length);
+            return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop, next_length: land_length, head_room: roomOver(way_x: way_x, way_z: way_z, end: start + land_length));
         }
 
         /// <summary>One frame: the body turns toward <paramref name="want"/> degrees and does <paramref name="motion"/>.</summary>
@@ -282,13 +295,53 @@ namespace Modio.Tests.Core {
         float? groundSeen(float x, float z, float feet) {
             float? best = null;
             float[,] boxes = _level.Boxes;
-            for (int i = 0; i < boxes.GetLength(0); i++) {
+            for (int n = 0; n < _near_count; n++) {
+                int i = _near[n];
                 float top = boxes[i, 1] + boxes[i, 4];
                 if (over(i: i, x: x, z: z) && top <= feet + SEEN_OVER && (!best.HasValue || top > best.Value)) {
                     best = top;
                 }
             }
             return best;
+        }
+
+        /// <summary>The least room over the feet from the feet to end, the way given: the base of a box over the way whose top is more than SEEN_OVER over the feet; -1 when none.</summary>
+        float roomOver(float way_x, float way_z, float end) {
+            float room = -1f;
+            if (!_room_needed) {
+                return room;
+            }
+            float[,] boxes = _level.Boxes;
+            int steps = (int) Math.Round(end / STEP);
+            for (int step = 0; step <= steps; step++) {
+                float distance = step * STEP;
+                float x = X + (way_x * distance);
+                float z = Z + (way_z * distance);
+                for (int n = 0; n < _near_count; n++) {
+                    int i = _near[n];
+                    float top = boxes[i, 1] + boxes[i, 4];
+                    if (over(i: i, x: x, z: z) && top > Y + SEEN_OVER && boxes[i, 1] > Y && (room < 0f || boxes[i, 1] - Y < room)) {
+                        room = boxes[i, 1] - Y;
+                    }
+                }
+            }
+            return room;
+        }
+
+        /// <summary>Keeps the boxes the way of a look may pass over, as far as REACH, to keep the look quick.</summary>
+        void nearTheWay(float way_x, float way_z) {
+            float[,] boxes = _level.Boxes;
+            float end_x = X + (way_x * Crossing.REACH);
+            float end_z = Z + (way_z * Crossing.REACH);
+            _near_count = 0;
+            for (int i = 0; i < boxes.GetLength(0); i++) {
+                float half_x = boxes[i, 3] * 0.5f;
+                float half_z = boxes[i, 5] * 0.5f;
+                if (Math.Max(X, end_x) < boxes[i, 0] - half_x || Math.Min(X, end_x) > boxes[i, 0] + half_x || Math.Max(Z, end_z) < boxes[i, 2] - half_z || Math.Min(Z, end_z) > boxes[i, 2] + half_z) {
+                    continue;
+                }
+                _near[_near_count++] = i;
+            }
         }
 
         /// <summary>True when a box too high to step up to stands at the place.</summary>
@@ -317,7 +370,7 @@ namespace Modio.Tests.Core {
         /// <summary>True when the place is over box i.</summary>
         bool over(int i, float x, float z) {
             float[,] boxes = _level.Boxes;
-            return Math.Abs(x - boxes[i, 0]) <= boxes[i, 3] / 2f && Math.Abs(z - boxes[i, 2]) <= boxes[i, 5] / 2f;
+            return Math.Abs(x - boxes[i, 0]) <= boxes[i, 3] * 0.5f && Math.Abs(z - boxes[i, 2]) <= boxes[i, 5] * 0.5f;
         }
     }
 }

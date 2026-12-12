@@ -47,8 +47,9 @@ change in as a commit.
 + [ ] TASK-040 [PHASE-XX]: Check that the Tag list of `stemic` holds one entry for each named item
 + [ ] TASK-041 [PHASE-XX]: Carry the Tag text through `Found` and `TargetMark` to `update_inventory.key`
 + [x] TASK-042 [PHASE-06]: Add Crossing, which picks the motion over a gap or a step
-+ [~] TASK-043 [PHASE-06]: Check Crossing on the desk, over the three levels of stemic
++ [x] TASK-043 [PHASE-06]: Check Crossing on the desk, over the three levels of stemic
 + [x] TASK-044 [PHASE-06]: Add the way of each jump to Crossing, so it lands on small ground
++ [x] TASK-045 [PHASE-06]: Keep a jump under what is over the head
 
 ## Detail
 
@@ -2265,3 +2266,29 @@ The tests of `TASK-042` for `Pick` rows 7 to 10 and for `Step` are put right to 
 **Made on 2026-12-12.** The new tests failed first, with the bodies empty, then all 219 of `CoreTests` passed, and the 106 of `ConventionTests` passed. Three things were put right while making it: the step at which a short jump is cut is counted as a whole number (the 12th), as adding `FRAME` twelve times does not give `0.1` to the last figure; `FACE_NEAR` is `5`, not `10`, the same as `TURN_NEAR` of `germio`'s `MotionButtons`, as a body facing 8 degrees off its way along an edge saw the edge and stopped; and the motion of a cut jump is named `CutJump` (the `abort_jump` of `germio`), as the first word of that name is not in the word list.
 
 **`TASK-043` run again, the same day:** `Level_1` meets `Home` at frame 1052 (2 jumps); `Level_2` meets `Home` at frame 2276 (5 jumps, 11 stops), and now runs each time; `Level_3` gets up to the height of 3.75, and on the last jump its head meets a box over it, so it falls. The plan does not yet look over the head; that is the next step.
+
+### TASK-045
+
+Put in on 2026-12-12, by the master's word ("go on"). In the second run on the desk (`TASK-044`), in `Level_3`, the head of the NPC met ground that lies over its way, 2.25 over the feet, and it fell. `germio` gives the room over the head on the way of a jump (`GroundLook.HeadRoom`, its TASK-109); this task takes it in.
+
+**What changes, in `Scripts/Core/Crossing.cs`:**
+
+| No. | Part | Change |
+| --- | --- | --- |
+| 1 | `Ahead` | takes `head_room` after `next_length` (`-1` when not given): `HeadRoom` |
+| 2 | `Crossing.BODY_HEIGHT` | `0.8`: how tall the body is |
+| 3 | `Crossing.Flight(..., float head_room = -1f)` | when `head_room` is `0` or more and the top of the jump and `BODY_HEIGHT` are over it, `-1` |
+| 4 | `Crossing.Plan` | gives `ahead.HeadRoom` to every `Flight` |
+
+**The desk (`TASK-043`):** the room over the head is the least base of a box over the way whose top is more than `SEEN_OVER` over the feet (a box no higher than that is ground the body may land on).
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CrossingTests.cs`:**
+
+1. `Flight(Run, 0, 0, 2.25)`: `-1`; `Flight(Walk, 0, 0, 2.25)`: `1.4625` (within `0.01`)
+2. `Plan` of an edge at `0.25`, a gap of `1`, next `1.25`, `NextLength` `3`: `Run`; the same with `HeadRoom` `2.25`: `None`
+
+Then `TASK-043` is run again.
+
+**Made on 2026-12-12.** The 2 tests failed first, then all 222 of `CoreTests` passed, and the 106 of `ConventionTests` passed.
+
+**`TASK-043` run again, the same day: all three levels pass.** `Level_1` meets `Home` at frame 1052 (2 jumps), `Level_2` at frame 2276 (5 jumps, 11 stops), and `Level_3` at frame 3020 (6 jumps, 17 stops); the three tests run each time. To keep each one under 100 ms (they took up to 250 ms), the desk looks only at the boxes near the way of a look, looks at the room over the head only when a rise or an edge is within `APPROACH`, and does not look again on the line to `Home` when the body faces it; the levels come out the same, frame for frame. Each test now takes from 15 to 61 ms.

@@ -24,8 +24,8 @@ namespace Modio.Tests.Core {
         // private static Methods [verb]
 
         /// <summary>The ground ahead, with nothing found where not given.</summary>
-        static Ahead ahead(float edge = -1f, float gap = -1f, float next = 0f, float rise = -1f, float rise_height = 0f, float drop = -1f, float length = -1f) {
-            return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop, next_length: length);
+        static Ahead ahead(float edge = -1f, float gap = -1f, float next = 0f, float rise = -1f, float rise_height = 0f, float drop = -1f, float length = -1f, float room = -1f) {
+            return new Ahead(edge_distance: edge, gap_length: gap, next_height: next, rise_distance: rise, rise_height: rise_height, drop_height: drop, next_length: length, head_room: room);
         }
 
         /// <summary>A way shut by an edge with nothing under it (row 10).</summary>
@@ -170,6 +170,21 @@ namespace Modio.Tests.Core {
             Assert.That(step(y: 0.5f, speed: 0f, on_ground: false).Motion, Is.EqualTo(CrossingMotion.Idle));
             Assert.That(step(y: 1.5f, speed: 0f, on_ground: false).Motion, Is.EqualTo(CrossingMotion.Run));
             Assert.That(step(y: 1.5f, speed: 1.6f, on_ground: false).Motion, Is.EqualTo(CrossingMotion.Idle));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The room over the head (modio TASK-045)
+
+        [Test]
+        public void Flight_UnderTooLittleRoom_DoesNotComeDown() {
+            Assert.That(Crossing.Flight(way: CrossingJump.Run, aim: 0f, rise: 0f, head_room: 2.25f), Is.EqualTo(-1f));
+            Assert.That(Crossing.Flight(way: CrossingJump.Walk, aim: 0f, rise: 0f, head_room: 2.25f), Is.EqualTo(1.4625f).Within(0.01f));
+        }
+
+        [Test]
+        public void Plan_UnderTooLittleRoom_HasNoWay() {
+            Assert.That(Crossing.Plan(ahead: ahead(edge: 0.25f, gap: 1f, next: 1.25f, length: 3f)).Way, Is.EqualTo(CrossingJump.Run));
+            Assert.That(Crossing.Plan(ahead: ahead(edge: 0.25f, gap: 1f, next: 1.25f, length: 3f, room: 2.25f)).Way, Is.EqualTo(CrossingJump.None));
         }
     }
 }

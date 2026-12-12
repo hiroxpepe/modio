@@ -1393,6 +1393,13 @@ of 3.75 (a still jump up onto a box of 1), and on the last jump its
 head meets a box over it, and it falls. The plan does not yet look over
 the head.
 
+**The third run on the desk (2026-12-12, `TASK-045`):** with the room
+over the head (`HeadRoom`) in the plan, a jump that would meet what is
+over the head is not taken, and the NPC tries another way. It gets to
+`Home` in all three levels: `Level_1` in 8.8 seconds, `Level_2` in 19,
+and `Level_3` in 25. The second check, in the real `stemic` on the PC,
+is next.
+
 ## 6. What Modio needs, and what stands today
 
 ### 6.1 From `germio`

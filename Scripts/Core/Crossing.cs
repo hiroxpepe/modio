@@ -54,7 +54,7 @@ namespace Modio.Core {
         // Constructor
 
         /// <summary>Makes the numbers of the ground ahead.</summary>
-        public Ahead(float edge_distance, float gap_length, float next_height, float rise_distance, float rise_height, float drop_height, float next_length = -1f) {
+        public Ahead(float edge_distance, float gap_length, float next_height, float rise_distance, float rise_height, float drop_height, float next_length = -1f, float head_room = -1f) {
             EdgeDistance = edge_distance;
             GapLength = gap_length;
             NextHeight = next_height;
@@ -62,6 +62,7 @@ namespace Modio.Core {
             RiseHeight = rise_height;
             DropHeight = drop_height;
             NextLength = next_length;
+            HeadRoom = head_room;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -87,6 +88,9 @@ namespace Modio.Core {
 
         /// <summary>How long the ground landed on goes on, from where it starts, or -1.</summary>
         public float NextLength { get; }
+
+        /// <summary>The least room over the feet on the way of a jump, or -1 when nothing is over the head.</summary>
+        public float HeadRoom { get; }
     }
 
     /// <summary>The way of a jump, picked before it starts.</summary>
@@ -212,6 +216,9 @@ namespace Modio.Core {
         /// <summary>A kept place less than this many degrees off a way shuts it.</summary>
         public const float WAY_SHUT = 15f;
 
+        /// <summary>How tall the body is.</summary>
+        public const float BODY_HEIGHT = 0.8f;
+
         /// <summary>The top speed ahead, walking.</summary>
         public const float WALK_SPEED = 1.5f;
 
@@ -259,7 +266,7 @@ namespace Modio.Core {
         }
 
         /// <summary>Where a jump comes down at the height rise, ahead of where it starts, or -1.</summary>
-        public static float Flight(CrossingJump way, float aim, float rise) {
+        public static float Flight(CrossingJump way, float aim, float rise, float head_room = -1f) {
             bool walk = way == CrossingJump.Walk || way == CrossingJump.ShortWalk;
             bool cut = way == CrossingJump.ShortRun || way == CrossingJump.ShortWalk;
             bool run = way == CrossingJump.Run || way == CrossingJump.ShortRun;
@@ -285,6 +292,9 @@ namespace Modio.Core {
                 distance += ahead_speed * FRAME;
                 height += up_speed * FRAME;
                 highest = Math.Max(highest, height);
+                if (head_room >= 0f && highest + BODY_HEIGHT > head_room) {
+                    return -1f;
+                }
                 if (up_speed < 0f && height <= rise) {
                     return highest >= rise ? distance : -1f;
                 }
@@ -332,12 +342,12 @@ namespace Modio.Core {
                 consider(way: CrossingJump.Run, aim: 0f, landing: first - take + (RUN_SPEED * fall_time), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
                 return best;
             }
-            consider(way: CrossingJump.Run, aim: 0f, landing: Flight(way: CrossingJump.Run, aim: 0f, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
-            consider(way: CrossingJump.Walk, aim: 0f, landing: Flight(way: CrossingJump.Walk, aim: 0f, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
-            consider(way: CrossingJump.ShortRun, aim: 0f, landing: Flight(way: CrossingJump.ShortRun, aim: 0f, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
-            consider(way: CrossingJump.ShortWalk, aim: 0f, landing: Flight(way: CrossingJump.ShortWalk, aim: 0f, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            consider(way: CrossingJump.Run, aim: 0f, landing: Flight(way: CrossingJump.Run, aim: 0f, rise: rise, head_room: ahead.HeadRoom), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            consider(way: CrossingJump.Walk, aim: 0f, landing: Flight(way: CrossingJump.Walk, aim: 0f, rise: rise, head_room: ahead.HeadRoom), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            consider(way: CrossingJump.ShortRun, aim: 0f, landing: Flight(way: CrossingJump.ShortRun, aim: 0f, rise: rise, head_room: ahead.HeadRoom), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+            consider(way: CrossingJump.ShortWalk, aim: 0f, landing: Flight(way: CrossingJump.ShortWalk, aim: 0f, rise: rise, head_room: ahead.HeadRoom), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
             foreach (float aim in STILL_SPEEDS) {
-                consider(way: CrossingJump.Still, aim: aim, landing: Flight(way: CrossingJump.Still, aim: aim, rise: rise), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
+                consider(way: CrossingJump.Still, aim: aim, landing: Flight(way: CrossingJump.Still, aim: aim, rise: rise, head_room: ahead.HeadRoom), rise: rise, low: low, high: high, middle: middle, best: ref best, nearest: ref nearest);
             }
             return best;
         }

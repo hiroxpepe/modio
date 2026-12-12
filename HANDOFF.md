@@ -10,11 +10,11 @@ State on 2026-12-11, checked against the code.
 | --- | --- | --- |
 | 1 | Phases | `PHASE-01`, `PHASE-03`, `PHASE-04`, and `PHASE-05` are done; `PHASE-02` (seeking) is in progress for the thin Unity edges alone; `PHASE-06` (the join to `stemic`) is not begun |
 | 2 | The code | `Scripts/Modio.csproj` holds the real, working code: `Seek`, `Memory`, `Deed`, `Hand`, `IMind`, `EngineMind`, the source windows, and `NameSourceAdapter` |
-| 3 | The tests | 219 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass; 1 more in `CrossingDeskTests` (`Level_3`) is run by hand (`TASK-043`) |
+| 3 | The tests | 222 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass |
 | 4 | The thin edges | `Runtime/` holds `SightEdge`, `HeadingEdge`, `BroadPhaseEdge`, and `RayEdge` (built 2026-09-22); none has been run in a real Unity |
 | 5 | Open work | 12 tasks: `TASK-015` (the join to `stemic`), `020`, `022`, `026` to `031` (the Unity edges and their one check by eye), `039` (`DeedRunner`), `040` and `041` (the Tag list of `stemic`, and the Tag text). `TASK-038` is done: `SeekResolver.Nearest` is built, with 5 tests |
 | 6 | The design | `docs/modio_spec.md` holds the whole design this build follows |
-| 7 | Crossing (2026-12-12) | The PoC of §5.7: `Crossing` is built, with the length of a jump (`TASK-042`, `TASK-044`). On the desk (`TASK-043`) the NPC gets to `Home` in `Level_1` and `Level_2`; in `Level_3` it gets up to 3.75, and its head meets a box over it on the last jump. The plan does not yet look over the head: that is the next step |
+| 7 | Crossing (2026-12-12) | The PoC of §5.7: `Crossing` is built, with the length of a jump and the room over the head (`TASK-042`, `TASK-044`, `TASK-045`). On the desk (`TASK-043`) the NPC gets to `Home` in `Level_1`, `Level_2` and `Level_3`. Next: the same in the real `stemic`, on the PC (§5.7, the second check) |
 
 ## What is settled
 

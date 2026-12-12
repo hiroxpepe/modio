@@ -45,7 +45,10 @@ namespace Modio.Tests.Core {
             for (int frame = 0; frame < FRAMES_MOST; frame++) {
                 if (frame % STEP_FRAMES == 0) {
                     float home_way = Crossing.WayOf(x: level.HomeX - world.X, z: level.HomeZ - world.Z);
-                    CrossingStep step = deed.Step(x: world.X, z: world.Z, heading: world.Heading, y: world.Y, ahead_speed: world.AheadSpeed, home_x: level.HomeX, home_z: level.HomeZ, on_ground: world.OnGround, home_met: world.HomeMet, facing: world.Look(way: world.Heading), to_home: world.Look(way: home_way));
+                    Ahead facing = world.Look(way: world.Heading);
+                    // Facing Home, the ground ahead on the line to Home is the same: it is not looked at again, to keep the run quick.
+                    Ahead to_home = System.Math.Abs(Crossing.Turned(degrees: home_way - world.Heading)) < 0.5f ? facing : world.Look(way: home_way);
+                    CrossingStep step = deed.Step(x: world.X, z: world.Z, heading: world.Heading, y: world.Y, ahead_speed: world.AheadSpeed, home_x: level.HomeX, home_z: level.HomeZ, on_ground: world.OnGround, home_met: world.HomeMet, facing: facing, to_home: to_home);
                     if (step.Done) {
                         home_met = true;
                         return level.Name + " met Home at frame " + frame + ", jumps " + jumps + ", stops " + stops;
@@ -89,7 +92,7 @@ namespace Modio.Tests.Core {
             Assert.That(home_met, Is.True, said);
         }
 
-        [Test, Explicit("Found 2026-12-12 (second run): the body gets up to 3.75, then on the last jump its head meets a box over it, and it falls (the plan does not yet look over the head). Run by hand.")]
+        [Test]
         public void Level3_TheNpcMeetsHome() {
             string said = run(number: 3, out bool home_met);
             TestContext.Out.WriteLine(said);
