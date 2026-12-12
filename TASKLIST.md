@@ -64,9 +64,9 @@ change in as a commit.
 + [ ] TASK-057 [PHASE-06]: Add the way over the cells from a start to the cell of Home
 + [ ] TASK-058 [PHASE-06]: Add the walk that gives the buttons for one step over the cells
 + [ ] TASK-059 [PHASE-06]: Add the part in the scene that walks the body over the cells to Home
-+ [ ] TASK-060 [PHASE-06]: Add room for small errors of a number to the map of cells
-+ [ ] TASK-061 [PHASE-06]: Add the flight of a jump, worked out from how long the jump button is held
-+ [ ] TASK-062 [PHASE-06]: Add a body on the desk moved by buttons, checked against the play of the master
++ [x] TASK-060 [PHASE-06]: Add room for small errors of a number to the map of cells
++ [x] TASK-061 [PHASE-06]: Add the flight of a jump, worked out from how long the jump button is held
++ [x] TASK-062 [PHASE-06]: Add a body on the desk moved by buttons, checked against the play of the master
 + [ ] TASK-063 [PHASE-06]: Make the way over the cells again from the real moves of the body
 + [ ] TASK-064 [PHASE-06]: Make the walk part again, to run, jump and climb as the body truly does
 + [ ] TASK-065 [PHASE-06]: Make the map only from what the eye of the NPC has seen
@@ -2742,7 +2742,46 @@ Put in on 2026-12-12 (§11.5), at the GO of the master. The numbers of a jump of
 
 ### TASK-062
 
-Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-061` is done. A body on the desk that takes the same buttons as `Human` and moves by the rules of §11.5. It is right when the buttons of the master's trace, given to it, take it to `Home` in all three levels. With it, the NPC is checked on the desk before the PC.
+Put in on 2026-12-12 (§11.6), at the GO of the master. A body on the desk that takes the same buttons as `Human` and moves by the rules of §11.5, so the NPC is checked on the desk before the PC. It is test equipment: it is in `Tests~/CoreTests/DeskHuman.cs`, not in `Scripts/`.
+
+**How it is checked.** Not by playing a whole level with the buttons of the master: a small error at the start grows, and even the real game does not give the same play twice from the same buttons. It is checked jump by jump: the desk body is put where the body of the master was just before each of the 10 jumps of the trace, with the same speed and the same way, it is given the same buttons at the same times, and at the time the body of the master came to the ground it must be near where that body was.
+
+**What is made, in `Tests~/CoreTests/DeskHuman.cs` (class `DeskHuman`):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `DeskHuman(float[,] boxes, float x, float y, float z, float heading, float speed_x, float speed_y, float speed_z)` | The boxes are those of a `DeskLevel`. A box no more than 1 across is a block; a wider one is a ground. `y` is the place of the body as `Human` gives it: `0.055` over its feet. The body starts on the ground |
+| 2 | `void Step(WalkButtons held)` | One frame of `1/120` second. Inside it, a step of the forces every `0.02` second |
+| 3 | `float X`, `Y`, `Z`, `Heading`, `bool Grounded`, `bool Climbing`, `float Speed` | Where the body is, and its state. `Speed` is the speed across the ground |
+| 4 | `WalkButtons.Down = 32` (in `Scripts/Core/CellWalk.cs`) | The button to go back, for the odd way of a climb |
+
+**The rules it keeps, each one from the code (§11.5):**
+
+| No. | Rule |
+| --- | --- |
+| 1 | Turn: `120` degrees a second while `Left` or `Right` is held, not while climbing |
+| 2 | Walk (`Up`, no `Run`, on the ground, not climbing): at a step of the forces, `1.8` is added ahead when the whole speed is under `1.5` |
+| 3 | Run (`Up` and `Run`, not climbing; in the air too): `1.8` is added ahead when the whole speed is under `3.25` |
+| 4 | Stop: when `Up` or `Down` is let go on the ground, the speed is made `0` at the next step of the forces |
+| 5 | Jump: when `Jump` is pressed on the ground, the body is off the ground at once, and at the next step of the forces `6.0` is added up (`4.8` with `Up` or `Down` held and no `Run`) |
+| 6 | Cut: when `Jump` is let go off the ground, `0.05` seconds after the next step of the forces the speed up is made `0` if it is over `0` |
+| 7 | Fall: `9.81` down, not while climbing. On the ground the speed across goes down by `5.6` a second a second (measured from the trace: `4.81` to `3.16` in `0.30` seconds) |
+| 8 | Land: the feet come down on the top of a box under the body. On a ground, the body is on the ground, and its speed is made `0` if its height is not the height of 9 frames before (to `0.1`). On a block, the body is on the ground and its speed is made `0` |
+| 9 | Side: the body (`0.15` wide from its middle, `0.8` high) does not go into the side of a box whose top is more than `0.05` over its feet; the speed into the side is made `0` |
+| 10 | Climb: the `RayBox` is `0.125` by `0.425` by `0.125`, its middle `0.225` ahead and `0.255` over the feet. At the frame it goes into a box with `Run` held, the climb starts and the fall stops. While climbing with `Up` held the body goes up `1.5` a second. The climb ends, and the fall starts, when the `RayBox` is in no box, or `Run` is let go |
+
+Not kept: the move by the side of a block (§11.5, No. 10), and the sound and the pictures.
+
+**How to check it — write these Red first, in `Tests~/CoreTests/DeskHumanTests.cs`:**
+
+| No. | Test | Given | Passes when |
+| --- | --- | --- | --- |
+| 1 | `Step_RunFromRest_GoesAsFarAsTheMaster` | `Level_1`, the body at rest at `(0, 0.055, 0)`, `Up` and `Run` for 90 frames (`0.75` seconds) | `Z` is within `0.25` of `3.01` (the trace: from `0.03` to `3.04` in `0.75` seconds) |
+| 2 | `Step_TheJumpsOfTheMaster_ComeDownWhereTheMasterDid` | each of the 10 jumps of the trace (the data is in the test: the level, the start, the buttons by time, the end) | at the time of the end, the body is within `0.5` of the end across the ground, and within `0.25` in height |
+| 3 | `Step_RunIntoABlock_ClimbsIt` | `Level_2`, the body at rest `1.1` south of the block at `(-1..0, 0..1, 2..3)`, facing it, `Up` and `Run` for 360 frames | the feet are on the top of the block or past it at some frame (`Y` is `1.055` within `0.06`), as measured on the PC (§ the odd ways, `germio`) |
+| 4 | `Step_UpLetGo_StopsAtOnce` | `Level_1`, running for 60 frames, then no button for 12 frames | `Speed` is `0` |
+
+**Made on 2026-12-12.** The 4 tests failed first, with the body empty, then passed. For the 10 jumps of the master, the desk body came down from `0.01` to `0.21` from where the body of the master did across the ground, and no more than `0.03` off in height. The run from rest went `2.89` (the master: `3.01`).
 
 ### TASK-063
 

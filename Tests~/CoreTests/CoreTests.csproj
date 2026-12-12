@@ -67,6 +67,8 @@
     <Compile Include="CellWayTests.cs" />
     <Compile Include="CellWalkTests.cs" />
     <Compile Include="JumpFlightTests.cs" />
+    <Compile Include="DeskHuman.cs" />
+    <Compile Include="DeskHumanTests.cs" />
     <Compile Include="MemoryDepthTests.cs" />
     <Compile Include="DeedTests.cs" />
     <Compile Include="MindTests.cs" />
