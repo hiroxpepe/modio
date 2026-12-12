@@ -56,5 +56,40 @@ namespace Modio.Tests.Core {
             Assert.That(map.StandHeight(i: -1, k: 1, j: 2), Is.EqualTo(1f));
             Assert.That(map.StandHeight(i: -3, k: 2, j: 5), Is.EqualTo(1.5f));
         }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // A small error on the boxes (TASK-060)
+
+        [Test, Description("A box read from a scene may be off by 0.000002: the body still stands at the start of Level_2")]
+        public void StandHeight_WithASmallErrorOnTheBoxes_IsTheSame() {
+            foreach (float error in new[] { -0.000002f, 0.000002f }) {
+                var map = new CellMap(boxes: withError(boxes: DeskLevel.Of(number: 2).Boxes, error: error));
+                float? height = map.StandHeight(i: 0, k: 0, j: 0);
+                Assert.That(height, Is.Not.Null, "error " + error);
+                Assert.That(height!.Value, Is.EqualTo(0f).Within(0.001f), "error " + error);
+            }
+        }
+
+        [TestCase(-0.000002f), TestCase(0.000002f), Description("With the same small error, the way through Level_2 has the same number of steps")]
+        public void Find_WithASmallErrorOnTheBoxes_FindsTheSameWay(float error) {
+            int steps = CellWay.Find(map: new CellMap(boxes: DeskLevel.Of(number: 2).Boxes), i: 0, k: 0, j: 0, goal_i: 0, goal_j: 28).Count;
+            Assert.That(steps, Is.GreaterThan(0));
+            var map = new CellMap(boxes: withError(boxes: DeskLevel.Of(number: 2).Boxes, error: error));
+            Assert.That(CellWay.Find(map: map, i: 0, k: 0, j: 0, goal_i: 0, goal_j: 28).Count, Is.EqualTo(steps));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        // The boxes, with the error added to every number.
+        static float[,] withError(float[,] boxes, float error) {
+            var with = (float[,])boxes.Clone();
+            for (int n = 0; n < with.GetLength(0); n++) {
+                for (int part = 0; part < with.GetLength(1); part++) {
+                    with[n, part] += error;
+                }
+            }
+            return with;
+        }
     }
 }

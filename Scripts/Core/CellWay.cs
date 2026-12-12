@@ -155,13 +155,13 @@ namespace Modio.Core {
                 bool sides = !corner || (clear(map: map, i: next_i, k: k, j: j) && clear(map: map, i: i, k: k, j: next_j));
                 // Walk.
                 float? walk = map.StandHeight(i: next_i, k: k, j: next_j);
-                if (walk is not null && System.Math.Abs(walk.Value - height) <= WALK_STEP && sides) {
+                if (walk is not null && System.Math.Abs(walk.Value - height) <= WALK_STEP + CellMap.NEAR && sides) {
                     yield return (new CellStep(move: CellMove.Walk, i: next_i, k: k, j: next_j, cells: 0), corner ? 1.4 : 1.0);
                 }
                 // Climb.
                 if (!corner && map.Solid(i: next_i, k: k, j: next_j)) {
                     float? up = map.StandHeight(i: next_i, k: k + 1, j: next_j);
-                    if (up is not null && up.Value - height <= CLIMB_UP && !map.Solid(i: i, k: k + 1, j: j) && !map.Solid(i: i, k: k + 2, j: j)) {
+                    if (up is not null && up.Value - height <= CLIMB_UP + CellMap.NEAR && !map.Solid(i: i, k: k + 1, j: j) && !map.Solid(i: i, k: k + 2, j: j)) {
                         yield return (new CellStep(move: CellMove.Climb, i: next_i, k: k + 1, j: next_j, cells: 0), 2.0);
                     }
                 }
@@ -179,7 +179,7 @@ namespace Modio.Core {
                 }
                 // Jump.
                 float? behind = map.StandHeight(i: i - step_i, k: k, j: j - step_j);
-                bool run = behind is not null && System.Math.Abs(behind.Value - height) <= WALK_STEP;
+                bool run = behind is not null && System.Math.Abs(behind.Value - height) <= WALK_STEP + CellMap.NEAR;
                 for (int n = 2; n <= 4; n++) {
                     double length = corner ? n * CORNER : n;
                     if (length > (run ? JUMP_AFTER_RUN : JUMP_AT_REST)) {
@@ -203,7 +203,7 @@ namespace Modio.Core {
                     for (int to = k + 2; to >= k - 2; to--) {
                         float? land = map.StandHeight(i: end_i, k: to, j: end_j);
                         if (land is not null) {
-                            if (land.Value - height <= JUMP_UP && height - land.Value <= JUMP_DOWN) {
+                            if (land.Value - height <= JUMP_UP + CellMap.NEAR && height - land.Value <= JUMP_DOWN + CellMap.NEAR) {
                                 yield return (new CellStep(move: CellMove.Jump, i: end_i, k: to, j: end_j, cells: n), 2.0 + n);
                             }
                             break;

@@ -2270,3 +2270,50 @@ wrong, does not end the run (`TASK-059`). When the body is in the goal cell, the
 walk goes to the place of `Home` itself, not to the middle of the
 cell, because the crystal is only 0.5 m wide and may be on the line
 between two cells.
+
+### 11.5 The moves of the body, read from the code (2026-12-12)
+
+The map and the walk part of §11.1 to §11.4 were made before the code of
+the body was read. In the real `Level_2` the NPC did not move, and in
+`Level_1` it went by a walk, cell by cell, as the master never does.
+So the code was read (`germio`: `Human.cs`, `Human_Acceleration.cs`,
+`Human_DoUpdate.cs`, `Human_Extensions.cs`; `stemic`:
+`Human_Climbable.cs`), and the trace of the master was read by its
+numbers. The NPC is made again on these.
+
+| No. | Move | Buttons | What the code does |
+| --- | --- | --- | --- |
+| 1 | Turn | `left`, `right` | 120 degrees a second. It works in the air too |
+| 2 | Walk | `up` | Only on the ground. A push ahead while the speed is under `1.5` |
+| 3 | Run | `up` and `y` | On the ground and in the air. A push ahead while the speed is under `3.25`; one push adds about `1.8`, so the speed goes between `3.2` and `4.8` |
+| 4 | Stop | `up` let go | On the ground, the speed is made `0` at once |
+| 5 | Jump | `b` pressed | Only on the ground. Up at `6.0` with `y` held, or with no `up` and no `down`; at `4.8` with `up` and no `y` |
+| 6 | Cut a jump | `b` let go in the air | `0.05` seconds after, the speed up is made `0`. So the hold of `b` sets the height and the length of a jump |
+| 7 | Land | — | On the top of a block or on a ground, the speed is made `0` |
+| 8 | Climb | `y` held, then `up` | Starts at the frame the `RayBox` goes into a ground or a block with `y` held; up at `1.5` a second while `up` is held; ends when the `RayBox` comes out. There is no limit of height |
+| 9 | The odd way of a climb | — | A face the `RayBox` is in already does not start a climb. The body goes back first, then comes to the face again |
+| 10 | Moved by the side of a block | `up` or `down`, at rest against a side | The body is moved up, down or to the side, by its height on the block (`GetReach`) |
+
+**The play of the master, by the numbers of the trace.** In all three
+levels the master never walks: it is always a run. All 10 jumps are
+`b`, `y` and `up`. The hold of `b` goes from `0.13` to `0.50` seconds:
+short to go down (`Level_2`), long to go up (`Level_3`). A jump goes
+`3.3` to `5.4` across, `0.98` to `1.77` up, and takes `0.83` to `1.12`
+seconds. In `Level_1` and `Level_2` the body takes hold of the edge of
+the ground it comes to, and climbs.
+
+**What was wrong before.** A number of a box may be off by about
+`0.000002`, and the map had no room for it (`TASK-060`). The length of
+a jump was a fixed number; it comes from the hold of `b` and the speed
+of the run (`TASK-061`).
+
+### 11.6 The NPC made again
+
+The cells of 1 m stay (§11.1). The order of the work is `TASK-060` to
+`TASK-066`: the map with room for small errors; the flight of a jump
+from the hold of `b`; a body on the desk moved by buttons, checked
+against the play of the master; the way and the walk part made again from
+the real moves; the map made only from what the eye has seen; and the
+buttons given to the body of the NPC only. Until `TASK-065` and
+`TASK-066` are done, the NPC still reads the whole level and takes the
+body of the player: these two are owed, and are not hidden.

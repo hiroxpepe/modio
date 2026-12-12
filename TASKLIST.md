@@ -64,6 +64,13 @@ change in as a commit.
 + [ ] TASK-057 [PHASE-06]: Add the way over the cells from a start to the cell of Home
 + [ ] TASK-058 [PHASE-06]: Add the walk that gives the buttons for one step over the cells
 + [ ] TASK-059 [PHASE-06]: Add the part in the scene that walks the body over the cells to Home
++ [ ] TASK-060 [PHASE-06]: Add room for small errors of a number to the map of cells
++ [ ] TASK-061 [PHASE-06]: Add the flight of a jump, worked out from how long the jump button is held
++ [ ] TASK-062 [PHASE-06]: Add a body on the desk moved by buttons, checked against the play of the master
++ [ ] TASK-063 [PHASE-06]: Make the way over the cells again from the real moves of the body
++ [ ] TASK-064 [PHASE-06]: Make the walk part again, to run, jump and climb as the body truly does
++ [ ] TASK-065 [PHASE-06]: Make the map only from what the eye of the NPC has seen
++ [ ] TASK-066 [PHASE-06]: Give the buttons to the body of the NPC only, not to the player
 
 ## Detail
 
@@ -2676,3 +2683,79 @@ Put in on 2026-12-12 (§11.4), at the GO of the master. Made on the PC.
 **What is made, in `Runtime/CellWalkEdge.cs`:** a part put on the `Human` (run before other parts). In `Start`, it makes the boxes of a `CellMap` from every collider that is not a trigger and whose name starts with `Ground` or `Block` (the bounds: the middle across, the bottom, the middle ahead, and the size); the goal is the cell under `Home`; it gives one `ButtonSet` to every `InputMapper` of the scene. Each step: the cell of the body is `(floor x, ceil(y - 0.1), floor z)`, or the one over it or under it if the body can not stand in it; it finds the way to the goal (`TASK-057`) and begins its first step (`TASK-058`); when the step is done, it finds the way again from where the body is. The buttons go to the set: `Up` to `up`, `Left` to `left`, `Right` to `right`, `Run` to `y`, `Jump` to `b`. It finds a way only when the body stands on the ground. When no way is found, it makes the map again and tries again one second later, up to 5 times, and puts each box in the console (`box`, the name, the low corner and the high corner). When the body is in the goal cell, it walks to the place of `Home` itself with `BeginTo`, once: the crystal of `Home` is only 0.5 m wide and may be on the line between two cells, so the middle of the goal cell may not touch it. It puts one line in the console for each step, starting with `[Modio Cells]`: the step, the cell it is from, the cell it is to, and the place of the body when it is done.
 
 **Checked on the PC:** with `CellWalkEdge` put on the `Human` of `Level_1`, `Level_2` and `Level_3` by the MCP tools, and the play started, each level is cleared (`HomeReturned`), with no hand on the keys and no error in the console.
+
+### TASK-060
+
+Put in on 2026-12-12 (§11.5), at the GO of the master. In the real `Level_2` the NPC found no way and did not move: a number of a box read from the scene may be off by about `0.000002`, and the map (`TASK-056`) was made for numbers with no error at all. With an error of that size on the boxes of `Level_2`, the way has 0 steps, and the body can not stand in its first cell.
+
+**What is made:**
+
+| No. | Where | What |
+| --- | --- | --- |
+| 1 | `Scripts/Core/CellMap.cs` | `public const float NEAR = 0.01f`: two numbers nearer than this are taken as the same |
+| 2 | `Scripts/Core/CellMap.cs`, the rule of a solid cell | the middle of the cell is in the box from `low - NEAR` to under `high - NEAR`, across and ahead; the box covers `0.5 - NEAR` or more of the height of the cell |
+| 3 | `Scripts/Core/CellWay.cs`, every rule that looks at a height | `NEAR` is added to the limit (`WALK_STEP`, `CLIMB_UP`, `JUMP_UP`, `JUMP_DOWN`) |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CellMapTests.cs`:**
+
+| No. | Test | Given | Passes when |
+| --- | --- | --- | --- |
+| 1 | `StandHeight_WithASmallErrorOnTheBoxes_IsTheSame` | the boxes of `DeskLevels` `Level_2`, with `-0.000002`, then `0.000002`, added to every number of every box | `StandHeight(i: 0, k: 0, j: 0)` is `0` within `0.001`, both times |
+| 2 | `Find_WithASmallErrorOnTheBoxes_FindsTheSameWay` | the same boxes; one case for each error, to keep each under 100 ms | `CellWay.Find` from `(0, 0, 0)` to the goal `(0, 28)` gives the same number of steps as with no error, and more than 0 |
+
+### TASK-061
+
+Put in on 2026-12-12 (§11.5), at the GO of the master. The numbers of a jump of §5.7 were worked out from the code and were to be put right from the play of the master; this is that. A jump is set by how long `b` is held: `Human` gives the feet a speed up of `6.0` (with `y` held), the fall is `9.81`, and `0.05` seconds after `b` is let go the speed up is made `0` if the body is still going up (`Human.cs`, the cut of a jump).
+
+**What is made, in `Scripts/Core/JumpFlight.cs` (namespace `Modio.Core`, a static class):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `const float UP_SPEED = 6f`, `const float FALL = 9.81f`, `const float CUT_LAG = 0.05f` | the numbers of `Human` |
+| 2 | `const float FULL_HOLD = 0.5616f` | `UP_SPEED / FALL - CUT_LAG`: a hold of this or more is a full jump |
+| 3 | `static float Peak(float hold)` | how far the feet go up. The cut is at `t = hold + CUT_LAG`; when `t` is under `UP_SPEED / FALL` the answer is `UP_SPEED * t - FALL * t * t / 2`, and if not it is `UP_SPEED * UP_SPEED / (2 * FALL)` |
+| 4 | `static float AirTime(float hold, float rise)` | the seconds from the start of the jump to the feet coming down to `rise` over where they started (`rise` may be under 0). `-1` when `rise` is over `Peak(hold)`. With a cut at `t`: `t + sqrt(2 * (Peak(hold) - rise) / FALL)`. With no cut: `(UP_SPEED + sqrt(UP_SPEED * UP_SPEED - 2 * FALL * rise)) / FALL` |
+| 5 | `static float HoldFor(float air_time, float rise)` | the hold, from `0` to `FULL_HOLD`, whose `AirTime` is nearest `air_time`: `0` when `air_time` is under `AirTime(0, rise)`, `FULL_HOLD` when it is over `AirTime(FULL_HOLD, rise)`, and `-1` when `rise` is over `Peak(FULL_HOLD)`. Found by cutting the range in two, 24 times |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/JumpFlightTests.cs`.** The data is the 10 jumps of the master in `Level_1` to `Level_3` (the trace of 2026-12-12, `germio` `TASK-110`): every one was `b`, `y` and up.
+
+| No. | Level | Hold | Went up | Came down at | Time in the air | Took hold of a face |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | `0.35` | `1.61` | — | — | yes |
+| 2 | 1 | `0.41` | `1.70` | `-0.01` | `1.07` | no |
+| 3 | 2 | `0.27` | `1.49` | — | — | yes |
+| 4 | 2 | `0.17` | `1.13` | `-2.25` | `1.11` | no |
+| 5 | 2 | `0.13` | `0.98` | — | — | yes |
+| 6 | 2 | `0.13` | `1.06` | — | — | yes |
+| 7 | 3 | `0.31` | `1.42` | `0.51` | `0.86` | no |
+| 8 | 3 | `0.35` | `1.61` | `1.01` | `0.83` | no |
+| 9 | 3 | `0.44` | `1.74` | `1.25` | `0.85` | no |
+| 10 | 3 | `0.50` | `1.77` | `1.24` | `0.96` | no |
+
+| No. | Test | Passes when |
+| --- | --- | --- |
+| 1 | `Peak_ForTheJumpsOfTheMaster_IsWhatTheBodyDid` | for all 10 rows, `Peak(hold)` is within `0.15` of the height the body went up (a hold in the trace is true only to about `0.025` seconds) |
+| 2 | `AirTime_ForTheJumpsOfTheMaster_IsWhatTheBodyDid` | for the 6 rows with no hold of a face, `AirTime(hold, rise)` is within `0.1` of the time in the air |
+| 3 | `AirTime_OverThePeak_IsNotThere` | `AirTime(hold: 0f, rise: 1f)` is `-1` |
+| 4 | `HoldFor_GivesBackTheHold` | for a hold of `0.1`, `0.3` and `0.5`, and a rise of `-2`, `0` and `0.5`, `HoldFor(AirTime(hold, rise), rise)` is within `0.005` of the hold |
+| 5 | `HoldFor_OutOfReach_GivesTheNearestEnd` | `HoldFor(air_time: 0f, rise: 0f)` is `0`; `HoldFor(air_time: 9f, rise: 0f)` is `FULL_HOLD`; `HoldFor(air_time: 1f, rise: 2f)` is `-1` |
+
+### TASK-062
+
+Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-061` is done. A body on the desk that takes the same buttons as `Human` and moves by the rules of §11.5. It is right when the buttons of the master's trace, given to it, take it to `Home` in all three levels. With it, the NPC is checked on the desk before the PC.
+
+### TASK-063
+
+Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-062` is done. The way (`TASK-057`) made again: a run to the next cell, a climb of any height up a face, a jump whose length comes from `JumpFlight` and the speed of a run, and going down off an edge.
+
+### TASK-064
+
+Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-063` is done. The walk part (`TASK-058`) made again: it runs on with no stop at each cell, turns as it runs, works out the hold of `b` from its speed at the start of a jump, and gets on a face the odd way (back, then `y` and up).
+
+### TASK-065
+
+Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-064` is done. The map is made only from the boxes the eye has found (`TASK-050`), and kept in memory; the NPC is never given the whole level (§5.7).
+
+### TASK-066
+
+Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-065` is done. The buttons go to the body of the NPC only. Today `CellWalkEdge` gives them to every `InputMapper`, so it takes the body of the player.

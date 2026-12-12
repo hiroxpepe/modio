@@ -20,6 +20,12 @@ namespace Modio.Core {
         const float COVER = 0.5f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>Two numbers nearer than this are taken as the same: a box read from a scene may be off by a little.</summary>
+        public const float NEAR = 0.01f;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
         /// <summary>The boxes, as given.</summary>
@@ -110,12 +116,12 @@ namespace Modio.Core {
             for (int n = 0; n < _boxes.GetLength(0); n++) {
                 float x = _boxes[n, 0], bottom = _boxes[n, 1], z = _boxes[n, 2];
                 float size_x = _boxes[n, 3], size_y = _boxes[n, 4], size_z = _boxes[n, 5];
-                if (across < x - (size_x / 2f) || across >= x + (size_x / 2f) || ahead < z - (size_z / 2f) || ahead >= z + (size_z / 2f)) {
+                if (across < x - (size_x / 2f) - NEAR || across >= x + (size_x / 2f) - NEAR || ahead < z - (size_z / 2f) - NEAR || ahead >= z + (size_z / 2f) - NEAR) {
                     continue;
                 }
                 float high = bottom + size_y;
                 float cover = System.Math.Min(k + 1f, high) - System.Math.Max(k, bottom);
-                if (cover < COVER) {
+                if (cover < COVER - NEAR) {
                     continue;
                 }
                 if (top is null || high > top) {
