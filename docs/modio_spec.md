@@ -2259,3 +2259,11 @@ numbers are in `TASK-057`: each number comes from the PoC (§11.2) or
 from the trace of the master. On the three levels of `stemic`, the way
 of `Level_3` goes as the master went: up onto the block, a jump on a
 corner way to the high ground, then up by climbs and jumps to Home.
+
+### 11.4 Walking the way
+
+The walk part gives the buttons for one step at a time, as the PoC did
+(`TASK-058`): turn to the middle of the next cell, then the move of
+the step, then rest. After each step, the way is found again from the
+cell the body is in, so a jump that goes too far, or a step that goes
+wrong, does not end the run (`TASK-059`).

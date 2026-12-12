@@ -62,6 +62,8 @@ change in as a commit.
 + [ ] TASK-055 [PHASE-06]: Run the crossing by pieces in the real scenes
 + [ ] TASK-056 [PHASE-06]: Add the map of 1 m cubes, made from the boxes of a level
 + [ ] TASK-057 [PHASE-06]: Add the way over the cells from a start to the cell of Home
++ [ ] TASK-058 [PHASE-06]: Add the walk that gives the buttons for one step over the cells
++ [ ] TASK-059 [PHASE-06]: Add the part in the scene that walks the body over the cells to Home
 
 ## Detail
 
@@ -2633,3 +2635,43 @@ The heights: `1` is the block of the PoC; `1.25` is the most the master went up 
 2. `Level_2`: the last step ends in `(0, -5, 28)`; there is at least one `Drop`
 3. `Level_3`: the last step ends in `(0, 5, 28)`; the first `Climb` ends in `(-1, 1, 2)` (the block); there is at least one `Jump`
 4. A map of the box `{ 0, -0.5, 0, 3, 0.5, 3 }` only, with the goal `(0, 28)`: the way is empty
+
+### TASK-058
+
+Put in on 2026-12-12 (§11.4), at the GO of the master. It gives the
+buttons for one step of `TASK-057`, as the PoC moved the body (§11.2).
+
+**What is made, in `Scripts/Core/CellWalk.cs` (namespace `Modio.Core`):**
+
+| No. | Part | What it is |
+| --- | --- | --- |
+| 1 | `[Flags] enum WalkButtons { None = 0, Up = 1, Left = 2, Right = 4, Run = 8, Jump = 16 }` | The buttons: `Run` is `y`, `Jump` is `b` |
+| 2 | `void Begin(CellStep step, float x, float y, float z, double time)` | Starts a step from the place of the body. The target is the middle of the cell of the step, `(I + 0.5, J + 0.5)` |
+| 3 | `WalkButtons Next(float x, float y, float z, float heading, bool grounded, bool still, double time)` | The buttons for now. `heading` is in degrees: `0` is ahead (z), `90` is across (x) |
+| 4 | `bool Done` | True when the step is done |
+
+**The rules.** The way to the target is `atan2(across, ahead)` in degrees; the turn is the way less `heading`, put from `-180` to `180`. "Left to go" is the length from the body to the target along the way taken at the end of the turn; "gone" is the length from the place at the end of the turn along it.
+
+| No. | Phase | Buttons | It ends when |
+| --- | --- | --- | --- |
+| 1 | Turn | `Right` when the turn is more than `1`, `Left` when it is less than `-1` | The turn is `1` or less, either way; the next phase gives its buttons in the same call |
+| 2 | Go: Walk, Drop | `Up` | Left to go is `0` or less |
+| 3 | Go: Climb | `Run`, `Up` | `y` is more than `0.8` over the start of the phase and left to go is `0` or less, or `6` seconds from `Begin` |
+| 4 | Go: Jump | `Run`, `Up` until gone is `0.45`; then `Run`, `Up`, `Jump` for `0.35` seconds; then `Run`, `Up` while left to go is more than `0.2`, and `None` after | Grounded, more than `0.5` seconds after the `Jump` started, or `3` seconds after it |
+| 5 | Rest | `None` | Grounded and still, or `2` seconds from its start; then `Done` |
+
+**How to check it — write these Red first, in `Tests~/CoreTests/CellWalkTests.cs`, with the body at `(0.5, 0, 0.5)` and the step to the cell `(0, 0, 1)` (the target `(0.5, 1.5)`, the way `0`):**
+
+1. Walk, `heading` `30`: `Left`; `heading` `330`: `Right`
+2. Walk, `heading` `0`: `Up`, and `Done` is false
+3. Walk, `heading` `0`; then the body at z `1.6`: `None`; then grounded and still: `Done` is true
+4. Climb, `heading` `0`: `Run` and `Up`; then the body at y `0.9` and z `1.6`: `None`
+5. Jump (to `(0, 0, 3)`, the target `(0.5, 3.5)`), `heading` `0`, time `0`: `Run` and `Up`; the body at z `1.0` (gone `0.5`), time `1`: `Run`, `Up` and `Jump`; time `1.4`, the body at z `2.0`: `Run` and `Up`; time `1.5`, the body at z `3.4`: `None`
+
+### TASK-059
+
+Put in on 2026-12-12 (§11.4), at the GO of the master. Made on the PC.
+
+**What is made, in `Runtime/CellWalkEdge.cs`:** a part put on the `Human` (run before other parts). In `Start`, it makes the boxes of a `CellMap` from every collider that is not a trigger and whose name starts with `Ground` or `Block` (the bounds: the middle across, the bottom, the middle ahead, and the size); the goal is the cell under `Home`; it gives one `ButtonSet` to every `InputMapper` of the scene. Each step: the cell of the body is `(floor x, ceil(y - 0.1), floor z)`, or the one over it or under it if the body can not stand in it; it finds the way to the goal (`TASK-057`) and begins its first step (`TASK-058`); when the step is done, it finds the way again from where the body is. The buttons go to the set: `Up` to `up`, `Left` to `left`, `Right` to `right`, `Run` to `y`, `Jump` to `b`. It puts one line in the console for each step, starting with `[Modio Cells]`: the step, the cell it is from, the cell it is to, and the place of the body when it is done.
+
+**Checked on the PC:** with `CellWalkEdge` put on the `Human` of `Level_1`, `Level_2` and `Level_3` by the MCP tools, and the play started, each level is cleared (`HomeReturned`), with no hand on the keys and no error in the console.
