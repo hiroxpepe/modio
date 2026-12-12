@@ -27,7 +27,7 @@ namespace Modio.Tests.Core {
         const int FRAMES_MOST = 7200;
 
         /// <summary>The frames between two looks of the eye.</summary>
-        const int LOOK_FRAMES = 8;
+        const int LOOK_FRAMES = 12;
 
         /// <summary>The frames between two steps.</summary>
         const int STEP_FRAMES = 4;
@@ -56,7 +56,7 @@ namespace Modio.Tests.Core {
                     if (frame % LOOK_FRAMES == 0) {
                         desk.Look(map: map, buffer: buffer);
                     }
-                    CrossingStep step = crossing.Step(x: desk.X, z: desk.Z, y: desk.Y, heading: desk.Heading, ahead_speed: desk.AheadSpeed, body_radius: PieceDesk.RADIUS, touch: desk.Touch, map: map, home_x: level.HomeX, home_y: desk.HomeY, home_z: level.HomeZ, home_met: desk.HomeMet, time: frame * PieceDesk.FRAME, fall_away: level.FallAway);
+                    CrossingStep step = crossing.Step(x: desk.X, z: desk.Z, y: desk.Y, heading: desk.Heading, ahead_speed: desk.AheadSpeed, body_radius: PieceDesk.RADIUS, touch: desk.Touch, map: map, home_x: level.HomeX, home_y: desk.HomeY, home_z: level.HomeZ, home_met: desk.HomeMet, home_seen: frame % LOOK_FRAMES == 0 && desk.HomeSeen, time: frame * PieceDesk.FRAME, fall_away: level.FallAway);
                     if (step.Done) {
                         home_met = true;
                         return level.Name + " met Home at frame " + frame + ", climbs " + desk.Climbs + ", still most " + still_most;

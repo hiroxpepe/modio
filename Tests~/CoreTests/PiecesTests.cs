@@ -35,6 +35,26 @@ namespace Modio.Tests.Core {
         static PieceLink link(Piece to_piece) => Pieces.LinkOf(from_piece: from_piece(), to_piece: to_piece, body_radius: 0.15f, head_room: -1f, fall_away: -9.5f);
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The crystal in sight
+
+        /// <summary>A line that meets a piece only when it goes down more than 0.5 for each 1 across.</summary>
+        sealed class SteepRays : IRaySource {
+            public RawRay Cast(Vector3 from, Vector3 direction, float reach) {
+                return new RawRay(hit: direction.Y < -0.45f, id_value: direction.Y < -0.45f ? 9 : 0);
+            }
+        }
+
+        [Test]
+        public void InSight_GivesTheCrystalInTheSightWithNoPieceOnTheLine() {
+            var rays = new SteepRays();
+            var eye = new Vector3(x: 0f, y: 1f, z: 0f);
+            Assert.That(PieceEye.InSight(eye: eye, heading: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f, point: new Vector3(x: 0f, y: -1f, z: 10f), rays: rays), Is.True);
+            Assert.That(PieceEye.InSight(eye: eye, heading: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f, point: new Vector3(x: 0f, y: -4f, z: 5f), rays: rays), Is.False);
+            Assert.That(PieceEye.InSight(eye: eye, heading: 180f, reach: 30f, half_yaw: 90f, half_pitch: 45f, point: new Vector3(x: 0f, y: -1f, z: 10f), rays: rays), Is.False);
+            Assert.That(PieceEye.InSight(eye: eye, heading: 0f, reach: 5f, half_yaw: 90f, half_pitch: 45f, point: new Vector3(x: 0f, y: -1f, z: 10f), rays: rays), Is.False);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // The kind by the name
 
         [Test]

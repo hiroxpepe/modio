@@ -1460,7 +1460,7 @@ up a step any higher than that (measured, below).
 | 2 | `gap` is `0` or less, and `rise` is from `-RAY_BASE` to `RAY_BASE` | walk |
 | 3 | `gap` is `0` or less, and `rise` is over `RAY_BASE` and no more than `CLIMB_MOST` | climb |
 | 4 | `gap` is `0` or less, and `rise` is over `CLIMB_MOST` | none: a wall |
-| 5 | `gap` is `0` or less, and `rise` is under `-RAY_BASE` and no less than `-FALL_MOST` | go down (walk off the side) |
+| 5 | `gap` is `0` or less, and `rise` is under `-RAY_BASE` and no less than `-FALL_MOST` | go down (walk to the side, and jump off it) |
 | 6 | `gap` is over `0`, and `Crossing.Plan` (§5.7) finds a way of jumping, with the edge at the side of `A`, the gap, `rise` as the next height, the length of `B` on the way as the landing length, and the room over the head from the pieces over the way | jump |
 | 7 | none of rows 2 to 6, and a run jump from the side of `A` takes hold of a face of `B` ("Jumping, and taking hold", below) | jump and take hold |
 | 8 | any other | none |
@@ -1511,7 +1511,7 @@ direction, not only north, east, south and west.
 | --- | --- | --- |
 | 1 | The jump | a run jump: `y` and up held, and `b` held, not let go, so the jump goes up all the way (feet up to `JUMP_TOP`, `1.77` measured; `1.83` from the code) |
 | 2 | How high a face is met | the `RayBox` goes from `RAY_BASE` to `RAY_TOP` (`0.4675`) over the feet; so, over the top of `A`, from `RAY_BASE` up to `JUMP_TOP` plus `RAY_TOP` (`2.24`), going up, and from there down again, coming down |
-| 3 | When it is a link | `B` is apart from `A` across (no side link between them), the top of `B` is over the top of `A` plus `RAY_BASE`, the space across from `A` to `B` on a straight line (at any angle) is no more than `GRAB_REACH`, no other kept piece is between them (in the space between, made wider by the radius) from the top of `A` plus `RAY_BASE` to the top of `A` plus `JUMP_TOP` plus `0.8`, and the flight comes to `B` high enough (row 4) |
+| 3 | When it is a link | `B` is apart from `A` across (no side link between them; `B` may be higher, as high, or lower), the space across from `A` to `B` on a straight line (at any angle) is no more than `GRAB_REACH`, no other kept piece is between them (in the space between, made wider by the radius) from the top of `A` plus `RAY_BASE` to the top of `A` plus `JUMP_TOP` plus `0.8`, and the flight comes to `B` high enough (row 4) |
 | 4 | High enough | at the space across, the feet are at the top of `A` plus `6.0 t` less `9.81 t t` over `2`, with `t` the space across over `3.25`; the top of the `RayBox` must be at least `GRAB_MORE` (`0.1`) over the base of `B` |
 | 5 | `GRAB_REACH` | `4.5`. Measured: a run jump with `b` held went `5.4` across to come down `0.5` higher (row "Measured with `b` held", below). It is kept under that, to have room. The speed across in the air was more than `3.25`; why is not yet known |
 | 6 | The aim | the point of `B` nearest `A`, `AIM_IN` (`0.5`) inside its sides (its middle when it is smaller): never a corner |
@@ -1575,12 +1575,18 @@ piece under it is known once it is seen). The path with the smallest number
 of links is taken; a jump counts as two links, so a walk round is taken
 over a jump of the same length.
 
-**Looking.** When no path to `Home` is known: (1) turn round in the
-middle of the inside of the piece stood on,
-to see what is near (one spread of its sight each turn); (2) if still none, walk to the side of the inside
-nearest to `Home`, and turn to face `Home` (no second turn round, so
-the body does not have to turn back again for the move); (3) if still
-none, take the link to the nearest piece not yet stood on.
+**Looking (the master's word, 2026-12-12: "do not go round and round;
+when the crystal is seen, go to it; jump down; do not go back").**
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The crystal | `Home` is the crystal. The body knows where it is only after it has seen it once: `Home` is in the sight of the eye, and a line from the eye to it meets no piece first. From then on, it is kept as seen |
+| 2 | No turning round | the body never turns round in place to look. It sees what is in front of it (the sight is `180` degrees wide) as it goes |
+| 3 | When the crystal is seen | a path to the piece under it, when that piece is known; if not, the link to the piece nearest the crystal (across and up or down) |
+| 4 | When the crystal is not seen | the link to a piece not yet stood on: the lowest first, then the one most in front of the way faced |
+| 5 | Not going back | a piece already stood on is never taken by rule 3 or 4. When there is no other link, the body walks on to the side of its piece most in front, and looks again |
+| 6 | Going down | a link to a lower piece (go down) is a walk to the side, and a jump off it with the walk (`b` with up, no `y`), so the body is clear of the side |
+| 7 | A run that needs room | a jump whose way needs the run speed is a link only when the piece stood on is at least `RUN_ROOM` (`0.6`) long on the way (the body gets to the run speed in about `0.2`, as its speed goes up by `30` a second); the body goes back only while there is ground of its piece behind it (to `BACK_ROOM`, `0.3`, from the back side) |
 
 **The map.** At most 64 pieces and 128 links are kept, in arrays made
 once, so a tick makes no garbage. Pieces are kept as places (§4.3): a

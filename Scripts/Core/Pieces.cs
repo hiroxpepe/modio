@@ -405,6 +405,27 @@ namespace Modio.Core {
             return kept;
         }
 
+        /// <summary>True when a point (the crystal) is in sight (in reach, yaw and pitch), and a line to it meets nothing on the way.</summary>
+        public static bool InSight(Vector3 eye, float heading, float reach, float half_yaw, float half_pitch, Vector3 point, IRaySource rays) {
+            float x_far = point.X - eye.X;
+            float y_far = point.Y - eye.Y;
+            float z_far = point.Z - eye.Z;
+            float across = (float) Math.Sqrt((x_far * x_far) + (z_far * z_far));
+            float far = (float) Math.Sqrt((across * across) + (y_far * y_far));
+            if (far > reach || far < 0.001f) {
+                return far < 0.001f;
+            }
+            if (across > 0.001f) {
+                float bearing = Crossing.Turned(degrees: Crossing.WayOf(x: x_far, z: z_far) - heading);
+                float pitch = (float) (Math.Atan2(y_far, across) * 180.0 / Math.PI);
+                if (Math.Abs(bearing) > half_yaw || Math.Abs(pitch) > half_pitch) {
+                    return false;
+                }
+            }
+            RawRay ray = rays.Cast(from: eye, direction: new Vector3(x: x_far / far, y: y_far / far, z: z_far / far), reach: far - 0.05f);
+            return !ray.Hit;
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 

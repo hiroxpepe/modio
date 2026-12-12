@@ -45,6 +45,9 @@ namespace Modio.Runtime {
         /// <summary>How near Home the body must be across to meet it.</summary>
         const float HOME_NEAR = 0.4f;
 
+        /// <summary>How far over the place of Home the crystal is seen.</summary>
+        const float CRYSTAL_UP = 0.5f;
+
         /// <summary>How near Home the feet must be up or down to meet it.</summary>
         const float HOME_UP = 1f;
 
@@ -100,6 +103,12 @@ namespace Modio.Runtime {
         /// <summary>True when the body went under the height that takes it away.</summary>
         bool _fell;
 
+        /// <summary>The lines to the crystal: a line that meets only Home itself is not stopped.</summary>
+        HomeRays? _home_rays;
+
+        /// <summary>True once the crystal is seen (said once in the log).</summary>
+        bool _home_seen;
+
         /// <summary>The move last said in the log, and the piece it goes to.</summary>
         LinkKind _said_move = LinkKind.None;
         int _said_to;
@@ -143,6 +152,9 @@ namespace Modio.Runtime {
                 _names[collider.gameObject.GetInstanceID()] = (Pieces.KindOf(name: collider.gameObject.name), collider);
             }
             _home = GameObject.Find("Home")?.transform;
+            if (_home != null) {
+                _home_rays = new HomeRays(rays: _rays!, home_id: _home.gameObject.GetInstanceID());
+            }
             GameObject? despawn = GameObject.Find("Despawn");
             if (despawn != null) {
                 _fall_away = despawn.transform.position.y;
@@ -197,7 +209,12 @@ namespace Modio.Runtime {
             float ahead_speed = (speed.x * ahead.x) + (speed.z * ahead.z);
             Vector3 home = _home!.position;
             bool home_met = Mathf.Abs(place.x - home.x) <= HOME_NEAR && Mathf.Abs(place.z - home.z) <= HOME_NEAR && Mathf.Abs(feet - home.y) <= HOME_UP;
-            CrossingStep step = _crossing.Step(x: place.x, z: place.z, y: feet, heading: heading, ahead_speed: ahead_speed, body_radius: BODY_RADIUS, touch: touch, map: _map, home_x: home.x, home_y: home.y, home_z: home.z, home_met: home_met, time: Time.time, fall_away: _fall_away);
+            bool home_seen = PieceEye.InSight(eye: eye, heading: heading, reach: _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, point: new Modio.Core.Vector3(x: home.x, y: home.y + CRYSTAL_UP, z: home.z), rays: _home_rays!);
+            if (home_seen && !_home_seen) {
+                _home_seen = true;
+                Debug.Log("[Modio Crossing] crystal seen frame=" + _frame + " at " + place);
+            }
+            CrossingStep step = _crossing.Step(x: place.x, z: place.z, y: feet, heading: heading, ahead_speed: ahead_speed, body_radius: BODY_RADIUS, touch: touch, map: _map, home_x: home.x, home_y: home.y, home_z: home.z, home_met: home_met, home_seen: home_seen, time: Time.time, fall_away: _fall_away);
             if (step.Done) {
                 _done = true;
                 Debug.Log("[Modio Crossing] home frame=" + _frame + " at " + place);
@@ -213,6 +230,36 @@ namespace Modio.Runtime {
             }
             _want = heading + step.Turn;
             _motion = step.Motion;
+        }
+    }
+
+    /// <summary>
+    /// The lines of RayEdge, where a line that meets only the object of
+    /// Home is not stopped (the crystal is not in the way of itself).
+    /// </summary>
+    /// <author>h.adachi (STUDIO MeowToon)</author>
+    public sealed class HomeRays : IRaySource {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Fields
+
+        readonly IRaySource _rays;
+
+        readonly int _home_id;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Constructor
+
+        public HomeRays(IRaySource rays, int home_id) {
+            _rays = rays;
+            _home_id = home_id;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Methods [verb]
+
+        public RawRay Cast(Modio.Core.Vector3 from, Modio.Core.Vector3 direction, float reach) {
+            RawRay ray = _rays.Cast(from: from, direction: direction, reach: reach);
+            return ray.Hit && ray.ID == _home_id ? new RawRay(hit: false, id_value: 0) : ray;
         }
     }
 }

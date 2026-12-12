@@ -29,6 +29,9 @@ namespace Modio.Tests.Core {
         /// <summary>The radius of the body (the collider of Pete.prefab).</summary>
         public const float RADIUS = 0.15f;
 
+        /// <summary>How fast the speed on the ground goes up, a second (from the real Level_2: 0 to 3 in about 0.1 seconds).</summary>
+        const float SPEED_UP = 30f;
+
         /// <summary>How far from the middle the body feels a side it is against: the radius, and a little more than the way gone in one frame (the contact offset of Unity).</summary>
         const float TOUCH_REACH = RADIUS + 0.02f;
 
@@ -89,6 +92,9 @@ namespace Modio.Tests.Core {
         /// <summary>For each piece: true when the RayBox was in it in the last frame.</summary>
         readonly bool[] _ray_in;
 
+        /// <summary>The speed on the ground, along the way faced: it goes up by SPEED_UP a second, and is put to 0 when up is let go (the Stop of germio).</summary>
+        float _flat_speed;
+
         /// <summary>True in this frame when y is held: a run, or the run of the ground kept.</summary>
         bool _y_held;
 
@@ -140,10 +146,14 @@ namespace Modio.Tests.Core {
         public float HomeY { get; }
 
         /// <summary>True when the body meets Home.</summary>
+        /// <summary>True when the crystal (Home, its middle 0.5 over the ground) is in the sight of the eye, with nothing on the line.</summary>
+        public bool HomeSeen => PieceEye.InSight(eye: new Vector3(x: X, y: Y + EYE, z: Z), heading: Heading, reach: 30f, half_yaw: 90f, half_pitch: 45f, point: new Vector3(x: _level.HomeX, y: HomeY + 0.5f, z: _level.HomeZ), rays: this);
+
+        /// <summary>True when the body is at Home.</summary>
         public bool HomeMet => Math.Abs(X - _level.HomeX) <= 0.4f && Math.Abs(Z - _level.HomeZ) <= 0.4f && Math.Abs(Y - HomeY) <= 1f;
 
         /// <summary>The speed across the ground, of any way.</summary>
-        public float AheadSpeed => (float) Math.Sqrt((_speed_x * _speed_x) + (_speed_z * _speed_z));
+        public float AheadSpeed => (_speed_x * (float) Math.Sin(Heading * Math.PI / 180.0)) + (_speed_z * (float) Math.Cos(Heading * Math.PI / 180.0));
 
         /// <summary>What the body touches.</summary>
         public TouchState Touch { get; }
@@ -228,8 +238,12 @@ namespace Modio.Tests.Core {
                     _ground_motion = motion;
                 }
                 float speed_on_ground = _ground_motion == CrossingMotion.Run ? Crossing.RUN_SPEED : _ground_motion == CrossingMotion.Walk ? Crossing.WALK_SPEED : _ground_motion == CrossingMotion.Back ? -BACK_SPEED : 0f;
-                _speed_x = speed_on_ground * (float) Math.Sin(turned);
-                _speed_z = speed_on_ground * (float) Math.Cos(turned);
+                if (speed_on_ground == 0f || Math.Sign(speed_on_ground) != Math.Sign(_flat_speed)) {
+                    _flat_speed = 0f;
+                }
+                _flat_speed = speed_on_ground > 0f ? Math.Min(speed_on_ground, _flat_speed + (SPEED_UP * FRAME)) : Math.Max(speed_on_ground, _flat_speed - (SPEED_UP * FRAME));
+                _speed_x = _flat_speed * (float) Math.Sin(turned);
+                _speed_z = _flat_speed * (float) Math.Cos(turned);
                 if (motion == CrossingMotion.Jump) {
                     _speed_y = _ground_motion == CrossingMotion.Walk ? Crossing.WALK_JUMP_SPEED : Crossing.JUMP_SPEED;
                     OnGround = false;

@@ -30,9 +30,6 @@ namespace Modio.Core {
         /// <summary>The speed of a climb (ClimbUp of stemic).</summary>
         public const float CLIMB_SPEED = 1.5f;
 
-        /// <summary>How long a turn round in place takes, in seconds: 180 degrees at 120 a second, as the sight of germio takes in 180 at a time.</summary>
-        public const float LOOK_TIME = 1.5f;
-
         /// <summary>How near a place the body must be to have got there.</summary>
         public const float THERE = 0.1f;
 
@@ -56,6 +53,12 @@ namespace Modio.Core {
 
         /// <summary>The most turn, in degrees, at which the body goes on moving and turns at once; over it, the body stops and turns in place. A stop of germio puts the speed to 0 (the up button let go), so small turns must not stop it.</summary>
         public const float STEER_MOST = 30f;
+
+        /// <summary>The least length of a piece on the way of a jump that needs the run speed: the body gets to it in about 0.2 (it goes up by 30 a second), with its radius and a little room at each side.</summary>
+        public const float RUN_ROOM = 0.6f;
+
+        /// <summary>How far from the back side of its piece the body stops going back.</summary>
+        public const float BACK_ROOM = 0.3f;
 
         /// <summary>Under this speed, the body is still, for the turn at which it goes on.</summary>
         public const float STILL_SPEED = 0.5f;
@@ -89,6 +92,9 @@ namespace Modio.Core {
 
         /// <summary>For a run jump that takes hold: the place the run starts from.</summary>
         float _run_x, _run_z;
+
+        /// <summary>True once the crystal (Home) has been seen.</summary>
+        bool _home_seen;
 
         /// <summary>For a jump: true while the body goes back from the side, to get room for its run.</summary>
         bool _backing;
@@ -141,15 +147,6 @@ namespace Modio.Core {
         /// <summary>True while walking to the nearest point of the inside of the piece stood on.</summary>
         bool _to_middle;
 
-        /// <summary>The stage of looking: 0 turn round, 1 walk to the side nearest Home, 2 turn round again, 3 take a link to a piece not yet stood on.</summary>
-        int _look_stage;
-
-        /// <summary>When the turn round of looking started, or -1.</summary>
-        float _look_from = -1f;
-
-        /// <summary>The piece looking started on.</summary>
-        int _look_piece;
-
         /// <summary>The weight of the path to each piece.</summary>
         readonly int[] _weight = new int[PieceMap.PIECES_MOST];
 
@@ -181,9 +178,12 @@ namespace Modio.Core {
         // public Methods [verb]
 
         /// <summary>One step of the crossing.</summary>
-        public CrossingStep Step(float x, float z, float y, float heading, float ahead_speed, float body_radius, TouchState touch, PieceMap map, float home_x, float home_y, float home_z, bool home_met, float time, float fall_away) {
+        public CrossingStep Step(float x, float z, float y, float heading, float ahead_speed, float body_radius, TouchState touch, PieceMap map, float home_x, float home_y, float home_z, bool home_met, bool home_seen, float time, float fall_away) {
             if (home_met) {
                 return new CrossingStep(motion: CrossingMotion.Idle, turn: 0f, done: true);
+            }
+            if (home_seen) {
+                _home_seen = true;
             }
             int standing = touch.Standing;
             if (standing != 0) {
@@ -235,22 +235,15 @@ namespace Modio.Core {
                 }
                 _to_middle = false;
             }
-            if (_look_piece != standing) {
-                _look_piece = standing;
-                _look_stage = 0;
-                _look_from = -1f;
-            }
-            int home_piece = homePiece(map: map, home_x: home_x, home_y: home_y, home_z: home_z);
+            int home_piece = _home_seen ? homePiece(map: map, home_x: home_x, home_y: home_y, home_z: home_z) : 0;
             if (home_piece == standing) {
                 return walkWithin(from_piece: from_piece, map: map, x: x, z: z, heading: heading, to_x: home_x, to_z: home_z, body_radius: body_radius);
             }
             if (home_piece != 0 && home_piece != standing && pathTo(map: map, from: standing, to: home_piece, body_radius: body_radius, fall_away: fall_away, first: out int first, first_link: out PieceLink first_link)) {
-                _look_stage = 0;
-                _look_from = -1f;
                 startMove(from: standing, to: first, link: first_link, x: x, y: y, z: z, time: time, map: map, home_x: home_x, home_z: home_z, body_radius: body_radius);
                 return moveStep(x: x, z: z, y: y, heading: heading, ahead_speed: ahead_speed, body_radius: body_radius, touch: touch, map: map, time: time);
             }
-            return look(x: x, z: z, y: y, heading: heading, ahead_speed: ahead_speed, body_radius: body_radius, touch: touch, map: map, from_piece: from_piece, home_x: home_x, home_z: home_z, time: time, fall_away: fall_away, low_x: low_x, high_x: high_x, low_z: low_z, high_z: high_z);
+            return look(x: x, z: z, y: y, heading: heading, ahead_speed: ahead_speed, body_radius: body_radius, touch: touch, map: map, from_piece: from_piece, home_x: home_x, home_y: home_y, home_z: home_z, time: time, fall_away: fall_away, low_x: low_x, high_x: high_x, low_z: low_z, high_z: high_z);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -269,9 +262,6 @@ namespace Modio.Core {
                 return none;
             }
             float rise = to_piece.Top - from_piece.Top;
-            if (to_piece.Top < from_piece.Top + Pieces.RAY_BASE) {
-                return none;
-            }
             float flight = across / Crossing.RUN_SPEED;
             float feet = from_piece.Top + (Crossing.JUMP_SPEED * flight) - (0.5f * Crossing.FALL * flight * flight);
             if (feet + RAY_TOP < to_piece.Base + GRAB_MORE) {
@@ -297,6 +287,11 @@ namespace Modio.Core {
                 return true;
             }
             return false;
+        }
+
+        /// <summary>The length of a piece on a way of 0, 90, 180 or -90 degrees.</summary>
+        static float lengthOn(Piece piece, float way) {
+            return way == 0f || way == 180f ? piece.Max.Z - piece.Min.Z : piece.Max.X - piece.Min.X;
         }
 
         /// <summary>The most turn at which the body goes on: STEER_MOST while it moves; FACE_NEAR from still, so a jump or a run starts on its way.</summary>
@@ -658,8 +653,17 @@ namespace Modio.Core {
             }
             switch (_move) {
                 case LinkKind.Walk:
-                case LinkKind.GoDown:
                     return new CrossingStep(motion: CrossingMotion.Walk, turn: turn, done: false);
+                case LinkKind.GoDown:
+                    double down_way = _way * Math.PI / 180.0;
+                    if (leaveAt(x: x, z: z, way_x: (float) Math.Sin(down_way), way_z: (float) Math.Cos(down_way), piece: from_piece) > Crossing.TAKE_OFF || ahead_speed < STILL_SPEED) {
+                        return new CrossingStep(motion: CrossingMotion.Walk, turn: turn, done: false);
+                    }
+                    _jumping = true;
+                    _plan = new CrossingPlan(way: CrossingJump.Walk, aim: 0f, landing: 0f, rise: _link.Rise);
+                    _jump_y = y;
+                    _air_steps = 0;
+                    return new CrossingStep(motion: CrossingMotion.Jump, turn: turn, done: false);
                 case LinkKind.Climb:
                     if (touch.IsRayIn(piece_id: _to) && !_climb_started) {
                         _climb_started = true;
@@ -690,7 +694,7 @@ namespace Modio.Core {
             Ahead ahead = new Ahead(edge_distance: Math.Max(0f, edge), gap_length: _link.Gap, next_height: _link.Rise, rise_distance: -1f, rise_height: 0f, drop_height: -1f, next_length: length, head_room: room);
             CrossingPick pick = Crossing.Pick(on_ground: true, ahead: ahead);
             if (_backing) {
-                if (edge < RUN_UP) {
+                if (edge < Math.Min(RUN_UP, lengthOn(piece: from_piece, way: _way) - BACK_ROOM)) {
                     return new CrossingStep(motion: CrossingMotion.Back, turn: turn, done: false);
                 }
                 _backing = false;
@@ -717,61 +721,71 @@ namespace Modio.Core {
             return new CrossingStep(motion: pick.Motion, turn: turn, done: false);
         }
 
-        /// <summary>Looking, when no path to Home is known (5.7.1).</summary>
-        CrossingStep look(float x, float z, float y, float heading, float ahead_speed, float body_radius, TouchState touch, PieceMap map, Piece from_piece, float home_x, float home_z, float time, float fall_away, float low_x, float high_x, float low_z, float high_z) {
-            if (_look_stage == 2) {
-                float home_turn = Crossing.Turned(degrees: Crossing.WayOf(x: home_x - x, z: home_z - z) - heading);
-                if (Math.Abs(home_turn) > Crossing.FACE_NEAR) {
-                    return new CrossingStep(motion: CrossingMotion.Idle, turn: home_turn, done: false);
-                }
-                _look_stage = 3;
-            }
-            if (_look_stage == 0) {
-                if (_look_from < 0f) {
-                    _look_from = time;
-                }
-                if (time - _look_from < LOOK_TIME) {
-                    return new CrossingStep(motion: CrossingMotion.Idle, turn: 90f, done: false);
-                }
-                _look_from = -1f;
-                _look_stage++;
-            }
-            if (_look_stage == 1) {
-                float to_x = clamp(value: home_x, low: low_x, high: high_x);
-                float to_z = clamp(value: home_z, low: low_z, high: high_z);
-                if (far(x: x, z: z, to_x: to_x, to_z: to_z) > THERE && touch.AgainstCount == 0) {
-                    return walkWithin(from_piece: from_piece, map: map, x: x, z: z, heading: heading, to_x: to_x, to_z: to_z, body_radius: body_radius);
-                }
-                _look_stage = 2;
-                return new CrossingStep(motion: CrossingMotion.Idle, turn: 90f, done: false);
-            }
+        /// <summary>Looking, when no path to Home is known (5.7.1, "Looking"): no turning round; the link to a new piece, nearest the crystal when it is seen, else the lowest, then the one most in front; never a piece stood on; with none, the path through pieces stood on to a new piece; with none, a walk on to the side in front.</summary>
+        CrossingStep look(float x, float z, float y, float heading, float ahead_speed, float body_radius, TouchState touch, PieceMap map, Piece from_piece, float home_x, float home_y, float home_z, float time, float fall_away, float low_x, float high_x, float low_z, float high_z) {
+            double turned = heading * Math.PI / 180.0;
+            float ahead_x = (float) Math.Sin(turned);
+            float ahead_z = (float) Math.Cos(turned);
             int best = 0;
             PieceLink best_link = default;
-            float best_far = float.MaxValue;
-            bool best_new = false;
+            float best_top = float.MaxValue;
+            float best_score = float.MaxValue;
             for (int i = 0; i < map.Count; i++) {
                 Piece to_piece = map.At(index: i);
-                if (to_piece.ID == from_piece.ID || map.IsShut(from: from_piece.ID, to: to_piece.ID)) {
+                if (to_piece.ID == from_piece.ID || map.IsStood(id: to_piece.ID) || map.IsShut(from: from_piece.ID, to: to_piece.ID)) {
                     continue;
                 }
                 PieceLink link = linkOf(from_piece: from_piece, to_piece: to_piece, body_radius: body_radius, map: map, fall_away: fall_away);
                 if (link.Kind == LinkKind.None) {
                     continue;
                 }
-                bool is_new = !map.IsStood(id: to_piece.ID);
-                float to_far = far(x: (to_piece.Min.X + to_piece.Max.X) / 2f, z: (to_piece.Min.Z + to_piece.Max.Z) / 2f, to_x: home_x, to_z: home_z);
-                if ((is_new && !best_new) || (is_new == best_new && to_far < best_far)) {
+                float middle_x = (to_piece.Min.X + to_piece.Max.X) / 2f;
+                float middle_z = (to_piece.Min.Z + to_piece.Max.Z) / 2f;
+                if (_home_seen) {
+                    float up = to_piece.Top - home_y;
+                    float score = (float) Math.Sqrt((far(x: middle_x, z: middle_z, to_x: home_x, to_z: home_z) * far(x: middle_x, z: middle_z, to_x: home_x, to_z: home_z)) + (up * up));
+                    if (score < best_score) {
+                        best = to_piece.ID;
+                        best_link = link;
+                        best_score = score;
+                    }
+                    continue;
+                }
+                float across = far(x: x, z: z, to_x: middle_x, to_z: middle_z);
+                float front = across > Pieces.NEAR ? -(((middle_x - x) * ahead_x) + ((middle_z - z) * ahead_z)) / across : 0f;
+                if (to_piece.Top < best_top - Pieces.NEAR || (Math.Abs(to_piece.Top - best_top) <= Pieces.NEAR && front < best_score)) {
                     best = to_piece.ID;
                     best_link = link;
-                    best_far = to_far;
-                    best_new = is_new;
+                    best_top = to_piece.Top;
+                    best_score = front;
                 }
             }
             if (best == 0) {
-                _look_stage = 0;
-                return new CrossingStep(motion: CrossingMotion.Idle, turn: 90f, done: false);
+                int best_first = 0;
+                for (int i = 0; i < map.Count; i++) {
+                    Piece to_piece = map.At(index: i);
+                    if (to_piece.ID == from_piece.ID || map.IsStood(id: to_piece.ID)) {
+                        continue;
+                    }
+                    float score = _home_seen ? far(x: (to_piece.Min.X + to_piece.Max.X) / 2f, z: (to_piece.Min.Z + to_piece.Max.Z) / 2f, to_x: home_x, to_z: home_z) + Math.Abs(to_piece.Top - home_y) : to_piece.Top;
+                    if (score >= best_score && best_first != 0) {
+                        continue;
+                    }
+                    if (pathTo(map: map, from: from_piece.ID, to: to_piece.ID, body_radius: body_radius, fall_away: fall_away, first: out int first, first_link: out PieceLink first_link)) {
+                        best_first = first;
+                        best_link = first_link;
+                        best_score = score;
+                    }
+                }
+                best = best_first;
             }
-            _look_stage = 0;
+            if (best == 0) {
+                float out_far = leaveAt(x: x, z: z, way_x: ahead_x, way_z: ahead_z, piece: from_piece) - body_radius - THERE;
+                if (out_far > THERE) {
+                    return walkWithin(from_piece: from_piece, map: map, x: x, z: z, heading: heading, to_x: clamp(value: x + (ahead_x * out_far), low: low_x, high: high_x), to_z: clamp(value: z + (ahead_z * out_far), low: low_z, high: high_z), body_radius: body_radius);
+                }
+                return new CrossingStep(motion: CrossingMotion.Idle, turn: STEER_MOST, done: false);
+            }
             startMove(from: from_piece.ID, to: best, link: best_link, x: x, y: y, z: z, time: time, map: map, home_x: home_x, home_z: home_z, body_radius: body_radius);
             return moveStep(x: x, z: z, y: y, heading: heading, ahead_speed: ahead_speed, body_radius: body_radius, touch: touch, map: map, time: time);
         }
@@ -861,9 +875,12 @@ namespace Modio.Core {
                 return new PieceLink(kind: LinkKind.None, gap: 0f, rise: 0f, way: 0f);
             }
             float way = to_piece.Min.Z >= from_piece.Max.Z - Pieces.NEAR ? 0f : to_piece.Max.Z <= from_piece.Min.Z + Pieces.NEAR ? 180f : to_piece.Min.X >= from_piece.Max.X - Pieces.NEAR ? 90f : -90f;
-            PieceLink side = Pieces.LinkOf(from_piece: from_piece, to_piece: to_piece, body_radius: body_radius, head_room: headRoom(from_piece: from_piece, to_piece: to_piece, way: way, map: map), fall_away: fall_away);
-            if (side.Kind != LinkKind.None) {
-                return side;
+            PieceLink side_link = Pieces.LinkOf(from_piece: from_piece, to_piece: to_piece, body_radius: body_radius, head_room: headRoom(from_piece: from_piece, to_piece: to_piece, way: way, map: map), fall_away: fall_away);
+            if (side_link.Kind == LinkKind.Jump && speedOf(way: side_link.Plan.Way) >= Crossing.RUN_SPEED && lengthOn(piece: from_piece, way: way) < RUN_ROOM) {
+                return new PieceLink(kind: LinkKind.None, gap: 0f, rise: 0f, way: 0f);
+            }
+            if (side_link.Kind != LinkKind.None) {
+                return side_link;
             }
             PieceLink grab = grabLink(from_piece: from_piece, to_piece: to_piece, fall_away: fall_away);
             return grab.Kind == LinkKind.JumpGrab && inTheAir(from_piece: from_piece, to_piece: to_piece, body_radius: body_radius, map: map) ? new PieceLink(kind: LinkKind.None, gap: 0f, rise: 0f, way: 0f) : grab;

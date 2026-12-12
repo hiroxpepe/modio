@@ -29,8 +29,8 @@ namespace Modio.Tests.Core {
         }
 
         /// <summary>One step, with the radius 0.15 and the height that takes the body away at -9.5.</summary>
-        static CrossingStep step(PieceCrossing crossing, PieceMap map, TouchState touch, float x, float z, float heading, float home_x, float home_y, float home_z, float time) {
-            return crossing.Step(x: x, z: z, y: 0f, heading: heading, ahead_speed: 0f, body_radius: 0.15f, touch: touch, map: map, home_x: home_x, home_y: home_y, home_z: home_z, home_met: false, time: time, fall_away: -9.5f);
+        static CrossingStep step(PieceCrossing crossing, PieceMap map, TouchState touch, float x, float z, float heading, float home_x, float home_y, float home_z, float time, bool home_seen = true, float y = 0f) {
+            return crossing.Step(x: x, z: z, y: y, heading: heading, ahead_speed: 0f, body_radius: 0.15f, touch: touch, map: map, home_x: home_x, home_y: home_y, home_z: home_z, home_met: false, home_seen: home_seen, time: time, fall_away: -9.5f);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -111,15 +111,72 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Step_NoPath_TurnsRoundInPlace() {
+        public void Step_NoLink_WalksOnToTheSideInFrontAndDoesNotTurnRound() {
             var map = new PieceMap();
             map.Keep(piece: piece(id: 1, low_x: -2.5f, high_x: 2.5f, low_z: 0f, high_z: 5f, low_y: -0.5f, high_y: 0f));
             var touch = new TouchState();
             touch.Touch(piece_id: 1, side: TouchSide.Under);
             var crossing = new PieceCrossing();
             CrossingStep looking = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 2.5f, heading: 0f, home_x: 0f, home_y: 0f, home_z: 20f, time: 0f);
-            Assert.That(looking.Motion, Is.EqualTo(CrossingMotion.Idle));
-            Assert.That(Math.Abs(looking.Turn), Is.GreaterThan(Crossing.FACE_NEAR));
+            Assert.That(looking.Motion, Is.EqualTo(CrossingMotion.Walk));
+            Assert.That(Math.Abs(looking.Turn), Is.LessThanOrEqualTo(Crossing.FACE_NEAR));
+        }
+
+        [Test]
+        public void Step_TheCrystalNotSeen_TakesTheLowestNewPiece() {
+            var map = new PieceMap();
+            map.Keep(piece: piece(id: 1, low_x: -2.5f, high_x: 2.5f, low_z: 0f, high_z: 5f, low_y: -0.5f, high_y: 0f));
+            map.Keep(piece: piece(id: 2, low_x: -2.5f, high_x: 2.5f, low_z: 5f, high_z: 10f, low_y: 0f, high_y: 0.5f));
+            map.Keep(piece: piece(id: 3, low_x: 2.5f, high_x: 7.5f, low_z: 0f, high_z: 5f, low_y: -2f, high_y: -1.5f));
+            var touch = new TouchState();
+            touch.Touch(piece_id: 1, side: TouchSide.Under);
+            var crossing = new PieceCrossing();
+            step(crossing: crossing, map: map, touch: touch, x: 0f, z: 2.5f, heading: 0f, home_x: 0f, home_y: 0f, home_z: 20f, time: 0f, home_seen: false);
+            Assert.That(crossing.MoveTo, Is.EqualTo(3));
+            Assert.That(crossing.Move, Is.EqualTo(LinkKind.GoDown));
+        }
+
+        [Test]
+        public void Step_APieceStoodOn_IsNotTakenAgain() {
+            var map = new PieceMap();
+            map.Keep(piece: piece(id: 1, low_x: -2.5f, high_x: 2.5f, low_z: 0f, high_z: 5f, low_y: -0.5f, high_y: 0f));
+            map.Keep(piece: piece(id: 2, low_x: -2.5f, high_x: 2.5f, low_z: -5f, high_z: 0f, low_y: -1f, high_y: -0.5f));
+            map.Keep(piece: piece(id: 3, low_x: -2.5f, high_x: 2.5f, low_z: 5f, high_z: 10f, low_y: 0f, high_y: 0.5f));
+            map.MarkStood(id: 2);
+            var touch = new TouchState();
+            touch.Touch(piece_id: 1, side: TouchSide.Under);
+            var crossing = new PieceCrossing();
+            step(crossing: crossing, map: map, touch: touch, x: 0f, z: 2.5f, heading: 0f, home_x: 0f, home_y: -1f, home_z: 20f, time: 0f, home_seen: true);
+            Assert.That(crossing.MoveTo, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Step_GoingDown_JumpsOffTheSide() {
+            var map = new PieceMap();
+            map.Keep(piece: piece(id: 1, low_x: -2.5f, high_x: 2.5f, low_z: 0f, high_z: 5f, low_y: -0.5f, high_y: 0f));
+            map.Keep(piece: piece(id: 2, low_x: -2.5f, high_x: 2.5f, low_z: 5f, high_z: 10f, low_y: -2.5f, high_y: -2f));
+            var touch = new TouchState();
+            touch.Touch(piece_id: 1, side: TouchSide.Under);
+            var crossing = new PieceCrossing();
+            CrossingStep away = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 3f, heading: 0f, home_x: 0f, home_y: -2f, home_z: 8f, time: 0f);
+            Assert.That(crossing.Move, Is.EqualTo(LinkKind.GoDown));
+            Assert.That(away.Motion, Is.EqualTo(CrossingMotion.Walk));
+            CrossingStep still = step(crossing: crossing, map: map, touch: touch, x: 0f, z: 4.8f, heading: 0f, home_x: 0f, home_y: -2f, home_z: 8f, time: 0.1f);
+            Assert.That(still.Motion, Is.EqualTo(CrossingMotion.Walk));
+            CrossingStep side = crossing.Step(x: 0f, z: 4.8f, y: 0f, heading: 0f, ahead_speed: 1.5f, body_radius: 0.15f, touch: touch, map: map, home_x: 0f, home_y: -2f, home_z: 8f, home_met: false, home_seen: true, time: 0.2f, fall_away: -9.5f);
+            Assert.That(side.Motion, Is.EqualTo(CrossingMotion.Jump));
+        }
+
+        [Test]
+        public void Step_ARunJumpFromAPieceTooSmallForItsRun_IsNoLink() {
+            var map = new PieceMap();
+            map.Keep(piece: piece(id: 1, low_x: -0.25f, high_x: 0.25f, low_z: 0f, high_z: 0.5f, low_y: 0f, high_y: 1f));
+            map.Keep(piece: piece(id: 2, low_x: -2.5f, high_x: 2.5f, low_z: 3.5f, high_z: 8.5f, low_y: 0.5f, high_y: 1f));
+            var touch = new TouchState();
+            touch.Touch(piece_id: 1, side: TouchSide.Under);
+            var crossing = new PieceCrossing();
+            step(crossing: crossing, map: map, touch: touch, x: 0f, z: 0.25f, heading: 0f, home_x: 0f, home_y: 1f, home_z: 7f, time: 0f, y: 1f);
+            Assert.That(crossing.Move, Is.Not.EqualTo(LinkKind.Jump));
         }
 
         [Test]
@@ -145,7 +202,7 @@ namespace Modio.Tests.Core {
             touch.Touch(piece_id: 1, side: TouchSide.Under);
             var crossing = new PieceCrossing();
             step(crossing: crossing, map: map, touch: touch, x: -0.5f, z: 2.5f, heading: 0f, home_x: -4.75f, home_y: 1.5f, home_z: 7f, time: 0f);
-            Assert.That(crossing.Move, Is.Not.EqualTo(LinkKind.JumpGrab));
+            Assert.That(crossing.Move == LinkKind.JumpGrab && crossing.MoveTo == 2, Is.False);
         }
 
         [Test]

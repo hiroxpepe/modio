@@ -2523,6 +2523,12 @@ The piece under `Home` is the kept piece of kind `Ground` or `Block` whose bound
 9. The same, with the base of the ground too high for the flight to meet its face: it is no jump that takes hold
 10. A walk to `Home` with a turn of `20`: `Walk`, with the turn (§5.7.1, "Turning while moving")
 11. A jump of `3` across, the body still at `0.2` from the side: the move stays the jump, and the next step is `Back` (§5.7.1, "A jump with no room for its run")
+12. No link: `Walk` on to the side in front, with no turn round (§5.7.1, "Looking", rows 2 and 5)
+13. The crystal not seen, a higher and a lower new piece: the move goes down to the lower one (row 4)
+14. A piece stood on is not taken again, when another link is there (row 5)
+15. Going down: `Walk` away from the side and when still; `Jump` at the side while moving (row 6)
+16. A run jump from a piece of `0.5`: no jump (row 7)
+17. `PieceEye.InSight`: a point in the sight with nothing on the line is seen; not when a piece is on the line, out of the yaw, or out of reach
 
 ### TASK-054
 
@@ -2537,6 +2543,8 @@ Put in on 2026-12-12 (§5.7.1, the desk). The desk body is made as the real one,
 | 3 | Touch | each frame, the desk gives a `TouchState` the same calls as `ContactEdge` would: `Touch` with `Under` or the side, and `Leave`. A side is felt up to `0.17` from the middle (the radius, and a little more than the way gone in one frame) |
 | 4 | The `RayBox` | a box from `0.1625` to `0.2875` in front of the middle, from `0.0425` to `0.4675` over the feet, `0.125` wide; `RayIn` when it first meets a piece, `RayOut` when it no longer does |
 | 5 | The climb | starts only at a `RayIn` while `y` is held (the motion is `Run`, or `Keep` or `Jump` after a `Run` on the ground), on the ground or in the air; goes up `1.5` a second while the motion is `Run` or `Keep`; ends when the feet are at the top of the piece |
+| 7 | The speed on the ground | it goes up by `30` a second to the speed of the motion, and is put to `0` when up is let go (the `Stop` of `germio`) |
+| 8 | The crystal | each 12 frames, `PieceEye.InSight` from the eye to `Home`, `0.5` over the ground under it |
 | 6 | The eye | each 12 frames, the pieces with a point in the `Sight` of `germio` (reach `30`, half yaw `90`, half pitch `45`, the eye at `0.8` over the feet), with no piece between the eye and that point, are given to the `PieceMap`. The point is the nearest point of the piece; when that is out of sight, the point of the piece nearest a place `2`, `4`, `8` or `16` ahead, and half as much down (`PieceEye`, so the real eye does the same) |
 
 **How to check it — write these Red first, in `Tests~/CoreTests/PieceDeskTests.cs` (the same 3 levels, the same 7200 frames as `CrossingDeskTests`):**
