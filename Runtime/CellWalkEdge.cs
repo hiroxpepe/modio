@@ -123,7 +123,7 @@ namespace Modio.Runtime {
                 _game = system != null ? system.GetComponent<GameSystem>() : null;
             }
             int held = heldOf(buttons: buttons);
-            if (!_start_given && _game != null && StartPress.Due(atHome: _guide.ReachedHome, beaten: _game.Beat)) {
+            if (!_start_given && _game != null && StartPress.Due(atHome: _game.Home, beaten: _game.Beat)) {
                 _start_given = true;
                 _start_frames = START_HOLD;
                 Debug.Log(MARK + "press start at " + place.ToString("F2"));
