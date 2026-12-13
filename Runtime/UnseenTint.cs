@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Modio.Core;
+using Vector3 = UnityEngine.Vector3;
 
 namespace Modio.Runtime {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
