@@ -86,6 +86,7 @@ change in as a commit.
 + [ ] TASK-079 [PHASE-06]: Let the search feel the cost by the doors of the mind
 + [ ] TASK-080 [PHASE-06]: Move the doors of the mind by what the NPC does, with a stub mind
 + [ ] TASK-081 [PHASE-06]: Let the guide give its steps to the stub mind and take the doors from it
++ [ ] TASK-082 [PHASE-06]: Keep one stub mind through all the levels and give it to the guide in the scene
 
 ## Detail
 
@@ -3357,3 +3358,29 @@ RED first, in the new files `MindReportTests.cs` and `CellGuideMindTests.cs` (ea
 Not made in this task: the stub mind that lives through all the levels and its wire in `Runtime/CellWalkEdge.cs`, the test on the three levels of how many different routes come, and the measure of the four numbers of `StubMind` and of the size of a fall. Not checked: whether the doors settle at one place after many runs (the master is to be told if they do).
 
 Done on 2026-12-13. The 14 tests of `MindReportTests` and `CellGuideMindTests` pass, and all 422 tests of the core pass (the two tests of `SightLimitTests` that wait for the form of the rule of the reach are not in this push). The convention tests give the same 6 failures as before, and the notes for `CellGuide.cs` are the same kinds as before. Each new test took under 0.1 second. On the two-way map the guide with a stub mind at the middle gave a way of 11 steps, and after two falls a way of 14 steps, and the first note gave the doors. The size of a fall (a failed jump or drop) is a first guess, not measured.
+
+### TASK-082
+
+Put in on 2026-12-13, at the GO of the master, for a route that differs each time (`docs/route_points_spec.md` section 5, rule C). The doors must not be set back at the start of a run, so one stub mind has to live through all the levels, and each guide has to be given it. The core holds the one mind. The scene gives it to the guide.
+
+Files: new `Scripts/Core/SharedMind.cs`, and `Runtime/CellWalkEdge.cs`.
+
+What is made:
+
++ `SharedMind`, a `static class` with `Get()` and `Reset()`. `Get()` gives the same `StubMind` each time, made at the first call and at the middle. `Reset()` drops it, so the next `Get()` gives a new one at the middle. A static field is kept when a scene is loaded, so the doors are carried from level to level. A stop of the game, or a new load of the code, gives a new mind (not a fault: a new game is a new start).
++ In `Runtime/CellWalkEdge.cs`, in `Start`, after the guide is made: `_guide.Mind = SharedMind.Get();`. The first note of the guide then gives the doors in the console, with the mark `[Modio Cells]`, at the start of each level (rule D).
+
+RED first, in the new file `SharedMindTests.cs` (each test under 0.1 second; `Reset()` is called in the set-up of each test, since the field is static):
+
++ `Get_GivesTheSameMindEachTime`.
++ `Get_StartsAtTheMiddle`: `Fear` and `Fatigue` are 0.5.
++ `Get_KeepsWhatWasDone`: after `Get().Fall()` the `Fear` of `Get()` is 0.7.
++ `Reset_GivesANewMindAtTheMiddle`: after a fall and a reset, `Get()` is not the old mind and its `Fear` is 0.5.
++ `Get_MakesNoGarbage`: after the first call, 1000 calls make 0 bytes.
++ `Get_CarriesTheDoorsToTheNextGuide`: a guide on the two-way map takes the mind from `Get()`, then two falls are given to `Get()`, and a new guide that takes the mind from `Get()` makes a first note with `way 14` and `doors fear 90 fatigue 50;`, where the guide with the middle doors made `way 11`.
+
+The part in `Runtime/CellWalkEdge.cs` cannot be built or tested here (it needs Unity). It is one line, and its syntax is checked here. It is checked on the PC by the console lines of three runs of Level_1 (the first note of each run holds the doors, and the doors of a run are the doors the run before left).
+
+Not made in this task: the time between two levels (the load and the title) is not given to the mind, so it does not bring the doors back; a way to start the mind again from the scene; the measure of the four numbers of `StubMind` and of the size of a fall; the count of different routes on the three levels. Not checked: whether the doors settle at one place after many runs (the master is to be told if they do).
+
+Done on 2026-12-13. The 6 tests of `SharedMindTests` pass, and all 428 tests of the core pass (the two tests of `SightLimitTests` that wait for the form of the rule of the reach are not in this push). The convention tests give the same 6 failures as before, none in the new files. Each new test took under 0.1 second. The one line in `Runtime/CellWalkEdge.cs` has no error of syntax, and it is not built here. A guide that took the mind after two falls made a way of 14 steps, where the guide with the middle doors made 11. To be checked on the PC: three runs of Level_1, with the doors of each run in the console.

@@ -132,6 +132,7 @@ namespace Modio.Runtime {
             _map = new CellMap(low_across: -32, high_across: 32, low_up: -16, high_up: 16, low_ahead: -16, high_ahead: 80);
             _eye = new CellEye(map: _map, world: table);
             _guide = new CellGuide(map: _map);
+            _guide.Mind = SharedMind.Get();
         }
 
         void Update() {
