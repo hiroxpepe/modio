@@ -83,6 +83,7 @@ change in as a commit.
 + [ ] TASK-076 [PHASE-06]: Press Start at Title and Ending by a part of the scene
 + [ ] TASK-077 [PHASE-06]: Reach Home with only what is seen, with no turn of the body yet
 + [ ] TASK-078 [PHASE-06]: Keep the way and the guide at zero garbage
++ [ ] TASK-079 [PHASE-06]: Let the search feel the cost by the doors of the mind
 
 ## Detail
 
@@ -3257,3 +3258,33 @@ Added on 2026-12-13, on the word of the master ("all of it"): three holes were l
 1. A start outside the block of the search. `CellSearch` gave it to `CellWay`, which makes garbage. Now `CellSearch` looks at the steps from that start itself and puts the cells in the block that they reach in the heap, with the start kept outside; the answer is the same as that of `CellWay`. RED, in `CellSearchTests`: with a floor that goes past the block, the way and the nearest cell from a start outside the block are the same as those of `CellWay`, and 3 calls make 0 bytes.
 2. The text of `Debug.Log` in `CellWalkEdge`. A string cannot be given to `Debug.Log` with no garbage, so the lines are written only in the editor or in a development build (`UNITY_EDITOR` or `DEVELOPMENT_BUILD`), and a player of the game makes none. Not a test of `CoreTests`.
 3. The count in Unity: after the new version is in the `stemic` project, the three levels are run with the `diagnostics` tools of Webio, and the bytes of each frame are put here. This stays the place of `TASK-031`.
+
+### TASK-079
+
+Put in on 2026-12-13, at the GO of the master, for a route that differs each time (`docs/route_points_spec.md` section 5, rules A and B). This is the first part: the search feels the cost by two doors. The parts that move the doors (rule C) and that wire them to the guide and the log are later tasks.
+
+Files: new `Scripts/Core/RouteDoors.cs`, new `Scripts/Core/FeltCost.cs`, and `Scripts/Core/CellSearch.cs`.
+
+What is made:
+
++ `RouteDoors`, a `readonly struct` with `Fear` and `Fatigue` (0 to 1) and the static `Middle` (0.5 and 0.5).
++ `FeltCost.MOST_RISE` (1.0, set and not measured), `Factor(float door)`: 1 when the door is at the middle or under it (or is not a number), up to `1 + MOST_RISE` at the top, and in a straight line between. `Of(CellMove move, RouteDoors doors)`: `Factor` of `Fear` for a jump and a drop, of `Fatigue` for a climb, and 1 for a run.
++ `CellSearch.Doors` (a property, `RouteDoors.Middle` at the start). After each call of `CellWay.Steps`, the cost of each step is taken times `FeltCost.Of`. `CellWay` and its costs are not changed. A cost is never made less (rule B), so the straight-run guess of `CellWay.Far` is still under the real cost.
+
+RED first, in the new files `FeltCostTests.cs` and `CellSearchDoorsTests.cs` (each test under 0.1 second, the map made in the test):
+
++ `Factor_IsOneAtTheMiddleAndUnder`: for -1, 0, 0.3 and 0.5 the factor is 1.
++ `Factor_RisesInAStraightLineToTheTop`: 0.75 gives 1.5 and 1 gives 2.
++ `Factor_NeverGoesUnderOneOrPastTheEnd`: for -5, 0, 0.6, 0.9, 1, 1.7, `NaN` and a door without end the factor is from 1 to 2.
++ `Of_RaisesAJumpAndADropByFearOnly`, `Of_RaisesAClimbByFatigueOnly` and `Of_IsOneForEveryMoveAtTheMiddle`.
++ `Find_AtTheMiddle_GivesTheWayOfCellWay`: on a map with two ways to the goal (a jump over a gap of 3 m, and a way round it by the floor on the right), the way is the way of `CellWay.Find`, step for step, with one jump.
++ `Find_WithFearAtTheTop_GoesRoundTheGap`: with `Fear` 1 the way has no jump and is found.
++ `Find_WithFatigueAtTheTop_StillJumps`: with `Fatigue` 1 and `Fear` 0.5 the way has one jump.
++ `Find_ForAnyDoors_ReachesTheGoal` (five pairs of doors on that map) and `Find_OnTheLevelsWithDoorsAtTheEnds_ReachesTheGoal` (Level_1, Level_2 and Level_3, with all doors at 1 and at 0).
++ `Find_WithDoorsAtTheTop_MakesNoGarbage`: after one call, 3 calls of `Find` make 0 bytes.
+
+The numbers of the two-way map were measured on 2026-12-13 with the code of this task: with the floor on the right at 5.5 m, `Fear` 0.5 gives a way of 10 runs and 1 jump, and `Fear` 0.75 or 1 gives 14 runs and no jump.
+
+Not made in this task: a map for a climb with `Fatigue` (the factor of a climb is tested alone), `Nearest` with the doors (it uses the same costs, and is not tested alone), and the use of the doors by the guide. Not checked: how many different routes come on the PC.
+
+Done on 2026-12-13. The tests of the core pass, except the two of `SightLimitTests` that wait for the form of the rule of the reach (not in this task, and not in the push). The convention tests give the same 6 failures as before, none in the new files. The tests of this task each took under 0.1 second.

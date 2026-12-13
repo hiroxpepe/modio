@@ -98,6 +98,9 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
+        /// <summary>The doors that the cost reads (docs/route_points_spec.md 5, rule A); at the middle the costs are the base costs.</summary>
+        public RouteDoors Doors { get; set; } = RouteDoors.Middle;
+
         /// <summary>How many cells the block has.</summary>
         public int CellCount => _cost.Length;
 
@@ -220,6 +223,7 @@ namespace Modio.Core {
         // and the step into each is kept, with OUTSIDE as the cell before.
         void seed(int i, int k, int j, int goal_i, int goal_j, bool use_goal) {
             int count = CellWay.Steps(map: _map, i: i, k: k, j: j, steps: _steps, costs: _costs);
+            feel(count: count);
             for (int at = 0; at < count; at++) {
                 CellStep step = _steps[at];
                 int next = CellAt(i: step.I, k: step.K, j: step.J);
@@ -239,9 +243,17 @@ namespace Modio.Core {
             }
         }
 
+        // Turns the base costs of the steps just made into the felt costs (rule A, rule B: never under the base cost).
+        void feel(int count) {
+            for (int at = 0; at < count; at++) {
+                _costs[at] *= FeltCost.Of(move: _steps[at].Move, doors: Doors);
+            }
+        }
+
         // Looks at the steps from a cell, and puts in the heap each cell that is reached by a lower cost.
         void spread(int cell, double now, int cell_i, int cell_k, int cell_j, int goal_i, int goal_j, bool use_goal) {
             int count = CellWay.Steps(map: _map, i: cell_i, k: cell_k, j: cell_j, steps: _steps, costs: _costs);
+            feel(count: count);
             for (int at = 0; at < count; at++) {
                 CellStep step = _steps[at];
                 int next = CellAt(i: step.I, k: step.K, j: step.J);
