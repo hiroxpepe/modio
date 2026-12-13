@@ -1,8 +1,10 @@
 # The route points
 
-> Made 2026-12-13, on the word of the master. This file is the source for the
-> route points. The tables in `TASKLIST.md` do not copy it. Nothing here is
-> built. The names of the points are fixed. The candidates are not chosen.
+> Made 2026-12-13, on the word of the master, and written again the same day at
+> his GO. This file is the source for the route points. The tables in
+> `TASKLIST.md` do not copy it. The names of the points are fixed. What is
+> chosen is in section 5 and is marked "chosen" in section 6. Nothing marked
+> "chosen" is built yet.
 
 ---
 
@@ -15,9 +17,14 @@ over the cells, and the route of the NPC is that way, step by step.
 
 In this file an edge is an edge of the known: a cell next to a cell that is not seen. It is not the thin Unity edge of the older tasks, and it is not the edge of a drop.
 
+The NPC does not look for the shortest way, and it does not look for the way
+of least effort. A person first puts out the ways that he says no to, and then
+takes one of the ways that are left, with little thought of length (section 5).
+The rules of the route points follow that order.
+
 The nature comes from the mind of the NPC through doors (section 3). A route
-point reads the doors. It does not read the mind in another way, and it does
-not take a number from the side.
+point reads the doors, and the seed of the run (rule D of section 5). It does
+not read the mind in another way, and it does not take a number from the side.
 
 ---
 
@@ -28,13 +35,16 @@ The numbers are for talk only. The names are the ones to use.
 | No. | Name | Place in the code | What it decides | Door it reads (a guess) |
 | --- | --- | --- | --- | --- |
 | 1 | Sight | `Sight`, and `SightLimit` (made by TASK-075) | What goes into the map | Fear |
-| 2 | Moves | `CellWay.Steps` | Which of run, climb, drop and jump are let in | Fear |
-| 3 | Cost | `Cost`, and the costs in `CellWay` | How dear each move is | Fear |
-| 4 | Search | `CellWay.Find` | How the search goes: the least cost, or another way | Sense of direction |
-| 5 | Tie | `CellWay.Find` | Which way is taken when two cost the same | Curiosity |
+| 2 | Moves | `CellWay.Steps` | Which of run, climb, drop and jump are let in. This is the "no": a move past the line of the doors is put out (rule E) | Fear, Fatigue |
+| 3 | Cost | `Cost`, and the costs in `CellWay` | How dear each move is. It is only a weak order among the ways that are left (rule A) | Fear, Fatigue |
+| 4 | Search | `CellWay.Find` | Which ways are in the band, and how wide the band is (rule F) | Sense of direction |
+| 5 | Tie | `CellWay.Find` | Which one of the ways in the band is taken, by the seed (rule F) | Curiosity |
 | 6 | Goal | `CellGuide.Next` | Home first, or an edge first | Sense of direction |
 | 7 | Edge | `Edge.Nearest` | Which edge to go to | Curiosity |
 | 8 | Look | `Look.Next` | When to look round, and in which order | Sense of direction |
+
+The column "Place in the code" says where the point is now. Points 2, 4 and 5
+do not do what the column "What it decides" says yet (section 8).
 
 Not route points:
 
@@ -47,8 +57,8 @@ Not route points:
 
 ## 3. The doors
 
-The doors are the values of the mind, each from 0 to 1: Fear, Curiosity and
-Sense of direction. They are the doors of `IMind` that TASK-075 makes
+The doors are the values of the mind, each from 0 to 1: Fear, Fatigue, Curiosity
+and Sense of direction. They are the doors of `IMind` that TASK-075 makes
 (`Need(string)` and `SenseOfDirection`).
 
 Checked on 2026-12-13:
@@ -57,19 +67,22 @@ Checked on 2026-12-13:
   reads it.
 + The Needs of `animo` in its code (`STANDARD_NEEDS` in `Scripts/Const.cs`) are
   `hunger`, `fatigue`, `fear`, `loneliness`, `confidence`, `curiosity`,
-  `idle` and `frustration`. So Fear and Curiosity are Needs of `animo` now.
+  `idle` and `frustration`. So Fear, Fatigue and Curiosity are Needs of
+  `animo` now.
 + The sense of direction is in the spec of `animo` (`docs/animo_spec.md`, on a
   Kind and on a Persona), but no file of code in `animo` holds it.
 + Whether the Need `curiosity` is the right door for Tie and Edge is a guess.
-+ Fatigue is a Need of `animo` too (`fatigue`). Section 5 reads it for the cost of a climb. That it is the right door for the climb is a guess.
+  That `fear` is the right door for a jump and a drop, and `fatigue` for a
+  climb, is a guess too.
 
 ---
 
 ## 4. Rules
 
-+ A route point reads doors only.
-+ With every door at the middle, each route point does what it does now, so
-  the runs on the PC do not change.
++ A route point reads the doors and the seed only.
++ The middle of a door is not a standing state. The doors at the start of each
+  run come from the mind, and they are not set to the middle (rule C of
+  section 5). So the route is not the shortest one by default.
 + Until `animo` gives the doors, a stub gives them. The stub holds the doors and
   moves them by the rules of section 5. The word stub is in its name. It is taken
   out when a real part gives the doors from `animo`. The tasklist holds this
@@ -81,9 +94,14 @@ Checked on 2026-12-13:
 
 ## 5. Why the route must differ each time
 
-On 2026-12-13 the master said that a route that is the same each time is wrong at the
-root: a person does not walk the same way to the office each day, and the
-difference is not a random number.
+On 2026-12-13 the master said four things:
+
++ A route that is the same each time is wrong at the root. A person does not walk
+  the same way to the office each day, and the difference is not a random number.
++ The shortest way must not be the default. The world is not like that.
++ In the real world a choice is made by chance too.
++ A person puts out the ways he says no to. Among the ways he says yes to, he
+  hardly thinks of the shortest or of the use of effort.
 
 Why it is the same now (checked in the code on 2026-12-13):
 
@@ -94,12 +112,21 @@ Why it is the same now (checked in the code on 2026-12-13):
 + In the runs on the PC on the same day, the choices were the same each time.
   Only the angle of a turn moved, by up to 5 degrees.
 
+The order of a choice, from the words of the master:
+
+| No. | Step | What it is | Route point |
+| --- | --- | --- | --- |
+| 1 | No | A move that the NPC says no to is put out. The line of no comes from the doors (rule E). | 2 Moves |
+| 2 | Yes | Among the ways that are left, no way is the one to take by length. The ways of the band are all yes, and the cost only gives a weak order (rules A and F). | 3 Cost, 4 Search |
+| 3 | Chance | One way of the band is taken by the seed of the run (rules D and F). | 5 Tie |
+| 4 | Yield | If no way is left, the line of no is moved back a step at a time until there is a way (rule B). | 2 Moves |
+
 Why the way of a person differs, and what is made of it:
 
 | No. | Why the way of a person differs | What is made |
 | --- | --- | --- |
-| 1 | The state of the day: hurry, being tired, mood. The same way feels long or short. | The cost that the NPC feels is the base cost times a factor from the doors (rule A). |
-| 2 | Several ways are near in length. The one taken is not the only shortest. | With the felt costs, a small change of a door turns the least way to another near way. No band of near costs is made first (Search-5 in section 6 is not chosen). |
+| 1 | The state of the day: hurry, being tired, mood. The same move is a yes on one day and a no on another. | The doors move the line of no (rule E), and the doors are carried from run to run (rule C). |
+| 2 | Several ways are yes. The one taken is not chosen by length, and it comes by chance. | A band of ways and a seed (rules D and F). |
 | 3 | The world changes: signals, people, weather. | Not made. The levels do not move now (section 7). |
 | 4 | The body is not exact: the place of the foot is not the same each time. | Not made. The body already turns by up to 5 degrees, but the cells of the route do not change by it. |
 
@@ -107,8 +134,9 @@ Rules:
 
 + Rule A, the felt cost. The cost that the search uses is the base cost times a
   factor. The factor is 1 when the door is at the middle or under it. It goes up
-  as the door goes up. It is never under 1. The first guess of which door goes
-  with which cost (not checked):
+  as the door goes up. It is never under 1. It does not choose the way. It gives
+  a weak order of the ways inside the band (rule F). The first guess of which
+  door goes with which cost (not checked):
 
   | No. | Door | Cost it raises |
   | --- | --- | --- |
@@ -117,34 +145,54 @@ Rules:
 
   The doors Curiosity and Sense of direction do not change a cost. They are read
   by Tie, Goal, Edge and Look (section 2).
-+ Rule B, the goal. The factor is never under 1, and it has an end (it is not without limit). So a way
-  that exists stays open, the NPC reaches the goal, and the straight-run guess
-  (`CellWay.Far`) is still under the real cost.
-+ Rule C, the carry. The doors are not set back at the start of a run. What
-  happened in a run moves them by fixed rules, through `IMind.Affect(need, delta)`:
-  running and climbing raise Fatigue, a drop or a fall raises Fear, and time
-  brings each door back toward the middle. The size of each move is not set here.
-  It is set in the tasklist, and measured on the PC. Until `animo` gives it, the
-  stub moves the doors by these rules.
-+ Rule D, no random number. The same doors give the same route. The routes differ
-  between runs because the doors are not the same at the start of each run. The
-  log holds the doors at the start of each run, so a run can be made again.
-+ With every door at the middle, each route point does what it does now (section
-  4), since the factor is 1.
++ Rule B, the goal. A way that exists is never shut for good. If the moves that
+  are let in give no way to the goal (or, where Home is not seen, to an edge),
+  the line of no is moved back one step at a time, for this search only. The mind
+  is not changed. At the last step every move is let in, so the NPC reaches the
+  goal when a way exists. The factor of rule A is never under 1 and it has an end,
+  so the straight-run guess (`CellWay.Far`) is still under the real cost.
++ Rule C, the carry. The doors are not set back at the start of a run, and they
+  are not set to the middle. What happened in a run moves them by fixed rules,
+  through `IMind.Affect(need, delta)`: running and climbing raise Fatigue, a drop
+  or a fall raises Fear, and time brings each door back toward the middle. The
+  size of each move is not set here. It is set in the tasklist, and measured on
+  the PC. Until `animo` gives it, the stub moves the doors by these rules. The
+  doors at the start of the first run come from the mind of the day. The stub
+  gives a fixed list that goes by the number of the run, so that no run starts at
+  the middle by rule.
++ Rule D, the seed. A random number is not taken without a seed. At the start of
+  each run one seed is taken, and the log holds it with the doors at the start.
+  The same doors and the same seed give the same route, so a run can be made
+  again. The routes differ between runs because the doors and the seed are not
+  the same at the start of each run. The seed is one whole number of state, so no
+  garbage is made.
++ Rule E, the line of no. Each door sets a line for the moves that it is read
+  by (the table of rule A is the first guess). A move that is past the line is
+  not let in by Moves: it is not a way for this search. The line is not a cost.
+  The size of the line for each move is not set here. It is set in the tasklist,
+  and measured on the PC.
++ Rule F, the band and the pick. The ways to the goal that use only the moves
+  that are let in are the ways of the band, when their felt cost is within a wide
+  band over the least. Search takes the band and Tie takes one way of it by the
+  seed. How wide the band is is not set here. It is measured on the PC. It is
+  wide, since the NPC does not think much of length. How the way is taken from
+  the band in the code is not set here.
 
 What this does not do:
 
 + On a map that has one way only, the route is the same. Where Home is not seen,
-  Edge, Goal, Look and Tie still change with the doors, so the search for Home
-  differs even on such a map (not checked: section 7).
+  Edge, Goal, Look and Tie still change with the doors and the seed, so the
+  search for Home differs even on such a map (not checked: section 7).
++ A way outside the band, or one that uses a move that is put out, is not taken
+  unless rule B has to move the line back.
 
 ---
 
-## 6. Candidates (not chosen)
+## 6. Candidates
 
 Each name is the route point and the number of the candidate. The one marked
-"now" is what the code does now. Sight has one candidate and Search has five.
-The others have five, and Cost has six.
+"now" is what the code does now. The one marked "chosen" is chosen in section 5
+on 2026-12-13 and is not built yet. The others are not chosen.
 
 Sight (now: reach 30, half yaw 90, half pitch 45, eye height 1.6):
 
@@ -163,28 +211,29 @@ Moves:
 | Moves-3 | No drop, so that it does not go where it cannot come back | |
 | Moves-4 | A lower limit on the length of a jump | |
 | Moves-5 | A higher limit on the length of a jump | The body may not reach (not checked) |
+| Moves-6 | A line of no from the doors, moved back a step at a time when no way is left (rules E and B) | Chosen. It takes the place of Moves-2 and Moves-3 as the main way, since moving the line back answers their note "some levels may have no way" |
 
 Cost (now: run 0.28 for each 1 m, climb 1.6, drop 1.0 and 0.3 for each step
 down, jump 1.2 and 0.25 for each cell, a corner 1.414 times):
 
 | No. | Candidate | Note |
 | --- | --- | --- |
-| Cost-1 | The least time, with these costs (now) | |
+| Cost-1 | The least time, with these costs (now) | The base of the felt cost. It is not the default of the route |
 | Cost-2 | Cautious: a jump and a drop cost more | |
 | Cost-3 | Bold: a jump costs less | |
 | Cost-4 | Lazy: a climb costs more | `animo` has a fatigue Need |
 | Cost-5 | Keep to seen floor: a cell on an edge, or next to a drop, costs more | |
-| Cost-6 | Felt cost: the base cost times a factor from Fear and Fatigue (rule A of section 5) | The first to build for a route that differs each time |
+| Cost-6 | Felt cost: the base cost times a factor from Fear and Fatigue (rule A of section 5) | Chosen, as a weak order only. It is built already (TASK-079) |
 
 Search:
 
 | No. | Candidate | Note |
 | --- | --- | --- |
-| Search-1 | The least cost (now) | |
+| Search-1 | The least cost (now) | Put out as the default by section 5 |
 | Search-2 | Go to the cell nearest to Home, and come back at a dead end | Not the shortest |
 | Search-3 | Go on as far as it can, and come back at a dead end | Not the shortest |
 | Search-4 | Go the way that was gone before | Needs a memory |
-| Search-5 | Take any way within a band of the least cost, by the doors | Not chosen: with Cost-6 a small change of a door already turns the least way |
+| Search-5 | Take any way within a wide band of the least felt cost, with the moves that are let in | Chosen (rule F). It was not chosen before the master said that a person does not think of the shortest |
 
 Tie:
 
@@ -194,7 +243,7 @@ Tie:
 | Tie-2 | The right side first |
 | Tie-3 | The left side first |
 | Tie-4 | The way with the least number of turns first |
-| Tie-5 | A random choice with a seed, so that it can be made again |
+| Tie-5 | A random choice with a seed, so that it can be made again (chosen: rules D and F) |
 
 Goal:
 
@@ -232,10 +281,40 @@ Look:
 + What a short reach does to the route of Level_2. All the boxes of Levels 1
   to 3 are within 30 m of the start now.
 + The routes of Level_1, Level_2 and Level_3 on the PC all had jumps. Whether
-  another route exists is not checked. If there is none, Cost and Moves may
-  show little there. A map made on the desk with two routes is needed to test
-  them.
-+ Which candidates are made first. Cost-6 (section 5) is the first for a route that differs each time. The others wait for the master.
-+ The first guess of the door for each cost (rule A of section 5), and the size of each move of the doors (rule C). Both are measured on the PC.
-+ How many different routes come in 10 runs of each of Level_1, Level_2 and Level_3, on the PC. A level with one way only gives one route.
+  another route exists is not checked. If there is none, then when Fear is high
+  the line of no puts the jump out, there is no way, and rule B has to move the
+  line back each time. Then the line of no changes little there. A map made on the
+  desk with two routes, one with a jump and one without, is needed to test it.
++ The size of the line of no for each move, and which door goes with which move
+  (rules A and E). Both are measured on the PC.
++ How wide the band is (rule F), and how the way is taken from the band in the
+  code. How long the search takes with it is not measured. The frame has to
+  stay free of garbage (rule D, and the zero garbage rule of the tasklist).
++ Where the seed comes from. A clock at the start of the run is the first guess.
++ Whether a route that comes from the band looks like the walk of a person, and
+  not like a wander. This is seen on the PC, with the log of the doors, the seed
+  and the route of each run.
++ The size of each move of the doors (rule C), and the list of the doors at the
+  start that the stub gives. Both are measured on the PC.
++ How many different routes come in 10 runs of each of Level_1, Level_2 and
+  Level_3, on the PC. A level with one way only gives one route.
 + The world that changes (row 3 of section 5): the levels do not move now, so it is not made.
++ Whether the doors that are carried (rule C) stay between two plays of a level,
+  on the PC. `SharedMind` keeps one mind in a static field, and it is not checked
+  that a new play keeps it.
+
+---
+
+## 8. What the code does now, and what changes
+
+Checked in the code on 2026-12-13.
+
+| No. | Place | Now | Change by this file |
+| --- | --- | --- | --- |
+| 1 | `Cost.Factor` and `Cost.Of` | The factor of rule A is made from the doors | It stays. It is only the weak order of rule F |
+| 2 | `CellWay.Steps` | Every move is let in | The line of no (rule E) puts out moves, and rule B moves it back |
+| 3 | `CellWay.Find` and `CellSearch.Find` | The one way of the least cost, and the order of the moves on a tie | The band and the pick (rule F), with the seed (rule D) |
+| 4 | `RouteDoors` and `StubMind` | The doors start at the middle | The doors at the start come from the list of rule C |
+| 5 | `SharedMind` | One mind through the levels | It stays. It holds the seed of the run too |
+| 6 | The log line of the doors | It writes the doors at the start | It writes the seed too |
+| 7 | `CellGuide.Next`, `Edge`, `Look` | They do what they do now | No change in this file |
