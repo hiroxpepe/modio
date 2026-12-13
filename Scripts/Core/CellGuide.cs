@@ -317,6 +317,7 @@ namespace Modio.Core {
                     _note.Append("no way from (");
                     putCell(i: i, k: k, j: j);
                     _note.Append(')');
+                    putEnd();
                     return WalkButtons.None;
                 }
                 _note.Append("way ");
@@ -634,6 +635,46 @@ namespace Modio.Core {
                 _note.Append((char)('0' + (int)((rest / place) % 10)));
                 place /= 10;
             }
+        }
+
+        // Puts the counts of the map in the note at the end of the guide, so that the cause can be read (TASK-095, 11.7.12).
+        void putEnd() {
+            int known = 0, edges = 0, done = 0, blocked = 0;
+            for (int across = _map.LowAcross; across < _map.HighAcross; across++) {
+                for (int up = _map.LowUp; up < _map.HighUp; up++) {
+                    for (int ahead = _map.LowAhead; ahead < _map.HighAhead; ahead++) {
+                        if (_map.IsSeen(i: across, k: up, j: ahead)) {
+                            known++;
+                        }
+                        if (Edge.IsEdge(map: _map, i: across, k: up, j: ahead)) {
+                            edges++;
+                        }
+                    }
+                }
+            }
+            for (int at = 0; at < _done.Length; at++) {
+                if (_done[at]) {
+                    done++;
+                }
+            }
+            for (int at = 0; at < _blocked.Length; at++) {
+                if (_blocked[at]) {
+                    blocked++;
+                }
+            }
+            _note.Append(" known ");
+            putInt(value: known);
+            _note.Append(" edges ");
+            putInt(value: edges);
+            _note.Append(" done ");
+            putInt(value: done);
+            _note.Append(" blocked ");
+            putInt(value: blocked);
+            _note.Append(" home (");
+            putInt(value: _goal_i);
+            _note.Append(',');
+            putInt(value: _goal_j);
+            _note.Append(')');
         }
 
         // Puts a cell in the note, as "across,up,ahead".

@@ -138,6 +138,7 @@
     <Compile Include="CellGuideHomeTests.cs" />
     <Compile Include="CellGuideHomeSeenTests.cs" />
     <Compile Include="CellGuideLookTests.cs" />
+    <Compile Include="GuideEndNoteTests.cs" />
     <Compile Include="EdgeTests.cs" />
     <Compile Include="LookTests.cs" />
     <Compile Include="CostTests.cs" />

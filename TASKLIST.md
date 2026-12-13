@@ -98,6 +98,7 @@ change in as a commit.
 + [ ] TASK-091 [PHASE-06]: Give a climb only where the RayBox touches the piece
 + [ ] TASK-092 [PHASE-06]: End a step as done only at its target, else as failed
 + [ ] TASK-093 [PHASE-06]: Let the eye look down at the feet when they are not seen
++ [ ] TASK-095 [PHASE-06]: Tell why the guide ends, with the counts of its map
 
 ## Detail
 
@@ -3705,3 +3706,23 @@ Files: `Scripts/Core/SeenCells.cs` (`bool look_down = false` as the last paramet
 Done on 2026-12-13: the 15 tests of `FeetLookTests` were made first and failed (9 of them, for the form made first gave no answer), then the code made them pass; all 536 tests of the core and the 106 of the conventions pass. The check of the three levels in the desk model (a test that was not kept, seeds 0 to 40, `StubMind`, 123 runs): without the look down 115 reach Home; with it 116. The seeds 12, 28 and 29 of `Level_2` now reach Home. Other runs changed, as the map is not the same: `Level_2` seeds 6, 14, 15 and 25 fall, `Level_1` seed 29 runs out of time, and `Level_3` seed 1 falls (a fall at the end of a floor is fault 1 of `TASK-089`). The test of the PC is still to be made.
 
 Not made in this task: the run-up of a jump and the reach of the plan (`TASK-094`), the turn of the neck bone (`stemic`, `sight_checklist.md` 4.4 and 4.8), and the time of the look.
+
+### TASK-095
+
+A part of `TASK-089`: a run of `Level_2` on the PC (seed 638963167) ended with `no way from (0,-2,14)` after Home was seen, and the cause is not known (11.7.12 of `docs/modio_spec.md`). The note of the end says only the place. The master asked for the cause to be put right, and not only its sign, so the guide must first say why it ends. The order is: spec, this list, RED, code.
+
+Files: `Scripts/Core/CellGuide.cs` (a private method `putEnd` that adds the counts to the note, called where `Ended` is set), new `Tests~/CoreTests/GuideEndNoteTests.cs` with the line in `CoreTests.csproj`.
+
+**The form.** `no way from (i,k,j) known K edges E done D blocked B home (i,j)`. The words are in the order of the table of 11.7.12. The block is the block of the map, from the low number to just under the high number on each line. `known` counts `map.IsSeen`, `edges` counts `Edge.IsEdge`, `done` counts the `_done` marks, `blocked` counts the `_blocked` marks, and `home` is `_goal_i,_goal_j` in the form `(i,j)`.
+
+**Tests (all in `GuideEndNoteTests`, `namespace Modio.Tests.Core`, each in 0.1 second):**
+
++ `Next_WhenItEnds_SaysTheCountsOfAMapWithNoEdge`: the map of `CellGuideLookTests.noEdgeMap` (the floor `{1, -1, 1, 2, 1, 2}`, the cells -3 to 4 across and ahead seen at level 0), Home seen at `0, 28.75`, the body at `0.5, DeskHuman.FEET, 0.5`. At the call that sets `Ended`, the note contains `known 64 edges 0 done 0 blocked 0 home (0,28)`.
++ `Next_WhenItEnds_CountsTheKnownCellsAndTheEdges`: the same floor, with only the cells 0 and 1 across and ahead seen at level 0 (4 cells), Home seen at `0, 28.75`. The guide is run for at most 11 000 frames of 0.02 second until `Ended`. The note at that call contains `known 4 edges 4 done` and matches `done \d+ blocked \d+ home \(0,28\)`.
++ `Next_WhenItEnds_KeepsTheTextBeforeTheCounts`: the note at the end starts with `no way from (`, and the word `known` comes after the place.
++ `Next_WhenItEnds_MakesNoGarbage`: one run of the first test is made first. A second guide on a new map of the same form is then run to the call before the end; the call that ends makes 0 bytes (`GC.GetAllocatedBytesForCurrentThread`).
++ The tests that are green stay green: `CellGuideLookTests`, `CellGuideHomeTests`, `CellGuideHomeSeenTests`, `ZeroGarbageGuideTests`.
+
+Done on 2026-12-13: the 4 tests of `GuideEndNoteTests` were made first and 3 of them failed (the note had no counts; the test of garbage held at 0 bytes), then `putEnd` made them pass; all 540 tests of the core and the 106 of the conventions pass. The counts are read on the PC in the next run of `Level_2`.
+
+Not made in this task: a change of when the guide ends, a change of the way of looking round, and a change of the edge that is gone to (the four rules of the master of 2026-12-13). They wait for the counts of a run on the PC.

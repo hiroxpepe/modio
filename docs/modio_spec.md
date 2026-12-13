@@ -2623,3 +2623,27 @@ The bar of 3.7 holds for the guide too: a call of `Next` makes no garbage once t
 + It does not make a floor known that the eye has not seen. No box comes in by touch.
 
 **The check on the PC.** On Level_2, the seeds 12, 28 and 29: after the `failed;` of the landing, the log has `feet_not_seen`, then a new way (a `way` line), and the body goes on. At the start of each level the log has one `feet_not_seen`, and the cells round the body show as seen in `capture.game_view`. Level_1 and Level_3 keep their results. The test of the core uses the seeds 0 to 40 on the three levels (before this task, 38 of 41 reached Home on Level_2).
+
+#### 11.7.12 The guide says why it ends (2026-12-13, `TASK-095`)
+
+**What was found.** On the PC, a run of Level_2 (seed 638963167) ended with `no way from (0,-2,14)`. The body had seen Home, and it had turned twice. A run of the same seed, doors and sight on the desk did not end, so the cause of that end is not known. The master asked for the cause to be put right, and not only its sign (2026-12-13). The note of the end says only where the body stood, and that is not enough to find the cause.
+
+**The rule.** When the guide ends, the note goes on after `no way from (i,k,j)` with the counts of its map, in this form:
+
+`no way from (i,k,j) known K edges E done D blocked B home (i,j)`
+
+| No. | Word | What it counts |
+| --- | --- | --- |
+| 1 | `known` | The cells in the block of the map that are seen |
+| 2 | `edges` | The cells in the block that can be stood on, are seen, and have a cell next to them, at their level, that is not seen. The cells that are done or blocked are counted too |
+| 3 | `done` | The places that are marked done |
+| 4 | `blocked` | The columns that are marked blocked |
+| 5 | `home` | The cell of Home, across and ahead |
+
+How to read it: `edges` 0 says there was nothing to go to. `edges` more than 0 with `done` and `blocked` as many says that each edge was tried. A small `known` says that the map was small, as after a jump.
+
++ The counts are made once, at the end, and not at each call. The note stays one line, and the text before `known` does not change.
++ No string is made and no garbage is made (11.7.10).
++ It changes no move and no end. Whether the guide should end at all when Home is seen (the four rules of the master, 2026-12-13) is not decided here; it is decided after the counts are read on the PC.
+
+**The check on the PC.** A run that ends gives one line with the counts. The log of a run that does not end is the same as before.
