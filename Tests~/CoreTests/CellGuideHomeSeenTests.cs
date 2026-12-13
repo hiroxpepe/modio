@@ -41,14 +41,14 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Next_GivesNoButtonWhileHomeIsNotKnown() {
+        public void Next_GivesNoWalkButtonWhileHomeIsNotKnown() {
             DeskLevel level = DeskLevel.Of(number: 1);
             var boxes = (float[,])level.Boxes.Clone();
             var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_z: 0f, speed_y: 0f);
             var guide = new CellGuide(map: new CellMap(boxes: boxes));
             for (int frame = 0; frame < 30; frame++) {
                 WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
-                Assert.That(held, Is.EqualTo(WalkButtons.None), "frame " + frame);
+                Assert.That(held & ~(WalkButtons.Left | WalkButtons.Right), Is.EqualTo(WalkButtons.None), "frame " + frame);
                 Assert.That(guide.Ended, Is.False, "frame " + frame);
                 body.Step(held: held);
             }
@@ -86,7 +86,8 @@ namespace Modio.Tests.Core {
             var guide = new CellGuide(map: map);
             guide.SeeHome(home_x: 0f, home_z: 28.75f);
             var body = new DeskHuman(boxes: boxes, x: 0.5f, y: DeskHuman.FEET, z: 0.5f, heading: 0f, speed_x: 0f, speed_z: 0f, speed_y: 0f);
-            for (int frame = 0; frame < 60; frame++) {
+            // The nearest edge is under the feet, so the body looks round first (a turn of about 135 degrees, 1.2 s), then walks on; with no eye in this test every cell it reaches is looked round again.
+            for (int frame = 0; frame < 900; frame++) {
                 WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
                 Assert.That(guide.Ended, Is.False, "frame " + frame);
                 body.Step(held: held);

@@ -117,6 +117,7 @@
     <Compile Include="CellMapLearnTests.cs" />
     <Compile Include="CellGuideHomeTests.cs" />
     <Compile Include="CellGuideHomeSeenTests.cs" />
+    <Compile Include="CellGuideLookTests.cs" />
     <Compile Include="CellFrontierTests.cs" />
     <Compile Include="LookAroundTests.cs" />
   </ItemGroup>

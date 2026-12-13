@@ -2412,6 +2412,13 @@ the log. The rules:
 | 7 | The reason | Every turn has a reason in the log (`no_edge_in_view`, for example). A turn with no reason fails a test. |
 | 8 | In the log | The place, the reason and the angle turned, for each look. On the PC the total turned in one place must not be over 360 degrees, and no place is looked at twice. |
 
+The guide uses these rules as follows (2026-12-13, on the word of the master, after Level_2 stopped on the PC):
+
++ When no way to Home is known, the guide goes to the nearest edge. If the nearest edge is under its feet, or there is no edge at all, it looks around at the cell where it stands, by rows 2 to 5 above.
++ It turns to the direction that `LookAround.Next` gives, holds the button for that side until the heading is within 4 degrees of the aim, and asks again. While it turns, it looks every 12 calls for an edge or a way, and stops the turn at once if one is found.
++ When the place is done and there is still no edge, the body waits if Home is not known (it does not end), and ends if Home is seen and no way to it is known.
++ A place that is done is never looked at again.
+
 Not known yet: how fast the body turns (a number was measured earlier, to be
 found in the code), and if the body has a head (`Sight` `eyes`) that can turn
 without the body. If it has, a turn of the head comes first.

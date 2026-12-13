@@ -27,6 +27,12 @@ namespace Modio.Core {
         /// <summary>How far the height of a cell may be off the feet, and how far its place may be from the body, to be the cell of the body.</summary>
         const float HEIGHT_ROOM = 0.3f, PLACE_ROOM = 0.9f;
 
+        /// <summary>How near, in degrees, the heading must be to the aim to end a turn of the look round (TASK-077, §11.7.6).</summary>
+        const float AIM_ROOM = 4f;
+
+        /// <summary>How many calls pass, in a turn, between two looks for an edge or a way.</summary>
+        const int TURN_LOOK = 12;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -66,6 +72,19 @@ namespace Modio.Core {
         /// <summary>True once the note that there is no edge to go to was given.</summary>
         bool _waited;
 
+        /// <summary>The look round of the place where the body stands (TASK-077, §11.7.6).</summary>
+        readonly LookAround _look = new LookAround();
+
+        /// <summary>The cell of the body when the look round was begun.</summary>
+        (int i, int k, int j)? _look_place;
+
+        /// <summary>The places that were looked round once: they are not looked round again.</summary>
+        readonly HashSet<(int i, int k, int j)> _looked = new HashSet<(int i, int k, int j)>();
+
+        /// <summary>The heading a turn of the look round is to end at, and the calls made since the turn was begun.</summary>
+        float? _aim;
+        int _turn_calls;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
@@ -98,6 +117,9 @@ namespace Modio.Core {
 
         /// <summary>One line for each new step, for the console; empty when there is none this frame.</summary>
         public string Note { get; private set; } = "";
+
+        /// <summary>The half of the field of view across, in degrees, that a look round covers at one heading.</summary>
+        public float LookHalfYaw { get; set; } = 90f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
@@ -150,23 +172,44 @@ namespace Modio.Core {
                 Note += "touch from (" + i + "," + k + "," + j + ")";
                 return _walk.Next(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
             }
+            if (_aim is not null) {
+                float diff = wrap(angle: _aim.Value - heading);
+                _turn_calls++;
+                bool found = _turn_calls % TURN_LOOK == 0 && wayInView(i: i, k: k, j: j);
+                if (System.Math.Abs(diff) > AIM_ROOM && !found) {
+                    return diff > 0f ? WalkButtons.Right : WalkButtons.Left;
+                }
+                _look.Cover(heading_degrees: found ? heading : _aim.Value, half_yaw: LookHalfYaw);
+                _aim = null;
+                _way = null;
+            }
             if (_way is null || _at >= _way.Count || (i, k, j) != _want) {
-                if (!HomeKnown && !pickEdge(i: i, k: k, j: j)) {
-                    if (!_waited) {
-                        _waited = true;
-                        Note += "no edge to go to";
+                bool to_edge = !HomeKnown;
+                if (!HomeKnown) {
+                    if (seekEdge(i: i, k: k, j: j, heading: heading, held: out WalkButtons turn, edge: out bool edge)) {
+                        return turn;
                     }
-                    return WalkButtons.None;
+                    if (!edge) {
+                        if (!_waited) {
+                            _waited = true;
+                            Note += "no edge to go to";
+                        }
+                        return WalkButtons.None;
+                    }
                 }
                 _waited = false;
                 _way = HomeKnown
                     ? CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j)
                     : CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j);
                 _at = 0;
-                bool to_edge = !HomeKnown;
-                if (_way.Count == 0 && HomeKnown && pickEdge(i: i, k: k, j: j)) {
-                    to_edge = true;
-                    _way = CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j);
+                if (_way.Count == 0 && HomeKnown) {
+                    if (seekEdge(i: i, k: k, j: j, heading: heading, held: out WalkButtons turn_home, edge: out bool edge_home)) {
+                        return turn_home;
+                    }
+                    if (edge_home) {
+                        to_edge = true;
+                        _way = CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j);
+                    }
                 }
                 if (_way.Count == 0) {
                     if (to_edge) {
@@ -198,24 +241,91 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
+        // What the search for an edge found: none, an edge to go to, or an edge over the cell of the body itself.
+        enum Seek { None, Here, Edge }
+
         // The edge of the known that is the nearest to the cell of the body, leaving out the cells that are done and
-        // the edges with no way. When it is over the cell of the body itself, that cell is put in the cells that are
-        // done (the look round with a turn comes with TASK-073) and the search is made again. False when there is none.
-        bool pickEdge(int i, int k, int j) {
+        // the edges with no way. Edge: it is another cell, and its place is kept for the way. Here: it is over the cell
+        // of the body, which is not yet looked round. A cell that is looked round is put in the done cells and the
+        // search is made again.
+        Seek pickEdge(int i, int k, int j) {
             for (int tries = 0; tries < 8; tries++) {
                 bool found = CellFrontier.Nearest(map: _map, from_i: i, from_k: k, from_j: j, skip: (a, b, c) => _done.Contains((a, b, c)) || _blocked.Contains((a, c)), goal_i: out int goal_i, goal_j: out int goal_j);
                 if (!found) {
-                    return false;
+                    return Seek.None;
                 }
                 if (goal_i == i && goal_j == j) {
+                    if (!_looked.Contains((i, k, j))) {
+                        return Seek.Here;
+                    }
                     _done.Add((i, k, j));
                     continue;
                 }
                 _seek_i = goal_i;
                 _seek_j = goal_j;
+                return Seek.Edge;
+            }
+            return Seek.None;
+        }
+
+        // Looks for an edge to go to; when there is none in view the body is turned: true with the button of the turn.
+        // When the place is looked round and nothing was found, false, and edge says if one was found after all.
+        bool seekEdge(int i, int k, int j, float heading, out WalkButtons held, out bool edge) {
+            held = WalkButtons.None;
+            edge = false;
+            if (pickEdge(i: i, k: k, j: j) == Seek.Edge) {
+                edge = true;
+                return false;
+            }
+            if (lookRound(i: i, k: k, j: j, heading: heading, held: out held)) {
                 return true;
             }
+            edge = pickEdge(i: i, k: k, j: j) == Seek.Edge;
             return false;
+        }
+
+        // The next turn of the look round of this place: true with the button, and the aim is kept; false when the
+        // place is looked round (it is then not looked round again).
+        bool lookRound(int i, int k, int j, float heading, out WalkButtons held) {
+            held = WalkButtons.None;
+            if (_looked.Contains((i, k, j))) {
+                return false;
+            }
+            if (_look_place != (i, k, j)) {
+                _look.NewPlace();
+                _look_place = (i, k, j);
+            }
+            _look.Cover(heading_degrees: heading, half_yaw: LookHalfYaw);
+            float? turn = _look.Next(heading_degrees: heading, edge_in_view: false, home_in_view: false);
+            if (turn is null) {
+                _looked.Add((i, k, j));
+                return false;
+            }
+            _aim = heading + turn.Value;
+            _turn_calls = 0;
+            held = turn.Value > 0f ? WalkButtons.Right : WalkButtons.Left;
+            Note += "turn " + (int)System.Math.Round(turn.Value) + " no_edge_in_view";
+            return true;
+        }
+
+        // True when a way to Home, or an edge in another cell, is known now.
+        bool wayInView(int i, int k, int j) {
+            if (HomeKnown && CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j).Count > 0) {
+                return true;
+            }
+            bool found = CellFrontier.Nearest(map: _map, from_i: i, from_k: k, from_j: j, skip: (a, b, c) => _done.Contains((a, b, c)) || _blocked.Contains((a, c)), goal_i: out int goal_i, goal_j: out int goal_j);
+            return found && (goal_i != i || goal_j != j);
+        }
+
+        // An angle in degrees, over -180 and up to 180.
+        static float wrap(float angle) {
+            while (angle > 180f) {
+                angle -= 360f;
+            }
+            while (angle <= -180f) {
+                angle += 360f;
+            }
+            return angle;
         }
 
         // The cell the body is in: of the cells round it that it can stand in, at about the height of
