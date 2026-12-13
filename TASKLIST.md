@@ -96,6 +96,7 @@ change in as a commit.
 + [ ] TASK-089 [PHASE-06]: Make each run reach Home for every seed
 + [ ] TASK-090 [PHASE-06]: Use one height of the body (0.8 m) for every question of room
 + [ ] TASK-091 [PHASE-06]: Give a climb only where the RayBox touches the piece
++ [ ] TASK-092 [PHASE-06]: End a step as done only at its target, else as failed
 
 ## Detail
 
@@ -3641,3 +3642,24 @@ Files: `Scripts/Core/CellMap.cs` (public `RAY_HIGH`, new `RayReaches`), `Scripts
 **The check (2026-12-13, a run of seeds 0 to 40, not kept on the three levels, 123 runs, the guide with `StubMind`):** 114 reach Home (106 before `TASK-090` and `TASK-091`). `Level_1` 37 of 41 (4 falls), `Level_2` 37 of 41 (1 fall, 3 that did not end in the time), `Level_3` 40 of 41 (1 fall). The falls are the end of a floor (`TASK-089`, cause 1).
 
 Not made in this task: a climb from the air or from a jump, and the check of the other stops (`Level_2` run 1, `Level_3` run 1), which may have another cause. After the code: one push with `TASK-090`, then five runs of `Level_2` and `Level_3` on the PC.
+
+### TASK-092
+
+A part of `TASK-089` (a fault found later, on 2026-12-13, at the word of the owner: "the NPC turns, goes, turns and comes back, for ever; a person learns"). The five runs of `Level_2` on the PC (the master had stopped two of them) showed a run that does not end: the same jump of 4 cells, 4 times in 18 seconds (11.2.1 of `docs/modio_spec.md`).
+
+**The cause.** `CellWalk` ends a step when its motion is over, not when the body is at the target: a jump is done `JUMP_LAND` after it lands, a run when it is at rest, a drop when it is down. A jump that lands `1.6` short is reported as done, so the mind gets no `Fall`, the cost does not change, and the same plan comes again.
+
+**What is done:** see 11.2.1. The order is: spec, this list, RED, code.
+
+Files: `Scripts/Core/CellWalk.cs` (two new constants `ARRIVE_NEAR` and `ARRIVE_UP`; at rest the step is `Done` at the target and `Failed` anywhere else; `drop` gets `x` and `z`), new `Tests~/CoreTests/StepArrivalTests.cs` and the line in `Tests~/CoreTests/CoreTests.csproj`.
+
+**Tests (all in `StepArrivalTests`, `namespace Modio.Tests.Core`, each in 0.1 second, the walk begun as in `CellWalkTests.begin`: from the middle of the cell `(0, 0, 0)`, to the cell `(0, k, j)`, the target `(0.5, j + 0.5)`):**
+
++ A jump of 3 cells (`k: 0`, `j: 3`, `stand: 0f`): the buttons as in `CellWalkTests.Next_Jump_LetsGoWhenItWouldComeDownAtTheTarget`, then the body on the ground at `z` `3.45f`, once at speed `3f` (time `0.5`) and once at rest (time `0.6`): `Done` is true and `Failed` is false.
++ The same jump with the body on the ground at `z` `1.9f`: `Failed` is true and `Done` is false.
++ A drop (`k: -1`, `j: 1`, `stand: -1f`) as in `CellWalkTests.Next_Drop_WalksOffThenLetsGo`, ending at `y` `-0.945f`: `Done` is true; ending at `y` `-0.445f` (feet `0.5` over the floor): `Failed` is true and `Done` is false.
++ A run (`k: 0`, `j: 1`, `stand: 0f`) that ends at rest at `z` `1.45f`: `Done` is true; ended at `z` `2.3f` after being let go past the target (`0.8` away): `Failed` is true.
++ No garbage: 1000 calls of `Next` on a walk at rest at the target make 0 bytes (`GC.GetAllocatedBytesForCurrentThread`).
++ The existing tests stay green, and the check of the three levels (seeds 0 to 40, 123 runs) does not give more runs that stay than the 9 of `TASK-091`.
+
+Not made in this task: the run-up of a jump (the next task, `TASK-093`), and the places where the guide cannot find the cell of the body after a landing (`TASK-089`, fault 2).

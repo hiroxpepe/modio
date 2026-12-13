@@ -82,6 +82,12 @@ namespace Modio.Core {
         /// <summary>The longest time of a step, in seconds.</summary>
         const double STEP_TIME = 6;
 
+        /// <summary>How near the place to stand at, across and ahead, a step must end to be done (11.2.1).</summary>
+        const float ARRIVE_NEAR = 0.6f;
+
+        /// <summary>How near the height to stand at, the feet of a step must end to be done (11.2.1).</summary>
+        const float ARRIVE_UP = 0.3f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -173,7 +179,9 @@ namespace Modio.Core {
             bool past = ((_target_x - _line_x) * to_x) + ((_target_z - _line_z) * to_z) <= 0f;
             float turn = far > 0.01f ? turnOf(from: heading, to: (float)(System.Math.Atan2(to_x, to_z) * 180.0 / System.Math.PI)) : 0f;
             if (_phase == Phase.Rest) {
-                Done = speed < REST_SPEED && grounded;
+                if (speed < REST_SPEED && grounded) {
+                    arrive(x: x, y: y, z: z);
+                }
                 return WalkButtons.None;
             }
             if (_phase == Phase.Back) {
@@ -199,7 +207,7 @@ namespace Modio.Core {
             switch (_move) {
                 case CellMove.Run: return run(x: x, y: y, z: z, turn: turn, far: far, past: past, time: time);
                 case CellMove.Climb: return climb(x: x, y: y, z: z, far: far, past: past, time: time);
-                case CellMove.Drop: return drop(y: y, speed_up: speed_up, time: time);
+                case CellMove.Drop: return drop(x: x, y: y, z: z, speed_up: speed_up, time: time);
                 default: return jump(x: x, y: y, z: z, turn: turn, far: far, past: past, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
             }
         }
@@ -232,6 +240,14 @@ namespace Modio.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        // Ends the step at rest: done at the target, failed anywhere else (11.2.1).
+        void arrive(float x, float y, float z) {
+            float across = x - _target_x, ahead = z - _target_z;
+            bool near = ((across * across) + (ahead * ahead)) <= ARRIVE_NEAR * ARRIVE_NEAR && System.Math.Abs((y - FEET) - _stand) <= ARRIVE_UP;
+            Done = near;
+            Failed = !near;
+        }
 
         // Sets the start of a step.
         void start(float x, float y, float z, double time) {
@@ -317,9 +333,11 @@ namespace Modio.Core {
         }
 
         // A drop off the edge ahead: a walk, then no button, so the body comes straight down.
-        WalkButtons drop(float y, float speed_up, double time) {
+        WalkButtons drop(float x, float y, float z, float speed_up, double time) {
             if (_phase == Phase.Air) {
-                Done = y <= _from_y - DROP_DONE && System.Math.Abs(speed_up) < 0.01f;
+                if (y <= _from_y - DROP_DONE && System.Math.Abs(speed_up) < 0.01f) {
+                    arrive(x: x, y: y, z: z);
+                }
                 return WalkButtons.None;
             }
             if (y <= _from_y - DROP_START) {

@@ -2328,6 +2328,33 @@ error does not add up.
 A jump for a given cell is not yet fixed: the length of a jump comes
 from the run before it, so the run is to be chosen by the cells to go.
 
+### 11.2.1 A step ends at its target (2026-12-13, `TASK-092`)
+
+A step is **done** only when the body is at rest on the ground, at the
+target of the step: within `ARRIVE_NEAR` (`0.6`) of the place to stand at,
+across and ahead, and with its feet within `ARRIVE_UP` (`0.3`) of the
+height to stand at. At rest anywhere else, the step has **failed**. A step
+that goes on into the next one (a run that goes on) is not asked: it is
+not at rest.
+
+A failed step is told to the mind as before (a jump or a drop: `Fall`),
+the note says `failed;`, and the guide plans again from the cell where the
+body stands. The mind then makes the same step cost more
+(`TASK-079`), so a way that does not work is not taken for ever.
+
+| No. | The step | The body at rest | Result |
+| --- | --- | --- | --- |
+| 1 | Jump of 3 cells to `(0, 0, 3)` | on the ground at `z` `3.45` | done |
+| 2 | The same jump | on the ground at `z` `1.9` (short by `1.6`) | failed |
+| 3 | Drop to a floor `1.0` down | on the ground at `1.0` down | done |
+| 4 | The same drop | on the ground at `0.5` down | failed |
+
+Found on the PC on 2026-12-13, `Level_2`, the run with seed `809270483`:
+the way to Home was a jump of 4 cells from `(-8, 2, 12)` to `(-4, 0, 12)`,
+and the body, which jumped from rest, came down `2.4` m on, on the same
+floor. The note said `done;`, the mind was told nothing, and the same plan
+came again, 4 times in 18 seconds, to the end of the time.
+
 ### 11.3 The way over the cells
 
 The way from a cell to the cell of Home is the way of least cost over
