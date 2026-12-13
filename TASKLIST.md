@@ -3084,6 +3084,14 @@ What is made: `public static bool Nearest(CellMap map, int from_i, int from_k, i
 
 First RED: `Nearest_GivesFalseWhenNothingIsSeen` (an empty map), and `Nearest_GivesTheCellThatTouchesAnUnseenCell` (one cell that can be stood on, marked seen, with the cells next to it not seen: the answer is that cell). Then the way of `CellGuide` goes to the cell of `Nearest` when `HomeKnown` is false.
 
+Added on 2026-12-13, since the cost of `CellWay` is kept inside that class. The search of the least cost is made there as `public static bool Nearest(CellMap map, int i, int k, int j, System.Func<int, int, int, bool> is_goal, out int goal_i, out int goal_j)`: it is the search of `Find` with no goal cell, and it stops at the first cell, in the order of cost, for which `is_goal` is true (the start may be that cell). It gives false when there is none. It makes garbage, as `Find` does, but it is called only when a new way is wanted, never at each tick. `CellFrontier.Nearest` calls it with the test of an edge cell. The tests, in `CellFrontierTests`, use the map `new CellMap(-32, 32, -16, 16, -16, 80)` with the floor `{0f, -1f, 10f, 4f, 1f, 20f}` given with `Learn`, and the start `(0, 0, 5)`:
+
++ `Nearest_GivesFalseWhenNothingIsSeen`: the map has no floor and no cell is marked; the answer is false.
++ `Nearest_GivesTheCellThatTouchesAnUnseenCell`: with the floor; only the cell `(0, 0, 8)` is marked seen; the answer is true, with the goal `(0, 8)`.
++ `Nearest_SkipsACellWhoseCellsNextToItAreAllSeen`: with the floor; the cells `(-1..1, 0, 7..9)` are marked seen (nine cells); the answer is true, with the goal `(0, 7)`: the middle cell `(0, 0, 8)` has no cell next to it that is not seen, and `(0, 0, 7)` is the nearest of those that have.
+
+Progress of 2026-12-13: the search is done. The three tests were made first; two failed with a shell that gave false (the first passed by chance, since false is the right answer there). Then `CellWay.Nearest` and `CellFrontier.Nearest` were written, and all 328 tests of the core pass; each of the three takes 21 ms or less. What is left is the last sentence of the task: the way of `CellGuide` goes to the cell of `Nearest` when `HomeKnown` is false. It needs a rule for what the guide does when the body is already at an edge cell, and that is the look around of `TASK-073`, so it is written with that task. This task stays open until then.
+
 ### TASK-073
 
 Put in on 2026-12-13, at the GO of the master (§11.7.6). The body looks around only with a reason, and only once in a place.

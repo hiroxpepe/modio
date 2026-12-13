@@ -139,6 +139,46 @@ namespace Modio.Core {
             return new List<CellStep>();
         }
 
+        /// <summary>
+        /// The search of Find with no goal cell: it stops at the first cell, in the order of cost,
+        /// for which is_goal is true (the start may be that cell), and gives the cell over which
+        /// it is (goal_i, goal_j). False when there is none. It makes garbage, as Find does.
+        /// </summary>
+        public static bool Nearest(CellMap map, int i, int k, int j, System.Func<int, int, int, bool> is_goal, out int goal_i, out int goal_j) {
+            goal_i = 0;
+            goal_j = 0;
+            var cost = new Dictionary<(int, int, int), double>();
+            var open = new Heap();
+            var start = (i, k, j);
+            cost[start] = 0;
+            open.Push(cost: 0, cell: start);
+            while (open.Count > 0) {
+                (double key, (int, int, int) cell) = open.Pop();
+                double now = cost[cell];
+                if (key > now + 0.000001) {
+                    continue;
+                }
+                if (is_goal(cell.Item1, cell.Item2, cell.Item3)) {
+                    goal_i = cell.Item1;
+                    goal_j = cell.Item3;
+                    return true;
+                }
+                foreach ((CellStep step, double step_cost) in stepsOf(map: map, i: cell.Item1, k: cell.Item2, j: cell.Item3)) {
+                    var next = (step.I, step.K, step.J);
+                    if (!inside(map: map, i: step.I, k: step.K, j: step.J)) {
+                        continue;
+                    }
+                    double total = now + step_cost;
+                    if (cost.TryGetValue(next, out double known) && known <= total) {
+                        continue;
+                    }
+                    cost[next] = total;
+                    open.Push(cost: total, cell: next);
+                }
+            }
+            return false;
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 

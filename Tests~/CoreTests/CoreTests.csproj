@@ -24,6 +24,7 @@
     <Compile Include="..\..\Scripts\Core\StartPress.cs" />
     <Compile Include="..\..\Scripts\Core\SeenBox.cs" />
     <Compile Include="..\..\Scripts\Core\SeenCells.cs" />
+    <Compile Include="..\..\Scripts\Core\CellFrontier.cs" />
     <Compile Include="..\..\Scripts\Core\CellGuide.cs" />
     <Compile Include="..\..\Scripts\Core\Found.cs" />
     <Compile Include="..\..\Scripts\Core\Self.cs" />
@@ -111,6 +112,7 @@
     <Compile Include="CellMapLearnTests.cs" />
     <Compile Include="CellGuideHomeTests.cs" />
     <Compile Include="CellGuideHomeSeenTests.cs" />
+    <Compile Include="CellFrontierTests.cs" />
   </ItemGroup>
 
 </Project>
