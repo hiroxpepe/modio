@@ -15,7 +15,7 @@ namespace Modio.Core {
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public static class SeenCells {
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // public Methods [verb]
+        // public static Methods [verb]
 
         /// <summary>
         /// True when the middle of the cell is within the reach of the eye, within half_yaw of the
@@ -42,7 +42,7 @@ namespace Modio.Core {
         /// cell itself may be solid: the face of a box is seen, and only what is past it is hidden.
         /// </summary>
         public static bool Sees(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, int cell_i, int cell_k, int cell_j) {
-            if (!Contains(eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, cell_i, cell_k, cell_j)) {
+            if (!Contains(eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, cell_i: cell_i, cell_k: cell_k, cell_j: cell_j)) {
                 return false;
             }
             float across = (cell_i + 0.5f) - eye_x;
@@ -105,7 +105,7 @@ namespace Modio.Core {
                     double room = System.Math.Min(level * slope, System.Math.Sqrt(System.Math.Max(0f, (reach * reach) - (level * level)))) + 1.0;
                     int high_k = (int)System.Math.Floor(eye_y + room);
                     for (int k = (int)System.Math.Floor(eye_y - room); k <= high_k; k++) {
-                        if (!map.IsSeen(i: i, k: k, j: j) && Sees(truth, eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, i, k, j)) {
+                        if (!map.IsSeen(i: i, k: k, j: j) && Sees(map: truth, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, cell_i: i, cell_k: k, cell_j: j)) {
                             map.MarkSeen(i: i, k: k, j: j);
                             seen?.Invoke(i, k, j);
                         }

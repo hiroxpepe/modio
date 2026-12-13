@@ -61,7 +61,7 @@ namespace Modio.Tests.Core {
                 met = across <= 0.4 && Math.Abs((body.Y - DeskHuman.FEET) - home_feet) <= 0.6f;
             }
             Assert.That(behind_seen, Is.False, "a cell behind the body was marked as seen at the first look");
-            Assert.That(met, Is.True, "ended at (" + body.X + ", " + body.Y + ", " + body.Z + ") learned=" + eye.Learned + "\n" + notes);
+            Assert.That(met, Is.True, "ended at (" + body.X + ", " + body.Y + ", " + body.Z + ") learned=" + eye.BoxCount + "\n" + notes);
         }
     }
 }

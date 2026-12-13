@@ -60,8 +60,35 @@ namespace Modio.Core {
         /// <summary>The stub has no deed, so the text is empty.</summary>
         public string Behavior => "";
 
+        /// <summary>The seed of the run that this mind is in. 0 is no seed (no chance).</summary>
+        public uint Seed { get; set; }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public static Methods [verb]
+
+        /// <summary>The doors of a first run: four pairs, none at the middle (rule C). The entry is taken as entry and 3.</summary>
+        public static RouteDoors StartDoors(int entry) {
+            switch (entry & 3) {
+                case 0:
+                    return new RouteDoors(fear: 0.3f, fatigue: 0.6f);
+                case 1:
+                    return new RouteDoors(fear: 0.9f, fatigue: 0.4f);
+                case 2:
+                    return new RouteDoors(fear: 0.5f, fatigue: 0.85f);
+                default:
+                    return new RouteDoors(fear: 0.7f, fatigue: 0.3f);
+            }
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
+
+        /// <summary>Sets the doors to the pair of the entry.</summary>
+        public void Start(int entry) {
+            RouteDoors doors = StartDoors(entry: entry);
+            _fear = doors.Fear;
+            _fatigue = doors.Fatigue;
+        }
 
         /// <summary>The stub has no deed, so there is nothing to hold.</summary>
         public void Lock(float duration, bool soft) {

@@ -99,8 +99,10 @@ namespace Modio.Core {
         /// <summary>The places that were looked round once, one flag for each cell of the search: they are not looked round again.</summary>
         readonly bool[] _looked;
 
-        /// <summary>The heading a turn of the look round is to end at, and the calls made since the turn was begun.</summary>
+        /// <summary>The heading a turn of the look round is to end at.</summary>
         float? _aim;
+
+        /// <summary>The calls made since the turn was begun.</summary>
         int _turn_calls;
 
         /// <summary>The time of the last call: what the mind is given is the time between two calls.</summary>
@@ -139,6 +141,12 @@ namespace Modio.Core {
             _blocked = new bool[_search.ColumnCount];
             _edge_goal = new EdgeGoal(guide: this);
         }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Enums [noun]
+
+        /// <summary>What the search for an edge found: none, an edge to go to, or an edge over the cell of the body itself.</summary>
+        enum Seek { None, Here, Edge }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
@@ -343,11 +351,8 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
-        // What the search for an edge found: none, an edge to go to, or an edge over the cell of the body itself.
-        enum Seek { None, Here, Edge }
-
-        // With a mind: the time since the last call goes to the mind, the doors go to the search, and the
-        // first note gives the doors (rule D). No string is made.
+        // With a mind: the time since the last call goes to the mind, the doors and the seed go to the search,
+        // and the first note gives the doors and the seed (rule D). No string is made.
         void useMind(StubMind mind, double time) {
             if (_timed && time > _last_time) {
                 mind.Pass(seconds: (float)(time - _last_time));
@@ -355,6 +360,7 @@ namespace Modio.Core {
             _last_time = time;
             _timed = true;
             _search.Doors = mind.Doors;
+            _search.Seed = mind.Seed;
             if (!_logged) {
                 _logged = true;
                 _note.Append("doors fear ");
@@ -362,6 +368,11 @@ namespace Modio.Core {
                 _note.Append(" fatigue ");
                 putInt(value: (int)((mind.Fatigue * 100f) + 0.5f));
                 _note.Append("; ");
+                if (mind.Seed != 0u) {
+                    _note.Append("seed ");
+                    putInt(value: mind.Seed);
+                    _note.Append("; ");
+                }
             }
         }
 
@@ -518,7 +529,7 @@ namespace Modio.Core {
         }
 
         // Puts a whole number in the note, with no string made.
-        void putInt(int value) {
+        void putInt(long value) {
             long rest = value;
             if (rest < 0) {
                 _note.Append('-');

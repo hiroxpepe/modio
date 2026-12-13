@@ -29,6 +29,20 @@ namespace Modio.Core {
         }
 
         /// <summary>Drops the mind, so that the next call of Get gives a new one at the middle.</summary>
+        // A new run: it takes its own seed (rule D). The first time the mind starts at the pair of the seed; after
+        // that the doors are carried (rule C). No garbage is made after the first call.
+        public static StubMind Begin(long clock) {
+            uint seed = Chance.SeedOf(clock: clock);
+            StubMind? mind = _mind;
+            if (mind == null) {
+                mind = new StubMind();
+                mind.Start(entry: (int)(seed & 3u));
+                _mind = mind;
+            }
+            mind.Seed = seed;
+            return mind;
+        }
+
         public static void Reset() {
             _mind = null;
         }

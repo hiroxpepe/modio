@@ -22,7 +22,7 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Clip_CutsAFloorToTheReach() {
-            float[]? cut = SeenBox.Clip(new float[] { 0f, -1f, 16f, 20f, 1f, 40f }, 0f, 0f, 5f);
+            float[]? cut = SeenBox.Cut(new float[] { 0f, -1f, 16f, 20f, 1f, 40f }, 0f, 0f, 5f);
             Assert.That(cut, Is.Not.Null);
             float[] want = { 0f, -1f, 0.5f, 10f, 1f, 9f };
             for (int i = 0; i < want.Length; i++) {
@@ -32,12 +32,12 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Clip_GivesNothingForABoxOutOfReach() {
-            Assert.That(SeenBox.Clip(new float[] { 20f, 0f, 0f, 2f, 1f, 2f }, 0f, 0f, 5f), Is.Null);
+            Assert.That(SeenBox.Cut(new float[] { 20f, 0f, 0f, 2f, 1f, 2f }, 0f, 0f, 5f), Is.Null);
         }
 
         [Test]
         public void Clip_KeepsABoxThatIsInsideTheReach() {
-            float[]? cut = SeenBox.Clip(new float[] { 1f, 0f, 1f, 2f, 1f, 2f }, 0f, 0f, 5f);
+            float[]? cut = SeenBox.Cut(new float[] { 1f, 0f, 1f, 2f, 1f, 2f }, 0f, 0f, 5f);
             Assert.That(cut, Is.Not.Null);
             float[] want = { 1f, 0f, 1f, 2f, 1f, 2f };
             for (int i = 0; i < want.Length; i++) {

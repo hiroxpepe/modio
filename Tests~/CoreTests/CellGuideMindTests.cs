@@ -64,6 +64,38 @@ namespace Modio.Tests.Core {
             Assert.That(guide.Note, Does.Not.Contain("doors"));
         }
 
+        [Test, Description("With a seed the first note gives the seed after the doors")]
+        public void Note_WithASeed_GivesTheSeedAfterTheDoors() {
+            var guide = twoWayGuide();
+            var mind = new StubMind();
+            mind.Start(entry: 0);
+            mind.Seed = 12345u;
+            guide.Mind = mind;
+            callAt(guide: guide, time: 0.0);
+            Assert.That(guide.Note, Does.Contain("doors fear 30 fatigue 60; seed 12345;"));
+        }
+
+        [Test, Description("With no seed the first note has no seed")]
+        public void Note_WithNoSeed_HasNoSeed() {
+            var guide = twoWayGuide();
+            guide.Mind = new StubMind();
+            callAt(guide: guide, time: 0.0);
+            Assert.That(guide.Note, Does.Contain("doors fear 50 fatigue 50;"));
+            Assert.That(guide.Note, Does.Not.Contain("seed"));
+        }
+
+        [Test, Description("The biggest seed is given with all its digits, and the next note has no seed")]
+        public void Note_WithTheBiggestSeed_GivesAllTheDigitsOnce() {
+            var guide = twoWayGuide();
+            var mind = new StubMind();
+            mind.Seed = uint.MaxValue;
+            guide.Mind = mind;
+            callAt(guide: guide, time: 0.0);
+            Assert.That(guide.Note, Does.Contain("seed 4294967295;"));
+            callAt(guide: guide, time: 0.02);
+            Assert.That(guide.Note, Does.Not.Contain("seed"));
+        }
+
         [Test, Description("With the doors at the middle the guide takes the jump: a way of 11 steps")]
         public void Next_WithTheMindAtTheMiddle_TakesTheJump() {
             var guide = twoWayGuide();

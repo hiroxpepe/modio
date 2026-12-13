@@ -91,6 +91,7 @@ change in as a commit.
 + [ ] TASK-084 [PHASE-06]: Put out the moves that the doors say no to, and move the line back when no way is left
 + [ ] TASK-085 [PHASE-06]: Take one way of a wide band by a seed
 + [ ] TASK-086 [PHASE-06]: Start each run with a seed and with doors that are not at the middle
++ [ ] TASK-087 [PHASE-06]: Put right the lines that the tests of the convention hold red
 
 ## Detail
 
@@ -3465,7 +3466,7 @@ Files: new `Scripts/Core/Chance.cs`, and `Scripts/Core/CellSearch.cs`.
 
 What is made:
 
-+ `Chance`, a `static class` in `Modio.Core`. `SeedOf(long ticks)` gives a `uint`: in an `unchecked` block, `(uint)(ticks ^ (ticks >> 32))`, and 1 if that is 0. `Unit(uint seed, int cell, int step)` gives a double from 0 up to but not including 1. It is a pure function of the three numbers (no state and no garbage): mix the three whole numbers by times and shifts of `uint`, and divide by 4294967296.0. The mix is not set here. The tests below say what it has to hold.
++ `Chance`, a `static class` in `Modio.Core`. `SeedOf(long clock)` gives a `uint`: in an `unchecked` block, `(uint)(clock ^ (clock >> 32))`, and 1 if that is 0. `Unit(uint seed, int cell, int step)` gives a double from 0 up to but not including 1. It is a pure function of the three numbers (no state and no garbage): mix the three whole numbers by times and shifts of `uint`, and divide by 4294967296.0. The mix is not set here. The tests below say what it has to hold.
 + `CellSearch.Seed`, a `uint` property (0 at the start). A seed of 0 means no chance: the costs are as before.
 + `CellSearch.BAND`, a public const double of 0.5. It is a first guess, set and not measured.
 + In `CellSearch`, when `Seed` is not 0, the cost that the search uses for a step is the cost now times `1 + BAND * Chance.Unit(seed: Seed, cell: <the index of the cell that the step starts from>, step: <the index of the step in the list of CellWay.Steps>)`. The factor is from 1 up to `1 + BAND`, so a way that is found costs at most `1 + BAND` times the least cost, and `CellWay.Far` is still under the real cost. It is the same in `Find` and in `Nearest`. Nothing else is changed.
@@ -3506,20 +3507,43 @@ What is made:
 + `StubMind.StartDoors(int entry)`, a static method that gives a `RouteDoors`, with no switch of strings: entry 0 gives fear 0.3 and fatigue 0.6, entry 1 gives 0.9 and 0.4, entry 2 gives 0.5 and 0.85, entry 3 gives 0.7 and 0.3. Another entry gives the pair of `entry & 3`. The four pairs are first guesses, set and not measured.
 + `StubMind.Start(int entry)` sets the doors to `StartDoors(entry)`.
 + `StubMind.Seed`, a `uint` that can be read and set (0 at the start).
-+ `SharedMind.Begin(long ticks)` gives a `StubMind`. The seed is `Chance.SeedOf(ticks)`. If there is no mind yet, it makes one and calls `Start(entry: (int)(seed & 3u))`. If there is one, its doors are not changed (the carry of rule C). In both cases the `Seed` of the mind is set to the new seed. `Get()` and `Reset()` stay as they are.
++ `SharedMind.Begin(long clock)` gives a `StubMind`. The seed is `Chance.SeedOf(clock)`. If there is no mind yet, it makes one and calls `Start(entry: (int)(seed & 3u))`. If there is one, its doors are not changed (the carry of rule C). In both cases the `Seed` of the mind is set to the new seed. `Get()` and `Reset()` stay as they are.
 + In `CellGuide`, where the doors are given to the search, the search takes the seed of the mind (`_search.Seed = mind.Seed`). The first note gives the seed after the doors, as `seed 12345;` (with a space after it), when the seed is not 0. With a seed of 0 the note is as before. A whole number up to 4294967295 has to be put in the note with no string made (`putInt` may be changed to take a `long`).
-+ In `Runtime/CellWalkEdge.cs`, in `Start`, the line `_guide.Mind = SharedMind.Get();` is `_guide.Mind = SharedMind.Begin(ticks: System.DateTime.UtcNow.Ticks);`.
++ In `Runtime/CellWalkEdge.cs`, in `Start`, the line `_guide.Mind = SharedMind.Get();` is `_guide.Mind = SharedMind.Begin(clock: System.DateTime.UtcNow.Ticks);`.
 
 RED first, in the new files `StubMindStartTests.cs` and `SharedMindBeginTests.cs`, and in `CellGuideMindTests.cs` (each test under 0.1 second; `SharedMind.Reset()` is called in the set-up of each test):
 
 + `StartDoors_GivesTheFourPairs`: entries 0 to 3 give the four pairs. Entry 4 gives the pair of entry 0, and entry -1 gives the pair of entry 3. In no pair are both doors at 0.5.
 + `Start_SetsTheDoors`: after `Start(entry: 1)`, `Fear` is 0.9 and `Fatigue` is 0.4.
-+ `Begin_TheFirstTime_StartsAtThePairOfTheSeed`: `Begin(ticks: 5)` gives a mind with seed 5 and the pair of entry 1 (0.9 and 0.4). After a reset, `Begin(ticks: 4)` gives the pair of entry 0 (0.3 and 0.6).
-+ `Begin_TheSecondTime_CarriesTheDoors`: `Begin(ticks: 4)`, then `Fall()` (fear 0.5), then `Begin(ticks: 7)`: it is the same mind (`Is.SameAs`), the fear is still 0.5, and the seed is 7.
-+ `Begin_GivesANewSeedEachTime`: `Begin(ticks: 5)` and then `Begin(ticks: 9)` give the seeds 5 and 9.
++ `Begin_TheFirstTime_StartsAtThePairOfTheSeed`: `Begin(clock: 5)` gives a mind with seed 5 and the pair of entry 1 (0.9 and 0.4). After a reset, `Begin(clock: 4)` gives the pair of entry 0 (0.3 and 0.6).
++ `Begin_TheSecondTime_CarriesTheDoors`: `Begin(clock: 4)`, then `Fall()` (fear 0.5), then `Begin(clock: 7)`: it is the same mind (`Is.SameAs`), the fear is still 0.5, and the seed is 7.
++ `Begin_GivesANewSeedEachTime`: `Begin(clock: 5)` and then `Begin(clock: 9)` give the seeds 5 and 9.
 + `Begin_MakesNoGarbage`: after the first call, 1000 calls make 0 bytes.
 + In `CellGuideMindTests`, `Note_WithASeed_GivesTheSeedAfterTheDoors`: a mind started at entry 0 with the seed 12345: the first note holds `doors fear 30 fatigue 60; seed 12345;`. With a seed of 0 the first note does not hold `seed`. The tests that are there stay as they are and pass.
 
 The part in `Runtime/CellWalkEdge.cs` cannot be built or tested here (it needs Unity). It is one line, and its syntax is checked here. That the guide gives the seed to the search is not tested alone here (the tests of TASK-085 show what the search does with a seed): it is seen on the PC, in the log and in the routes.
 
 Checked on the PC after GREEN (three runs of Level_1 in one session of the editor, with no new start of the editor): each run has a note with `doors ... seed ...` and a different seed, the NPC reaches the goal each time, there is no error, and the routes are written down. How many of the three routes differ is the first number for section 7 of the spec. If all three are the same, the size of `BAND` and of the four pairs is looked at first.
+
+Done on 2026-12-13. The 12 new tests pass (5 of `StubMindStartTests`, 4 of `SharedMindBeginTests` and 3 in `CellGuideMindTests`, one of them for the biggest seed, 4294967295). `Begin` makes no garbage after the first call (1000 calls, in a test). In `CellGuide`, `putInt` now takes a `long`, and `useMind` gives the seed of the mind to the search and puts `seed N;` (and a space) after the doors in the first note. Measured one time and not kept as a test: on the two-way map with the doors at the middle, the guide with a seed gives the way of 11 steps at the seeds 1 and 3, and the way of 14 steps at the seeds 2, 5, 9 and 16, the same as the search alone in TASK-085, so the seed goes from the mind to the search. The tests of the core pass, except the two of `SightLimitTests` that wait for the form of the rule of the reach (not in this push). Not checked: the line of `Runtime/CellWalkEdge.cs` (it needs Unity), and the routes on the PC. The tests of the convention were already red at the head `e50879c`, in 5 tests and in many files; they are put right in TASK-087, and the name of the parameter is `clock` from there.
+
+### TASK-087
+
+Put in on 2026-12-13, at the GO of the master. The tests of the convention (`Tests~/ConventionTests`) were red at the head `e50879c`: 5 tests and 46 lines, from files of many tasks. The rule has no exception, so each line is put right with the code, and no word is added to a list of words (a word that is not let through is changed for a plain one).
+
+Files, all in `Scripts/Core` unless it says more:
+
++ `Edge.cs`, `SeenBox.cs`, `SeenCells.cs`, `PressOrder.cs` and `StartPress.cs`: the label of the section of static methods is `public static Methods [verb]`.
++ `PressOrder.cs`: a header `public Fields` before the fields of `Press`, a header `Constructor` before its constructor, and a header `public Classes` before `PressOrder`.
++ `StartPress.cs`: the parameter `atHome` is `at_home`; the call in `Runtime/CellWalkEdge.cs` and the calls in `StartPressTests.cs` follow.
++ `SeenCells.cs`: each argument of the calls of `Contains` and `Sees` has its name.
++ `SeenBox.cs`: `Clip` is `Cut`; the calls in `SeenBoxTests.cs` follow.
++ `CellEye.cs`: `Learned` is `BoxCount`; the calls in `Runtime/CellWalkEdge.cs`, `CellEyeTests.cs` and `ZeroGarbageGuideTests.cs` follow. A blank line below each field that has a note.
++ `CellGuide.cs`: a blank line below each field that has a note (`_aim` and `_turn_calls` each have a note); the enum `Seek` goes to a section `Enums [noun]` before the first section of properties or methods, as in `CellWalk.cs`.
++ `CellSearch.cs`: `BAND` goes to a section of constants of its own, after the private constants and before the fields (as in `StubMind.cs`); `findAt` and `nearestAt` go to the section of private methods.
++ `Chance.cs` and `SharedMind.cs`: the parameter `ticks` is `clock`; the calls in `Runtime/CellWalkEdge.cs`, `ChanceTests.cs` and `SharedMindBeginTests.cs` follow.
++ `Look.cs`: `STEP` has its own note, below a blank line.
+
+No new test is made: the tests of the convention are the RED, and they pass when the 46 lines are put right. The tests of the core pass as they did, and nothing changes in what the code does (so there is no change for zero garbage).
+
+Done on 2026-12-13. The tests of the convention pass: 106 of 106 (5 were red, in 46 lines). The tests of the core pass, 468 of 468 in two of three runs; in the first run after a build, one test of zero garbage fell (`Next_WhileLookingForAnEdge_MakesNoGarbage`), and the same thing was seen before with `Next_WhileWalkingTheWay_MakesNoGarbage`: it is not in the lines changed here, and it is not put right in this task. The names that were not let through are `ticks` (now `clock`), `Learned` (now `BoxCount`) and `Clip` (now `Cut`); no word was added to a list of words. `Learned` was also in a message in `CellGuideSeekTests.cs`, and it follows. The `Seek` enum of `CellGuide.cs` has its own section `Enums [noun]` after the constructor. The code does what it did, so the zero garbage tests are not changed.

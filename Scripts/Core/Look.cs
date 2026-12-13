@@ -19,6 +19,8 @@ namespace Modio.Core {
 
         /// <summary>How many directions the place is cut in, and how many degrees each is.</summary>
         const int DIRECTIONS = 8;
+
+        /// <summary>How many degrees each direction is.</summary>
         const float STEP = 45f;
 
         /// <summary>How far off a number of degrees may be and still be the same.</summary>

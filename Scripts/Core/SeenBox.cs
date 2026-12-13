@@ -15,13 +15,13 @@ namespace Modio.Core {
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public static class SeenBox {
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // public Methods [verb]
+        // public static Methods [verb]
 
         /// <summary>
         /// The box cut, across and ahead, to the square from eye minus reach to eye plus reach.
         /// The height is not cut. Null when the box does not touch the square.
         /// </summary>
-        public static float[]? Clip(float[] box, float eye_x, float eye_z, float reach) {
+        public static float[]? Cut(float[] box, float eye_x, float eye_z, float reach) {
             float across_low = System.Math.Max(box[0] - box[3] / 2f, eye_x - reach);
             float across_high = System.Math.Min(box[0] + box[3] / 2f, eye_x + reach);
             float ahead_low = System.Math.Max(box[2] - box[5] / 2f, eye_z - reach);

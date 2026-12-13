@@ -34,7 +34,7 @@ namespace Modio.Tests.Core {
             var eye = new CellEye(map: map, world: new float[,] { { 0f, -1f, 10f, 4f, 1f, 20f }, { 0f, -1f, 50f, 4f, 1f, 20f } });
             eye.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
             Assert.That(map.StandHeight(0, 0, 50), Is.Null);
-            Assert.That(eye.Learned, Is.EqualTo(1));
+            Assert.That(eye.BoxCount, Is.EqualTo(1));
         }
 
         [Test]
@@ -49,14 +49,14 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Look_TwiceFromTheSameCellGivesTheSameLearned() {
+        public void Look_TwiceFromTheSameCellGivesTheSameBoxCount() {
             var map = new CellMap(-32, 32, -16, 16, -16, 80);
             var eye = new CellEye(map: map, world: new float[,] { { 0f, -1f, 10f, 4f, 1f, 20f } });
             eye.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
-            int once = eye.Learned;
+            int once = eye.BoxCount;
             eye.Look(eye_x: 0.6f, eye_y: 1.6f, eye_z: 0.6f, heading_degrees: 5f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
             Assert.That(once, Is.GreaterThanOrEqualTo(1));
-            Assert.That(eye.Learned, Is.EqualTo(once));
+            Assert.That(eye.BoxCount, Is.EqualTo(once));
         }
 
         [Test]
@@ -65,7 +65,7 @@ namespace Modio.Tests.Core {
             var eye = new CellEye(map: map, world: new float[,] { { 0f, -1f, -10f, 4f, 1f, 20f } });
             eye.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
             Assert.That(map.Solid(0, -1, -10), Is.False);
-            Assert.That(eye.Learned, Is.EqualTo(0));
+            Assert.That(eye.BoxCount, Is.EqualTo(0));
         }
 
         [Test]

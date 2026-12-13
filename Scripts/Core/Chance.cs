@@ -17,9 +17,9 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
-        /// <summary>The seed of a run from a number of ticks; never 0 (0 is the mark of no chance).</summary>
-        public static uint SeedOf(long ticks) {
-            uint folded = unchecked((uint)(ticks ^ (ticks >> 32)));
+        /// <summary>The seed of a run from a number of clock; never 0 (0 is the mark of no chance).</summary>
+        public static uint SeedOf(long clock) {
+            uint folded = unchecked((uint)(clock ^ (clock >> 32)));
             return folded == 0u ? 1u : folded;
         }
 

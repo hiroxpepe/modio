@@ -140,6 +140,8 @@
     <Compile Include="MindReportTests.cs" />
     <Compile Include="CellGuideMindTests.cs" />
     <Compile Include="SharedMindTests.cs" />
+    <Compile Include="StubMindStartTests.cs" />
+    <Compile Include="SharedMindBeginTests.cs" />
     <Compile Include="CellSearchDoorsTests.cs" />
   </ItemGroup>
 

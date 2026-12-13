@@ -22,13 +22,13 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Due_AtHomeAndBeaten_IsTrue() {
-            Assert.That(StartPress.Due(atHome: true, beaten: true), Is.True);
+            Assert.That(StartPress.Due(at_home: true, beaten: true), Is.True);
         }
 
         [Test]
         public void Due_NotAtHomeOrNotBeaten_IsFalse() {
-            Assert.That(StartPress.Due(atHome: true, beaten: false), Is.False);
-            Assert.That(StartPress.Due(atHome: false, beaten: true), Is.False);
+            Assert.That(StartPress.Due(at_home: true, beaten: false), Is.False);
+            Assert.That(StartPress.Due(at_home: false, beaten: true), Is.False);
         }
     }
 }

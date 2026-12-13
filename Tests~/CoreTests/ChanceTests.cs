@@ -24,12 +24,12 @@ namespace Modio.Tests.Core {
 
         [Test, Description("The seed is never 0, since 0 is the mark of no chance")]
         public void SeedOf_NeverGivesZero() {
-            foreach (long ticks in new[] { 0L, -1L, 0x100000001L, long.MinValue, long.MaxValue }) {
-                Assert.That(Chance.SeedOf(ticks: ticks), Is.Not.EqualTo(0u), $"ticks {ticks}");
+            foreach (long clock in new[] { 0L, -1L, 0x100000001L, long.MinValue, long.MaxValue }) {
+                Assert.That(Chance.SeedOf(clock: clock), Is.Not.EqualTo(0u), $"clock {clock}");
             }
-            Assert.That(Chance.SeedOf(ticks: 5L), Is.EqualTo(5u));
-            Assert.That(Chance.SeedOf(ticks: 0x100000001L), Is.EqualTo(1u));
-            Assert.That(Chance.SeedOf(ticks: 0L), Is.EqualTo(1u));
+            Assert.That(Chance.SeedOf(clock: 5L), Is.EqualTo(5u));
+            Assert.That(Chance.SeedOf(clock: 0x100000001L), Is.EqualTo(1u));
+            Assert.That(Chance.SeedOf(clock: 0L), Is.EqualTo(1u));
         }
 
         [Test, Description("The number is from 0 up to but not including 1")]

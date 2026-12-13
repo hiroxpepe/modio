@@ -62,7 +62,7 @@ namespace Modio.Tests.Core {
                     bytes += GC.GetAllocatedBytesForCurrentThread() - before;
                 }
             }
-            Assert.That(eye.Learned, Is.GreaterThan(0));
+            Assert.That(eye.BoxCount, Is.GreaterThan(0));
             return bytes;
         }
 

@@ -132,7 +132,7 @@ namespace Modio.Runtime {
             _map = new CellMap(low_across: -32, high_across: 32, low_up: -16, high_up: 16, low_ahead: -16, high_ahead: 80);
             _eye = new CellEye(map: _map, world: table);
             _guide = new CellGuide(map: _map);
-            _guide.Mind = SharedMind.Get();
+            _guide.Mind = SharedMind.Begin(clock: System.DateTime.UtcNow.Ticks);
         }
 
         void Update() {
@@ -143,8 +143,8 @@ namespace Modio.Runtime {
             Vector3 place = transform.position;
             if (_eye != null && _sight != null) {
                 _eye.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch);
-                if (_eye.Learned != _logged) {
-                    _logged = _eye.Learned;
+                if (_eye.BoxCount != _logged) {
+                    _logged = _eye.BoxCount;
                     log(text: MARK + "known boxes=" + _logged);
                 }
                 if (!_guide.HomeKnown && _has_home && _eye.SeesColumn(x: _home.x, z: _home.z)) {
@@ -167,7 +167,7 @@ namespace Modio.Runtime {
                 _game = system != null ? system.GetComponent<GameSystem>() : null;
             }
             int held = heldOf(buttons: buttons);
-            if (!_start_given && _game != null && StartPress.Due(atHome: _game.Home, beaten: _game.Beat)) {
+            if (!_start_given && _game != null && StartPress.Due(at_home: _game.Home, beaten: _game.Beat)) {
                 _start_given = true;
                 _start_frames = START_HOLD;
                 log(text: MARK + "press start at " + place.ToString("F2"));

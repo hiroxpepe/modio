@@ -43,6 +43,8 @@ namespace Modio.Core {
 
         /// <summary>For each box, the cells across and ahead that are seen and touch it (low and high), and whether any is seen.</summary>
         readonly int[] _low_i, _high_i, _low_j, _high_j;
+
+        /// <summary>For each box, whether a seen cell touches it, and whether its range grew in this look.</summary>
         readonly bool[] _touched, _grown;
 
         /// <summary>The call made for each cell newly seen; made once, so a look makes no garbage.</summary>
@@ -81,7 +83,7 @@ namespace Modio.Core {
         // public Properties [noun, adjective]
 
         /// <summary>The number of boxes given to the map.</summary>
-        public int Learned { get; private set; }
+        public int BoxCount { get; private set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
@@ -201,7 +203,7 @@ namespace Modio.Core {
                 }
                 _has_given[n] = true;
                 _map.Learn(box: _cut);
-                Learned++;
+                BoxCount++;
             }
         }
 

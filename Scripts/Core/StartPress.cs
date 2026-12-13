@@ -14,11 +14,11 @@ namespace Modio.Core {
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public static class StartPress {
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // public Methods [verb]
+        // public static Methods [verb]
 
         /// <summary>True when the body must press Start now. True only at Home and after the clear (TASK-066).</summary>
-        public static bool Due(bool atHome, bool beaten) {
-            return atHome && beaten;
+        public static bool Due(bool at_home, bool beaten) {
+            return at_home && beaten;
         }
     }
 }

@@ -34,6 +34,12 @@ namespace Modio.Core {
         const int OUTSIDE = -2;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>How much the cost of a step may go up by the chance: 0.5 is up to 1.5 times; a first guess, set and not measured.</summary>
+        public const double BAND = 0.5;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
         /// <summary>The map.</summary>
@@ -77,12 +83,6 @@ namespace Modio.Core {
 
         /// <summary>The give of the search now: how far the line of no is moved back (TASK-084).</summary>
         int _give;
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Const [nouns]
-
-        /// <summary>How much the cost of a step may go up by the chance: 0.5 is up to 1.5 times; a first guess, set and not measured.</summary>
-        public const double BAND = 0.5;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -160,6 +160,24 @@ namespace Modio.Core {
             return false;
         }
 
+        /// <summary>The nearest cell, by cost, for which the goal says true; false when there is none.</summary>
+        public bool Nearest(int i, int k, int j, ICellGoal goal, out int goal_i, out int goal_j) {
+            goal_i = 0;
+            goal_j = 0;
+            for (int give = 0; give <= Line.MOST_GIVE; give++) {
+                _give = give;
+                if (nearestAt(i: i, k: k, j: j, goal: goal, goal_i: out goal_i, goal_j: out goal_j)) {
+                    Given = give;
+                    return true;
+                }
+            }
+            Given = Line.MOST_GIVE;
+            return false;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private Methods [verb]
+
         // One search at the give that is in _give (TASK-084).
         bool findAt(int i, int k, int j, int goal_i, int goal_j, List<CellStep>? way) {
             way?.Clear();
@@ -189,21 +207,6 @@ namespace Modio.Core {
                 }
                 spread(cell: cell, now: now, cell_i: cell_i, cell_k: cell_k, cell_j: cell_j, goal_i: goal_i, goal_j: goal_j, use_goal: true);
             }
-            return false;
-        }
-
-        /// <summary>The nearest cell, by cost, for which the goal says true; false when there is none.</summary>
-        public bool Nearest(int i, int k, int j, ICellGoal goal, out int goal_i, out int goal_j) {
-            goal_i = 0;
-            goal_j = 0;
-            for (int give = 0; give <= Line.MOST_GIVE; give++) {
-                _give = give;
-                if (nearestAt(i: i, k: k, j: j, goal: goal, goal_i: out goal_i, goal_j: out goal_j)) {
-                    Given = give;
-                    return true;
-                }
-            }
-            Given = Line.MOST_GIVE;
             return false;
         }
 
@@ -240,9 +243,6 @@ namespace Modio.Core {
             }
             return false;
         }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private Methods [verb]
 
         // Begins a round of search: the heap is empty, and no cell has been reached.
         void round() {

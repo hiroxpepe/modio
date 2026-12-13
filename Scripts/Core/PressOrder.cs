@@ -14,11 +14,17 @@ namespace Modio.Core {
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public readonly struct Press {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Fields
+
         /// <summary>The scene where the press is made.</summary>
         public readonly string Scene;
 
         /// <summary>The signal the press sends.</summary>
         public readonly string Signal;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Constructor
 
         /// <summary>Makes one press.</summary>
         public Press(string scene, string signal) {
@@ -27,13 +33,16 @@ namespace Modio.Core {
         }
     }
 
+    ///////////////////////////////////////////////////////////////////////////////////////////////////
+    // public Classes
+
     /// <summary>
     /// The order of the Start presses from Title to Ending (TASK-067, §11.7).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public static class PressOrder {
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // public Methods [verb]
+        // public static Methods [verb]
 
         /// <summary>Gives the 5 Start presses in order, as germio.json has them (TASK-067).</summary>
         public static IReadOnlyList<Press> Plan() {
