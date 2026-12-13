@@ -3111,6 +3111,8 @@ First RED, in `LookAroundTests`:
 
 The reason for each turn goes in the log (11.7.6 row 7); the log line is made in `CellWalkEdge`, from the answer of `Next`.
 
+Progress of 2026-12-13: the part in the core is done. The six tests were made first and four failed with a shell. One test was added to the five of the list above: `Next_TurnsTheShorterWayRound` (the heading 300 after `Cover(0f, 60f)` gives -30), since the list tested the shorter way only where both ways are equal. Then `LookAround` was written, and all 334 tests of the core pass; each of the six takes 6 ms or less. What is left: (1) the way `CellGuide` uses `Nearest` and `LookAround` together when Home is not known (what it does at an edge cell, and how a place that is done is left out of the next search of `Nearest`); no rule for this is written yet, and it is put to the master first; (2) the log line with the reason (11.7.6 rows 7 and 8) made in `CellWalkEdge`, and the check on the PC that the total turned in one place is not over 360 degrees. This task stays open until then.
+
 ### TASK-074
 
 Put in on 2026-12-13, at the GO of the master (§11.7.8). A view of what is not seen, for the one who looks.
