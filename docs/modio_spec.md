@@ -2226,15 +2226,88 @@ pictures that go square by square in an old game, and test the moves first.
 + A cell is solid when a box of the level has the middle of the cell,
   across and ahead, in it (from its low side, not to its high side),
   and covers `0.5` or more of the height of the cell.
-+ The body can stand in a cell when the cell and the cell over it are
-  not solid, and the cell under it is solid. It stands at the top of
-  the boxes that make the cell under it solid.
++ The body can stand in a cell when the cell under it is solid and the
+  body, at the place it stands at with its feet on the top of the boxes
+  under it, meets no box (11.1.1). It stands at the top of the boxes that
+  make the cell under it solid. (Before 2026-12-13 the rule was that the
+  cell and the cell over it were not solid: a body of 2 m. The body is
+  `0.8` high, so a gap of 1 m under a box was a place it could not
+  stand in, and the NPC that landed there was lost, `TASK-090`.)
 + The boxes do not keep to the lines of the cells (some are at steps
   of `0.25`); the rule above puts each of them on the cells in one way.
 + Put right on 2026-12-12 (`TASK-064`): a cell with its middle on the
   edge of a box is solid, and the place to stand at in a cell is
   `0.25` or more in from the sides of the box under it, so it may be a
   little off the middle of the cell.
+
+### 11.1.1 The body in the cells (2026-12-13, `TASK-090`)
+
+The body has one height and one size across in the map: `BODY_HIGH` is `0.8`
+(the collider of the body, `BODY_HEIGHT` of §5.7) and `BODY_WIDE` is
+`0.15` from its middle. Every question of whether the body is in the
+way of a box is asked with these two numbers, and with no count of
+cells.
+
++ The body at a place `(x, z)`, with its feet at a height `h`, **meets** a
+  box when `x` is within `BODY_WIDE` of the box across, `z` is within
+  `BODY_WIDE` of the box ahead, the bottom of the box is under
+  `h + BODY_HIGH - NEAR`, and the top of the box is over `h + NEAR`.
+  A box that is under the feet (its top is at `h`) is not met.
++ A cell can be stood in (`StandPlace`) when the cell under it is
+  solid, as in 11.1, and the body at the place to stand at, with the feet at
+  the height to stand at, meets no box. No cell over it is asked.
++ A cell **fits** the body (`Fits`) when the cell is not solid and the
+  body at the middle of the cell, with the feet at the bottom of the cell,
+  meets no box. A step out over an edge (a drop) and the cells at the
+  sides of a step at a corner are asked with `Fits`.
++ The jump keeps its column of three cells (the cell, the one over it and
+  the next): that is the way a jump goes up and down (`HeadRoom`, `TASK-045`), not the
+  body. The climb keeps its two cells over the body, for the same reason.
+
+| No. | The floor top | The bottom of the box over it | The gap | Can the body stand | The old rule |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `1.0` | `2.0` | `1.0` | yes | no |
+| 2 | `1.0` | `1.7` | `0.7` | no | no |
+| 3 | `1.25` | `2.1` | `0.85` | yes | no |
+| 4 | `1.0` | none | open | yes | yes |
+
+The first row is the case found on the PC on 2026-12-13: `Level_3`, a
+floor at `5.0` and a box of 1 m with its bottom at `6.0`, over the
+place `(-2.5, 24.5)`. The NPC landed under the box, and could not find
+the cell that it was in.
+
+The yellow panels of `UnseenTint` (a thin square over each seen cell that
+can be stood in) follow this rule, so the panels are on the floor under
+such a box after this task.
+
+### 11.1.2 A climb needs the `RayBox` to touch the piece (2026-12-13, `TASK-091`)
+
+A climb of the real body starts only when the `RayBox` goes into the
+piece (§5.7, "The climb, by the `RayBox`"). The `RayBox` is over the
+feet from `RAY_BASE` (`0.0425`) to `RAY_HIGH` (`0.4675`). So a piece
+that floats with its bottom at or over `feet + RAY_HIGH` is not touched
+by the `RayBox`, and no climb starts under it, even when its top is less
+than `CLIMB_UP` (`1.0`) over the feet.
+
++ The map gives a climb (`CellMove.Climb`) only when it gives the rule of
+  11.2 **and** the piece that is climbed onto (the piece whose top is
+  the height to stand at in the target cell, and that is over the middle
+  of the target cell) has its bottom under `feet + RAY_HIGH - NEAR`,
+  with `feet` the height to stand at in the cell of the start.
++ `CellMap.RayReaches` asks this: the target cell, the height of the feet
+  and the top of the piece. It makes no garbage.
+
+| No. | The feet | The bottom of the piece | The top of the piece | The climb |
+| --- | --- | --- | --- | --- |
+| 1 | `1.0` | `1.0` (on the floor) | `2.0` | yes |
+| 2 | `1.0` | `1.45` | `1.95` | yes (`1.45` is under `1.4675`) |
+| 3 | `1.0` | `1.5` | `2.0` | no (the `RayBox` ends at `1.4675`) |
+
+The case found on the PC on 2026-12-13 is the third row: `Level_3`, a
+floor with its top at `1.5` and a platform with its bottom at `2.0` and its
+top at `2.5`, over the cells `(-5, 3, 14)`. The `RayBox` ended at `1.9675`, the
+body pushed at the side of the platform, slid along it, and fell off the
+end of the floor.
 
 ### 11.2 The moves, as tested on the PC
 

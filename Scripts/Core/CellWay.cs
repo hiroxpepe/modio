@@ -215,7 +215,7 @@ namespace Modio.Core {
                 bool corner = step_i != 0 && step_j != 0;
                 int next_i = i + step_i;
                 int next_j = j + step_j;
-                bool sides = !corner || (clear(map: map, i: next_i, k: k, j: j) && clear(map: map, i: i, k: k, j: next_j));
+                bool sides = !corner || (map.Fits(i: next_i, k: k, j: j) && map.Fits(i: i, k: k, j: next_j));
                 // Run.
                 float? run = map.StandPlace(i: next_i, k: k, j: next_j, x: out float run_x, z: out float run_z);
                 if (run is not null && System.Math.Abs(run.Value - height) <= RUN_STEP + CellMap.NEAR && map.Open(from_x: from_x, from_z: from_z, from_height: height, to_x: run_x, to_z: run_z, step: RUN_STEP)) {
@@ -226,14 +226,14 @@ namespace Modio.Core {
                 // Climb.
                 if (!corner && map.Solid(i: next_i, k: k, j: next_j)) {
                     float? up = map.StandHeight(i: next_i, k: k + 1, j: next_j);
-                    if (up is not null && up.Value - height <= CLIMB_UP + CellMap.NEAR && !map.Solid(i: i, k: k + 1, j: j) && !map.Solid(i: i, k: k + 2, j: j)) {
+                    if (up is not null && up.Value - height <= CLIMB_UP + CellMap.NEAR && map.RayReaches(i: next_i, j: next_j, feet: height, top: up.Value) && !map.Solid(i: i, k: k + 1, j: j) && !map.Solid(i: i, k: k + 2, j: j)) {
                         steps[count] = new CellStep(move: CellMove.Climb, i: next_i, k: k + 1, j: next_j, cells: 0);
                         costs[count] = 1.6;
                         count++;
                     }
                 }
                 // Drop.
-                if (clear(map: map, i: next_i, k: k, j: next_j) && run is null && sides) {
+                if (map.Fits(i: next_i, k: k, j: next_j) && run is null && sides) {
                     for (int down = k - 1; down >= k - DROP_CELLS; down--) {
                         if (map.Solid(i: next_i, k: down, j: next_j)) {
                             break;

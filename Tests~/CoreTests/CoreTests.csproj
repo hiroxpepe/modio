@@ -118,6 +118,8 @@
     <Compile Include="SeekResolverTests.cs" />
     <Compile Include="CrossingTests.cs" />
     <Compile Include="DeskLevels.cs" />
+    <Compile Include="BodyRoomTests.cs" />
+    <Compile Include="ClimbReachTests.cs" />
     <Compile Include="DeskWorld.cs" />
     <Compile Include="CrossingDeskTests.cs" />
     <Compile Include="TouchTests.cs" />

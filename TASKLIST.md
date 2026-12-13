@@ -94,6 +94,8 @@ change in as a commit.
 + [ ] TASK-087 [PHASE-06]: Put right the lines that the tests of the convention hold red
 + [ ] TASK-088 [PHASE-06]: Pick the way of Goal, Edge and Look by the seed of the run
 + [ ] TASK-089 [PHASE-06]: Make each run reach Home for every seed
++ [ ] TASK-090 [PHASE-06]: Use one height of the body (0.8 m) for every question of room
++ [ ] TASK-091 [PHASE-06]: Give a climb only where the RayBox touches the piece
 
 ## Detail
 
@@ -3590,3 +3592,52 @@ Found with a run of the guide on the three levels (the way of CellGuideSeekTests
 + Fault 2, the body stays. After a jump the body lands at a height that is not the height of the cell that was planned (Level 2, seed 25: the plan was the cell (-1,-5,22) and the body stood at y -3.44). The guide does not find the cell of the body, gives no button, and gives no note for the rest of the run.
 
 To decide with the master before the code (not written yet): a felt cost for a cell that has no floor round it, so that a way keeps away from the end of a floor (the point Cost); a stop that is sure at the end of a run to a cell that is near the end of a floor; and a way to find the cell of the body after a landing at another height. The first test to write is a run over the seeds 0 to 40 on the three levels that must reach Home every time. The code of the run that found this is not kept in the repository, and the run takes 46 seconds, so it is a check and not a unit test.
+
+### TASK-090
+
+Put in on 2026-12-13, at the word of the owner ("GO", after "fix the root, not only the sign"). The real runs on the PC (`Level_2` and `Level_3`, five runs each) showed an NPC that stops with no button and no note. Two stops on `Level_3` are at the same place, `(-2.58, 5.06, 24.47)` and `(-2.43, 5.06, 24.48)`: a floor at `5.0` under a box of 1 m with its bottom at `6.0`. A map with every box of the level (a test that was taken out after) gave: the cell of the body, `(-3, 5, 24)`, is not a cell to stand in (the cell over it is solid), and the places of the eight cells round it are `0.92` to `1.08` m off, past `PLACE_ROOM` (`0.9`), so `CellGuide.find` finds none and the guide gives nothing.
+
+**The cause.** The map takes the body as 2 m high: a cell can be stood in only when the cell and the cell over it are free (`CellMap.StandPlace`, and `CellWay` in `clear`). The body is `0.8` high (11.1.1). A gap of 1 m under a box is a place the body can be in, and the NPC lands there, but the map says no. The same rule shows in the yellow panels: the cell has no panel (11.1.1).
+
+**What is done:** see 11.1.1 of `docs/modio_spec.md` for the rules. The order is: spec, this list, RED, code.
+
+Files: `Scripts/Core/CellMap.cs` (`BODY_HIGH` and `BODY_WIDE` public, new `Meets` and `Fits`, `StandPlace` asks `Meets`), `Scripts/Core/CellWay.cs` (a drop and the sides of a corner ask `Fits`; `clear`, with the column of three cells, stays for the jump), new `Tests~/CoreTests/BodyRoomTests.cs` and the line in `Tests~/CoreTests/CoreTests.csproj`.
+
+**Tests (all in `BodyRoomTests`, `namespace Modio.Tests.Core`, each in 0.1 second, the boxes made in the test):**
+
++ A floor `{0.5f, 0f, 0.5f, 6f, 1f, 6f}` and a box over it `{0.5f, 2f, 0.5f, 2f, 1f, 2f}`: `new CellMap(boxes).StandPlace(i: 0, k: 1, j: 0, ...)` is `1.0f` (within `0.001f`). The old rule gives null.
++ The same with the box at `{0.5f, 1.7f, 0.5f, 2f, 1f, 2f}`: `StandPlace` is null (a gap of 0.7).
++ A floor `{0.5f, 0f, 0.5f, 6f, 1.25f, 6f}` and a box `{0.5f, 2.1f, 0.5f, 2f, 1f, 2f}`: `StandPlace(i: 0, k: 1, j: 0, ...)` is `1.25f`.
++ `Meets(x: 0.5f, z: 0.5f, feet: 1f)` is false with the box at 2.0, true with it at 1.7, and false for the floor itself (a top at the feet).
++ `Fits(i: 0, k: 1, j: 0)` is true under the box at 2.0, false under the box at 1.7, true in the open, and false for a solid cell.
++ `CellWay.Steps` from `(i: -1, k: 1, j: 0)` (a floor that goes on to the cell under the box at 2.0) has a `Run` to `(0, 1, 0)`.
++ `Level_3` (`DeskLevel.Of(number: 3)`) with `new CellMap(level.Boxes)`: `StandPlace(i: -3, k: 5, j: 24, ...)` is `5.0f`.
++ `CellGuide` on that map, with Home seen at `(0, 28.75)`, grounded at `(-2.58f, 5.06f, 24.47f)`: `Next` gives a button other than none in the first 20 calls.
++ No garbage: `Meets`, `StandPlace` and `Fits`, 1000 calls each, after one call before, make 0 bytes (`GC.GetAllocatedBytesForCurrentThread`).
++ The existing tests stay green, and the check of the three levels (seeds 0 to 40, 123 runs, TASK-089) gives no run that stays under a box.
+
+Not made in this task: the fall at the end of a floor (TASK-089, cause 1), and a check of the other stops (`Level_2` run 1, `Level_3` run 1), which may have another cause. After the code: five runs of `Level_2` and `Level_3` on the PC.
+
+### TASK-091
+
+Put in on 2026-12-13, at the word of the owner ("OK", to the plan after the one test that fell in `TASK-090`). With the new rule of `TASK-090` the way goes under boxes and reaches a climb that the old way never took, in `Level_3`: from the floor `{-6.5f, 1f, 12f, 5f, 0.5f, 5f}` (top `1.5`) to the platform `{-2.75f, 2f, 16.25f, 5f, 0.5f, 5f}` (bottom `2.0`, top `2.5`), the step `Climb from (-6,2,14) to (-5,3,14)`. The test `Next_KnowingOnlyWhatItSaw_GetsToHome(3, 5f)` shows the body at the side of the platform, sliding along it to the end of the floor, and falling (y `-5.16`).
+
+**The cause.** The map gives a climb when the top of the piece is at most `1.0` over the feet and the two cells over the start are free (`CellWay.Steps`). The body climbs only when the `RayBox` (from `0.0425` to `0.4675` over the feet) goes into the piece (`DeskHuman.rayIn`, §5.7). The bottom of the platform is `2.0`, and the `RayBox` ends at `1.9675`: it is `0.03` short, so the climb never starts. The map says "climb" where the body cannot.
+
+**What is done:** see 11.1.2 of `docs/modio_spec.md`. The order is: spec, this list, RED, code.
+
+Files: `Scripts/Core/CellMap.cs` (public `RAY_HIGH`, new `RayReaches`), `Scripts/Core/CellWay.cs` (the climb asks `RayReaches`), new `Tests~/CoreTests/ClimbReachTests.cs` and the line in `Tests~/CoreTests/CoreTests.csproj`.
+
+**Tests (all in `ClimbReachTests`, `namespace Modio.Tests.Core`, each in 0.1 second, the boxes made in the test):** a floor `{0.5f, 0f, 0.5f, 6f, 1f, 6f}` (top `1.0`) and a piece at `x` `3.5f` (cells 2 to 4), `z` `0.5f`, `2f` across, `2f` ahead:
+
++ The piece with its bottom at `1.0f` and its top at `2.0f` (size 1): `CellWay.Steps` from `(i: 1, k: 1, j: 0)` has a `Climb` to `(2, 2, 0)`.
++ The piece with its bottom at `1.45f` and its top at `1.95f` (size `0.5f`): the same climb is there.
++ The piece with its bottom at `1.5f` and its top at `2.0f` (size `0.5f`): no `Climb` in the steps.
++ `RayReaches(i: 2, j: 0, feet: 1f, top: 2f)` is true, true and false for the three pieces.
++ `Level_3` with `new CellMap(DeskLevel.Of(number: 3).Boxes)`: `CellWay.Steps` from `(i: -6, k: 2, j: 14)` has no `Climb` to `(-5, 3, 14)`.
++ No garbage: `RayReaches`, 1000 calls, after one call before, makes 0 bytes (`GC.GetAllocatedBytesForCurrentThread`).
++ The existing tests stay green (the three levels reach Home, `Next_KnowingOnlyWhatItSaw_GetsToHome` for the three levels).
+
+**The check (2026-12-13, a run of seeds 0 to 40, not kept on the three levels, 123 runs, the guide with `StubMind`):** 114 reach Home (106 before `TASK-090` and `TASK-091`). `Level_1` 37 of 41 (4 falls), `Level_2` 37 of 41 (1 fall, 3 that did not end in the time), `Level_3` 40 of 41 (1 fall). The falls are the end of a floor (`TASK-089`, cause 1).
+
+Not made in this task: a climb from the air or from a jump, and the check of the other stops (`Level_2` run 1, `Level_3` run 1), which may have another cause. After the code: one push with `TASK-090`, then five runs of `Level_2` and `Level_3` on the PC.

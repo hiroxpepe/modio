@@ -32,9 +32,6 @@ namespace Modio.Core {
         /// <summary>How far apart the points looked at on a line are.</summary>
         const float SAMPLE = 0.125f;
 
-        /// <summary>How wide the body is from its middle, and how high.</summary>
-        const float BODY_WIDE = 0.15f, BODY_HIGH = 0.8f;
-
         /// <summary>How many cells past the boxes, each way, the tops are kept for.</summary>
         const int ROOM = 8;
 
@@ -49,6 +46,15 @@ namespace Modio.Core {
 
         /// <summary>Two numbers nearer than this are taken as the same: a box read from a scene may be off by a little.</summary>
         public const float NEAR = 0.01f;
+
+        /// <summary>How wide the body is from its middle (across and ahead).</summary>
+        public const float BODY_WIDE = 0.15f;
+
+        /// <summary>How high the body is: the height of its collider (§11.1.1). Every question of room is asked with this.</summary>
+        public const float BODY_HIGH = 0.8f;
+
+        /// <summary>The top of the RayBox over the feet: the climb starts only when a piece has its bottom under this (11.1.2).</summary>
+        public const float RAY_HIGH = 0.4675f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
@@ -186,21 +192,11 @@ namespace Modio.Core {
         /// Null when the body cannot stand there.
         /// </summary>
         public float? StandPlace(int i, int k, int j, out float x, out float z) {
-            x = i + 0.5f;
-            z = j + 0.5f;
-            if (Solid(i: i, k: k, j: j) || Solid(i: i, k: k + 1, j: j)) {
+            float? stand = floorPlace(i: i, k: k, j: j, x: out x, z: out z);
+            if (stand is null || stand.Value >= k + COVER - NEAR || Meets(x: x, z: z, feet: stand.Value)) {
                 return null;
             }
-            int at = placeOf(i: i, k: k - 1, j: j);
-            if (at < 0) {
-                return topFrom(i: i, k: k - 1, j: j, stand: true, x: out x, z: out z);
-            }
-            if (float.IsNaN(_stands[at])) {
-                _stands[at] = topFrom(i: i, k: k - 1, j: j, stand: true, x: out _place_x[at], z: out _place_z[at]) ?? NONE;
-            }
-            x = _place_x[at];
-            z = _place_z[at];
-            return _stands[at] <= NONE ? null : _stands[at];
+            return stand;
         }
 
         /// <summary>Takes one box (the row as the other map takes it) and clears what was kept for the cells it covers, and for no other.</summary>
@@ -229,6 +225,42 @@ namespace Modio.Core {
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// True when the body at the place, with its feet at the height, meets a box: the box is within
+        /// the width of the body across and ahead, its bottom is under the head, and its top is over the
+        /// feet. A box that is under the feet is not met (§11.1.1).
+        /// </summary>
+        public bool Meets(float x, float z, float feet) {
+            for (int n = 0; n < _box_count; n++) {
+                float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
+                if (bottom < feet + BODY_HIGH - NEAR && high > feet + NEAR
+                    && System.Math.Abs(x - _boxes[n, 0]) < (_boxes[n, 3] / 2f) + BODY_WIDE
+                    && System.Math.Abs(z - _boxes[n, 2]) < (_boxes[n, 5] / 2f) + BODY_WIDE) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when the RayBox of a body with its feet at a height goes into the piece, over the middle of the cell, that has the top given (11.1.2).</summary>
+        public bool RayReaches(int i, int j, float feet, float top) {
+            float x = i + 0.5f, z = j + 0.5f;
+            for (int n = 0; n < _box_count; n++) {
+                float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
+                if (System.Math.Abs(high - top) <= NEAR && bottom < feet + RAY_HIGH - NEAR
+                    && System.Math.Abs(x - _boxes[n, 0]) <= (_boxes[n, 3] / 2f) + NEAR
+                    && System.Math.Abs(z - _boxes[n, 2]) <= (_boxes[n, 5] / 2f) + NEAR) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when the cell is not solid and the body fits in it, with its feet at the bottom of the cell (§11.1.1).</summary>
+        public bool Fits(int i, int k, int j) {
+            return !Solid(i: i, k: k, j: j) && !Meets(x: i + 0.5f, z: j + 0.5f, feet: k);
         }
 
         /// <summary>Marks the cell as seen by the eye.</summary>
@@ -291,6 +323,21 @@ namespace Modio.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        // The height of the top the body stands on over the cell, and the place it stands at: the top of
+        // the boxes that make the cell under it solid. Null when the cell under it is not solid.
+        float? floorPlace(int i, int k, int j, out float x, out float z) {
+            int at = placeOf(i: i, k: k - 1, j: j);
+            if (at < 0) {
+                return topFrom(i: i, k: k - 1, j: j, stand: true, x: out x, z: out z);
+            }
+            if (float.IsNaN(_stands[at])) {
+                _stands[at] = topFrom(i: i, k: k - 1, j: j, stand: true, x: out _place_x[at], z: out _place_z[at]) ?? NONE;
+            }
+            x = _place_x[at];
+            z = _place_z[at];
+            return _stands[at] <= NONE ? null : _stands[at];
+        }
 
         // Where the numbers of a cell are kept, or -1 when the cell is too far from the boxes.
         int placeOf(int i, int k, int j) {
