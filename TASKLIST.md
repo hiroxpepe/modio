@@ -84,6 +84,7 @@ change in as a commit.
 + [ ] TASK-077 [PHASE-06]: Reach Home with only what is seen, with no turn of the body yet
 + [ ] TASK-078 [PHASE-06]: Keep the way and the guide at zero garbage
 + [ ] TASK-079 [PHASE-06]: Let the search feel the cost by the doors of the mind
++ [ ] TASK-080 [PHASE-06]: Move the doors of the mind by what the NPC does, with a stub mind
 
 ## Detail
 
@@ -3288,3 +3289,38 @@ The numbers of the two-way map were measured on 2026-12-13 with the code of this
 Not made in this task: a map for a climb with `Fatigue` (the factor of a climb is tested alone), `Nearest` with the doors (it uses the same costs, and is not tested alone), and the use of the doors by the guide. Not checked: how many different routes come on the PC.
 
 Done on 2026-12-13. The tests of the core pass, except the two of `SightLimitTests` that wait for the form of the rule of the reach (not in this task, and not in the push). The convention tests give the same 6 failures as before, none in the new files. The tests of this task each took under 0.1 second.
+
+### TASK-080
+
+Put in on 2026-12-13, at the GO of the master, for a route that differs each time (`docs/route_points_spec.md` section 5, rule C). The doors are not reset at the start of a run: they are kept by a stub mind, and they move by fixed rules. This task makes the stub mind alone. The wiring to the guide and the log is a later task.
+
+Files: new `Scripts/Core/StubMind.cs`.
+
+What is made: `StubMind`, a class that has `IMind` and keeps `Fear` and `Fatigue` (0 to 1, both at 0.5 at the start). The word stub is in the name (section 4 of the spec).
+
++ `Doors`: the two doors as a `RouteDoors`.
++ `Affect(need, delta)`: moves the door of that name (`fear` or `fatigue`, the letters must match exactly) by `delta` and keeps it from 0 to 1. A need of another name is passed over.
++ `Run(seconds)`: `Fatigue` grows by `FATIGUE_PER_SECOND` times the seconds, through `Affect`.
++ `Drop()` and `Fall()`: `Fear` grows by `FEAR_PER_DROP` and by `FEAR_PER_FALL`, through `Affect`.
++ `Pass(seconds)`: each door goes back toward 0.5 by `SETTLE_PER_SECOND` times the seconds, and never past 0.5.
++ `Behavior` is an empty text and `Lock` does nothing (the stub has no deed).
++ The first numbers are set and not measured: `SETTLE_PER_SECOND` 0.002, `FATIGUE_PER_SECOND` 0.01, `FEAR_PER_DROP` 0.05, `FEAR_PER_FALL` 0.2. They are to be measured on the PC.
+
+RED first, in the new file `StubMindTests.cs` (each test under 0.1 second):
+
++ `Start_IsAtTheMiddle`: both doors at 0.5.
++ `Affect_MovesOnlyTheNamedDoor`: `fear` by 0.2 gives 0.7 and `Fatigue` stays 0.5.
++ `Affect_PassesOverAnotherNeed`: `hunger` changes nothing.
++ `Affect_KeepsEachDoorFromZeroToOne`: +2 gives 1 and -2 gives 0, for both doors.
++ `Run_RaisesFatigueByTheTime`: 10 seconds gives 0.6.
++ `Drop_RaisesFearALittle_AndFall_RaisesItMore`: 0.55 and then 0.75 after a fall.
++ `Pass_BringsEachDoorBackTowardTheMiddle`: `Fear` 0.9 and `Fatigue` 0.2, after 100 seconds, are 0.7 and 0.4.
++ `Pass_NeverGoesPastTheMiddle`: after 10000 seconds both doors are 0.5 exactly.
++ `Doors_FollowTheMind`.
++ `Run_ThenPass_KeepsWhatIsLeft`: 40 seconds of run and then 40 seconds of pass give a `Fatigue` of 0.82.
++ `Fall_ThenFind_GoesRoundTheGap_AndPassBringsTheJumpBack`: on the two-way map of `CellSearchDoorsTests`, the stub at the middle jumps; after two falls (`Fear` 0.9) the way has no jump; after 300 seconds of pass the way jumps again. The same stub gives two routes, with no random number.
++ `Moving_MakesNoGarbage`: after one warm-up loop, a loop of `Run`, `Drop`, `Pass`, `Affect` and `Doors` makes 0 bytes.
+
+Not made in this task: the guide that calls `Run`, `Drop` and `Fall` (it needs the log of the moves), and the log of the doors at the start of each run. Not checked: how many different routes come on the PC, and whether the doors settle at one place (the master is to be told if they do).
+
+Done on 2026-12-13. The 12 tests of `StubMindTests` pass, and all 408 tests of the core pass (the two tests of `SightLimitTests` that wait for the form of the rule of the reach are not in this push). The convention tests give the same 6 failures as before, none in the new files. Each new test took under 0.1 second. On the two-way map the same stub mind gave a jump at the middle, a way round the gap after two falls, and a jump again after 300 seconds of pass, with no random number. The four numbers are set and not measured.
