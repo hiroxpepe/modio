@@ -163,8 +163,13 @@ namespace Modio.Core {
                     ? CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j)
                     : CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j);
                 _at = 0;
+                bool to_edge = !HomeKnown;
+                if (_way.Count == 0 && HomeKnown && pickEdge(i: i, k: k, j: j)) {
+                    to_edge = true;
+                    _way = CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j);
+                }
                 if (_way.Count == 0) {
-                    if (!HomeKnown) {
+                    if (to_edge) {
                         _blocked.Add((_seek_i, _seek_j));
                         Note += "no way to the edge (" + _seek_i + "," + _seek_j + ")";
                         return WalkButtons.None;

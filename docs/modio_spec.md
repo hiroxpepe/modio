@@ -2339,7 +2339,7 @@ here, in this order, and each is written in the list of tasks.
 | No. | Step | What it does | Where it lives |
 | --- | --- | --- | --- |
 | 1 | The eye | `Sight` (`reach`, `halfYaw`, `halfPitch`, `eyeHeight`, `eyes`) gives a wide check, then the wedge, then one line (§3.7) | `Runtime` reads it once (§3.7.6) |
-| 2 | A found box | The box of each thing found is cut to the range that was seen (11.7.2) | `Scripts/Core/SeenBox.cs` |
+| 2 | A found box | The box of each thing found is given to the map only for the part of it that was seen (11.7.2) | `Scripts/Core/SeenBox.cs` |
 | 3 | The seen cells | A cell is seen when its middle is in the wedge and no seen solid box is in the way (11.7.3) | `Scripts/Core/SeenCells.cs` |
 | 4 | The map | `CellMap` takes a box only when it is given, one at a time (11.7.4) | `Scripts/Core/CellMap.cs` |
 | 5 | Home | Home is known only after it has been seen (11.7.5) | `Scripts/Core/CellGuide.cs` |
@@ -2352,10 +2352,20 @@ here, in this order, and each is written in the list of tasks.
 #### 11.7.2 A found box is cut to what was seen
 
 `BroadPhaseEdge` gives the bounds of the whole collider. A floor is one big
-box, so the whole floor would be known when a small part of it is seen. So the
-box is cut, in across and ahead, to the square of side `2 * reach` round the
-eye, before the map takes it. The height is not cut. This is the first
-step; the cut by the wedge is not made yet (not known if it is needed).
+box, so the whole floor would be known when a small part of it is seen. So a
+box is given to the map only for the part of it that has been seen.
+
++ A box is seen where a cell that it touches, or that lies against one of its faces, is seen by 11.7.3. The cell above a floor that is seen shows the floor under it, though a line aimed at the middle of the floor cell itself would pass through the floor cells near the eye. The eye decides
+  this from the real boxes of the scene: a wall that the map does not hold yet still hides what is
+  behind it. This table is read in the eye only, and the guide never reads it.
++ The map is given each box cut, in across and ahead, to the least span (low and high across and ahead) that holds the seen cells of that
+  box. The height is not cut. A box that no seen cell touches is not given.
++ A cut is given again only when its span has grown.
++ A box that is in reach, but behind the body, over the pitch, or hidden by another box, is not known.
+
+The first step (2026-12-13) cut a box only to the square of side `2 * reach`
+round the eye. On the PC this made all 22 boxes of Level_1 known at the first
+look, so the check of seeing was not used. The rule above replaces it.
 
 #### 11.7.3 The cells that are seen
 
@@ -2371,6 +2381,7 @@ is to be measured on the PC; a test of the core must keep to 0.1 second.
 + `CellMap` has a second constructor that makes an empty map of a fixed block of cells (`arena`) round the start, and a method `Learn` that takes one box. `Learn` clears the tops kept for the cells that box covers, and for no other.
 + The three levels reach, from the start at (0, 0.05, 0): across -9.8 to 4.8, up -5.5 to 8.0, and ahead -1.2 to 32.5 (measured from `DeskLevels` on 2026-12-13). A test keeps every box of the three levels inside the block. The numbers of the block are set when the first test is written.
 + A map is made for each level, and thrown away when the level changes. When the body falls and the level goes back to its start (`sig_despawn`), the map stays, for it is the same level.
++ The map that grows can learn up to 4096 boxes (it was 512): a box is given again each time its seen span grows (11.7.2).
 + `Learn` is the only place that makes new things. A tick that finds no new box makes nothing (zero garbage, `TASK-031`).
 
 #### 11.7.5 Home, and the edge of the known
@@ -2379,6 +2390,9 @@ Home is not given to the guide at the start. It is known when a box with the
 name `Home` has been seen (by the way of `Tag` and `INameSource`, §3.6). Until
 then the way goes to the nearest cell that can be stood on and touches a cell
 that is not yet seen (`CellFrontier`). When Home is seen, the way goes to Home.
+When Home is seen but no way to it is known yet (the cells between are not yet seen),
+the way goes to the nearest edge in the same manner, and the plan is made again at each
+step. The guide ends only when it has no way to Home and no edge to go to.
 Three levels have Home 28.75 ahead of the start, so Home is not seen from the
 start, and the NPC has to go and look.
 

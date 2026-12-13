@@ -58,5 +58,41 @@ namespace Modio.Tests.Core {
             Assert.That(once, Is.GreaterThanOrEqualTo(1));
             Assert.That(eye.Learned, Is.EqualTo(once));
         }
+
+        [Test]
+        public void Look_DoesNotGiveAFloorBehindTheEye() {
+            var map = new CellMap(-32, 32, -16, 16, -16, 80);
+            var eye = new CellEye(map: map, world: new float[,] { { 0f, -1f, -10f, 4f, 1f, 20f } });
+            eye.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
+            Assert.That(map.Solid(0, -1, -10), Is.False);
+            Assert.That(eye.Learned, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Look_DoesNotGiveAFloorHiddenBehindAWallButGivesTheWall() {
+            var map = new CellMap(-32, 32, -16, 16, -16, 80);
+            var eye = new CellEye(map: map, world: new float[,] { { 0f, 0f, 6f, 10f, 3f, 1f }, { 0f, -1f, 18f, 4f, 1f, 20f } });
+            eye.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
+            Assert.That(map.Solid(0, 1, 6), Is.True);
+            Assert.That(map.Solid(0, -1, 18), Is.False);
+        }
+
+        [Test]
+        public void Look_DoesNotGiveABoxFarUnderTheEye() {
+            var map = new CellMap(-32, 32, -16, 16, -16, 80);
+            var eye = new CellEye(map: map, world: new float[,] { { 0f, -12f, 3f, 4f, 1f, 4f } });
+            eye.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
+            Assert.That(map.Solid(0, -12, 3), Is.False);
+        }
+
+        [Test]
+        public void Look_GivesALongFloorOnlyWhereItIsSeen() {
+            var map = new CellMap(-32, 32, -16, 16, -16, 80);
+            var eye = new CellEye(map: map, world: new float[,] { { 0f, -1f, 0f, 4f, 1f, 100f } });
+            eye.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 20f, half_yaw: 90f, half_pitch: 45f);
+            Assert.That(map.Solid(0, -1, 10), Is.True);
+            Assert.That(map.Solid(0, -1, -8), Is.False);
+            Assert.That(map.Solid(0, -1, 40), Is.False);
+        }
     }
 }

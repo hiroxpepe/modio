@@ -42,7 +42,7 @@ namespace Modio.Core {
         const float NONE = -1000000f;
 
         /// <summary>How many boxes the map that grows can learn.</summary>
-        const int MOST = 512;
+        const int MOST = 4096;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]

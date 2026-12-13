@@ -83,6 +83,14 @@ namespace Modio.Core {
         /// that is in sight. It makes nothing new.
         /// </summary>
         public static void Mark(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch) {
+            Mark(truth: map, map: map, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, seen: null);
+        }
+
+        /// <summary>
+        /// The same, with two maps: what is in the way is read in the map of the real boxes (truth), and
+        /// the mark is put in the map. Each cell that is newly marked is told to seen, when it is not null.
+        /// </summary>
+        public static void Mark(CellMap truth, CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, System.Action<int, int, int>? seen) {
             int high_i = (int)System.Math.Floor(eye_x + reach);
             int high_j = (int)System.Math.Floor(eye_z + reach);
             double slope = System.Math.Tan(half_pitch * System.Math.PI / 180.0);
@@ -97,8 +105,9 @@ namespace Modio.Core {
                     double room = System.Math.Min(level * slope, System.Math.Sqrt(System.Math.Max(0f, (reach * reach) - (level * level)))) + 1.0;
                     int high_k = (int)System.Math.Floor(eye_y + room);
                     for (int k = (int)System.Math.Floor(eye_y - room); k <= high_k; k++) {
-                        if (!map.IsSeen(i: i, k: k, j: j) && Sees(map, eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, i, k, j)) {
+                        if (!map.IsSeen(i: i, k: k, j: j) && Sees(truth, eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, i, k, j)) {
                             map.MarkSeen(i: i, k: k, j: j);
+                            seen?.Invoke(i, k, j);
                         }
                     }
                 }
