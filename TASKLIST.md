@@ -3042,6 +3042,8 @@ First RED, in `SeenCellsTests`: the eye at 0.5, 1.6, 0.5, heading 0, reach 5, `h
 
 The next RED tests, one at a time: a solid box in the way hides the cell behind it (the stepping of 11.7.3), and a cell that is seen and has no box is marked seen in the map.
 
+Progress of 2026-12-13: the first part is done: `Contains` with the range and the two angles. The four tests were made first; one failed with a shell that gave false (the other three passed by chance, since false is the right answer there). Then `Contains` was written, and all 315 tests of the core pass. What is left are the two next tests above, and the join in `CellWalkEdge` (checked on the PC). This task stays open until they are done.
+
 ### TASK-071
 
 Put in on 2026-12-13, at the GO of the master (§11.7.5). Home is known only after it has been seen.
