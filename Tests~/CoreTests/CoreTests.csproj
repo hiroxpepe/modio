@@ -24,6 +24,7 @@
     <Compile Include="..\..\Scripts\Core\StartPress.cs" />
     <Compile Include="..\..\Scripts\Core\SeenBox.cs" />
     <Compile Include="..\..\Scripts\Core\SeenCells.cs" />
+    <Compile Include="..\..\Scripts\Core\CellEye.cs" />
     <Compile Include="..\..\Scripts\Core\CellFrontier.cs" />
     <Compile Include="..\..\Scripts\Core\LookAround.cs" />
     <Compile Include="..\..\Scripts\Core\CellGuide.cs" />
@@ -67,6 +68,9 @@
           </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="CellEyeTests.cs" />
+    <Compile Include="DebugViewKeptOutTests.cs" />
+    <Compile Include="CellGuideSeekTests.cs" />
     <Compile Include="PerceiveTests.cs" />
     <Compile Include="StageGateTests.cs" />
     <Compile Include="MemoryTests.cs" />

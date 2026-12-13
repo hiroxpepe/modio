@@ -17,10 +17,10 @@ namespace Modio.Runtime {
     // public Classes
 
     /// <summary>
-    /// Takes the body over the cells of 1 m to Home (TASK-059, TASK-064, §11.6). Put it on the Human.
-    /// It reads the ground and the blocks of the scene and the place of Home once, gives them to a
-    /// CellGuide, and each frame gives the body's place and speed to it and its buttons to every
-    /// InputMapper of the scene through a ButtonSet.
+    /// Takes the body over the cells of 1 m to Home (TASK-059, TASK-064, TASK-077, §11.6, §11.7). Put it on the Human.
+    /// It reads the ground and the blocks of the scene once and gives them to a CellEye only; the map and
+    /// the CellGuide know a box when the eye has seen it, and Home when it is in sight. Each frame it gives
+    /// the body's place and speed to the guide and its buttons to every InputMapper of the scene through a ButtonSet.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [DefaultExecutionOrder(-1000)]
@@ -46,6 +46,24 @@ namespace Modio.Runtime {
         /// <summary>The guide over the cells.</summary>
         CellGuide? _guide;
 
+        /// <summary>The map of the cells; it holds only what the eye has given (TASK-077).</summary>
+        CellMap? _map;
+
+        /// <summary>The eye over the cells.</summary>
+        CellEye? _eye;
+
+        /// <summary>The sight of the body, for the numbers of the eye.</summary>
+        Sight? _sight;
+
+        /// <summary>The place of Home, read once; the guide is told of it only when it is seen.</summary>
+        Vector3 _home;
+
+        /// <summary>True when the scene has a Home.</summary>
+        bool _has_home;
+
+        /// <summary>The number of boxes in the map at the last line of the console.</summary>
+        int _logged;
+
         /// <summary>The touch of the body, for the ground under it.</summary>
         ContactEdge? _contact;
 
@@ -65,6 +83,12 @@ namespace Modio.Runtime {
         bool _start_given;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Properties [noun, adjective]
+
+        /// <summary>The map of the cells, for the view of what is not seen (UnseenTint). Null before the start.</summary>
+        public CellMap? SeenMap => _map;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // update Methods
 
         void Awake() {
@@ -73,6 +97,10 @@ namespace Modio.Runtime {
                 _contact = gameObject.AddComponent<ContactEdge>();
             }
             _body = GetComponent<Rigidbody>();
+            _sight = GetComponent<Sight>();
+            if (_sight == null) {
+                _sight = gameObject.AddComponent<Sight>();
+            }
         }
 
         void Start() {
@@ -96,10 +124,14 @@ namespace Modio.Runtime {
             foreach (InputMapper mapper in FindObjectsByType<InputMapper>(FindObjectsSortMode.None)) {
                 mapper.UseButtonSet(set: _set);
             }
-            Debug.Log(MARK + "start boxes=" + boxes.Count + " home=" + (home != null ? home.transform.position.ToString("F2") : "none"));
+            Debug.Log(MARK + "start boxes in the scene=" + boxes.Count + " home=" + (home != null ? home.transform.position.ToString("F2") : "none"));
+            _has_home = home != null;
             if (home != null) {
-                _guide = new CellGuide(boxes: table, home_x: home.transform.position.x, home_z: home.transform.position.z);
+                _home = home.transform.position;
             }
+            _map = new CellMap(low_across: -32, high_across: 32, low_up: -16, high_up: 16, low_ahead: -16, high_ahead: 80);
+            _eye = new CellEye(map: _map, world: table);
+            _guide = new CellGuide(map: _map);
         }
 
         void Update() {
@@ -108,6 +140,17 @@ namespace Modio.Runtime {
                 return;
             }
             Vector3 place = transform.position;
+            if (_eye != null && _sight != null) {
+                _eye.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch);
+                if (_eye.Learned != _logged) {
+                    _logged = _eye.Learned;
+                    Debug.Log(MARK + "known boxes=" + _logged);
+                }
+                if (!_guide.HomeKnown && _has_home && _eye.SeesColumn(x: _home.x, z: _home.z)) {
+                    _guide.SeeHome(home_x: _home.x, home_z: _home.z);
+                    Debug.Log(MARK + "home seen at " + place.ToString("F2"));
+                }
+            }
             Vector3 speed = _body != null ? _body.linearVelocity : Vector3.zero;
             bool grounded = _contact != null && _contact.State.Standing != 0;
             WalkButtons buttons = _guide.Next(x: place.x, y: place.y, z: place.z, heading: transform.eulerAngles.y, speed: new Vector2(speed.x, speed.z).magnitude, speed_up: speed.y, grounded: grounded, time: Time.time);

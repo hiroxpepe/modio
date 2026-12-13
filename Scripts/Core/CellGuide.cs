@@ -54,6 +54,18 @@ namespace Modio.Core {
         /// <summary>True while a step is being walked; true once the last run to Home is begun.</summary>
         bool _walking, _touching;
 
+        /// <summary>The cells that are done, as the cell of the body when it was looked round (TASK-077).</summary>
+        readonly HashSet<(int i, int k, int j)> _done = new HashSet<(int i, int k, int j)>();
+
+        /// <summary>The places (across, ahead) of an edge that has no way to it.</summary>
+        readonly HashSet<(int i, int j)> _blocked = new HashSet<(int i, int j)>();
+
+        /// <summary>The place of the edge the body goes to while Home is not known.</summary>
+        int _seek_i, _seek_j;
+
+        /// <summary>True once the note that there is no edge to go to was given.</summary>
+        bool _waited;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
@@ -103,7 +115,7 @@ namespace Modio.Core {
         /// <summary>The buttons for now.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             Note = "";
-            if (Ended || !HomeKnown) {
+            if (Ended) {
                 return WalkButtons.None;
             }
             WalkButtons held = WalkButtons.None;
@@ -131,7 +143,7 @@ namespace Modio.Core {
             if (!find(x: x, feet: y - FEET, z: z, i: out int i, k: out int k, j: out int j, place_x: out float place_x, place_z: out float place_z)) {
                 return held;
             }
-            if (i == _goal_i && j == _goal_j) {
+            if (HomeKnown && i == _goal_i && j == _goal_j) {
                 _touching = true;
                 _walking = true;
                 _walk.BeginTo(target_x: _home_x, target_z: _home_z, x: x, y: y, z: z, time: time);
@@ -139,9 +151,24 @@ namespace Modio.Core {
                 return _walk.Next(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
             }
             if (_way is null || _at >= _way.Count || (i, k, j) != _want) {
-                _way = CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j);
+                if (!HomeKnown && !pickEdge(i: i, k: k, j: j)) {
+                    if (!_waited) {
+                        _waited = true;
+                        Note += "no edge to go to";
+                    }
+                    return WalkButtons.None;
+                }
+                _waited = false;
+                _way = HomeKnown
+                    ? CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j)
+                    : CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j);
                 _at = 0;
                 if (_way.Count == 0) {
+                    if (!HomeKnown) {
+                        _blocked.Add((_seek_i, _seek_j));
+                        Note += "no way to the edge (" + _seek_i + "," + _seek_j + ")";
+                        return WalkButtons.None;
+                    }
                     Ended = true;
                     Note += "no way from (" + i + "," + k + "," + j + ")";
                     return WalkButtons.None;
@@ -165,6 +192,26 @@ namespace Modio.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        // The edge of the known that is the nearest to the cell of the body, leaving out the cells that are done and
+        // the edges with no way. When it is over the cell of the body itself, that cell is put in the cells that are
+        // done (the look round with a turn comes with TASK-073) and the search is made again. False when there is none.
+        bool pickEdge(int i, int k, int j) {
+            for (int tries = 0; tries < 8; tries++) {
+                bool found = CellFrontier.Nearest(map: _map, from_i: i, from_k: k, from_j: j, skip: (a, b, c) => _done.Contains((a, b, c)) || _blocked.Contains((a, c)), goal_i: out int goal_i, goal_j: out int goal_j);
+                if (!found) {
+                    return false;
+                }
+                if (goal_i == i && goal_j == j) {
+                    _done.Add((i, k, j));
+                    continue;
+                }
+                _seek_i = goal_i;
+                _seek_j = goal_j;
+                return true;
+            }
+            return false;
+        }
 
         // The cell the body is in: of the cells round it that it can stand in, at about the height of
         // its feet, the one whose place to stand at is nearest. False when there is none.

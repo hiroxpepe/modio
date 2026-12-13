@@ -81,6 +81,7 @@ change in as a commit.
 + [ ] TASK-074 [PHASE-06]: Show the cells that are not seen, for the one who looks
 + [ ] TASK-075 [PHASE-06]: Give the mind two doors and let fear and sense of direction show
 + [ ] TASK-076 [PHASE-06]: Press Start at Title and Ending by a part of the scene
++ [ ] TASK-077 [PHASE-06]: Reach Home with only what is seen, with no turn of the body yet
 
 ## Detail
 
@@ -3178,3 +3179,37 @@ Blocked until `animo` holds the sense of direction (not found in the code on 202
 Put in on 2026-12-13, at the GO of the master (§11.7.1 row 10). The press of Start at Title and at Ending by a part of the scene.
 
 Today these two presses are made by Webio, with `runtime.simulate_key`. A part of the scene (`Runtime`) must press Start there, by the same rule table of germio.json. How a part reads that table at run time is not known yet: first read it in `germio` (a reading only, no code), and write the answer in this task. Then the first RED is written.
+
+### TASK-077
+
+Put in on 2026-12-13, on the word of the master: first make grey what is not seen, show again what is seen, then reach the goal; the turn of the body comes later. It joins `TASK-069` to `TASK-072` and `TASK-074` in one road, with no turn of the body.
+
+Files: `Scripts/Core/CellEye.cs`, `Tests~/CoreTests/CellEyeTests.cs`, `Tests~/CoreTests/CellGuideSeekTests.cs`, `Scripts/Core/CellGuide.cs`; then, checked on the PC, `Runtime/CellWalkEdge.cs` and `Runtime/UnseenTint.cs` (`TASK-074`).
+
+What is made, in the core:
+
+1. `public sealed class CellEye` with `public CellEye(CellMap map, float[,] world)`. The map is empty (the block of `TASK-069`). `world` is the table of every box of the scene; only the eye reads it, and the guide never does.
+2. `public void Look(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch)`. When the cell of the eye (the floor of x and of z) is not the cell of the last call, each box of `world` is cut by `SeenBox.Clip` to the square round the middle of that cell. It is given to `Learn` when the cut differs from the cut last given for the same box, and not when it does not touch the square. Then, when the cell changed, or the heading turned 30 degrees or more since the last mark, `SeenCells.Mark` is called.
+3. `public int Learned { get; }`: the number of boxes given to `Learn`.
+4. `public bool SeesColumn(float x, float z)`: true when a cell of the column over that place, from `LowUp` to `HighUp`, is marked as seen in the map. The edge uses it to call `SeeHome`.
+
+What is changed in `CellGuide` (items 2, 3, 4 and 6 of the rule in `TASK-073`, and item 5 with no turn). When `HomeKnown` is false, at a call with the body on the ground in the cell `c`:
+
+1. The goal is `CellFrontier.Nearest` from `c`, leaving out the cells that are done.
+2. If there is no goal, the answer is `WalkButtons.None` and `Ended` stays false. The note `no edge to go to` is given once, when the waiting begins.
+3. If the goal is another cell, the body walks the way to it, as it walks to Home.
+4. If the goal is `c` itself, `c` is put in the cells that are done and the search is made again at once. The look round with a turn is `TASK-073`, and it comes later.
+
+First RED: the four tests of `CellEyeTests` (a floor in reach is given to the map; a floor out of reach is not; a cell ahead is marked seen and a cell behind is not; the same eye cell twice gives the same `Learned`), and in `CellGuideSeekTests` one test for each level of the three: `Next_KnowingOnlyWhatItSaw_GetsToHome`. Each frame calls `Look` (with the heading of the body, the defaults of `Sight`: reach 30, half yaw 90, half pitch 45, and the eye 1.6 over the feet), then `SeeHome` when `SeesColumn` is true at Home, then `Next`. The body must meet Home within 90 seconds of game time, and `Learned` after the first call must be less than the number of boxes of the level. A level where the body has to look back to see Home may fail here; that would show that the turn is needed.
+
+Not known yet: the cost of `Look`. `Mark` reads a cube of 216000 cells at a reach of 30 m. If a test takes more than 0.1 second, the loop is cut first to the cells near the wedge of the eye, with the same answers.
+
+This task stays open until, on the PC, the NPC meets Home in the three levels while the cells that are not seen are grey.
+
+Progress of 2026-12-13: the part in the core is done, and the 343 tests of the core pass.
+
+1. `CellEye` was made with the four tests of `CellEyeTests`. A first shell that did nothing failed all four, and then the code was written.
+2. The seek rule was put in `CellGuide` (items 1 to 4 above). The three tests of `CellGuideSeekTests` failed first, and now pass: the body gets to Home in each level with only what it saw. The reach of these runs is 20 m, since at 16 m the body walks off an edge it has not seen in the third level (found, not yet put right). A run takes 0.15 to 0.22 second, which is more than the 0.1 second of the rule; the cost is `SeenCells.Mark`.
+3. `SeenCells.Mark` was made faster with the same answers: it skips a cell that is already seen, and it reads only the cells in the wedge of the eye. The tests of `SeenCells` pass as before. The turn that makes a new mark is 30 degrees (it was 10 in the first text of this task), since 10 and 30 give the same walk and 30 costs half as much.
+4. `Runtime/CellWalkEdge.cs` was joined to it: the map is empty at the start, the eye gives it what is in reach each frame, and `SeeHome` is called when `SeesColumn` is true at Home. `Runtime/UnseenTint.cs` was written for `TASK-074`, with the test `NoFileOfCoreNamesTheTint` (it passes from the start, since nothing of the core names `UnseenTint`).
+5. Not checked: the two files of `Runtime` have not been built, and nothing was run on the PC. The first thing to read there is the errors of the build.

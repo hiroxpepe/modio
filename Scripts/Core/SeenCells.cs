@@ -29,15 +29,7 @@ namespace Modio.Core {
             if ((level * level) + (up * up) > reach * reach) {
                 return false;
             }
-            float yaw = (float)(System.Math.Atan2(across, ahead) * 180.0 / System.Math.PI);
-            float turn = yaw - heading_degrees;
-            while (turn > 180f) {
-                turn -= 360f;
-            }
-            while (turn <= -180f) {
-                turn += 360f;
-            }
-            if (System.Math.Abs(turn) > half_yaw) {
+            if (!yawIn(across: across, ahead: ahead, heading_degrees: heading_degrees, half_yaw: half_yaw)) {
                 return false;
             }
             float pitch = (float)(System.Math.Atan2(up, level) * 180.0 / System.Math.PI);
@@ -92,17 +84,41 @@ namespace Modio.Core {
         /// </summary>
         public static void Mark(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch) {
             int high_i = (int)System.Math.Floor(eye_x + reach);
-            int high_k = (int)System.Math.Floor(eye_y + reach);
             int high_j = (int)System.Math.Floor(eye_z + reach);
+            double slope = System.Math.Tan(half_pitch * System.Math.PI / 180.0);
             for (int i = (int)System.Math.Floor(eye_x - reach); i <= high_i; i++) {
-                for (int k = (int)System.Math.Floor(eye_y - reach); k <= high_k; k++) {
-                    for (int j = (int)System.Math.Floor(eye_z - reach); j <= high_j; j++) {
-                        if (Sees(map, eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, i, k, j)) {
+                for (int j = (int)System.Math.Floor(eye_z - reach); j <= high_j; j++) {
+                    float across = (i + 0.5f) - eye_x;
+                    float ahead = (j + 0.5f) - eye_z;
+                    float level = (float)System.Math.Sqrt((across * across) + (ahead * ahead));
+                    if (level > reach || !yawIn(across: across, ahead: ahead, heading_degrees: heading_degrees, half_yaw: half_yaw)) {
+                        continue;
+                    }
+                    double room = System.Math.Min(level * slope, System.Math.Sqrt(System.Math.Max(0f, (reach * reach) - (level * level)))) + 1.0;
+                    int high_k = (int)System.Math.Floor(eye_y + room);
+                    for (int k = (int)System.Math.Floor(eye_y - room); k <= high_k; k++) {
+                        if (!map.IsSeen(i: i, k: k, j: j) && Sees(map, eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, i, k, j)) {
                             map.MarkSeen(i: i, k: k, j: j);
                         }
                     }
                 }
             }
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        // True when the place across and ahead of the eye is within half_yaw of the heading.
+        static bool yawIn(float across, float ahead, float heading_degrees, float half_yaw) {
+            float yaw = (float)(System.Math.Atan2(across, ahead) * 180.0 / System.Math.PI);
+            float turn = yaw - heading_degrees;
+            while (turn > 180f) {
+                turn -= 360f;
+            }
+            while (turn <= -180f) {
+                turn += 360f;
+            }
+            return System.Math.Abs(turn) <= half_yaw;
         }
     }
 }
