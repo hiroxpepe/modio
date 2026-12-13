@@ -3113,6 +3113,26 @@ The reason for each turn goes in the log (11.7.6 row 7); the log line is made in
 
 Progress of 2026-12-13: the part in the core is done. The six tests were made first and four failed with a shell. One test was added to the five of the list above: `Next_TurnsTheShorterWayRound` (the heading 300 after `Cover(0f, 60f)` gives -30), since the list tested the shorter way only where both ways are equal. Then `LookAround` was written, and all 334 tests of the core pass; each of the six takes 6 ms or less. What is left: (1) the way `CellGuide` uses `Nearest` and `LookAround` together when Home is not known (what it does at an edge cell, and how a place that is done is left out of the next search of `Nearest`); no rule for this is written yet, and it is put to the master first; (2) the log line with the reason (11.7.6 rows 7 and 8) made in `CellWalkEdge`, and the check on the PC that the total turned in one place is not over 360 degrees. This task stays open until then.
 
+Rule of 2026-12-13 for the guide when Home is not known, put in at the OK of the master. It is the last sentence of `TASK-072` and the first item left above. The first RED of it is written when the items under "Not known yet" are settled.
+
+When `HomeKnown` is false, at each `Next` call with the body on the ground in the cell `c` (the cell that `find` gives):
+
+1. The caller has already called `SeenCells.Mark` for this tick, so the marks of the map are new, and it has called `SeeHome` if Home was seen. The guide only reads the map.
+2. The goal is `CellFrontier.Nearest` from `c`, leaving out the cells that are done. A place is a cell, and it is done when `LookAround.Done` was true while the body stood in it. (`CellFrontier.Nearest` gets a second form with one more parameter, a test of the cells to leave out; the form of today stays and gives no cell to leave out.)
+3. If there is no goal, `Next` gives `WalkButtons.None` and `Ended` stays false, for the marks may come at a later tick. A note `no edge to go to` is given once, when the waiting begins.
+4. If the goal is over another cell than `c` (across or ahead), the body walks the way to it, as it walks to Home (`CellWay.Find` and the same steps).
+5. If the goal is `c` itself, the body looks around: `LookAround.Cover` is called with the heading of the body; then `LookAround.Next(heading, false, false)`. If it gives a turn, the guide gives the button that turns the body to that side. If it gives null, `c` is put in the cells that are done, `LookAround.NewPlace` is called, and the search of item 2 is made again at once.
+6. When the body is in a new cell, `LookAround.NewPlace` is called.
+7. Each turn gives a note with the reason `no_edge_in_view` and the angle (11.7.6 rows 7 and 8).
+
+Why a place must be done: the cells at the feet are under the angle of the eye (45 degrees up or down), so the eye never sees them, and the cell where the body stands would be an edge for ever.
+
+What changes in the tests of `TASK-071`: `Next_GivesNoButtonWhileHomeIsNotKnown` is still true, for the map in it has no cell that is seen, so the guide waits (item 3).
+
+The first RED that can be written now, in `CellFrontierTests`: `Nearest_LeavesOutACellThatIsDone`: the same floor and marks as in `Nearest_GivesTheCellThatTouchesAnUnseenCell` (the floor, only `(0, 0, 8)` seen, the start `(0, 0, 5)`); with a test that is true for the cell `(0, 0, 8)` only, the answer is false.
+
+Not known yet: (a) the button that turns the body, and for how long it is held for a turn of an angle (the speed of the turn is in `Human` of `germio`); (b) the `half_yaw` that `LookAround.Cover` takes, and the height of the eye (both from `Sight`); (c) if the body has a head that turns without the body (11.7.6): if it has, a turn of the head comes first.
+
 ### TASK-074
 
 Put in on 2026-12-13, at the GO of the master (§11.7.8). A view of what is not seen, for the one who looks.
