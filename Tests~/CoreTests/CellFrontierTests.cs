@@ -55,5 +55,12 @@ namespace Modio.Tests.Core {
             Assert.That(CellFrontier.Nearest(map, 0, 0, 5, out int goal_i, out int goal_j), Is.True);
             Assert.That((goal_i, goal_j), Is.EqualTo((0, 7)));
         }
+
+        [Test]
+        public void Nearest_LeavesOutACellThatIsDone() {
+            CellMap map = block(floor: true);
+            map.MarkSeen(0, 0, 8);
+            Assert.That(CellFrontier.Nearest(map, 0, 0, 5, (i, k, j) => i == 0 && k == 0 && j == 8, out _, out _), Is.False);
+        }
     }
 }

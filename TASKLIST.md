@@ -3131,6 +3131,8 @@ What changes in the tests of `TASK-071`: `Next_GivesNoButtonWhileHomeIsNotKnown`
 
 The first RED that can be written now, in `CellFrontierTests`: `Nearest_LeavesOutACellThatIsDone`: the same floor and marks as in `Nearest_GivesTheCellThatTouchesAnUnseenCell` (the floor, only `(0, 0, 8)` seen, the start `(0, 0, 5)`); with a test that is true for the cell `(0, 0, 8)` only, the answer is false.
 
+Done on 2026-12-13: that test was made first and failed with a shell that did not use the test of the cells to leave out. Then the second form of `CellFrontier.Nearest` was written (the form of today now calls it with no test), and all 335 tests of the core pass; the new test takes 7 ms. The rest of the rule, items 1 to 7, is not written yet in code.
+
 Not known yet: (a) the button that turns the body, and for how long it is held for a turn of an angle (the speed of the turn is in `Human` of `germio`); (b) the `half_yaw` that `LookAround.Cover` takes, and the height of the eye (both from `Sight`); (c) if the body has a head that turns without the body (11.7.6): if it has, a turn of the head comes first.
 
 ### TASK-074
