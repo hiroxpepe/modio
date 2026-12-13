@@ -61,6 +61,7 @@ Checked on 2026-12-13:
 + The sense of direction is in the spec of `animo` (`docs/animo_spec.md`, on a
   Kind and on a Persona), but no file of code in `animo` holds it.
 + Whether the Need `curiosity` is the right door for Tie and Edge is a guess.
++ Fatigue is a Need of `animo` too (`fatigue`). Section 5 reads it for the cost of a climb. That it is the right door for the climb is a guess.
 
 ---
 
@@ -69,33 +70,81 @@ Checked on 2026-12-13:
 + A route point reads doors only.
 + With every door at the middle, each route point does what it does now, so
   the runs on the PC do not change.
-+ Until `animo` gives the doors, a stub gives them. The stub is a fixed table
-  of door values for named natures, and the word stub is in its name. It is
-  taken out when a real part gives the doors from `animo`. The tasklist holds
-  this condition.
++ Until `animo` gives the doors, a stub gives them. The stub holds the doors and
+  moves them by the rules of section 5. The word stub is in its name. It is taken
+  out when a real part gives the doors from `animo`. The tasklist holds this
+  condition.
 + A new route point is put in the table of section 2 first, and then in the
   code.
 
 ---
 
-## 5. Why the route is the same each time
+## 5. Why the route must differ each time
 
-Checked in the code on 2026-12-13:
+On 2026-12-13 the master said that a route that is the same each time is wrong at the
+root: a person does not walk the same way to the office each day, and the
+difference is not a random number.
+
+Why it is the same now (checked in the code on 2026-12-13):
 
 + There is no random number in `Scripts` or `Runtime`.
-+ The body moves in fixed steps, and the start and the map are the same each
-  time.
-+ Each route point has one fixed answer.
++ The costs are constants, and the search takes the one way of least cost.
++ The guide does not read the mind, and what happened in a run is not carried to
+  the next run.
 + In the runs on the PC on the same day, the choices were the same each time.
   Only the angle of a turn moved, by up to 5 degrees.
+
+Why the way of a person differs, and what is made of it:
+
+| No. | Why the way of a person differs | What is made |
+| --- | --- | --- |
+| 1 | The state of the day: hurry, being tired, mood. The same way feels long or short. | The cost that the NPC feels is the base cost times a factor from the doors (rule A). |
+| 2 | Several ways are near in length. The one taken is not the only shortest. | With the felt costs, a small change of a door turns the least way to another near way. No band of near costs is made first (Search-5 in section 6 is not chosen). |
+| 3 | The world changes: signals, people, weather. | Not made. The levels do not move now (section 7). |
+| 4 | The body is not exact: the place of the foot is not the same each time. | Not made. The body already turns by up to 5 degrees, but the cells of the route do not change by it. |
+
+Rules:
+
++ Rule A, the felt cost. The cost that the search uses is the base cost times a
+  factor. The factor is 1 when the door is at the middle or under it. It goes up
+  as the door goes up. It is never under 1. The first guess of which door goes
+  with which cost (not checked):
+
+  | No. | Door | Cost it raises |
+  | --- | --- | --- |
+  | 1 | Fear | A jump and a drop |
+  | 2 | Fatigue | A climb |
+
+  The doors Curiosity and Sense of direction do not change a cost. They are read
+  by Tie, Goal, Edge and Look (section 2).
++ Rule B, the goal. The factor is never under 1, and it has an end (it is not without limit). So a way
+  that exists stays open, the NPC reaches the goal, and the straight-run guess
+  (`CellWay.Far`) is still under the real cost.
++ Rule C, the carry. The doors are not set back at the start of a run. What
+  happened in a run moves them by fixed rules, through `IMind.Affect(need, delta)`:
+  running and climbing raise Fatigue, a drop or a fall raises Fear, and time
+  brings each door back toward the middle. The size of each move is not set here.
+  It is set in the tasklist, and measured on the PC. Until `animo` gives it, the
+  stub moves the doors by these rules.
++ Rule D, no random number. The same doors give the same route. The routes differ
+  between runs because the doors are not the same at the start of each run. The
+  log holds the doors at the start of each run, so a run can be made again.
++ With every door at the middle, each route point does what it does now (section
+  4), since the factor is 1.
+
+What this does not do:
+
++ On a map that has one way only, the route is the same. Where Home is not seen,
+  Edge, Goal, Look and Tie still change with the doors, so the search for Home
+  differs even on such a map (not checked: section 7).
 
 ---
 
 ## 6. Candidates (not chosen)
 
 Each name is the route point and the number of the candidate. The one marked
-"now" is what the code does now. Sight has one candidate and Search has four.
-The others have five.
+"now" is what the code does now. Sight has one candidate and Search has five.
+The others have five, and Cost has six.
 
 Sight (now: reach 30, half yaw 90, half pitch 45, eye height 1.6):
 
@@ -125,6 +174,7 @@ down, jump 1.2 and 0.25 for each cell, a corner 1.414 times):
 | Cost-3 | Bold: a jump costs less | |
 | Cost-4 | Lazy: a climb costs more | `animo` has a fatigue Need |
 | Cost-5 | Keep to seen floor: a cell on an edge, or next to a drop, costs more | |
+| Cost-6 | Felt cost: the base cost times a factor from Fear and Fatigue (rule A of section 5) | The first to build for a route that differs each time |
 
 Search:
 
@@ -134,6 +184,7 @@ Search:
 | Search-2 | Go to the cell nearest to Home, and come back at a dead end | Not the shortest |
 | Search-3 | Go on as far as it can, and come back at a dead end | Not the shortest |
 | Search-4 | Go the way that was gone before | Needs a memory |
+| Search-5 | Take any way within a band of the least cost, by the doors | Not chosen: with Cost-6 a small change of a door already turns the least way |
 
 Tie:
 
@@ -184,4 +235,7 @@ Look:
   another route exists is not checked. If there is none, Cost and Moves may
   show little there. A map made on the desk with two routes is needed to test
   them.
-+ Which candidates are made first. It waits for the master.
++ Which candidates are made first. Cost-6 (section 5) is the first for a route that differs each time. The others wait for the master.
++ The first guess of the door for each cost (rule A of section 5), and the size of each move of the doors (rule C). Both are measured on the PC.
++ How many different routes come in 10 runs of each of Level_1, Level_2 and Level_3, on the PC. A level with one way only gives one route.
++ The world that changes (row 3 of section 5): the levels do not move now, so it is not made.
