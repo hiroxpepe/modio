@@ -2662,7 +2662,7 @@ How to read it: `edges` 0 says there was nothing to go to. `edges` more than 0 w
 | 4 | In a turn | While the body turns, an edge in a cell that is not `stood`, or a way to Home, ends the turn at once |
 | 5 | Done and blocked | They stay as in 11.7.5 |
 
-The rule is for the choice of the edge. It does not change when the guide ends (11.7.6) and it does not change the ways of Goal and of Look. The way of Look-3 (to look round in a new place before it goes to an edge) is the opposite of this rule and is not changed here; it is the master who says whether it stays.
+The rule is for the choice of the edge. It does not change when the guide ends (11.7.6) and it does not change the ways of Goal and of Look. The way of Look-3 (to look round in a new place before it goes to an edge) is the opposite of this rule; the master said on 2026-12-13 that it goes, and it is changed in 11.7.14.
 
 **The line of a turn.** The note of a turn is now:
 
@@ -2671,7 +2671,7 @@ The rule is for the choice of the edge. It does not change when the guide ends (
 | No. | Word | What it says |
 | --- | --- | --- |
 | 1 | `A` | The angle of the turn, in degrees |
-| 2 | `reason` | `no_edge_in_view`: no edge at all. `own_edge`: the nearest edge is under the feet and there is no edge in a cell that is not `stood`. `look_first`: the way of Look-3 |
+| 2 | `reason` | `no_edge_in_view`: no edge at all. `own_edge`: the nearest edge is under the feet and there is no edge in a cell that is not `stood`. `look_first` is not given any more (11.7.14) |
 | 3 | `U` and `D` | `U` is how many of the 8 cells round the body, at its level, are not seen. `D` is 8 digits, one for each of those cells, in the order of (across, ahead): (-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1). 1 is not seen |
 | 4 | `E` | The edges that are not done and not blocked, in a cell other than the one of the body, in 12 cells across and ahead and 3 up and down of the body |
 | 5 | `F` | Of those, the ones in cells that are not `stood` |
@@ -2680,3 +2680,20 @@ The rule is for the choice of the edge. It does not change when the guide ends (
 + The edges are counted only when a turn is begun, in a block of about 4 000 cells. No string is made and no garbage is made (11.7.10).
 
 **The check on the PC.** Level_2, three runs: the turns are not as many as 11, 3 and 7, and none is at the start; each run reaches Home. The seeds 0 to 40 on the three levels on the desk (123 runs) reach Home in a number of runs that is not smaller than before (116).
+
+#### 11.7.14 The way of Look-3 does not look first (2026-12-13, `TASK-097`)
+
+The way of Look-3 made the body turn in each new place, also with an edge in view. The turns had no aim: the body turned, went on, turned and came back. The master said that a body with a clear way goes on. Every way of Look now turns only when it has a reason.
+
+| No. | Point | The rule |
+| --- | --- | --- |
+| 1 | When | A turn is begun only when no edge in a cell that is not `stood` and no way to Home is known (11.7.6, 11.7.13 row 3). This holds for all four ways of Look |
+| 2 | Look-3 | The first turn in a place is to the direction that is not seen and is nearest to the back of the body (the heading plus 180 degrees). The turns after it are as in the other ways, to the direction nearest to the heading |
+| 3 | Look-1, Look-2, Look-4 | They stay as they were |
+| 4 | The reason | The note of a turn does not give `look_first` any more. The reasons are `own_edge` and `no_edge_in_view` (11.7.13) |
+| 5 | The number of ways | It stays 4. No number is moved, so the notes of the old runs keep their sense |
+| 6 | Garbage | None. The first turn adds no string and no list |
+
+**The check on the desk.** The seeds 0 to 40 on the three levels (123 runs, `StubMind`): Home is reached in a number of runs that is not smaller than 116, and the turns of the 123 runs are not as many as 2 227 (the number with the way of Look-3 as it was).
+
+**The check on the PC.** Level_2, three runs: no line of the log has `look_first`, and in each run that has the way of Look-3 the turns are not more than in the other runs by more than 2.

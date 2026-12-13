@@ -34,7 +34,7 @@ namespace Modio.Core {
         const int AROUND = 12, AROUND_UP = 3;
 
         /// <summary>The reasons of a turn of the look round (TASK-096).</summary>
-        const int WHY_NO_EDGE = 0, WHY_OWN_EDGE = 1, WHY_LOOK_FIRST = 2;
+        const int WHY_NO_EDGE = 0, WHY_OWN_EDGE = 1;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
@@ -513,10 +513,6 @@ namespace Modio.Core {
         bool seekEdge(int i, int k, int j, float heading, out WalkButtons held, out bool edge) {
             held = WalkButtons.None;
             edge = false;
-            _why = WHY_LOOK_FIRST;
-            if (_look_way == 2 && lookRound(i: i, k: k, j: j, heading: heading, held: out held)) {
-                return true;
-            }
             Seek seek = pickEdge(i: i, k: k, j: j);
             if (seek == Seek.Edge) {
                 edge = true;
@@ -543,7 +539,12 @@ namespace Modio.Core {
                 _first_turn = true;
             }
             _look.Cover(heading_degrees: heading, half_yaw: LookHalfYaw);
-            float? toward = _look_way == 3 && _first_turn && HomeKnown ? bearing(from_x: i + 0.5f, from_z: j + 0.5f, to_x: _home_x, to_z: _home_z) : null;
+            float? toward = null;
+            if (_first_turn && _look_way == 3 && HomeKnown) {
+                toward = bearing(from_x: i + 0.5f, from_z: j + 0.5f, to_x: _home_x, to_z: _home_z);
+            } else if (_first_turn && _look_way == 2) {
+                toward = heading + 180f;
+            }
             _first_turn = false;
             float? turn = _look.Next(heading_degrees: heading, edge_in_view: false, home_in_view: false, toward: toward);
             if (turn is null) {
@@ -555,7 +556,7 @@ namespace Modio.Core {
             held = turn.Value > 0f ? WalkButtons.Right : WalkButtons.Left;
             _note.Append("turn ");
             putInt(value: (int)System.Math.Round(turn.Value));
-            _note.Append(_why == WHY_OWN_EDGE ? " own_edge" : _why == WHY_LOOK_FIRST ? " look_first" : " no_edge_in_view");
+            _note.Append(_why == WHY_OWN_EDGE ? " own_edge" : " no_edge_in_view");
             putAround(i: i, k: k, j: j);
             return true;
         }

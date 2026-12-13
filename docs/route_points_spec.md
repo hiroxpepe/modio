@@ -207,7 +207,7 @@ set and not measured.
 | 8 | Edge (5) | 4 Edge-5 | The edge with the most cells next to it that are not seen |
 | 9 | Look (4) | 0 Look-1 (now) | Only when stuck, the nearest direction first, the right side on a tie |
 | 10 | Look (4) | 1 Look-2 | The left side on a tie |
-| 11 | Look (4) | 2 Look-3 | The body looks round at each new place before it goes to an edge |
+| 11 | Look (4) | 2 Look-3 | When a turn is needed, the first turn is to the unseen direction nearest to the back (11.7.14 of `docs/modio_spec.md`). It does not look round before it goes to an edge |
 | 12 | Look (4) | 3 Look-4 | When Home is known, the first turn is to the side of Home |
 
 Goal-2 and Goal-3 are trips to an edge, at most `MOST_TRIPS` (2) in a run, so
@@ -300,7 +300,7 @@ Look:
 | --- | --- |
 | Look-1 | Only when stuck, the nearest direction first, and the right side on a tie (now) |
 | Look-2 | The left side on a tie |
-| Look-3 | At each new cell |
+| Look-3 | The first turn to the back (the first guess of "at each new cell" was put away on 2026-12-13) |
 | Look-4 | The direction of Home first |
 | Look-5 | One turn only, and then it gives up |
 

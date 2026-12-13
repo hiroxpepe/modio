@@ -100,6 +100,7 @@ change in as a commit.
 + [ ] TASK-093 [PHASE-06]: Let the eye look down at the feet when they are not seen
 + [ ] TASK-095 [PHASE-06]: Tell why the guide ends, with the counts of its map
 + [ ] TASK-096 [PHASE-06]: Go to an edge in a cell not yet stood in before the edge under the feet
++ [ ] TASK-097 [PHASE-06]: Make the way of Look-3 turn to the back and not look first
 
 ## Detail
 
@@ -3755,3 +3756,26 @@ Files: `Scripts/Core/CellGuide.cs`, new `Tests~/CoreTests/CellGuideFreshEdgeTest
 Done on 2026-12-13: the 6 tests of `CellGuideFreshEdgeTests` were made first and 5 of them failed (the test of garbage held at 0 bytes), then the code made them pass; all 546 tests of the core and the 106 of the conventions pass. The check on the desk (seeds 0 to 40 on the three levels, 123 runs) gives 116 runs that reach Home, as before. In those runs no turn had the reason `own_edge` or `no_edge_in_view`: all 2 227 turns were of the way of Look-3 (`look_first`), which turns in each new place by its own rule and is not changed here. The runs of the other ways of Look make no turn when an edge is before the body.
 
 Not made in this task: a change of when the guide ends, the way of Look-3, and the jump (`TASK-094`).
+
+### TASK-097
+
+A part of `TASK-089`: the way of Look-3 turns in each new place before it goes to an edge, also when an edge is in view (11.7.13 and 11.7.14 of `docs/modio_spec.md`). On the PC the turns that had no aim came only from this way. The master said on 2026-12-13 that a body with a clear way goes on.
+
+Files: `Scripts/Core/CellGuide.cs`, `Tests~/CoreTests/CellGuideFreshEdgeTests.cs`, and the two docs.
+
+**The code.**
+
++ In `seekEdge`: take away the line `_why = WHY_LOOK_FIRST;` and the `if (_look_way == 2 && lookRound(...))` block with it. Take away the constant `WHY_LOOK_FIRST` and its word `look_first` in `lookRound`; the note then has `own_edge` or `no_edge_in_view` only.
++ In `lookRound`: the argument `toward` of `_look.Next` is now: when `_first_turn` is true, the bearing to Home if `_look_way == 3` and `HomeKnown` (as now); else, if `_look_way == 2`, the heading plus 180; else null. No new field, no string and no list.
++ `Look`, `Habit` and the numbers of the ways do not change.
+
+**Tests** (in `CellGuideFreshEdgeTests`, `namespace Modio.Tests.Core`, each in 0.1 second). The test `Next_WithTheWayOfLookThree_GivesTheReasonLookFirst` is taken away, as the spec no longer holds it. The new tests:
+
++ `Next_WithTheWayOfLookThree_AndAnEdgeInView_DoesNotTurn`: the seed of Look-3 as in the old test, a `StubMind` with it, the same map and floor as the old test. The first note does not contain `look_first` and does not contain `turn`.
++ `Next_WithTheWayOfLookThree_TurnsFirstToTheBack`: the seed of Look-3, the map and floor of `Next_WhenItTurns_MakesNoGarbage`, a heading of 0. The first note matches `turn 180 no_edge_in_view` or `turn -180 no_edge_in_view` or `turn 180 own_edge`; the test reads the note of the same map with the seed 0 and holds that its angle is not 180 (it is a side of 135).
++ `Next_WhenItTurnsWithTheWayOfLookThree_MakesNoGarbage`: as `Next_WhenItTurns_MakesNoGarbage`, with the seed of Look-3: 0 bytes.
++ The tests that are green stay green. The check on the desk of 11.7.14: Home is reached in not less than 116 runs of the 123, and the turns are not as many as 2 227.
+
+Done on 2026-12-13: the 3 new tests of `CellGuideFreshEdgeTests` were made first and all 3 failed (the first note was `turn 135 look_first`), then the code made them pass; all 548 tests of the core and the 106 of the conventions pass. The check on the desk of 11.7.14 (seeds 0 to 40, three levels, 123 runs, the eye looks down at the feet): before, Home was reached in 116 runs with 2 227 turns, all of them in the 45 runs of the way of Look-3; after, Home is reached in 119 runs with no turn at all. The check on the PC (Level_2, three runs) is not made yet.
+
+Not made in this task: the count of unseen cells for each direction (the first turn to the direction with the most unseen cells needs new data), the end of the guide, and the jump (`TASK-094`).

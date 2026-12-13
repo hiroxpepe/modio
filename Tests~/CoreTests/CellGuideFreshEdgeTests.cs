@@ -111,18 +111,49 @@ namespace Modio.Tests.Core {
             Assert.That(acted, Is.GreaterThan(0), "it stopped dead");
         }
 
-        [Test]
-        public void Next_WithTheWayOfLookThree_GivesTheReasonLookFirst() {
+        static uint lookThreeSeed() {
             uint seed = 0;
             while (seed < 100 && Habit.Of(seed: seed, point: Habit.LOOK, ways: Habit.LOOK_WAYS) != 2) {
                 seed++;
             }
             Assert.That(seed, Is.LessThan(100u), "no seed gives Look-3");
+            return seed;
+        }
+
+        [Test]
+        public void Next_WithTheWayOfLookThree_AndAnEdgeInView_DoesNotTurn() {
             var mind = new StubMind();
-            mind.Seed = seed;
+            mind.Seed = lookThreeSeed();
             string note = firstNote(map: stripMap(), boxes: new float[,] { { 1f, -1f, 5f, 2f, 1f, 10f } }, mind: mind);
-            Assert.That(note, Does.Contain("turn"));
-            Assert.That(note, Does.Contain("look_first"));
+            Assert.That(note, Does.Not.Contain("look_first"));
+            Assert.That(note, Does.Not.Contain("turn"));
+        }
+
+        [Test]
+        public void Next_WithTheWayOfLookThree_TurnsFirstToTheBack() {
+            var mind = new StubMind();
+            mind.Seed = lookThreeSeed();
+            float[,] floor = new float[,] { { 0.5f, -1f, 0.5f, 1f, 1f, 1f } };
+            string back = firstNote(map: oneCellMap(), boxes: floor, mind: mind);
+            string side = firstNote(map: oneCellMap(), boxes: floor, mind: null);
+            Assert.That(back, Does.Contain("turn 180 "));
+            Assert.That(side, Does.Not.Contain("turn 180 "));
+        }
+
+        [Test]
+        public void Next_WhenItTurnsWithTheWayOfLookThree_MakesNoGarbage() {
+            var mind = new StubMind();
+            mind.Seed = lookThreeSeed();
+            float[,] floor = new float[,] { { 0.5f, -1f, 0.5f, 1f, 1f, 1f } };
+            firstNote(map: oneCellMap(), boxes: floor, mind: mind);
+            var guide = new CellGuide(map: oneCellMap());
+            guide.Mind = mind;
+            DeskHuman body = bodyOn(boxes: floor);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0.0);
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(guide.Note, Does.Contain("turn 180 "));
+            Assert.That(bytes, Is.EqualTo(0));
         }
 
         [Test]
