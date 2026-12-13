@@ -142,7 +142,7 @@ namespace Modio.Runtime {
             }
             Vector3 place = transform.position;
             if (_eye != null && _sight != null) {
-                _eye.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch);
+                _eye.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch);
                 if (_eye.BoxCount != _logged) {
                     _logged = _eye.BoxCount;
                     log(text: MARK + "known boxes=" + _logged);

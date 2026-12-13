@@ -198,7 +198,7 @@ Sight (now: reach 30, half yaw 90, half pitch 45, eye height 1.6):
 
 | No. | Candidate |
 | --- | --- |
-| Sight-1 | The reach is shorter when fear is high (`Reach` of TASK-075, the first to build) |
+| Sight-1 | The reach is shorter when fear is high (`SightLimit.Reach` of TASK-075). Built: the reach times 1 less 0.5 times fear, a first guess |
 
 Other candidates for Sight are not listed yet.
 
@@ -318,3 +318,4 @@ Checked in the code on 2026-12-13.
 | 5 | `SharedMind` | One mind through the levels | It stays. It holds the seed of the run too |
 | 6 | The log line of the doors | It writes the doors at the start | It writes the seed too |
 | 7 | `CellGuide.Next`, `Edge`, `Look` | They do what they do now | No change in this file |
+| 8 | `SightLimit.Reach`, and the call in `Runtime/CellWalkEdge.cs` | The reach is shorter when fear is high (Sight-1, TASK-075) | It stays. The size of the loss is measured on the PC |

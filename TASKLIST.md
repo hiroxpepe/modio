@@ -3186,6 +3186,8 @@ Blocked until `animo` holds the sense of direction (not found in the code on 202
 
 The route points (the places in the rules where the nature may change the route) are kept in `docs/route_points_spec.md`. That file is the source: it holds the names, the candidates and what is not checked. The tables are not copied here, so that there is one source only.
 
+Done in part on 2026-12-13 (the part of Sight-1). `SightLimit.Reach(reach, fear)` is the reach times `1 - MOST_SHRINK * fear`, with `MOST_SHRINK` 0.5 (a first guess, set and not measured) and a fear outside 0 to 1 taken as the end. The 3 first tests and 4 tests of the form pass (`Reach_AtFullFear_IsHalfTheReach`, `Reach_AtHalfFear_IsThreeQuartersOfTheReach`, `Reach_TakesFearOutsideZeroToOneAsTheEnd` and `Reach_GrowsInStepWithTheReach`). In `Runtime/CellWalkEdge.cs` the reach given to the eye is `SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear)` when there is a mind (it needs Unity, so it is seen on the PC). The name stays `SightLimit` and does not take the name `Sight`, since `Germio` has a `Sight` too and the two would meet in `CellWalkEdge.cs`. Still open: `SenseOfDirection` and `Need` in `IMind` and `EngineMind`, which wait for `animo`, so the task stays open.
+
 ### TASK-076
 
 Put in on 2026-12-13, at the GO of the master (§11.7.1 row 10). The press of Start at Title and at Ending by a part of the scene.
