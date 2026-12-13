@@ -3135,6 +3135,14 @@ Done on 2026-12-13: that test was made first and failed with a shell that did no
 
 Not known yet: (a) the button that turns the body, and for how long it is held for a turn of an angle (the speed of the turn is in `Human` of `germio`); (b) the `half_yaw` that `LookAround.Cover` takes, and the height of the eye (both from `Sight`); (c) if the body has a head that turns without the body (11.7.6): if it has, a turn of the head comes first.
 
+Measured on the real machine on 2026-12-13 (`Level_1` of `stemic`, play at time scale 0.1, frame rate 120, `Human` read through `m_LocalRotation`; the angle is `2 * atan2(y, w)` in degrees):
+
+1. (a) The key `RightArrow` held turns the body to the right, and `LeftArrow` to the left. The speed is 120 degrees for each second of game time: four steps to the right gave 119.1, 121.1, 119.4 and 120.4, and four to the left gave 120.0, 122.0, 118.5 and 118.4. A turn of an angle is held for angle / 120 seconds. The turn stops at once when the key goes up: two reads after the key up gave the same angle (68.65). The first read after the key down was taken at the next step, so the delay of the start is not measured.
+2. (b) The `Sight` is not on `/Human`, and there is none in the whole scene (0 found). The parts of `/Human` are `Transform`, `Rigidbody`, `CapsuleCollider`, `Human_Abilities`, `Animator` and `SimpleAnimation`. So `half_yaw` and the eye height are the defaults of the code (`_half_yaw` 90, `_eye_height` 1.6, `_reach` 30, `_half_pitch` 45), which are not read from a real part. To put a `Sight` on `/Human` would be a change of the scene, and it was not done.
+3. (c) The body has the bone `/Human/Pete/Hips/Spine/Chest/UpperChest/Neck/Head`. No part that turns it apart from the body is on `/Human` (the only script is `Human_Abilities`). The code of `germio` was not read for this, so a head that turns alone is not known to exist.
+4. The clean up of the run was checked: the play was stopped, the scene was opened again with `discard`, and the errors of the `console` were 0.
+5. The ask of the run: 41 calls, with ids `20261213-012506-...`; it ran in about 20 seconds of real time.
+
 ### TASK-074
 
 Put in on 2026-12-13, at the GO of the master (§11.7.8). A view of what is not seen, for the one who looks.
