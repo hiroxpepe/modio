@@ -110,6 +110,7 @@
     <Compile Include="SeenCellsTests.cs" />
     <Compile Include="CellMapLearnTests.cs" />
     <Compile Include="CellGuideHomeTests.cs" />
+    <Compile Include="CellGuideHomeSeenTests.cs" />
   </ItemGroup>
 
 </Project>

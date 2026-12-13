@@ -3067,6 +3067,13 @@ What is made: a constructor `CellGuide(CellMap map)` with no Home; `public bool 
 
 First RED: `HomeKnown_IsFalseAtTheStart` (the map is empty), and `HomeKnown_IsTrueAfterSeeHome` (`SeeHome(0f, 28.75f)`). Then `CellWalkEdge` calls `SeeHome` when a box named `Home` is among the boxes the eye found (by `Tag` and `INameSource`), and no longer calls `GameObject.Find("Home")`.
 
+Added on 2026-12-13, since the first RED said nothing of what `Next` does while Home is not known, nor that `SeeHome` acts as the old constructor. While `HomeKnown` is false, `Next` gives `WalkButtons.None` and `Ended` stays false (the way to the edge of the known is `TASK-072`). Two more tests, in `CellGuideHomeSeenTests`, with the desk body of `DeskHuman` and `DeskLevel.Of(number: 1)`:
+
++ `Next_GivesNoButtonWhileHomeIsNotKnown`: the boxes of level 1, `new CellGuide(new CellMap(boxes))`, and the body at its start (x 0, y `DeskHuman.FEET`, z 0). For 30 frames `Next` gives `WalkButtons.None` and `Ended` is false.
++ `SeeHome_ActsAsTheOldConstructor`: two bodies at the same start, one guide made as of today with `(boxes, home_x, home_z)`, and one made with `new CellGuide(new CellMap(boxes))` and then `SeeHome(level.HomeX, level.HomeZ)`. For 300 frames, the buttons of the two guides are the same at each frame, and at the end the two bodies are at the same place (each number within 0.001).
+
+Progress of 2026-12-13: the part in the core is done. The five tests were made first and three failed with a shell (`SeeHome` did nothing, and `Next` walked to the cell 0, 0 as its goal). Then `SeeHome` and the rule that `Next` gives no button while Home is not known were written, and all 325 tests of the core pass; each of the five takes 45 ms or less. What is left is the join in `CellWalkEdge` (checked on the PC): it calls `SeeHome` when a box named `Home` is among the boxes the eye found. This task stays open until that is done.
+
 ### TASK-072
 
 Put in on 2026-12-13, at the GO of the master (§11.7.5). The edge of the known.

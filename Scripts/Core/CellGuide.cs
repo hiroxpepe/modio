@@ -37,10 +37,10 @@ namespace Modio.Core {
         readonly CellWalk _walk = new CellWalk();
 
         /// <summary>The cell of Home.</summary>
-        readonly int _goal_i, _goal_j;
+        int _goal_i, _goal_j;
 
         /// <summary>The place of Home.</summary>
-        readonly float _home_x, _home_z;
+        float _home_x, _home_z;
 
         /// <summary>The way now.</summary>
         IReadOnlyList<CellStep>? _way;
@@ -64,10 +64,19 @@ namespace Modio.Core {
             _home_z = home_z;
             _goal_i = (int)System.Math.Floor(home_x);
             _goal_j = (int)System.Math.Floor(home_z);
+            HomeKnown = true;
+        }
+
+        /// <summary>Makes the guide over a map, with no Home yet: Home is known only after it has been seen (TASK-071, §11.7.5).</summary>
+        public CellGuide(CellMap map) {
+            _map = map;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
+
+        /// <summary>True once Home is known: from the start for the guide made with the boxes, and after SeeHome for the other.</summary>
+        public bool HomeKnown { get; private set; }
 
         /// <summary>True once the body is at Home, or there is no way.</summary>
         public bool Ended { get; private set; }
@@ -81,10 +90,20 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
+        /// <summary>Takes the place of Home as seen: the goal is the cell under it.</summary>
+        public void SeeHome(float home_x, float home_z) {
+            _home_x = home_x;
+            _home_z = home_z;
+            _goal_i = (int)System.Math.Floor(home_x);
+            _goal_j = (int)System.Math.Floor(home_z);
+            _way = null;
+            HomeKnown = true;
+        }
+
         /// <summary>The buttons for now.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             Note = "";
-            if (Ended) {
+            if (Ended || !HomeKnown) {
                 return WalkButtons.None;
             }
             WalkButtons held = WalkButtons.None;
