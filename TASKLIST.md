@@ -72,7 +72,7 @@ change in as a commit.
 + [ ] TASK-065 [PHASE-06]: Make the map only from what the eye of the NPC has seen
 + [ ] TASK-066 [PHASE-06]: Give the buttons to the body of the NPC only, not to the player
 + [ ] TASK-067 [PHASE-06]: Make the NPC press Start in the right order, from Title to Ending
-+ [ ] TASK-068 [PHASE-06]: Cut a found box to the range that was seen
++ [x] TASK-068 [PHASE-06]: Cut a found box to the range that was seen
 + [ ] TASK-069 [PHASE-06]: Let the map of cells take one box at a time
 + [ ] TASK-070 [PHASE-06]: Tell which cells the eye sees
 + [ ] TASK-071 [PHASE-06]: Know Home only after it has been seen
@@ -3004,6 +3004,8 @@ First RED, in `SeenBoxTests`, each test under 0.1 second:
 + `Clip_KeepsABoxThatIsInsideTheReach`: the box `{1f, 0f, 1f, 2f, 1f, 2f}` gives the same row.
 
 Done when the three tests pass. The call of `Clip` in `BroadPhaseEdge` is joined in `TASK-069`.
+
+Result of 2026-12-13: done. The three tests were made first and two of them failed with a shell that gave null (the third passed by chance, since null is the right answer there). Then `Clip` was written, and all 308 tests of the core pass. The test project names each file one by one, so the two new files are named in `CoreTests.csproj`, and each next task must do the same.
 
 ### TASK-069
 

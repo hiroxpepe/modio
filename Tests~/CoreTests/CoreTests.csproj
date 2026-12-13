@@ -22,6 +22,7 @@
     <Compile Include="..\..\Scripts\Core\JumpFlight.cs" />
     <Compile Include="..\..\Scripts\Core\PressOrder.cs" />
     <Compile Include="..\..\Scripts\Core\StartPress.cs" />
+    <Compile Include="..\..\Scripts\Core\SeenBox.cs" />
     <Compile Include="..\..\Scripts\Core\CellGuide.cs" />
     <Compile Include="..\..\Scripts\Core\Found.cs" />
     <Compile Include="..\..\Scripts\Core\Self.cs" />
@@ -104,6 +105,7 @@
     <Compile Include="PieceDeskTests.cs" />
     <Compile Include="PressOrderTests.cs" />
     <Compile Include="StartPressTests.cs" />
+    <Compile Include="SeenBoxTests.cs" />
     <Compile Include="CellGuideHomeTests.cs" />
   </ItemGroup>
 
