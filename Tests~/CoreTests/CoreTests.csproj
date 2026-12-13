@@ -106,6 +106,7 @@
     <Compile Include="PressOrderTests.cs" />
     <Compile Include="StartPressTests.cs" />
     <Compile Include="SeenBoxTests.cs" />
+    <Compile Include="CellMapLearnTests.cs" />
     <Compile Include="CellGuideHomeTests.cs" />
   </ItemGroup>
 

@@ -41,6 +41,9 @@ namespace Modio.Core {
         /// <summary>A top kept as this or under is no top: the cell is not solid.</summary>
         const float NONE = -1000000f;
 
+        /// <summary>How many boxes the map that grows can learn.</summary>
+        const int MOST = 512;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -50,8 +53,14 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        /// <summary>The boxes, as given.</summary>
+        /// <summary>The boxes: as given, or (for the map that grows) a room of rows kept for those that are learnt.</summary>
         readonly float[,] _boxes;
+
+        /// <summary>How many rows of the boxes are in use.</summary>
+        int _box_count;
+
+        /// <summary>The cells that the eye has seen, by cell, kept as the tops are.</summary>
+        readonly bool[] _seen;
 
         /// <summary>The tops found so far, by cell: not a number when not yet looked at, under NONE when not solid.</summary>
         readonly float[] _tops;
@@ -72,7 +81,8 @@ namespace Modio.Core {
         /// <param name="boxes">Each row: the base of a box (x, y, z: the middle across, the bottom, the middle ahead), then its size (x, y, z).</param>
         public CellMap(float[,] boxes) {
             _boxes = boxes;
-            int count = boxes.GetLength(0);
+            _box_count = boxes.GetLength(0);
+            int count = _box_count;
             for (int n = 0; n < count; n++) {
                 int low_across = (int)System.Math.Floor(boxes[n, 0] - (boxes[n, 3] / 2f));
                 int high_across = (int)System.Math.Ceiling(boxes[n, 0] + (boxes[n, 3] / 2f));
@@ -94,6 +104,35 @@ namespace Modio.Core {
             _stands = new float[_tops.Length];
             _place_x = new float[_tops.Length];
             _place_z = new float[_tops.Length];
+            _seen = new bool[_tops.Length];
+            for (int n = 0; n < _tops.Length; n++) {
+                _tops[n] = float.NaN;
+                _stands[n] = float.NaN;
+            }
+        }
+
+        /// <summary>
+        /// Makes an empty map of a fixed block of cells, for the map that grows (TASK-069, §11.7.4).
+        /// The block is from the low number to just under the high number on each line, with the
+        /// same room round it as the other map has.
+        /// </summary>
+        public CellMap(int low_across, int high_across, int low_up, int high_up, int low_ahead, int high_ahead) {
+            _boxes = new float[MOST, 6];
+            _box_count = 0;
+            LowAcross = low_across;
+            HighAcross = high_across;
+            LowUp = low_up;
+            HighUp = high_up;
+            LowAhead = low_ahead;
+            HighAhead = high_ahead;
+            _count_across = (HighAcross - LowAcross) + (2 * ROOM);
+            _count_up = (HighUp - LowUp) + (2 * ROOM);
+            _count_ahead = (HighAhead - LowAhead) + (2 * ROOM);
+            _tops = new float[_count_across * _count_up * _count_ahead];
+            _stands = new float[_tops.Length];
+            _place_x = new float[_tops.Length];
+            _place_z = new float[_tops.Length];
+            _seen = new bool[_tops.Length];
             for (int n = 0; n < _tops.Length; n++) {
                 _tops[n] = float.NaN;
                 _stands[n] = float.NaN;
@@ -164,6 +203,48 @@ namespace Modio.Core {
             return _stands[at] <= NONE ? null : _stands[at];
         }
 
+        /// <summary>Takes one box (the row as the other map takes it) and clears what was kept for the cells it covers, and for no other.</summary>
+        public void Learn(float[] box) {
+            if (_box_count >= _boxes.GetLength(0)) {
+                return;
+            }
+            for (int n = 0; n < 6; n++) {
+                _boxes[_box_count, n] = box[n];
+            }
+            _box_count++;
+            int low_across = (int)System.Math.Floor(box[0] - (box[3] / 2f));
+            int high_across = (int)System.Math.Ceiling(box[0] + (box[3] / 2f));
+            int low_up = (int)System.Math.Floor(box[1]);
+            int high_up = (int)System.Math.Ceiling(box[1] + box[4]);
+            int low_ahead = (int)System.Math.Floor(box[2] - (box[5] / 2f));
+            int high_ahead = (int)System.Math.Ceiling(box[2] + (box[5] / 2f));
+            for (int i = low_across; i < high_across; i++) {
+                for (int k = low_up; k < high_up; k++) {
+                    for (int j = low_ahead; j < high_ahead; j++) {
+                        int at = placeOf(i: i, k: k, j: j);
+                        if (at >= 0) {
+                            _tops[at] = float.NaN;
+                            _stands[at] = float.NaN;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Marks the cell as seen by the eye.</summary>
+        public void MarkSeen(int i, int k, int j) {
+            int at = placeOf(i: i, k: k, j: j);
+            if (at >= 0) {
+                _seen[at] = true;
+            }
+        }
+
+        /// <summary>True when the cell has been marked as seen.</summary>
+        public bool IsSeen(int i, int k, int j) {
+            int at = placeOf(i: i, k: k, j: j);
+            return at >= 0 && _seen[at];
+        }
+
         /// <summary>
         /// True when the body can run in a straight line from one place to another: at each point of
         /// the line there is a top under its feet, no more than the step off the one before, and no
@@ -177,7 +258,7 @@ namespace Modio.Core {
                 float x = from_x + ((to_x - from_x) * n / count);
                 float z = from_z + ((to_z - from_z) * n / count);
                 float? top = null;
-                for (int box = 0; box < _boxes.GetLength(0); box++) {
+                for (int box = 0; box < _box_count; box++) {
                     float high = _boxes[box, 1] + _boxes[box, 4];
                     bool over = System.Math.Abs(x - _boxes[box, 0]) <= (_boxes[box, 3] / 2f) + NEAR && System.Math.Abs(z - _boxes[box, 2]) <= (_boxes[box, 5] / 2f) + NEAR;
                     if (over && high <= height + step + NEAR && (top is null || high > top)) {
@@ -228,7 +309,7 @@ namespace Modio.Core {
             x = across;
             z = ahead;
             float? top = null;
-            for (int n = 0; n < _boxes.GetLength(0); n++) {
+            for (int n = 0; n < _box_count; n++) {
                 float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
                 float cover = System.Math.Min(k + 1f, high) - System.Math.Max(k, bottom);
                 if (cover < COVER - NEAR) {

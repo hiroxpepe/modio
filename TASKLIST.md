@@ -3023,6 +3023,8 @@ First RED, in `CellMapLearnTests` (the numbers of the cell are checked against `
 
 Then `CellWalkEdge` gives each box found by the eye, cut by `SeenBox.Clip`, to `Learn`, and the call that reads every `Collider` of the scene goes. A change in the log: the number of boxes known, at the start and at each new box.
 
+Progress of 2026-12-13: the part in the core is done. The three tests were made first; two failed with a shell that did nothing (the third passed by chance, since a cell far from the floor has no stand either way). Then `Learn`, `MarkSeen` and `IsSeen` were written, and all 311 tests of the core pass. The block of the proposal holds the three levels. The map keeps room for 512 boxes and takes no box past that, so the caller must give a box only when it is new or cut in another way: the same thing seen twice must not use up the room. What is left is the join in `CellWalkEdge`, an engine call that is checked on the PC. This task stays open until that join is done.
+
 ### TASK-070
 
 Put in on 2026-12-13, at the GO of the master (§11.7.3). Which cells the eye sees.
