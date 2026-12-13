@@ -107,5 +107,69 @@ namespace Modio.Tests.Core {
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
             Assert.That(found, Is.True);
         }
+
+        [Test, Description("A start outside the block, over a floor that goes past it: the way is the same as that of CellWay")]
+        public void Find_FromAStartOutsideTheBlock_GivesTheSameWayAsCellWay() {
+            CellMap map = farFloorMap();
+            var search = new CellSearch(map: map);
+            var way = new List<CellStep>();
+            bool found = search.Find(i: -2, k: 0, j: 5, goal_i: 5, goal_j: 5, way: way);
+            IReadOnlyList<CellStep> old = CellWay.Find(map: map, i: -2, k: 0, j: 5, goal_i: 5, goal_j: 5);
+            Assert.That(old, Is.Not.Empty);
+            Assert.That(found, Is.True);
+            Assert.That(way.Count, Is.EqualTo(old.Count));
+            for (int n = 0; n < old.Count; n++) {
+                Assert.That((way[n].Move, way[n].I, way[n].K, way[n].J, way[n].Cells), Is.EqualTo((old[n].Move, old[n].I, old[n].K, old[n].J, old[n].Cells)), "step " + n);
+            }
+        }
+
+        [Test, Description("A start outside the block that is over the goal: there is a way, and the list is empty")]
+        public void Find_FromAStartOutsideTheBlockOverTheGoal_GivesTrueAndAnEmptyList() {
+            var search = new CellSearch(map: farFloorMap());
+            var way = new List<CellStep>();
+            Assert.That(search.Find(i: -2, k: 0, j: 5, goal_i: -2, goal_j: 5, way: way), Is.True);
+            Assert.That(way, Is.Empty);
+        }
+
+        [Test, Description("A start outside the block: the nearest cell is the same as that of CellWay")]
+        public void Nearest_FromAStartOutsideTheBlock_GivesTheSameCellAsCellWay() {
+            CellMap map = farFloorMap();
+            var search = new CellSearch(map: map);
+            var goal = new ColumnGoal(i: 5, j: 5);
+            bool found = search.Nearest(i: -2, k: 0, j: 5, goal: goal, goal_i: out int goal_i, goal_j: out int goal_j);
+            bool old = CellWay.Nearest(map: map, i: -2, k: 0, j: 5, is_goal: goal.IsGoal, goal_i: out int old_i, goal_j: out int old_j);
+            Assert.That(old, Is.True);
+            Assert.That(found, Is.True);
+            Assert.That((goal_i, goal_j), Is.EqualTo((old_i, old_j)));
+        }
+
+        [Test, Description("A start outside the block: after one call, 3 calls of Find and of Nearest make no garbage")]
+        public void FromAStartOutsideTheBlock_MakesNoGarbage() {
+            var search = new CellSearch(map: farFloorMap());
+            var way = new List<CellStep>(512);
+            var goal = new ColumnGoal(i: 5, j: 5);
+            search.Find(i: -2, k: 0, j: 5, goal_i: 5, goal_j: 5, way: way);
+            search.Nearest(i: -2, k: 0, j: 5, goal: goal, goal_i: out int warm_i, goal_j: out int warm_j);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            bool found = false;
+            for (int n = 0; n < 3; n++) {
+                found = search.Find(i: -2, k: 0, j: 5, goal_i: 5, goal_j: 5, way: way);
+                found = search.Nearest(i: -2, k: 0, j: 5, goal: goal, goal_i: out int goal_i, goal_j: out int goal_j) && found;
+            }
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+            Assert.That(found, Is.True);
+            Assert.That(way, Is.Not.Empty);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        // A map of a small block, with a floor that goes past the block on every side: a start 2 cells across of the
+        // block has steps into it.
+        static CellMap farFloorMap() {
+            var map = new CellMap(0, 10, 0, 4, 0, 10);
+            map.Learn(box: new float[] { 2f, -1f, 5f, 24f, 1f, 24f });
+            return map;
+        }
     }
 }

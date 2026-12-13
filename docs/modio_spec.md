@@ -2477,6 +2477,8 @@ The bar of 3.7 holds for the guide too: a call of `Next` makes no garbage once t
 + `CellWay.Find` and `CellWay.Nearest` stay, for the older tests. They make garbage, and they give the same answer as `CellSearch`.
 + The cells that are done, looked round or blocked are kept in flat arrays of the same block, not in a `HashSet`.
 + The note of a step is built in a `StringBuilder` that is kept. `Note` makes the string when it is read; `NoteLength` tells if there is one.
-+ Not counted: the first call of a method (the runtime makes it ready), a search larger than any before (the heap grows once), and the text of `Debug.Log` in `CellWalkEdge`, which is written only when a note is given.
++ Not counted: the first call of a method (the runtime makes it ready) and a search larger than any before (the heap grows once).
++ A start outside the block of the search makes no garbage either: `CellSearch` looks at the steps from that start itself, and gives the same answer as `CellWay`.
++ `CellWalkEdge` writes its lines with `Debug.Log` only in the editor or in a development build, because a string cannot be given to `Debug.Log` with no garbage. A player of the game makes none.
 + `UnseenTint` keeps its two lists and clears them each time it builds the marks.
 + A count of the bytes of `Next`, over a run, is a test (`ZeroGarbageGuideTests`).

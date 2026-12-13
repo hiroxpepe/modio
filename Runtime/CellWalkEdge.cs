@@ -124,7 +124,7 @@ namespace Modio.Runtime {
             foreach (InputMapper mapper in FindObjectsByType<InputMapper>(FindObjectsSortMode.None)) {
                 mapper.UseButtonSet(set: _set);
             }
-            Debug.Log(MARK + "start boxes in the scene=" + boxes.Count + " home=" + (home != null ? home.transform.position.ToString("F2") : "none"));
+            log(text: MARK + "start boxes in the scene=" + boxes.Count + " home=" + (home != null ? home.transform.position.ToString("F2") : "none"));
             _has_home = home != null;
             if (home != null) {
                 _home = home.transform.position;
@@ -144,22 +144,22 @@ namespace Modio.Runtime {
                 _eye.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch);
                 if (_eye.Learned != _logged) {
                     _logged = _eye.Learned;
-                    Debug.Log(MARK + "known boxes=" + _logged);
+                    log(text: MARK + "known boxes=" + _logged);
                 }
                 if (!_guide.HomeKnown && _has_home && _eye.SeesColumn(x: _home.x, z: _home.z)) {
                     _guide.SeeHome(home_x: _home.x, home_z: _home.z);
-                    Debug.Log(MARK + "home seen at " + place.ToString("F2"));
+                    log(text: MARK + "home seen at " + place.ToString("F2"));
                 }
             }
             Vector3 speed = _body != null ? _body.linearVelocity : Vector3.zero;
             bool grounded = _contact != null && _contact.State.Standing != 0;
             WalkButtons buttons = _guide.Next(x: place.x, y: place.y, z: place.z, heading: transform.eulerAngles.y, speed: new Vector2(speed.x, speed.z).magnitude, speed_up: speed.y, grounded: grounded, time: Time.time);
             if (_guide.NoteLength > 0) {
-                Debug.Log(MARK + _guide.Note + " at " + place.ToString("F2") + " speed=" + new Vector2(speed.x, speed.z).magnitude.ToString("F2"));
+                log(text: MARK + _guide.Note + " at " + place.ToString("F2") + " speed=" + new Vector2(speed.x, speed.z).magnitude.ToString("F2"));
             }
             if (_guide.Ended && !_told) {
                 _told = true;
-                Debug.Log(MARK + "ended at " + place.ToString("F2"));
+                log(text: MARK + "ended at " + place.ToString("F2"));
             }
             if (_game == null) {
                 GameObject? system = GameObject.Find(GAME_SYSTEM);
@@ -169,7 +169,7 @@ namespace Modio.Runtime {
             if (!_start_given && _game != null && StartPress.Due(atHome: _game.Home, beaten: _game.Beat)) {
                 _start_given = true;
                 _start_frames = START_HOLD;
-                Debug.Log(MARK + "press start at " + place.ToString("F2"));
+                log(text: MARK + "press start at " + place.ToString("F2"));
             }
             if (_start_frames > 0) {
                 held |= 1 << ButtonSet.IndexOf(name: "start");
@@ -180,6 +180,13 @@ namespace Modio.Runtime {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
+
+        // Writes a line to the console, only in the editor or in a development build. In a player of the game the call is
+        // not made, and the text that is its argument is not made either (TASK-078).
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        static void log(string text) {
+            Debug.Log(text);
+        }
 
         static int heldOf(WalkButtons buttons) {
             int held = 0;

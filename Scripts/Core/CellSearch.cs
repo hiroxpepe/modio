@@ -27,6 +27,12 @@ namespace Modio.Core {
         /// <summary>The cost under which two costs are taken as the same, as in CellWay.</summary>
         const double SAME = 0.000001;
 
+        /// <summary>The cell before the start of a search, which is in the block.</summary>
+        const int NO_CELL = -1;
+
+        /// <summary>The cell before a cell that the first step of a search from outside the block reaches.</summary>
+        const int OUTSIDE = -2;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -127,17 +133,16 @@ namespace Modio.Core {
         public bool Find(int i, int k, int j, int goal_i, int goal_j, List<CellStep>? way) {
             way?.Clear();
             int start = CellAt(i: i, k: k, j: j);
-            if (start < 0) {
-                IReadOnlyList<CellStep> old = CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: goal_i, goal_j: goal_j);
-                if (way != null) {
-                    for (int n = 0; n < old.Count; n++) {
-                        way.Add(old[n]);
-                    }
+            if (start >= 0) {
+                begin(start: start);
+                push(cost: CellWay.Far(i: i, j: j, goal_i: goal_i, goal_j: goal_j), cell: start);
+            } else {
+                if (i == goal_i && j == goal_j) {
+                    return true;
                 }
-                return old.Count > 0 || (i == goal_i && j == goal_j);
+                round();
+                seed(i: i, k: k, j: j, goal_i: goal_i, goal_j: goal_j, use_goal: true);
             }
-            begin(start: start);
-            push(cost: CellWay.Far(i: i, j: j, goal_i: goal_i, goal_j: goal_j), cell: start);
             while (_heap_count > 0) {
                 double key = pop(cell: out int cell);
                 double now = _cost[cell];
@@ -161,11 +166,18 @@ namespace Modio.Core {
             goal_i = 0;
             goal_j = 0;
             int start = CellAt(i: i, k: k, j: j);
-            if (start < 0) {
-                return CellWay.Nearest(map: _map, i: i, k: k, j: j, is_goal: goal.IsGoal, goal_i: out goal_i, goal_j: out goal_j);
+            if (start >= 0) {
+                begin(start: start);
+                push(cost: 0, cell: start);
+            } else {
+                if (goal.IsGoal(i: i, k: k, j: j)) {
+                    goal_i = i;
+                    goal_j = j;
+                    return true;
+                }
+                round();
+                seed(i: i, k: k, j: j, goal_i: 0, goal_j: 0, use_goal: false);
             }
-            begin(start: start);
-            push(cost: 0, cell: start);
             while (_heap_count > 0) {
                 double key = pop(cell: out int cell);
                 double now = _cost[cell];
@@ -186,17 +198,45 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
-        // Begins a search: the heap is empty, and the start has the cost 0.
-        void begin(int start) {
+        // Begins a round of search: the heap is empty, and no cell has been reached.
+        void round() {
             _round++;
             if (_round == int.MaxValue) {
                 System.Array.Clear(array: _round_of, index: 0, length: _round_of.Length);
                 _round = 1;
             }
             _heap_count = 0;
+        }
+
+        // Begins a search from a cell of the block: the start has the cost 0.
+        void begin(int start) {
+            round();
             _cost[start] = 0;
             _round_of[start] = _round;
-            _before[start] = -1;
+            _before[start] = NO_CELL;
+        }
+
+        // Begins a search from a cell outside the block: the cells of the block that its steps reach are put in the heap,
+        // and the step into each is kept, with OUTSIDE as the cell before.
+        void seed(int i, int k, int j, int goal_i, int goal_j, bool use_goal) {
+            int count = CellWay.Steps(map: _map, i: i, k: k, j: j, steps: _steps, costs: _costs);
+            for (int at = 0; at < count; at++) {
+                CellStep step = _steps[at];
+                int next = CellAt(i: step.I, k: step.K, j: step.J);
+                if (next < 0) {
+                    continue;
+                }
+                double total = _costs[at];
+                if (_round_of[next] == _round && _cost[next] <= total) {
+                    continue;
+                }
+                _cost[next] = total;
+                _round_of[next] = _round;
+                _before[next] = OUTSIDE;
+                _move[next] = (byte)step.Move;
+                _cells[next] = (byte)step.Cells;
+                push(cost: use_goal ? total + CellWay.Far(i: step.I, j: step.J, goal_i: goal_i, goal_j: goal_j) : total, cell: next);
+            }
         }
 
         // Looks at the steps from a cell, and puts in the heap each cell that is reached by a lower cost.
@@ -224,9 +264,12 @@ namespace Modio.Core {
         // Puts in the list the steps from the start to the cell, in order.
         void collect(int cell, List<CellStep> way) {
             int at = cell;
-            while (_before[at] >= 0) {
+            while (_before[at] != NO_CELL) {
                 readCell(cell: at, i: out int i, k: out int k, j: out int j);
                 way.Add(new CellStep(move: (CellMove)_move[at], i: i, k: k, j: j, cells: _cells[at]));
+                if (_before[at] == OUTSIDE) {
+                    break;
+                }
                 at = _before[at];
             }
             way.Reverse();
