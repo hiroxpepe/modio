@@ -88,6 +88,9 @@ change in as a commit.
 + [ ] TASK-081 [PHASE-06]: Let the guide give its steps to the stub mind and take the doors from it
 + [ ] TASK-082 [PHASE-06]: Keep one stub mind through all the levels and give it to the guide in the scene
 + [x] TASK-083 [PHASE-06]: Give the code of the route points the names of the route points
++ [ ] TASK-084 [PHASE-06]: Put out the moves that the doors say no to, and move the line back when no way is left
++ [ ] TASK-085 [PHASE-06]: Take one way of a wide band by a seed
++ [ ] TASK-086 [PHASE-06]: Start each run with a seed and with doors that are not at the middle
 
 ## Detail
 
@@ -3408,3 +3411,111 @@ Not changed in this task, on purpose:
 + The old names stay in the text of earlier tasks, since they say what was done at that time.
 
 Done on 2026-12-13. All the tests of the core pass except the two tests of `SightLimitTests` that wait for the form of the rule of the reach (not in this push). No old name is left in the code, the tests or the two spec files.
+
+### TASK-084
+
+Put in on 2026-12-13, at the GO of the master, for the spec written again the same day (`docs/route_points_spec.md` section 5, rules E and B). It is the first of three tasks (084, 085 and 086, in that order, each one done and pushed alone). The NPC puts out the moves that it says no to, and a way that exists is never shut for good.
+
+Files: new `Scripts/Core/Line.cs`, and `Scripts/Core/CellSearch.cs`.
+
+What is made:
+
++ `Line`, a `static class` in `Modio.Core`, with the constants `START` (float 0.8), `STEP` (float 0.1) and `MOST_GIVE` (int 2). The three are first guesses, set and not measured.
++ `Line.Limit(int give)` gives a float: 0.8 for a give of 0 or under, 0.9 for 1, and 1 for 2 or over. It gives the three numbers as they are, with no sum of floats.
++ `Line.Lets(CellMove move, RouteDoors doors, int give)` gives a bool. A run is always let in. A jump and a drop are let in when `!(doors.Fear > Limit(give))`. A climb is let in when `!(doors.Fatigue > Limit(give))`. A door that is not a number lets the move in.
++ `CellSearch.Given`, an int that can be read only: the give of the last call of `Find` or `Nearest` (0 at the start).
++ In `CellSearch`, after the call of `CellWay.Steps`, a step whose move is not let in by `Line.Lets` (with the give of the call) is passed over. `Find` and `Nearest` search with a give of 0. If there is no way, they search again with a give of 1, and then with a give of 2. The first give that gives a way is kept in `Given`, and that way is given back. If a give of 2 gives no way, the call gives false and `Given` is 2. The doors of the mind and `CellSearch.Doors` are not changed by a give. `CellWay` and its costs are not changed.
+
+RED first, in the new files `LineTests.cs` and `CellSearchLineTests.cs` (each test under 0.1 second, the maps made in the test). The two-way map is the one of `CellSearchDoorsTests`. The jump-only map is the same map without its third box `{ 7f, -0.5f, 7.5f, 3f, 0.5f, 15f }`. The start is (0, 0, 0) and the goal is the column (0, 14). The map of no way is the first box only, `{ 2f, -0.5f, 3f, 7f, 0.5f, 6f }`.
+
+In `LineTests`:
+
++ `Limit_IsTheLineOfEachGive`: -1 and 0 give 0.8, 1 gives 0.9, and 2, 3 and 100 give 1.
++ `Lets_ARunIsAlwaysLetIn`: for fear and fatigue of 0 and of 1, and gives of 0, 1 and 2.
++ `Lets_AJumpAndADropFollowFearOnly`: with a give of 0, a fear of 0.8 lets both in and 0.81 puts both out. A fatigue of 1 with a fear of 0.5 lets both in.
++ `Lets_AClimbFollowsFatigueOnly`: a fatigue of 0.8 lets it in and 0.81 puts it out. A fear of 1 with a fatigue of 0.5 lets it in.
++ `Lets_EachGiveMovesTheLine`: a fear of 0.9 is put out at a give of 0 and let in at 1. A fear of 1 is put out at 1 and let in at 2.
++ `Lets_AtTheLastGiveEveryMoveIsLetIn`: fear 1 and fatigue 1, gives of 2 and 5, all four moves.
++ `Lets_ADoorThatIsNotANumberLetsTheMoveIn`: `float.NaN` for each door.
+
+In `CellSearchLineTests`:
+
++ `Find_AtTheMiddle_NeedsNoGive`: the two-way map, doors at the middle: `Given` is 0, the way has 11 steps and 1 jump, and it is the way of `CellWay.Find`.
++ `Find_WithFearOverTheLine_GoesRoundWithNoGive`: the two-way map, fear 1: found, 14 steps, no jump, `Given` 0.
++ `Find_WithFearUnderTheLine_NeedsNoGive`: the jump-only map, fear 0.8: `Given` 0 and one jump.
++ `Find_WhenOnlyAJumpIsLeft_MovesTheLineBack`: the jump-only map. With fear 1: found, 11 steps, 1 jump, `Given` 2. With fear 0.85: found, 1 jump, `Given` 1.
++ `Find_DoesNotChangeTheDoors`: after the call with fear 1, `search.Doors.Fear` is still 1.
++ `Nearest_WhenOnlyAJumpIsLeft_MovesTheLineBack`: the jump-only map, fear 1, a goal that is true only for the column j 14: found, `goal_j` 14, `Given` 2.
++ `Find_WithNoWayAtAnyGive_GivesFalseAndTheLastGive`: the map of no way, with the goal (0, 14): false and `Given` 2.
++ `Find_WithFearAtTheTop_MakesNoGarbage`: the jump-only map, fear 1: after one call, 3 calls of `Find` make 0 bytes.
+
+The tests of `CellSearchDoorsTests` stay as they are and pass.
+
+The numbers of the maps were measured on 2026-12-13, with the code before this task: on the two-way map, fear 0.5 gives 11 steps with 1 jump (cost 5.000) and fear 1 gives 14 steps with no jump (cost 5.079). On the jump-only map, fear 1 gives 11 steps with 1 jump, since there is no other way.
+
+Not made in this task: a log of the give by the guide, a line for a move other than the table (the sizes are first guesses, measured on the PC), and the time of three searches in one frame (not checked).
+
+### TASK-085
+
+Put in on 2026-12-13, at the GO of the master (`docs/route_points_spec.md` section 5, rules D and F). The second of three tasks. It needs TASK-084 for its last test. One way of the band is taken by a seed, with no state and no garbage.
+
+Files: new `Scripts/Core/Chance.cs`, and `Scripts/Core/CellSearch.cs`.
+
+What is made:
+
++ `Chance`, a `static class` in `Modio.Core`. `SeedOf(long ticks)` gives a `uint`: in an `unchecked` block, `(uint)(ticks ^ (ticks >> 32))`, and 1 if that is 0. `Unit(uint seed, int cell, int step)` gives a double from 0 up to but not including 1. It is a pure function of the three numbers (no state and no garbage): mix the three whole numbers by times and shifts of `uint`, and divide by 4294967296.0. The mix is not set here. The tests below say what it has to hold.
++ `CellSearch.Seed`, a `uint` property (0 at the start). A seed of 0 means no chance: the costs are as before.
++ `CellSearch.BAND`, a public const double of 0.5. It is a first guess, set and not measured.
++ In `CellSearch`, when `Seed` is not 0, the cost that the search uses for a step is the cost now times `1 + BAND * Chance.Unit(seed: Seed, cell: <the index of the cell that the step starts from>, step: <the index of the step in the list of CellWay.Steps>)`. The factor is from 1 up to `1 + BAND`, so a way that is found costs at most `1 + BAND` times the least cost, and `CellWay.Far` is still under the real cost. It is the same in `Find` and in `Nearest`. Nothing else is changed.
+
+RED first, in the new files `ChanceTests.cs` and `CellSearchChanceTests.cs` (each test under 0.1 second):
+
+In `ChanceTests`:
+
++ `SeedOf_NeverGivesZero`: for the ticks 0, -1, 0x100000001L, `long.MinValue` and `long.MaxValue`. `SeedOf(5)` is 5, and `SeedOf(0x100000001L)` and `SeedOf(0)` are 1.
++ `Unit_IsFromZeroToBelowOne`: for the seeds 1, 7 and `uint.MaxValue`, the cells 0 to 99 and the steps 0 to 63.
++ `Unit_GivesTheSameNumberForTheSameInputs`.
++ `Unit_ChangesWithTheSeed`: for the cells 0 to 99 at step 0, the seeds 1 and 2 give a different number for at least 95 cells.
++ `Unit_ChangesWithTheStep`: for seed 7 and cell 3, the steps 0 to 63 give at least 60 different numbers.
++ `Unit_IsNotBentToOneSide`: for seed 7, the cells 0 to 999 and step 0, the mean is from 0.4 to 0.6.
+
+In `CellSearchChanceTests` (the two-way map of TASK-084, with the doors at the middle; the jump way costs 5.000 and the way round costs 5.079):
+
++ `Find_WithSeedZero_IsTheWayOfBefore`: the way is the way of `CellWay.Find`, step for step (11 steps, 1 jump).
++ `Find_WithTheSameSeed_GivesTheSameWay`: seed 12345 twice gives the same steps.
++ `Find_OverFortySeeds_TakesBothWays`: for the seeds 1 to 40, every call finds a way, at least 6 ways have a jump and at least 6 have none. If a count is under 6 at GREEN, the mix of `Unit` is the first thing to look at.
++ `Find_WithASeed_StaysInTheBand`: for the seeds 1 to 40 the cost of the way is at most 1.5 times 5.000. The cost is added in the test: it walks the way from (0, 0, 0) with `CellWay.Steps` and adds the cost of the step that has the same move and the same cell.
++ `Find_WithASeed_MakesNoGarbage`: after one call, 3 calls with a seed make 0 bytes.
++ `Nearest_WithASeed_ReachesTheGoal`: a goal that is true only for the column j 14, the seeds 1 to 10: found each time.
++ `Find_WithASeedAndTheLine_StillReachesTheGoal`: the jump-only map, fear 1, the seeds 1 to 10: found each time, with 1 jump (rule B, with TASK-084).
+
+Not made in this task: the place where the seed comes from (TASK-086), the size of `BAND` (measured on the PC), and whether the ways look like the walk of a person (seen on the PC, from the log).
+
+### TASK-086
+
+Put in on 2026-12-13, at the GO of the master (`docs/route_points_spec.md` section 5, rules C and D). The third of three tasks. Each run takes its own seed, and no first run starts at the middle.
+
+Files: `Scripts/Core/StubMind.cs`, `Scripts/Core/SharedMind.cs`, `Scripts/Core/CellGuide.cs`, and `Runtime/CellWalkEdge.cs`.
+
+What is made:
+
++ `StubMind.StartDoors(int entry)`, a static method that gives a `RouteDoors`, with no switch of strings: entry 0 gives fear 0.3 and fatigue 0.6, entry 1 gives 0.9 and 0.4, entry 2 gives 0.5 and 0.85, entry 3 gives 0.7 and 0.3. Another entry gives the pair of `entry & 3`. The four pairs are first guesses, set and not measured.
++ `StubMind.Start(int entry)` sets the doors to `StartDoors(entry)`.
++ `StubMind.Seed`, a `uint` that can be read and set (0 at the start).
++ `SharedMind.Begin(long ticks)` gives a `StubMind`. The seed is `Chance.SeedOf(ticks)`. If there is no mind yet, it makes one and calls `Start(entry: (int)(seed & 3u))`. If there is one, its doors are not changed (the carry of rule C). In both cases the `Seed` of the mind is set to the new seed. `Get()` and `Reset()` stay as they are.
++ In `CellGuide`, where the doors are given to the search, the search takes the seed of the mind (`_search.Seed = mind.Seed`). The first note gives the seed after the doors, as `seed 12345;` (with a space after it), when the seed is not 0. With a seed of 0 the note is as before. A whole number up to 4294967295 has to be put in the note with no string made (`putInt` may be changed to take a `long`).
++ In `Runtime/CellWalkEdge.cs`, in `Start`, the line `_guide.Mind = SharedMind.Get();` is `_guide.Mind = SharedMind.Begin(ticks: System.DateTime.UtcNow.Ticks);`.
+
+RED first, in the new files `StubMindStartTests.cs` and `SharedMindBeginTests.cs`, and in `CellGuideMindTests.cs` (each test under 0.1 second; `SharedMind.Reset()` is called in the set-up of each test):
+
++ `StartDoors_GivesTheFourPairs`: entries 0 to 3 give the four pairs. Entry 4 gives the pair of entry 0, and entry -1 gives the pair of entry 3. In no pair are both doors at 0.5.
++ `Start_SetsTheDoors`: after `Start(entry: 1)`, `Fear` is 0.9 and `Fatigue` is 0.4.
++ `Begin_TheFirstTime_StartsAtThePairOfTheSeed`: `Begin(ticks: 5)` gives a mind with seed 5 and the pair of entry 1 (0.9 and 0.4). After a reset, `Begin(ticks: 4)` gives the pair of entry 0 (0.3 and 0.6).
++ `Begin_TheSecondTime_CarriesTheDoors`: `Begin(ticks: 4)`, then `Fall()` (fear 0.5), then `Begin(ticks: 7)`: it is the same mind (`Is.SameAs`), the fear is still 0.5, and the seed is 7.
++ `Begin_GivesANewSeedEachTime`: `Begin(ticks: 5)` and then `Begin(ticks: 9)` give the seeds 5 and 9.
++ `Begin_MakesNoGarbage`: after the first call, 1000 calls make 0 bytes.
++ In `CellGuideMindTests`, `Note_WithASeed_GivesTheSeedAfterTheDoors`: a mind started at entry 0 with the seed 12345: the first note holds `doors fear 30 fatigue 60; seed 12345;`. With a seed of 0 the first note does not hold `seed`. The tests that are there stay as they are and pass.
+
+The part in `Runtime/CellWalkEdge.cs` cannot be built or tested here (it needs Unity). It is one line, and its syntax is checked here. That the guide gives the seed to the search is not tested alone here (the tests of TASK-085 show what the search does with a seed): it is seen on the PC, in the log and in the routes.
+
+Checked on the PC after GREEN (three runs of Level_1 in one session of the editor, with no new start of the editor): each run has a note with `doors ... seed ...` and a different seed, the NPC reaches the goal each time, there is no error, and the routes are written down. How many of the three routes differ is the first number for section 7 of the spec. If all three are the same, the size of `BAND` and of the four pairs is looked at first.
