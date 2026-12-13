@@ -7,7 +7,7 @@
 + [x] PHASE-03: Build Remember — the memory, and its own fading
 + [x] PHASE-04: Build Enact — the Deed, ending three ways
 + [x] PHASE-05: Build the far look — the memory, faced the other way
-+ [ ] PHASE-06: Join Modio to a real Germio game, and check it by real play
++ [~] PHASE-06: Join Modio to a real Germio game, and check it by real play
 + [~] PHASE-XX: Work that does not fit the phases above
 
 ## Detail

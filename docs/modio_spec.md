@@ -2697,3 +2697,13 @@ The way of Look-3 made the body turn in each new place, also with an edge in vie
 **The check on the desk.** The seeds 0 to 40 on the three levels (123 runs, `StubMind`): Home is reached in a number of runs that is not smaller than 116, and the turns of the 123 runs are not as many as 2 227 (the number with the way of Look-3 as it was).
 
 **The check on the PC.** Level_2, three runs: no line of the log has `look_first`, and in each run that has the way of Look-3 the turns are not more than in the other runs by more than 2.
+
+**What was found (2026-12-13).**
+
+| No. | Check | Result |
+| --- | --- | --- |
+| 1 | The desk, 123 runs | Before: Home in 116 runs, 2 227 turns, all of them in the 45 runs of the way of Look-3. After: Home in 119 runs, no turn |
+| 2 | The PC, Level_2, three runs (commit `e699f26`) | Home in 25, 22 and 35 seconds. No turn, no `look_first`. The habits were 0 2 2, 0 1 3 and 2 3 0 |
+| 3 | The steps that failed | 2, 3 and 6 in the three runs. They are jumps (the run-up and the reach, not in this task) |
+
+The real values of the levels, read from the editor on the same day, are in `docs/level_values_2026-12-13.md`.

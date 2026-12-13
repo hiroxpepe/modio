@@ -95,6 +95,9 @@ be split across two apart builds.** See `docs/modio_spec.md` §3.3.
 + `docs/modio_spec.md` — the full reference spec
 + `ROADMAP.md` — the phases
 + `TASKLIST.md` — the open work
++ `docs/route_points_spec.md` — the points where one NPC walks a different way each run
++ `docs/level_values_2026-12-13.md` — the real values of the three levels, read from the editor
++ `HANDOFF.md` — where things stand now
 
 ## Rights to use
 

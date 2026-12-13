@@ -4,17 +4,20 @@ Where things stand right now, for whoever picks this up next.
 
 ## State
 
-State on 2026-12-11, checked against the code.
+State on 2026-12-13, checked against the code and against the real editor.
 
 | # | Part | State |
 | --- | --- | --- |
-| 1 | Phases | `PHASE-01`, `PHASE-03`, `PHASE-04`, and `PHASE-05` are done; `PHASE-02` (seeking) is in progress for the thin Unity edges alone; `PHASE-06` (the join to `stemic`) is not begun |
+| 1 | Phases | `PHASE-01`, `PHASE-03`, `PHASE-04`, and `PHASE-05` are done; `PHASE-02` (seeking) is in progress; `PHASE-06` (the join to `stemic`) is in progress: the NPC guide reaches Home on the three levels (row 8) |
 | 2 | The code | `Scripts/Modio.csproj` holds the real, working code: `Seek`, `Memory`, `Deed`, `Hand`, `IMind`, `EngineMind`, the source windows, and `NameSourceAdapter` |
-| 3 | The tests | 225 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass |
+| 3 | The tests | 548 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass. In some full runs one test of zero garbage fails once and passes when it is run again; it fails also without the work of 2026-12-13, and its cause is not known |
 | 4 | The thin edges | `Runtime/` holds `SightEdge`, `HeadingEdge`, `BroadPhaseEdge`, and `RayEdge` (built 2026-09-22); none has been run in a real Unity |
-| 5 | Open work | 12 tasks: `TASK-015` (the join to `stemic`), `020`, `022`, `026` to `031` (the Unity edges and their one check by eye), `039` (`DeedRunner`), `040` and `041` (the Tag list of `stemic`, and the Tag text). `TASK-038` is done: `SeekResolver.Nearest` is built, with 5 tests |
+| 5 | Open work | `TASKLIST.md` marks each task. `TASK-094` (the run-up and the reach of a jump) is named in the notes of other tasks and is not opened in the list yet |
 | 6 | The design | `docs/modio_spec.md` holds the whole design this build follows |
 | 7 | Crossing (2026-12-12) | The PoC of §5.7: `Crossing` is built, with the length of a jump and the room over the head (`TASK-042`, `TASK-044`, `TASK-045`). On the desk (`TASK-043`) the NPC gets to `Home` in `Level_1`, `Level_2` and `Level_3`. Next, on the PC: `TASK-047` (`CrossingEdge`), the same in the real `stemic` (§5.7, the second check) |
+| 8 | The guide (2026-12-13) | `CellGuide` walks the NPC to Home by what the eye has seen: edges, a look round only when no edge and no way is in view (11.7.6, 11.7.13, 11.7.14), a seed for the habit of each run, and the doors of the mind for the cost of each step (`docs/route_points_spec.md`). On the desk, 123 runs (3 levels, seeds 0 to 40) reach Home in 119 runs with no turn. On the PC, Level_2, three runs: Home in 25, 22 and 35 seconds with no turn; 2, 3 and 6 steps failed (the jump) |
+| 9 | The levels (2026-12-13) | The real values of `Level_1`, `Level_2` and `Level_3` are in `docs/level_values_2026-12-13.md`. Each level has 22 pieces; the desk boxes of `Tests~/CoreTests/DeskLevels.cs` match them in size, and in place within 0.031 m |
+| 10 | The way to measure on the PC | Give the editor an ask for a build and wait: the editor loads the code again and the next ask starts with 10 calls of `editor.status`. Then run a level in a group ask (`webio make-unity-group`), three runs at most for each ask |
 
 ## What is settled
 

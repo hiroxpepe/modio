@@ -77,30 +77,30 @@ change in as a commit.
 + [ ] TASK-070 [PHASE-06]: Tell which cells the eye sees
 + [ ] TASK-071 [PHASE-06]: Know Home only after it has been seen
 + [ ] TASK-072 [PHASE-06]: Go to the edge of the known when Home is not seen
-+ [ ] TASK-073 [PHASE-06]: Look around with a reason and a limit
++ [x] TASK-073 [PHASE-06]: Look around with a reason and a limit
 + [ ] TASK-074 [PHASE-06]: Show the cells that are not seen, for the one who looks
 + [ ] TASK-075 [PHASE-06]: Give the mind two doors and let fear and sense of direction show
 + [ ] TASK-076 [PHASE-06]: Press Start at Title and Ending by a part of the scene
 + [ ] TASK-077 [PHASE-06]: Reach Home with only what is seen, with no turn of the body yet
 + [ ] TASK-078 [PHASE-06]: Keep the way and the guide at zero garbage
-+ [ ] TASK-079 [PHASE-06]: Let the search feel the cost by the doors of the mind
-+ [ ] TASK-080 [PHASE-06]: Move the doors of the mind by what the NPC does, with a stub mind
-+ [ ] TASK-081 [PHASE-06]: Let the guide give its steps to the stub mind and take the doors from it
-+ [ ] TASK-082 [PHASE-06]: Keep one stub mind through all the levels and give it to the guide in the scene
++ [x] TASK-079 [PHASE-06]: Let the search feel the cost by the doors of the mind
++ [x] TASK-080 [PHASE-06]: Move the doors of the mind by what the NPC does, with a stub mind
++ [x] TASK-081 [PHASE-06]: Let the guide give its steps to the stub mind and take the doors from it
++ [x] TASK-082 [PHASE-06]: Keep one stub mind through all the levels and give it to the guide in the scene
 + [x] TASK-083 [PHASE-06]: Give the code of the route points the names of the route points
-+ [ ] TASK-084 [PHASE-06]: Put out the moves that the doors say no to, and move the line back when no way is left
-+ [ ] TASK-085 [PHASE-06]: Take one way of a wide band by a seed
-+ [ ] TASK-086 [PHASE-06]: Start each run with a seed and with doors that are not at the middle
-+ [ ] TASK-087 [PHASE-06]: Put right the lines that the tests of the convention hold red
++ [x] TASK-084 [PHASE-06]: Put out the moves that the doors say no to, and move the line back when no way is left
++ [x] TASK-085 [PHASE-06]: Take one way of a wide band by a seed
++ [x] TASK-086 [PHASE-06]: Start each run with a seed and with doors that are not at the middle
++ [x] TASK-087 [PHASE-06]: Put right the lines that the tests of the convention hold red
 + [ ] TASK-088 [PHASE-06]: Pick the way of Goal, Edge and Look by the seed of the run
 + [ ] TASK-089 [PHASE-06]: Make each run reach Home for every seed
 + [ ] TASK-090 [PHASE-06]: Use one height of the body (0.8 m) for every question of room
 + [ ] TASK-091 [PHASE-06]: Give a climb only where the RayBox touches the piece
 + [ ] TASK-092 [PHASE-06]: End a step as done only at its target, else as failed
-+ [ ] TASK-093 [PHASE-06]: Let the eye look down at the feet when they are not seen
-+ [ ] TASK-095 [PHASE-06]: Tell why the guide ends, with the counts of its map
-+ [ ] TASK-096 [PHASE-06]: Go to an edge in a cell not yet stood in before the edge under the feet
-+ [ ] TASK-097 [PHASE-06]: Make the way of Look-3 turn to the back and not look first
++ [x] TASK-093 [PHASE-06]: Let the eye look down at the feet when they are not seen
++ [x] TASK-095 [PHASE-06]: Tell why the guide ends, with the counts of its map
++ [x] TASK-096 [PHASE-06]: Go to an edge in a cell not yet stood in before the edge under the feet
++ [x] TASK-097 [PHASE-06]: Make the way of Look-3 turn to the back and not look first
 
 ## Detail
 
@@ -3757,6 +3757,8 @@ Done on 2026-12-13: the 6 tests of `CellGuideFreshEdgeTests` were made first and
 
 Not made in this task: a change of when the guide ends, the way of Look-3, and the jump (`TASK-094`).
 
+Changed by `TASK-097`: the reason `look_first` and the test `Next_WithTheWayOfLookThree_GivesTheReasonLookFirst` of this task are gone, and the way of Look-3 is changed there.
+
 ### TASK-097
 
 A part of `TASK-089`: the way of Look-3 turns in each new place before it goes to an edge, also when an edge is in view (11.7.13 and 11.7.14 of `docs/modio_spec.md`). On the PC the turns that had no aim came only from this way. The master said on 2026-12-13 that a body with a clear way goes on.
@@ -3776,6 +3778,6 @@ Files: `Scripts/Core/CellGuide.cs`, `Tests~/CoreTests/CellGuideFreshEdgeTests.cs
 + `Next_WhenItTurnsWithTheWayOfLookThree_MakesNoGarbage`: as `Next_WhenItTurns_MakesNoGarbage`, with the seed of Look-3: 0 bytes.
 + The tests that are green stay green. The check on the desk of 11.7.14: Home is reached in not less than 116 runs of the 123, and the turns are not as many as 2 227.
 
-Done on 2026-12-13: the 3 new tests of `CellGuideFreshEdgeTests` were made first and all 3 failed (the first note was `turn 135 look_first`), then the code made them pass; all 548 tests of the core and the 106 of the conventions pass. The check on the desk of 11.7.14 (seeds 0 to 40, three levels, 123 runs, the eye looks down at the feet): before, Home was reached in 116 runs with 2 227 turns, all of them in the 45 runs of the way of Look-3; after, Home is reached in 119 runs with no turn at all. The check on the PC (Level_2, three runs) is not made yet.
+Done on 2026-12-13: the 3 new tests of `CellGuideFreshEdgeTests` were made first and all 3 failed (the first note was `turn 135 look_first`), then the code made them pass; all 548 tests of the core and the 106 of the conventions pass. The check on the desk of 11.7.14 (seeds 0 to 40, three levels, 123 runs, the eye looks down at the feet): before, Home was reached in 116 runs with 2 227 turns, all of them in the 45 runs of the way of Look-3; after, Home is reached in 119 runs with no turn at all. The check on the PC (Level_2, three runs, commit `e699f26`, 2026-12-13): Home was reached in 25, 22 and 35 seconds, with no turn at all and no line of `look_first` in the log; the habits of the runs were 0 2 2, 0 1 3 and 2 3 0, and the steps that failed were 2, 3 and 6 (the jump, `TASK-094`).
 
 Not made in this task: the count of unseen cells for each direction (the first turn to the direction with the most unseen cells needs new data), the end of the guide, and the jump (`TASK-094`).
