@@ -2647,3 +2647,36 @@ How to read it: `edges` 0 says there was nothing to go to. `edges` more than 0 w
 + It changes no move and no end. Whether the guide should end at all when Home is seen (the four rules of the master, 2026-12-13) is not decided here; it is decided after the counts are read on the PC.
 
 **The check on the PC.** A run that ends gives one line with the counts. The log of a run that does not end is the same as before.
+
+#### 11.7.13 An edge in a cell not yet stood in is gone to first (2026-12-13, `TASK-096`)
+
+**What was found.** After `TASK-095`, three runs of Level_2 on the PC turned 11, 3 and 7 times. The first run turned four times at the start, 465 degrees in one place, and the way came only after the turns. The cause is in the code. A cell that the body stands in is an edge when a cell next to it is not seen, and the eye does not see behind the body. The cost of that cell is 0, so it is the nearest edge, and the body turns on the spot before it goes to any other edge, even when a way to one is clear. The master said that this is a fault (2026-12-13): a body that has a way before it goes on.
+
+**The rule.**
+
+| No. | Rule | What it says |
+| --- | --- | --- |
+| 1 | Stood in | A cell is marked `stood` when the body is found in it. The mark stays for the run |
+| 2 | First | The edge that is gone to is taken, by the way of Edge of the run, from the edges in cells that are not `stood`. The cell under the feet is `stood`, so it is not one of them |
+| 3 | Last | When no edge is left in a cell that is not `stood`, the edges in cells that are `stood` are taken, as before. The cell under the feet may be the nearest, and then the body looks round (11.7.6) |
+| 4 | In a turn | While the body turns, an edge in a cell that is not `stood`, or a way to Home, ends the turn at once |
+| 5 | Done and blocked | They stay as in 11.7.5 |
+
+The rule is for the choice of the edge. It does not change when the guide ends (11.7.6) and it does not change the ways of Goal and of Look. The way of Look-3 (to look round in a new place before it goes to an edge) is the opposite of this rule and is not changed here; it is the master who says whether it stays.
+
+**The line of a turn.** The note of a turn is now:
+
+`turn A reason unseen U D edges E fresh F`
+
+| No. | Word | What it says |
+| --- | --- | --- |
+| 1 | `A` | The angle of the turn, in degrees |
+| 2 | `reason` | `no_edge_in_view`: no edge at all. `own_edge`: the nearest edge is under the feet and there is no edge in a cell that is not `stood`. `look_first`: the way of Look-3 |
+| 3 | `U` and `D` | `U` is how many of the 8 cells round the body, at its level, are not seen. `D` is 8 digits, one for each of those cells, in the order of (across, ahead): (-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1). 1 is not seen |
+| 4 | `E` | The edges that are not done and not blocked, in a cell other than the one of the body, in 12 cells across and ahead and 3 up and down of the body |
+| 5 | `F` | Of those, the ones in cells that are not `stood` |
+
++ A turn with `own_edge` and `F` more than 0 is a fault: the test of the guide holds that it does not happen.
++ The edges are counted only when a turn is begun, in a block of about 4 000 cells. No string is made and no garbage is made (11.7.10).
+
+**The check on the PC.** Level_2, three runs: the turns are not as many as 11, 3 and 7, and none is at the start; each run reaches Home. The seeds 0 to 40 on the three levels on the desk (123 runs) reach Home in a number of runs that is not smaller than before (116).

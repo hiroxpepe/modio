@@ -99,6 +99,7 @@ change in as a commit.
 + [ ] TASK-092 [PHASE-06]: End a step as done only at its target, else as failed
 + [ ] TASK-093 [PHASE-06]: Let the eye look down at the feet when they are not seen
 + [ ] TASK-095 [PHASE-06]: Tell why the guide ends, with the counts of its map
++ [ ] TASK-096 [PHASE-06]: Go to an edge in a cell not yet stood in before the edge under the feet
 
 ## Detail
 
@@ -3726,3 +3727,31 @@ Files: `Scripts/Core/CellGuide.cs` (a private method `putEnd` that adds the coun
 Done on 2026-12-13: the 4 tests of `GuideEndNoteTests` were made first and 3 of them failed (the note had no counts; the test of garbage held at 0 bytes), then `putEnd` made them pass; all 540 tests of the core and the 106 of the conventions pass. The counts are read on the PC in the next run of `Level_2`.
 
 Not made in this task: a change of when the guide ends, a change of the way of looking round, and a change of the edge that is gone to (the four rules of the master of 2026-12-13). They wait for the counts of a run on the PC.
+
+### TASK-096
+
+A part of `TASK-089`: on the PC, three runs of `Level_2` turned 11, 3 and 7 times, with a clear way before the body (11.7.13 of `docs/modio_spec.md`). The cell under the feet is an edge (the eye does not see behind the body), its cost is 0, and so the body turns before it goes to any other edge. At the word of the master this is a fault. The order is: spec, this list, RED, code.
+
+Files: `Scripts/Core/CellGuide.cs`, new `Tests~/CoreTests/CellGuideFreshEdgeTests.cs` with the line in `CoreTests.csproj`.
+
+**The code.**
+
++ A flat array `_stood` (a flag for each cell of the search, as `_done`) and `isStood`, `markStood`. `markStood` is called in `Next` for the cell that `find` gives.
++ A field `_fresh_only`. `EdgeGoal.IsGoal` is false for a cell that is `isStood` while `_fresh_only` is true.
++ `pickEdge` makes the search first with `_fresh_only` true, and with it false when nothing is found; the rest stays.
++ `wayInView` makes its search for an edge with `_fresh_only` true.
++ The turn of `lookRound` gives its reason by a field: `no_edge_in_view`, `own_edge` (`pickEdge` gave `Seek.Here`) or `look_first` (the first turn of Look-3 in `seekEdge`). After the reason come the words `unseen U D edges E fresh F` as in 11.7.13. The counts are made by a private method `putAround(i, k, j)`, once when the turn is begun.
+
+**Tests (all in `CellGuideFreshEdgeTests`, `namespace Modio.Tests.Core`, each in 0.1 second; the floor is `{1, -1, 5, 2, 1, 10}`, that is, the cells 0 and 1 across and 0 to 9 ahead, at level 0; the map is `new CellMap(-32, 32, -16, 16, -16, 80)` with the floor put in by `Learn`; the body is a `DeskHuman` at `0.5, DeskHuman.FEET, 0.5`, heading 0; the guide has no Home):**
+
++ `Next_WithAnEdgeAheadAndTheOwnCellAnEdge_WalksAtOnce`: the cells -1 to 2 across and 0 to 3 ahead at level 0 are seen. The cell under the feet is an edge (the cells behind it are not seen), and so are the cells at 3 ahead. The first call gives a note with the word `way` and with no `turn`.
++ `Next_WithOnlyTheOwnCellAnEdge_LooksRoundWithTheReasonOwnEdge`: a floor `{0.5, -1, 0.5, 1, 1, 1}` (one cell) and only that cell seen. The first call gives a note that matches `turn -?\d+ own_edge unseen 8 11111111 edges 0 fresh 0`.
++ `Next_WithNoEdgeAtAll_LooksRoundWithTheReasonNoEdgeInView`: the map of `CellGuideLookTests.noEdgeMap`. The first call gives a note that matches `turn -?\d+ no_edge_in_view unseen 0 00000000 edges 0 fresh 0`.
++ `Next_WhenAllTheEdgesAreStoodIn_GoesBackToTheNearestAndLooksRound`: the map of the first test. The body is run until it has stood in the cells 0 to 3 ahead (the guide walks to the edge ahead first), in 1 500 frames of 0.02 second. The guide does not end, it gives a note with `way` at least once, and from the frame 750 on it gives a button at least once (it does not stop dead).
++ `Next_WithTheWayOfLookThree_GivesTheReasonLookFirst`: a seed for which `Habit.Of(seed, Habit.LOOK, Habit.LOOK_WAYS)` is 2 (the test finds it in a loop of the seeds 0 to 99), a `StubMind` with that seed, the map of the first test. The first call gives a note with `turn` and `look_first`.
++ `Next_WhenItTurns_MakesNoGarbage`: after one run of the second test, the first call of a new guide on a new map of the same form makes 0 bytes.
++ The tests that are green stay green. The check of the three levels (seeds 0 to 40, 123 runs, `StubMind`) does not give a smaller number of runs that reach Home than the 116 that it gave before this task.
+
+Done on 2026-12-13: the 6 tests of `CellGuideFreshEdgeTests` were made first and 5 of them failed (the test of garbage held at 0 bytes), then the code made them pass; all 546 tests of the core and the 106 of the conventions pass. The check on the desk (seeds 0 to 40 on the three levels, 123 runs) gives 116 runs that reach Home, as before. In those runs no turn had the reason `own_edge` or `no_edge_in_view`: all 2 227 turns were of the way of Look-3 (`look_first`), which turns in each new place by its own rule and is not changed here. The runs of the other ways of Look make no turn when an edge is before the body.
+
+Not made in this task: a change of when the guide ends, the way of Look-3, and the jump (`TASK-094`).

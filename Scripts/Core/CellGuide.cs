@@ -30,6 +30,12 @@ namespace Modio.Core {
         /// <summary>How many steps the lists of a way have room for at the start, and how long the note may be before it grows.</summary>
         const int WAY_ROOM = 512, NOTE_ROOM = 256;
 
+        /// <summary>How far round the body, across and ahead and up and down, the edges are counted for the line of a turn (TASK-096, §11.7.13).</summary>
+        const int AROUND = 12, AROUND_UP = 3;
+
+        /// <summary>The reasons of a turn of the look round (TASK-096).</summary>
+        const int WHY_NO_EDGE = 0, WHY_OWN_EDGE = 1, WHY_LOOK_FIRST = 2;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -102,6 +108,15 @@ namespace Modio.Core {
         /// <summary>The places that were looked round once, one flag for each cell of the search: they are not looked round again.</summary>
         readonly bool[] _looked;
 
+        /// <summary>The cells that the body has been found in, one flag for each cell of the search: their edges are gone to last (TASK-096).</summary>
+        readonly bool[] _stood;
+
+        /// <summary>True while an edge in a cell that is stood in is left out of the search for an edge (TASK-096).</summary>
+        bool _fresh_only;
+
+        /// <summary>The reason of the turn now: 0 no edge at all, 1 the edge under the feet, 2 the look first of Look-3 (TASK-096).</summary>
+        int _why;
+
         /// <summary>The heading a turn of the look round is to end at.</summary>
         float? _aim;
 
@@ -156,6 +171,7 @@ namespace Modio.Core {
             _search = new CellSearch(map: map);
             _done = new bool[_search.CellCount];
             _looked = new bool[_search.CellCount];
+            _stood = new bool[_search.CellCount];
             _blocked = new bool[_search.ColumnCount];
             _edge_goal = new EdgeGoal(guide: this);
             _edge_score = new EdgeScore(guide: this);
@@ -253,6 +269,7 @@ namespace Modio.Core {
             if (!find(x: x, feet: y - FEET, z: z, i: out int i, k: out int k, j: out int j, place_x: out float place_x, place_z: out float place_z)) {
                 return held;
             }
+            markStood(i: i, k: k, j: j);
             if (HomeKnown && i == _goal_i && j == _goal_j) {
                 _touching = true;
                 _walking = true;
@@ -468,7 +485,12 @@ namespace Modio.Core {
         // search is made again.
         Seek pickEdge(int i, int k, int j) {
             for (int tries = 0; tries < 8; tries++) {
+                _fresh_only = true;
                 bool found = edgeFind(i: i, k: k, j: j, goal_i: out int goal_i, goal_j: out int goal_j);
+                _fresh_only = false;
+                if (!found) {
+                    found = edgeFind(i: i, k: k, j: j, goal_i: out goal_i, goal_j: out goal_j);
+                }
                 if (!found) {
                     return Seek.None;
                 }
@@ -491,13 +513,16 @@ namespace Modio.Core {
         bool seekEdge(int i, int k, int j, float heading, out WalkButtons held, out bool edge) {
             held = WalkButtons.None;
             edge = false;
+            _why = WHY_LOOK_FIRST;
             if (_look_way == 2 && lookRound(i: i, k: k, j: j, heading: heading, held: out held)) {
                 return true;
             }
-            if (pickEdge(i: i, k: k, j: j) == Seek.Edge) {
+            Seek seek = pickEdge(i: i, k: k, j: j);
+            if (seek == Seek.Edge) {
                 edge = true;
                 return false;
             }
+            _why = seek == Seek.Here ? WHY_OWN_EDGE : WHY_NO_EDGE;
             if (lookRound(i: i, k: k, j: j, heading: heading, held: out held)) {
                 return true;
             }
@@ -530,7 +555,8 @@ namespace Modio.Core {
             held = turn.Value > 0f ? WalkButtons.Right : WalkButtons.Left;
             _note.Append("turn ");
             putInt(value: (int)System.Math.Round(turn.Value));
-            _note.Append(" no_edge_in_view");
+            _note.Append(_why == WHY_OWN_EDGE ? " own_edge" : _why == WHY_LOOK_FIRST ? " look_first" : " no_edge_in_view");
+            putAround(i: i, k: k, j: j);
             return true;
         }
 
@@ -542,7 +568,9 @@ namespace Modio.Core {
                     return true;
                 }
             }
+            _fresh_only = true;
             bool found = _search.Nearest(i: i, k: k, j: j, goal: _edge_goal, goal_i: out int goal_i, goal_j: out int goal_j);
+            _fresh_only = false;
             return found && (goal_i != i || goal_j != j);
         }
 
@@ -606,6 +634,20 @@ namespace Modio.Core {
             }
         }
 
+        // True when the body has been found in the cell.
+        bool isStood(int i, int k, int j) {
+            int at = _search.CellAt(i: i, k: k, j: j);
+            return at >= 0 && _stood[at];
+        }
+
+        // Marks the cell as one that the body has been found in.
+        void markStood(int i, int k, int j) {
+            int at = _search.CellAt(i: i, k: k, j: j);
+            if (at >= 0) {
+                _stood[at] = true;
+            }
+        }
+
         // True when the edge over the column has no way to it.
         bool isBlocked(int i, int j) {
             int at = _search.ColumnAt(i: i, j: j);
@@ -635,6 +677,47 @@ namespace Modio.Core {
                 _note.Append((char)('0' + (int)((rest / place) % 10)));
                 place /= 10;
             }
+        }
+
+        // Puts what is round the body in the note of a turn: how many of the 8 cells next to it are not seen and which, the
+        // edges near it, and how many of them are in cells not stood in (TASK-096, 11.7.13).
+        void putAround(int i, int k, int j) {
+            int unseen = 0;
+            for (int across = -1; across <= 1; across++) {
+                for (int ahead = -1; ahead <= 1; ahead++) {
+                    if ((across != 0 || ahead != 0) && !_map.IsSeen(i: i + across, k: k, j: j + ahead)) {
+                        unseen++;
+                    }
+                }
+            }
+            _note.Append(" unseen ");
+            putInt(value: unseen);
+            _note.Append(' ');
+            for (int across = -1; across <= 1; across++) {
+                for (int ahead = -1; ahead <= 1; ahead++) {
+                    if (across != 0 || ahead != 0) {
+                        _note.Append(_map.IsSeen(i: i + across, k: k, j: j + ahead) ? '0' : '1');
+                    }
+                }
+            }
+            int edges = 0, fresh = 0;
+            for (int across = i - AROUND; across <= i + AROUND; across++) {
+                for (int up = k - AROUND_UP; up <= k + AROUND_UP; up++) {
+                    for (int ahead = j - AROUND; ahead <= j + AROUND; ahead++) {
+                        bool own = across == i && up == k && ahead == j;
+                        if (!own && Edge.IsEdge(map: _map, i: across, k: up, j: ahead) && !isDone(i: across, k: up, j: ahead) && !isBlocked(i: across, j: ahead)) {
+                            edges++;
+                            if (!isStood(i: across, k: up, j: ahead)) {
+                                fresh++;
+                            }
+                        }
+                    }
+                }
+            }
+            _note.Append(" edges ");
+            putInt(value: edges);
+            _note.Append(" fresh ");
+            putInt(value: fresh);
         }
 
         // Puts the counts of the map in the note at the end of the guide, so that the cause can be read (TASK-095, 11.7.12).
@@ -710,7 +793,7 @@ namespace Modio.Core {
 
             /// <summary>True for an edge of the known that is not done and has no block on it.</summary>
             public bool IsGoal(int i, int k, int j) {
-                return Edge.IsEdge(map: _guide._map, i: i, k: k, j: j) && !_guide.isDone(i: i, k: k, j: j) && !_guide.isBlocked(i: i, j: j);
+                return Edge.IsEdge(map: _guide._map, i: i, k: k, j: j) && !_guide.isDone(i: i, k: k, j: j) && !_guide.isBlocked(i: i, j: j) && !(_guide._fresh_only && _guide.isStood(i: i, k: k, j: j));
             }
         }
 
