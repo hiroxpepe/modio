@@ -3485,13 +3485,15 @@ In `CellSearchChanceTests` (the two-way map of TASK-084, with the doors at the m
 
 + `Find_WithSeedZero_IsTheWayOfBefore`: the way is the way of `CellWay.Find`, step for step (11 steps, 1 jump).
 + `Find_WithTheSameSeed_GivesTheSameWay`: seed 12345 twice gives the same steps.
-+ `Find_OverFortySeeds_TakesBothWays`: for the seeds 1 to 40, every call finds a way, at least 6 ways have a jump and at least 6 have none. If a count is under 6 at GREEN, the mix of `Unit` is the first thing to look at.
-+ `Find_WithASeed_StaysInTheBand`: for the seeds 1 to 40 the cost of the way is at most 1.5 times 5.000. The cost is added in the test: it walks the way from (0, 0, 0) with `CellWay.Steps` and adds the cost of the step that has the same move and the same cell.
++ `Find_OverThirtySeeds_TakesBothWays`: for the seeds 1 to 30, every call finds a way, at least 4 ways have a jump and at least 4 have none. If a count is under 4 at GREEN, the mix of `Unit` is the first thing to look at.
++ `Find_WithASeed_StaysInTheBand`: for the seeds 1 to 30 the cost of the way is at most 1.5 times 5.000. The cost is added in the test: it walks the way from (0, 0, 0) with `CellWay.Steps` and adds the cost of the step that has the same move and the same cell.
 + `Find_WithASeed_MakesNoGarbage`: after one call, 3 calls with a seed make 0 bytes.
 + `Nearest_WithASeed_ReachesTheGoal`: a goal that is true only for the column j 14, the seeds 1 to 10: found each time.
 + `Find_WithASeedAndTheLine_StillReachesTheGoal`: the jump-only map, fear 1, the seeds 1 to 10: found each time, with 1 jump (rule B, with TASK-084).
 
 Not made in this task: the place where the seed comes from (TASK-086), the size of `BAND` (measured on the PC), and whether the ways look like the walk of a person (seen on the PC, from the log).
+
+Done on 2026-12-13. The 13 new tests (6 of `ChanceTests` and 7 of `CellSearchChanceTests`) pass. The tests that go over many seeds use 30 seeds and not 40, since a search takes about 0.002 second and a test has to be under 0.1 second (the two tests take 0.07 to 0.08 second). Measured with the code of this task: over the seeds 1 to 40 on the two-way map, 33 ways have a jump and 7 go round (the way round comes at the seeds 2, 5, 9, 16, 28, 29 and 35), and over the seeds 1 to 30, 24 and 6. A search takes 0.0016 second with no seed and 0.0023 second with a seed, on that small map (884 cells): the seed makes the search look at more cells. In `CellSearch`, `feel` takes the cell and gives the factor `1 + BAND * Chance.Unit(Seed, cell, step)`; the number of the step is the one before the line puts steps out, and a start outside the block has the cell -1. `Chance.Unit` is a mix of three whole numbers by times and shifts of `uint`. The tests of the core pass, except the two of `SightLimitTests` that wait for the form of the rule of the reach (not in this push). Not checked: the time of a search with a seed on the big maps of the levels, and the effect on the routes on the PC.
 
 ### TASK-086
 

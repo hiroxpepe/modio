@@ -79,6 +79,12 @@ namespace Modio.Core {
         int _give;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>How much the cost of a step may go up by the chance: 0.5 is up to 1.5 times; a first guess, set and not measured.</summary>
+        public const double BAND = 0.5;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
         /// <summary>Makes the search for a map: the block is the one CellWay looks at.</summary>
@@ -103,6 +109,9 @@ namespace Modio.Core {
 
         /// <summary>The doors that the cost reads (docs/route_points_spec.md 5, rule A); at the middle the costs are the base costs.</summary>
         public RouteDoors Doors { get; set; } = RouteDoors.Middle;
+
+        /// <summary>The seed of the chance (docs/route_points_spec.md 5, rules D and F; TASK-085); 0 means no chance.</summary>
+        public uint Seed { get; set; }
 
         /// <summary>The give of the last call of Find or Nearest (TASK-084); 0 when no give was needed.</summary>
         public int Given { get; private set; }
@@ -257,7 +266,7 @@ namespace Modio.Core {
         // and the step into each is kept, with OUTSIDE as the cell before.
         void seed(int i, int k, int j, int goal_i, int goal_j, bool use_goal) {
             int count = CellWay.Steps(map: _map, i: i, k: k, j: j, steps: _steps, costs: _costs);
-            count = feel(count: count);
+            count = feel(count: count, cell: -1);
             for (int at = 0; at < count; at++) {
                 CellStep step = _steps[at];
                 int next = CellAt(i: step.I, k: step.K, j: step.J);
@@ -278,15 +287,21 @@ namespace Modio.Core {
         }
 
         // Puts out the steps that the line says no to (rule E, at the give of the call), and turns the base costs of
-        // the rest into the felt costs (rule A, rule B: never under the base cost). Gives how many steps are left.
-        int feel(int count) {
+        // the rest into the felt costs (rule A, rule B: never under the base cost), times a factor from 1 up to
+        // 1 plus BAND by the seed when there is one (rules D and F). The step number is the one before the steps are put
+        // out, so a line does not change the chance of the steps that are left. Gives how many steps are left.
+        int feel(int count, int cell) {
             int kept = 0;
             for (int at = 0; at < count; at++) {
                 if (!Line.Lets(move: _steps[at].Move, doors: Doors, give: _give)) {
                     continue;
                 }
+                double cost = _costs[at] * Cost.Of(move: _steps[at].Move, doors: Doors);
+                if (Seed != 0u) {
+                    cost *= 1.0 + (BAND * Chance.Unit(seed: Seed, cell: cell, step: at));
+                }
                 _steps[kept] = _steps[at];
-                _costs[kept] = _costs[at] * Cost.Of(move: _steps[at].Move, doors: Doors);
+                _costs[kept] = cost;
                 kept++;
             }
             return kept;
@@ -295,7 +310,7 @@ namespace Modio.Core {
         // Looks at the steps from a cell, and puts in the heap each cell that is reached by a lower cost.
         void spread(int cell, double now, int cell_i, int cell_k, int cell_j, int goal_i, int goal_j, bool use_goal) {
             int count = CellWay.Steps(map: _map, i: cell_i, k: cell_k, j: cell_j, steps: _steps, costs: _costs);
-            count = feel(count: count);
+            count = feel(count: count, cell: cell);
             for (int at = 0; at < count; at++) {
                 CellStep step = _steps[at];
                 int next = CellAt(i: step.I, k: step.K, j: step.J);
