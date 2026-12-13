@@ -31,6 +31,7 @@
     <Compile Include="..\..\Scripts\Core\Look.cs" />
     <Compile Include="..\..\Scripts\Core\RouteDoors.cs" />
     <Compile Include="..\..\Scripts\Core\Cost.cs" />
+    <Compile Include="..\..\Scripts\Core\Line.cs" />
     <Compile Include="..\..\Scripts\Core\StubMind.cs" />
     <Compile Include="..\..\Scripts\Core\MindReport.cs" />
     <Compile Include="..\..\Scripts\Core\SharedMind.cs" />
@@ -130,6 +131,8 @@
     <Compile Include="EdgeTests.cs" />
     <Compile Include="LookTests.cs" />
     <Compile Include="CostTests.cs" />
+    <Compile Include="LineTests.cs" />
+    <Compile Include="CellSearchLineTests.cs" />
     <Compile Include="StubMindTests.cs" />
     <Compile Include="MindReportTests.cs" />
     <Compile Include="CellGuideMindTests.cs" />

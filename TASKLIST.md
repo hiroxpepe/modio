@@ -3455,6 +3455,8 @@ The numbers of the maps were measured on 2026-12-13, with the code before this t
 
 Not made in this task: a log of the give by the guide, a line for a move other than the table (the sizes are first guesses, measured on the PC), and the time of three searches in one frame (not checked).
 
+Done on 2026-12-13. The 15 new tests (7 of `LineTests` and 8 of `CellSearchLineTests`) pass, and the tests of `CellSearchDoorsTests` pass as they were. The change in `CellSearch`: `feel` now puts out the steps that `Line.Lets` says no to and keeps the rest in place (it gives how many are left), `Find` and `Nearest` run the search for a give of 0, 1 and 2 (the old bodies are now `findAt` and `nearestAt`), and `Given` is the give that found the way. `Line.Limit` gives 0.8, 0.9 and 1 as they are, since the sum 0.8 + 0.1 in float is not 0.9. The three searches are in a loop of one call, and they make no garbage (the test of 3 calls makes 0 bytes). Not checked: the time of the three searches in one frame, and the effect on the routes on the PC (the guide now finds a way with a give of 2 when Fear is over 0.9 on a level where every way has a jump).
+
 ### TASK-085
 
 Put in on 2026-12-13, at the GO of the master (`docs/route_points_spec.md` section 5, rules D and F). The second of three tasks. It needs TASK-084 for its last test. One way of the band is taken by a seed, with no state and no garbage.
