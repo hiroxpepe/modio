@@ -3042,7 +3042,20 @@ First RED, in `SeenCellsTests`: the eye at 0.5, 1.6, 0.5, heading 0, reach 5, `h
 
 The next RED tests, one at a time: a solid box in the way hides the cell behind it (the stepping of 11.7.3), and a cell that is seen and has no box is marked seen in the map.
 
-Progress of 2026-12-13: the first part is done: `Contains` with the range and the two angles. The four tests were made first; one failed with a shell that gave false (the other three passed by chance, since false is the right answer there). Then `Contains` was written, and all 315 tests of the core pass. What is left are the two next tests above, and the join in `CellWalkEdge` (checked on the PC). This task stays open until they are done.
+Detail of the next two tests, put in on 2026-12-13 (the names and the numbers of the first RED). In `SeenCells`:
+
++ `public static bool Sees(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, int cell_i, int cell_k, int cell_j)`. True when `Contains` is true for the cell and the straight line from the eye to the middle of the cell, stepped cell by cell, goes through no solid cell of `map` (`CellMap.Solid`) between the cell of the eye and the cell itself. The cell itself may be solid: the face of a box is seen, and only what is past it is hidden.
++ `public static void Mark(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch)`. For each cell in the cube of side `2 * reach` round the eye, calls `map.MarkSeen` when `Sees` is true. It makes nothing new (zero garbage).
+
+The tests, in `SeenCellsTests`: the eye at 0.5, 1.6, 0.5, heading 0, reach 10, half_yaw 60, half_pitch 45; the map is `new CellMap(-32, 32, -16, 16, -16, 80)`, and the wall is the box `{0.5f, 0f, 3.5f, 3f, 3f, 1f}` given with `Learn` (across -1 to 2, up 0 to 3, ahead 3 to 4).
+
++ `Sees_SaysYesWhenNothingIsInTheWay`: no wall; the cell `(0, 1, 6)` is true.
++ `Sees_SaysNoForACellBehindASolidBox`: with the wall; the cell `(0, 1, 6)` is false.
++ `Sees_SaysYesForTheFaceOfTheBox`: with the wall; the cell `(0, 1, 3)` is true.
++ `Mark_MarksACellThatIsSeenAndHasNoBox`: no wall; after `Mark`, `IsSeen(0, 0, 3)` is true.
++ `Mark_MarksNothingBehindTheWallOrOutOfSight`: with the wall; after `Mark`, `IsSeen(0, 1, 3)` is true, `IsSeen(0, 1, 6)` is false, and `IsSeen(0, 0, -3)` is false.
+
+Progress of 2026-12-13: the part in the core is done. `Contains` with the range and the two angles came first (four tests, one failed with a shell that gave false). Then `Sees` (the line from the eye, stepped cell by cell) and `Mark` were made: five more tests, four failed with a shell, and the last one (a cell behind the wall is not seen) passed by chance. All 320 tests of the core pass, and each of the nine tests of this task takes 12 ms or less. What is left is the join in `CellWalkEdge`: it calls `Mark` at each tick, and the cost of `Mark` at the reach of the real body (30 m: about 216 thousand cells in the cube) is measured on the PC, as 11.7.3 says. If it is too high, the cube is cut to the cone before the cells are tried. This task stays open until that is done.
 
 ### TASK-071
 
