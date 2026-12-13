@@ -103,6 +103,21 @@ namespace Modio.Core {
         float? _aim;
         int _turn_calls;
 
+        /// <summary>The time of the last call: what the mind is given is the time between two calls.</summary>
+        double _last_time;
+
+        /// <summary>True once there was a call before this one.</summary>
+        bool _timed;
+
+        /// <summary>True once the first note has given the doors of the mind (TASK-081).</summary>
+        bool _logged;
+
+        /// <summary>The kind of the step being walked.</summary>
+        CellMove _step_move;
+
+        /// <summary>The time the step being walked began.</summary>
+        double _step_time;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
@@ -146,6 +161,9 @@ namespace Modio.Core {
         /// <summary>The half of the field of view across, in degrees, that a look round covers at one heading.</summary>
         public float LookHalfYaw { get; set; } = 90f;
 
+        /// <summary>The stub mind that gives the doors of the route and takes the steps that ended; null for none (TASK-081).</summary>
+        public StubMind? Mind { get; set; }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -162,6 +180,10 @@ namespace Modio.Core {
         /// <summary>The buttons for now.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             _note.Clear();
+            StubMind? mind = Mind;
+            if (mind is not null) {
+                useMind(mind: mind, time: time);
+            }
             if (Ended) {
                 return WalkButtons.None;
             }
@@ -172,6 +194,9 @@ namespace Modio.Core {
                     return held;
                 }
                 _walking = false;
+                if (mind is not null && !_touching) {
+                    MindReport.Apply(mind: mind, move: _step_move, failed: _walk.Failed, seconds: (float)(time - _step_time));
+                }
                 _note.Append("done; ");
                 if (_walk.Failed) {
                     _have_way = false;
@@ -269,6 +294,8 @@ namespace Modio.Core {
             _want = (step.I, step.K, step.J);
             _at++;
             _walking = true;
+            _step_move = step.Move;
+            _step_time = time;
             _note.Append(moveName(move: step.Move));
             if (step.Move == CellMove.Jump) {
                 _note.Append(' ');
@@ -318,6 +345,25 @@ namespace Modio.Core {
 
         // What the search for an edge found: none, an edge to go to, or an edge over the cell of the body itself.
         enum Seek { None, Here, Edge }
+
+        // With a mind: the time since the last call goes to the mind, the doors go to the search, and the
+        // first note gives the doors (rule D). No string is made.
+        void useMind(StubMind mind, double time) {
+            if (_timed && time > _last_time) {
+                mind.Pass(seconds: (float)(time - _last_time));
+            }
+            _last_time = time;
+            _timed = true;
+            _search.Doors = mind.Doors;
+            if (!_logged) {
+                _logged = true;
+                _note.Append("doors fear ");
+                putInt(value: (int)((mind.Fear * 100f) + 0.5f));
+                _note.Append(" fatigue ");
+                putInt(value: (int)((mind.Fatigue * 100f) + 0.5f));
+                _note.Append("; ");
+            }
+        }
 
         // The edge of the known that is the nearest to the cell of the body, leaving out the cells that are done and
         // the edges with no way. Edge: it is another cell, and its place is kept for the way. Here: it is over the cell

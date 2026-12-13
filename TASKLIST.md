@@ -85,6 +85,7 @@ change in as a commit.
 + [ ] TASK-078 [PHASE-06]: Keep the way and the guide at zero garbage
 + [ ] TASK-079 [PHASE-06]: Let the search feel the cost by the doors of the mind
 + [ ] TASK-080 [PHASE-06]: Move the doors of the mind by what the NPC does, with a stub mind
++ [ ] TASK-081 [PHASE-06]: Let the guide give its steps to the stub mind and take the doors from it
 
 ## Detail
 
@@ -3324,3 +3325,35 @@ RED first, in the new file `StubMindTests.cs` (each test under 0.1 second):
 Not made in this task: the guide that calls `Run`, `Drop` and `Fall` (it needs the log of the moves), and the log of the doors at the start of each run. Not checked: how many different routes come on the PC, and whether the doors settle at one place (the master is to be told if they do).
 
 Done on 2026-12-13. The 12 tests of `StubMindTests` pass, and all 408 tests of the core pass (the two tests of `SightLimitTests` that wait for the form of the rule of the reach are not in this push). The convention tests give the same 6 failures as before, none in the new files. Each new test took under 0.1 second. On the two-way map the same stub mind gave a jump at the middle, a way round the gap after two falls, and a jump again after 300 seconds of pass, with no random number. The four numbers are set and not measured.
+
+### TASK-081
+
+Put in on 2026-12-13, at the GO of the master, for a route that differs each time (`docs/route_points_spec.md` section 5, rules C and D). TASK-079 made the search feel the doors. TASK-080 made the stub mind that moves them. This task joins the two to the guide, in the core only. The part in the scene (one stub mind that lives through all the levels, and the wire to the guide) is a later task, for the PC.
+
+Files: new `Scripts/Core/MindReport.cs`, and `Scripts/Core/CellGuide.cs`.
+
+What is made:
+
++ `MindReport`, a `static class` with one method `Apply(StubMind mind, CellMove move, bool failed, float seconds)`. It gives a step that has ended to the mind. A run or a climb that was done: `mind.Run(seconds)`. A drop that was done: `mind.Drop()`. A jump that was done: nothing. A jump or a drop that failed: `mind.Fall()`. A run or a climb that failed: nothing. This is the first guess of what a fall is (not measured).
++ `CellGuide.Mind`, a property of type `StubMind?`, `null` at the start. With `null` the guide does what it does now, and its note is the same.
++ With a mind, at each call of `Next`: the guide gives the time that has passed since the last call to `mind.Pass` (nothing at the first call, and nothing when the time is not more than before), and sets `Doors` of the search from `mind.Doors`.
++ With a mind, when a step of the walk ends (done or failed), the guide calls `MindReport.Apply` with the move of that step and the seconds from its begin to its end. The last walk to Home is not a step of the way, and is not given.
++ With a mind, the note of the first call starts with the doors (rule D), for example `doors fear 50 fatigue 50;`, each as a whole number from 0 to 100. The note of the other calls does not have it. It is made with no string, as the other parts of the note are.
+
+RED first, in the new files `MindReportTests.cs` and `CellGuideMindTests.cs` (each test under 0.1 second, the map made in the test; the first test of the guide uses the two-way map of `CellSearchDoorsTests`, with the body at (0.5, 0.055, 0.5) and Home at (0.5, 14.5)):
+
++ `Apply_RunDone_RaisesFatigueByTheTime` and `Apply_ClimbDone_RaisesFatigueByTheTime`: 10 seconds gives a `Fatigue` of 0.6, and `Fear` stays 0.5.
++ `Apply_DropDone_RaisesFear`: 0.55.
++ `Apply_JumpDone_ChangesNothing`.
++ `Apply_JumpFailed_AndDropFailed_RaiseFearByAFall`: 0.7 for each.
++ `Apply_RunFailed_AndClimbFailed_ChangeNothing`.
++ `Next_WithNoMind_HasNoDoorsInTheNote`: `Mind` is `null` and the note of the first call has no `doors`.
++ `Next_WithAMind_GivesTheDoorsOnlyInTheFirstNote`: the first note holds `doors fear 50 fatigue 50;` and the note of the next call does not.
++ `Next_WithTheMindAtTheMiddle_TakesTheJump`: the note of the first call holds `way 11`.
++ `Next_WithTheMindAfterTwoFalls_TakesTheWayRound`: after two calls of `Fall`, the note of the first call holds `way 14` and `doors fear 90 fatigue 50;`.
++ `Next_PassesTheTimeToTheMind`: `Fear` 0.9 at the start; the calls at the times 0 and 100 give a `Fear` of 0.7.
++ `Next_WithAMind_MakesNoGarbage`: after a warm-up of 50 calls, 500 calls make 0 bytes (the length of the note is read, not the string).
+
+Not made in this task: the stub mind that lives through all the levels and its wire in `Runtime/CellWalkEdge.cs`, the test on the three levels of how many different routes come, and the measure of the four numbers of `StubMind` and of the size of a fall. Not checked: whether the doors settle at one place after many runs (the master is to be told if they do).
+
+Done on 2026-12-13. The 14 tests of `MindReportTests` and `CellGuideMindTests` pass, and all 422 tests of the core pass (the two tests of `SightLimitTests` that wait for the form of the rule of the reach are not in this push). The convention tests give the same 6 failures as before, and the notes for `CellGuide.cs` are the same kinds as before. Each new test took under 0.1 second. On the two-way map the guide with a stub mind at the middle gave a way of 11 steps, and after two falls a way of 14 steps, and the first note gave the doors. The size of a fall (a failed jump or drop) is a first guess, not measured.

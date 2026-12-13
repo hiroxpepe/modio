@@ -32,6 +32,7 @@
     <Compile Include="..\..\Scripts\Core\RouteDoors.cs" />
     <Compile Include="..\..\Scripts\Core\FeltCost.cs" />
     <Compile Include="..\..\Scripts\Core\StubMind.cs" />
+    <Compile Include="..\..\Scripts\Core\MindReport.cs" />
     <Compile Include="..\..\Scripts\Core\CellGuide.cs" />
     <Compile Include="..\..\Scripts\Core\Found.cs" />
     <Compile Include="..\..\Scripts\Core\Self.cs" />
@@ -129,6 +130,8 @@
     <Compile Include="LookAroundTests.cs" />
     <Compile Include="FeltCostTests.cs" />
     <Compile Include="StubMindTests.cs" />
+    <Compile Include="MindReportTests.cs" />
+    <Compile Include="CellGuideMindTests.cs" />
     <Compile Include="CellSearchDoorsTests.cs" />
   </ItemGroup>
 
