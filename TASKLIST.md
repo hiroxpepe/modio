@@ -92,6 +92,8 @@ change in as a commit.
 + [ ] TASK-085 [PHASE-06]: Take one way of a wide band by a seed
 + [ ] TASK-086 [PHASE-06]: Start each run with a seed and with doors that are not at the middle
 + [ ] TASK-087 [PHASE-06]: Put right the lines that the tests of the convention hold red
++ [ ] TASK-088 [PHASE-06]: Pick the way of Goal, Edge and Look by the seed of the run
++ [ ] TASK-089 [PHASE-06]: Make each run reach Home for every seed
 
 ## Detail
 
@@ -3549,3 +3551,42 @@ Files, all in `Scripts/Core` unless it says more:
 No new test is made: the tests of the convention are the RED, and they pass when the 46 lines are put right. The tests of the core pass as they did, and nothing changes in what the code does (so there is no change for zero garbage).
 
 Done on 2026-12-13. The tests of the convention pass: 106 of 106 (5 were red, in 46 lines). The tests of the core pass, 468 of 468 in two of three runs; in the first run after a build, one test of zero garbage fell (`Next_WhileLookingForAnEdge_MakesNoGarbage`), and the same thing was seen before with `Next_WhileWalkingTheWay_MakesNoGarbage`: it is not in the lines changed here, and it is not put right in this task. The names that were not let through are `ticks` (now `clock`), `Learned` (now `BoxCount`) and `Clip` (now `Cut`); no word was added to a list of words. `Learned` was also in a message in `CellGuideSeekTests.cs`, and it follows. The `Seek` enum of `CellGuide.cs` has its own section `Enums [noun]` after the constructor. The code does what it did, so the zero garbage tests are not changed.
+
+### TASK-088
+
+Put in on 2026-12-13, at the GO of the master (`docs/route_points_spec.md` rule G). The habit of a run: the seed picks one way for each of Goal, Edge and Look, so that the route is not the same each time. A seed of 0 gives the way that the code has now, so the tests that are there stay as they are.
+
+Files: `Scripts/Core/Habit.cs` (new), `Scripts/Core/GoalWay.cs` (new), `Scripts/Core/CellSearch.cs`, `Scripts/Core/Look.cs`, `Scripts/Core/CellGuide.cs`, and the tests `HabitTests.cs`, `GoalWayTests.cs`, `CellSearchBestTests.cs`, `LookHabitTests.cs` (new) and `CellGuideHabitTests.cs` (new).
+
+What is made:
+
++ `Habit`, a `static class` in `Modio.Core`: constants `GOAL` 1, `EDGE` 2 and `LOOK` 3 (the points), `GOAL_WAYS` 3, `EDGE_WAYS` 5 and `LOOK_WAYS` 4. `public static int Of(uint seed, int point, int ways)` gives 0 when the seed is 0 or `ways` is 1 or less; if not, `(int)(Chance.Unit(seed, -3, point) * ways)`, kept at `ways - 1` at most.
++ `GoalWay`, a `static class`: constants `NEAR_EDGE` 0.5, `MANY_JUMPS` 2 and `MOST_TRIPS` 2. `public static bool TakesTrip(int way, int home_steps, int home_jumps, int edge_steps, int trips)` is true when `trips` is under `MOST_TRIPS` and: way 1 and `edge_steps` is under `NEAR_EDGE` times `home_steps`; or way 2 and `home_jumps` is `MANY_JUMPS` or more. For way 0 it is false.
++ `ICellScore` (in `CellSearch.cs`, next to the goal interface): `double Of(int i, int k, int j, double cost)`. `CellSearch.Best(int i, int k, int j, ICellGoal goal, ICellScore score, out int goal_i, out int goal_j)` looks at all the cells that are reached (with the line and the seed as in `Nearest`) and gives the goal cell with the least score, and the least cost on a tie; false when there is none. It makes no garbage.
++ `Look.LeftOnTie` (a `bool`, false at the start): when true the left side is taken on a tie. `Look.Next` has a fourth argument `float? toward`, null by default: when it is not null, the direction not seen that is nearest to `toward` (not to the heading) is taken, and the turn is counted from the heading.
++ In `CellGuide`: the read-only `GoalWay`, `EdgeWay` and `LookWay` (taken by `Habit.Of` from the seed of the mind at each call, 0 with no mind); the first note gives them after the seed as `habit 1 2 0;` (and a space). Edge ways in `pickEdge`: 0 `Nearest`; 1 `Best` with the score of the cost turned the other way round; 2 `Best` with the square of the line to Home (when Home is known, if not the same as way 0); 3 `Best` with the turn from the heading; 4 `Best` with the number of the 8 cells turned the other way round next to it that are not seen. Look ways: `LeftOnTie` for way 1; for way 2 `seekEdge` looks round the place first and then picks the edge; for way 3 the first turn of a place has `toward` the bearing of Home when Home is known. Goal ways in `Next`: when a way to Home is found and `GoalWay.TakesTrip` is true for an edge that `pickEdge` gives, the guide goes to that edge, and the trip is one of the `trips`.
+
+RED first:
+
++ `HabitTests`: `Of_WithNoSeed_GivesTheFirstWay` (seed 0, each point, gives 0); `Of_StaysInTheWays` (seeds 1 to 50, each point, between 0 and ways less 1); `Of_GivesTheSameWayForTheSameSeed`; `Of_GivesEachWayForSomeSeed` (seeds 1 to 60 give every way of each point at least once); `Of_MakesNoGarbage` (1000 calls make 0 bytes).
++ `GoalWayTests`: way 0 is never true; way 1 is true for 3 edge steps and 10 home steps, and false for 5 and 10; way 2 is true for 2 home jumps and false for 1; with `trips` 2 all are false.
++ `CellSearchBestTests`: on a flat floor of 1 by 7 cells with the start at one end and the goal true for each cell: a score of the cost gives the start cell, and a score of the cost turned the other way round gives the far end; a score that is equal for all gives the nearest (the tie goes to the least cost); no goal cell gives false; 1000 calls make 0 bytes.
++ `LookHabitTests`: `Next_WithLeftOnTie_TakesTheLeftSide` (a heading of 0 and the directions at 45 and -45 not seen: the answer is -45, and +45 when `LeftOnTie` is false); `Next_WithToward_TakesTheDirectionNearestToIt` (all the directions not seen, `toward` 90: the turn is 90); `Next_WithNoToward_IsAsBefore`.
++ `CellGuideHabitTests`: the first note with the seed 12345 holds `habit g e l;` with the 3 numbers from `Habit.Of`; with no seed it holds `habit 0 0 0;`; `GoalWay`, `EdgeWay` and `LookWay` give those numbers; a call with a seed makes no garbage after the first.
+
+The pick of the edge for each way, on the maps of the levels, and the effect on the routes, are seen on the PC: how many routes differ in 10 runs, and that each run reaches Home.
+
+Done in part (code and tests): `Habit`, `GoalWay` (`TakesTrip`, `NEAR_EDGE` 0.5, `MANY_JUMPS` 2, `MOST_TRIPS` 2), `ICellScore`, `CellSearch.Best`, `Look.LeftOnTie` and the `toward` argument, and in `CellGuide` the three ways, the note `habit g e l;`, the edge ways 1 to 4, the look ways 1 to 3 and the trip to an edge (Goal-2 and Goal-3). 499 tests in the Core tests and 106 in the Convention tests pass. The first note holds `habit g e l;` after the seed. Look-5 is not built, and Goal-4 is what the guide did before. The numbers (0.5, 2, 2) are first guesses.
+
+The run of the guide on the three levels with the seeds 0 to 40 found that the routes do change, but not every run reaches Home: see TASK-089. The task stays open until the PC check of the routes (how many differ in 10 runs, and that each reaches Home).
+
+### TASK-089
+
+Make each run reach Home for every seed. The master wants the body to take a different way each run and to reach the goal every time.
+
+Found with a run of the guide on the three levels (the way of CellGuideSeekTests, a seed from 0 to 40 for each level, 123 runs): 106 reach Home, 17 do not. Level 1: 32 of 41 reach Home (7 fall, 2 stay). Level 2: 36 of 41 (1 falls, 4 stay). Level 3: 38 of 41 (3 fall). The seed 0, which is the way before TASK-088, reaches Home on all three levels. The fails are in every way of every point (Goal 0, 1 and 2: 4 of 36, 10 of 48 and 3 of 39), and a change of one way alone is enough (the habit 0 0 1, the left side on a tie, fails on Level 2). So the cause is not one of the new ways: a way that is not the usual one shows two faults of the walk and the plan, which were there before.
+
++ Fault 1, the body falls. The body runs to a cell whose place to stand is near the end of a floor and goes past it. Example, Level 1, seed 2: the run to the cell (2,0,8) ends at (2.20, 8.83); the first floor ends at z 8.75 and the floor on the right starts at x 2.25, so the body is over nothing and falls. A run of 4 m a second does not stop at the place of its cell.
++ Fault 2, the body stays. After a jump the body lands at a height that is not the height of the cell that was planned (Level 2, seed 25: the plan was the cell (-1,-5,22) and the body stood at y -3.44). The guide does not find the cell of the body, gives no button, and gives no note for the rest of the run.
+
+To decide with the master before the code (not written yet): a felt cost for a cell that has no floor round it, so that a way keeps away from the end of a floor (the point Cost); a stop that is sure at the end of a run to a cell that is near the end of a floor; and a way to find the cell of the body after a landing at another height. The first test to write is a run over the seeds 0 to 40 on the three levels that must reach Home every time. The code of the run that found this is not kept in the repository, and the run takes 46 seconds, so it is a check and not a unit test.

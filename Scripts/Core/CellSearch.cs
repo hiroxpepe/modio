@@ -160,6 +160,21 @@ namespace Modio.Core {
             return false;
         }
 
+        /// <summary>The goal cell with the least score, and the least cost on a tie; false when there is none.</summary>
+        public bool Best(int i, int k, int j, ICellGoal goal, ICellScore score, out int goal_i, out int goal_j) {
+            goal_i = 0;
+            goal_j = 0;
+            for (int give = 0; give <= Line.MOST_GIVE; give++) {
+                _give = give;
+                if (bestAt(i: i, k: k, j: j, goal: goal, score: score, goal_i: out goal_i, goal_j: out goal_j)) {
+                    Given = give;
+                    return true;
+                }
+            }
+            Given = Line.MOST_GIVE;
+            return false;
+        }
+
         /// <summary>The nearest cell, by cost, for which the goal says true; false when there is none.</summary>
         public bool Nearest(int i, int k, int j, ICellGoal goal, out int goal_i, out int goal_j) {
             goal_i = 0;
@@ -242,6 +257,46 @@ namespace Modio.Core {
                 spread(cell: cell, now: now, cell_i: cell_i, cell_k: cell_k, cell_j: cell_j, goal_i: 0, goal_j: 0, use_goal: false);
             }
             return false;
+        }
+
+        // One search at the give that is in _give, over all the cells that can be reached: the goal cell with the least score, and the least cost on a tie (TASK-088).
+        bool bestAt(int i, int k, int j, ICellGoal goal, ICellScore score, out int goal_i, out int goal_j) {
+            goal_i = 0;
+            goal_j = 0;
+            bool found = false;
+            double least = 0.0;
+            int start = CellAt(i: i, k: k, j: j);
+            if (start >= 0) {
+                begin(start: start);
+                push(cost: 0, cell: start);
+            } else {
+                if (goal.IsGoal(i: i, k: k, j: j)) {
+                    goal_i = i;
+                    goal_j = j;
+                    return true;
+                }
+                round();
+                seed(i: i, k: k, j: j, goal_i: 0, goal_j: 0, use_goal: false);
+            }
+            while (_heap_count > 0) {
+                double key = pop(cell: out int cell);
+                double now = _cost[cell];
+                if (key > now + SAME) {
+                    continue;
+                }
+                readCell(cell: cell, i: out int cell_i, k: out int cell_k, j: out int cell_j);
+                if (goal.IsGoal(i: cell_i, k: cell_k, j: cell_j)) {
+                    double mark = score.Of(i: cell_i, k: cell_k, j: cell_j, cost: now);
+                    if (!found || mark < least - SAME) {
+                        found = true;
+                        least = mark;
+                        goal_i = cell_i;
+                        goal_j = cell_j;
+                    }
+                }
+                spread(cell: cell, now: now, cell_i: cell_i, cell_k: cell_k, cell_j: cell_j, goal_i: 0, goal_j: 0, use_goal: false);
+            }
+            return found;
         }
 
         // Begins a round of search: the heap is empty, and no cell has been reached.

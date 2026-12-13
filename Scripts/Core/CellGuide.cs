@@ -114,6 +114,21 @@ namespace Modio.Core {
         /// <summary>True once the first note has given the doors of the mind (TASK-081).</summary>
         bool _logged;
 
+        /// <summary>The ways of Goal, Edge and Look that the seed of the run picked (rule G, TASK-088); 0 with no seed.</summary>
+        int _goal_way, _edge_way, _look_way;
+
+        /// <summary>The trips to an edge made so far, while a way to Home was known (Goal-2 and Goal-3).</summary>
+        int _trips;
+
+        /// <summary>The heading of the body at the last call.</summary>
+        float _heading;
+
+        /// <summary>The score of an edge for the ways of Edge that take the best edge in place of the nearest (TASK-088).</summary>
+        readonly EdgeScore _edge_score;
+
+        /// <summary>True until the first turn of the look round of a place is made (Look-4 turns it to the side of Home).</summary>
+        bool _first_turn;
+
         /// <summary>The kind of the step being walked.</summary>
         CellMove _step_move;
 
@@ -140,6 +155,7 @@ namespace Modio.Core {
             _looked = new bool[_search.CellCount];
             _blocked = new bool[_search.ColumnCount];
             _edge_goal = new EdgeGoal(guide: this);
+            _edge_score = new EdgeScore(guide: this);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -159,6 +175,15 @@ namespace Modio.Core {
 
         /// <summary>True only after the body has walked to Home and the walk did not fail (TASK-066 RED).</summary>
         public bool ReachedHome { get; private set; }
+
+        /// <summary>The way of Goal that the seed of the run picked (rule G); 0 with no seed.</summary>
+        public int GoalWay => _goal_way;
+
+        /// <summary>The way of Edge that the seed of the run picked (rule G); 0 with no seed.</summary>
+        public int EdgeWay => _edge_way;
+
+        /// <summary>The way of Look that the seed of the run picked (rule G); 0 with no seed.</summary>
+        public int LookWay => _look_way;
 
         /// <summary>One line for each new step, for the console; empty when there is none this frame. The string is made when it is read.</summary>
         public string Note => _note.ToString();
@@ -188,6 +213,7 @@ namespace Modio.Core {
         /// <summary>The buttons for now.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             _note.Clear();
+            _heading = heading;
             StubMind? mind = Mind;
             if (mind is not null) {
                 useMind(mind: mind, time: time);
@@ -262,6 +288,9 @@ namespace Modio.Core {
                 _search.Find(i: i, k: k, j: j, goal_i: HomeKnown ? _goal_i : _seek_i, goal_j: HomeKnown ? _goal_j : _seek_j, way: _way);
                 _have_way = true;
                 _at = 0;
+                if (HomeKnown && _way.Count > 0 && _goal_way != 0) {
+                    tripToEdge(i: i, k: k, j: j);
+                }
                 if (_way.Count == 0 && HomeKnown) {
                     if (seekEdge(i: i, k: k, j: j, heading: heading, held: out WalkButtons turn_home, edge: out bool edge_home)) {
                         return turn_home;
@@ -337,6 +366,11 @@ namespace Modio.Core {
             }
         }
 
+        // The direction, in degrees, from a place to another: 0 is ahead (more z), 90 is to the right (more x).
+        static float bearing(float from_x, float from_z, float to_x, float to_z) {
+            return (float)(System.Math.Atan2(to_x - from_x, to_z - from_z) * (180.0 / System.Math.PI));
+        }
+
         // An angle in degrees, over -180 and up to 180.
         static float wrap(float angle) {
             while (angle > 180f) {
@@ -361,6 +395,10 @@ namespace Modio.Core {
             _timed = true;
             _search.Doors = mind.Doors;
             _search.Seed = mind.Seed;
+            _goal_way = Habit.Of(seed: mind.Seed, point: Habit.GOAL, ways: Habit.GOAL_WAYS);
+            _edge_way = Habit.Of(seed: mind.Seed, point: Habit.EDGE, ways: Habit.EDGE_WAYS);
+            _look_way = Habit.Of(seed: mind.Seed, point: Habit.LOOK, ways: Habit.LOOK_WAYS);
+            _look.LeftOnTie = _look_way == 1;
             if (!_logged) {
                 _logged = true;
                 _note.Append("doors fear ");
@@ -373,7 +411,51 @@ namespace Modio.Core {
                     putInt(value: mind.Seed);
                     _note.Append("; ");
                 }
+                _note.Append("habit ");
+                putInt(value: _goal_way);
+                _note.Append(' ');
+                putInt(value: _edge_way);
+                _note.Append(' ');
+                putInt(value: _look_way);
+                _note.Append("; ");
             }
+        }
+
+        // The edge that the way of Edge of the run takes (rule G): the nearest by cost, or the best by the score of the way.
+        bool edgeFind(int i, int k, int j, out int goal_i, out int goal_j) {
+            int way = _edge_way == 2 && !HomeKnown ? 0 : _edge_way;
+            if (way == 0) {
+                return _search.Nearest(i: i, k: k, j: j, goal: _edge_goal, goal_i: out goal_i, goal_j: out goal_j);
+            }
+            _edge_score.Begin(way: way, i: i, j: j);
+            return _search.Best(i: i, k: k, j: j, goal: _edge_goal, score: _edge_score, goal_i: out goal_i, goal_j: out goal_j);
+        }
+
+        // With a way to Home known: for the Goal ways 1 and 2 the body may go to an edge first (rule G). The way of the edge
+        // takes the place of the way to Home when the habit says so; at most GoalWay.MOST_TRIPS times in a run.
+        void tripToEdge(int i, int k, int j) {
+            if (pickEdge(i: i, k: k, j: j) != Seek.Edge) {
+                return;
+            }
+            _search.Find(i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j, way: _view_way);
+            if (_view_way.Count == 0) {
+                return;
+            }
+            int jumps = 0;
+            for (int n = 0; n < _way.Count; n++) {
+                if (_way[n].Move == CellMove.Jump) {
+                    jumps++;
+                }
+            }
+            if (!Modio.Core.GoalWay.TakesTrip(way: _goal_way, home_steps: _way.Count, home_jumps: jumps, edge_steps: _view_way.Count, trips: _trips)) {
+                return;
+            }
+            _trips++;
+            _way.Clear();
+            for (int n = 0; n < _view_way.Count; n++) {
+                _way.Add(_view_way[n]);
+            }
+            _note.Append("trip; ");
         }
 
         // The edge of the known that is the nearest to the cell of the body, leaving out the cells that are done and
@@ -382,7 +464,7 @@ namespace Modio.Core {
         // search is made again.
         Seek pickEdge(int i, int k, int j) {
             for (int tries = 0; tries < 8; tries++) {
-                bool found = _search.Nearest(i: i, k: k, j: j, goal: _edge_goal, goal_i: out int goal_i, goal_j: out int goal_j);
+                bool found = edgeFind(i: i, k: k, j: j, goal_i: out int goal_i, goal_j: out int goal_j);
                 if (!found) {
                     return Seek.None;
                 }
@@ -405,6 +487,9 @@ namespace Modio.Core {
         bool seekEdge(int i, int k, int j, float heading, out WalkButtons held, out bool edge) {
             held = WalkButtons.None;
             edge = false;
+            if (_look_way == 2 && lookRound(i: i, k: k, j: j, heading: heading, held: out held)) {
+                return true;
+            }
             if (pickEdge(i: i, k: k, j: j) == Seek.Edge) {
                 edge = true;
                 return false;
@@ -426,9 +511,12 @@ namespace Modio.Core {
             if (_look_place != (i, k, j)) {
                 _look.NewPlace();
                 _look_place = (i, k, j);
+                _first_turn = true;
             }
             _look.Cover(heading_degrees: heading, half_yaw: LookHalfYaw);
-            float? turn = _look.Next(heading_degrees: heading, edge_in_view: false, home_in_view: false);
+            float? toward = _look_way == 3 && _first_turn && HomeKnown ? bearing(from_x: i + 0.5f, from_z: j + 0.5f, to_x: _home_x, to_z: _home_z) : null;
+            _first_turn = false;
+            float? turn = _look.Next(heading_degrees: heading, edge_in_view: false, home_in_view: false, toward: toward);
             if (turn is null) {
                 markLooked(i: i, k: k, j: j);
                 return false;
@@ -579,6 +667,64 @@ namespace Modio.Core {
             /// <summary>True for an edge of the known that is not done and has no block on it.</summary>
             public bool IsGoal(int i, int k, int j) {
                 return Edge.IsEdge(map: _guide._map, i: i, k: k, j: j) && !_guide.isDone(i: i, k: k, j: j) && !_guide.isBlocked(i: i, j: j);
+            }
+        }
+
+        /// <summary>The score of an edge for the ways 1 to 4 of Edge (TASK-088): the least score is taken, and the least cost on a tie.</summary>
+        sealed class EdgeScore : ICellScore {
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // Fields
+
+            /// <summary>The guide whose Home, heading and map are read.</summary>
+            readonly CellGuide _guide;
+
+            /// <summary>The way of Edge, and the cell of the body that the search is begun from.</summary>
+            int _way, _from_i, _from_j;
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // Constructor
+
+            /// <summary>Makes the score for a guide.</summary>
+            public EdgeScore(CellGuide guide) {
+                _guide = guide;
+            }
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // public Methods [verb]
+
+            /// <summary>Takes the way of Edge and the cell of the body for the search that is to be made.</summary>
+            public void Begin(int way, int i, int j) {
+                _way = way;
+                _from_i = i;
+                _from_j = j;
+            }
+
+            /// <summary>
+            /// Way 1: the edge that costs the most to reach. Way 2: the edge nearest to Home in a straight line.
+            /// Way 3: the edge with the least turn from the heading. Way 4: the edge with the most cells round it not seen.
+            /// </summary>
+            public double Of(int i, int k, int j, double cost) {
+                switch (_way) {
+                    case 1:
+                        return -cost;
+                    case 2:
+                        double across = (i + 0.5) - _guide._home_x;
+                        double ahead = (j + 0.5) - _guide._home_z;
+                        return (across * across) + (ahead * ahead);
+                    case 3:
+                        float turn = wrap(angle: bearing(from_x: _from_i + 0.5f, from_z: _from_j + 0.5f, to_x: i + 0.5f, to_z: j + 0.5f) - _guide._heading);
+                        return System.Math.Abs(turn);
+                    default:
+                        int unseen = 0;
+                        for (int around_i = i - 1; around_i <= i + 1; around_i++) {
+                            for (int around_j = j - 1; around_j <= j + 1; around_j++) {
+                                if ((around_i != i || around_j != j) && !_guide._map.IsSeen(i: around_i, k: k, j: around_j)) {
+                                    unseen++;
+                                }
+                            }
+                        }
+                        return -unseen;
+                }
             }
         }
     }

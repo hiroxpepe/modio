@@ -42,6 +42,9 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
+        /// <summary>True when the left side is taken on a tie (Look-2 of rule G); false at the start.</summary>
+        public bool LeftOnTie { get; set; }
+
         /// <summary>True when all 8 directions are seen: the place is done.</summary>
         public bool Done {
             get {
@@ -69,20 +72,27 @@ namespace Modio.Core {
         /// <summary>
         /// The angle to turn, or null when there is no reason to turn: an edge or Home is in view,
         /// or the place is done. Otherwise the turn that puts the nearest direction not seen straight
-        /// ahead, by the shorter way round, and to the right when both ways are equal.
+        /// ahead, by the shorter way round, and to the right when both ways are equal (to the left with LeftOnTie).
+        /// With a direction in toward, the nearest direction not seen to that one is taken in place of the heading.
         /// </summary>
-        public float? Next(float heading_degrees, bool edge_in_view, bool home_in_view) {
+        public float? Next(float heading_degrees, bool edge_in_view, bool home_in_view, float? toward = null) {
             if (edge_in_view || home_in_view || Done) {
                 return null;
             }
             float? best = null;
+            float best_far = 0f;
+            float around = toward ?? heading_degrees;
             for (int n = 0; n < DIRECTIONS; n++) {
                 if (_seen[n]) {
                     continue;
                 }
                 float turn = turnTo(n: n, heading_degrees: heading_degrees);
-                if (best is null || System.Math.Abs(turn) < System.Math.Abs(best.Value) - NEAR || (System.Math.Abs(System.Math.Abs(turn) - System.Math.Abs(best.Value)) <= NEAR && turn > best.Value)) {
+                float far = System.Math.Abs(turnTo(n: n, heading_degrees: around));
+                bool tie = best is not null && System.Math.Abs(far - best_far) <= NEAR;
+                bool side = LeftOnTie ? best is not null && turn < best.Value : best is not null && turn > best.Value;
+                if (best is null || far < best_far - NEAR || (tie && side)) {
                     best = turn;
+                    best_far = far;
                 }
             }
             return best;

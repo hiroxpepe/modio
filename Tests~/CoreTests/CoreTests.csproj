@@ -34,6 +34,9 @@
     <Compile Include="..\..\Scripts\Core\SightLimit.cs" />
     <Compile Include="..\..\Scripts\Core\Line.cs" />
     <Compile Include="..\..\Scripts\Core\Chance.cs" />
+    <Compile Include="..\..\Scripts\Core\Habit.cs" />
+    <Compile Include="..\..\Scripts\Core\GoalWay.cs" />
+    <Compile Include="..\..\Scripts\Core\ICellScore.cs" />
     <Compile Include="..\..\Scripts\Core\StubMind.cs" />
     <Compile Include="..\..\Scripts\Core\MindReport.cs" />
     <Compile Include="..\..\Scripts\Core\SharedMind.cs" />
@@ -141,6 +144,11 @@
     <Compile Include="StubMindTests.cs" />
     <Compile Include="MindReportTests.cs" />
     <Compile Include="CellGuideMindTests.cs" />
+    <Compile Include="HabitTests.cs" />
+    <Compile Include="GoalWayTests.cs" />
+    <Compile Include="CellSearchBestTests.cs" />
+    <Compile Include="LookHabitTests.cs" />
+    <Compile Include="CellGuideHabitTests.cs" />
     <Compile Include="SharedMindTests.cs" />
     <Compile Include="StubMindStartTests.cs" />
     <Compile Include="SharedMindBeginTests.cs" />

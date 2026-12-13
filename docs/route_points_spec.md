@@ -188,6 +188,36 @@ What this does not do:
 
 ---
 
+### Rule G: the habit of a run
+
+At the start of a run the seed picks one way for each of Goal, Edge and Look
+(`Habit.Of`). A seed of 0 picks the first way of each, which is what the code
+did before. A pick does not change in the run. The numbers are first guesses,
+set and not measured.
+
+| No. | Point | Ways | What each way does |
+| --- | --- | --- | --- |
+| 1 | Goal (3) | 0 Goal-1 (now) | Home if there is a way to it, if not, an edge |
+| 2 | Goal (3) | 1 Goal-2 | When a way to Home is known, an edge is gone to first if the way to it has less than `NEAR_EDGE` (0.5) times the steps of the way to Home |
+| 3 | Goal (3) | 2 Goal-3 | An edge is gone to first if the way to Home has `MANY_JUMPS` (2) jumps or more |
+| 4 | Edge (5) | 0 Edge-1 (now) | The nearest edge, by cost |
+| 5 | Edge (5) | 1 Edge-2 | The edge that costs the most to reach |
+| 6 | Edge (5) | 2 Edge-3 | When Home is known, the edge nearest to it in a straight line; if not, the nearest by cost |
+| 7 | Edge (5) | 3 Edge-4 | The edge with the least turn from the heading now |
+| 8 | Edge (5) | 4 Edge-5 | The edge with the most cells next to it that are not seen |
+| 9 | Look (4) | 0 Look-1 (now) | Only when stuck, the nearest direction first, the right side on a tie |
+| 10 | Look (4) | 1 Look-2 | The left side on a tie |
+| 11 | Look (4) | 2 Look-3 | The body looks round at each new place before it goes to an edge |
+| 12 | Look (4) | 3 Look-4 | When Home is known, the first turn is to the side of Home |
+
+Goal-2 and Goal-3 are trips to an edge, at most `MOST_TRIPS` (2) in a run, so
+that the body still reaches Home. Goal-4 is what the guide does now: an edge with
+no way to it is marked, and another edge is taken. Look-5 (one turn, and then it
+gives up) is not built, since the body could be left with no way to Home, and
+every run has to reach Home.
+
+---
+
 ## 6. Candidates
 
 Each name is the route point and the number of the candidate. The one marked
@@ -317,5 +347,5 @@ Checked in the code on 2026-12-13.
 | 4 | `RouteDoors` and `StubMind` | The doors start at the middle | The doors at the start come from the list of rule C |
 | 5 | `SharedMind` | One mind through the levels | It stays. It holds the seed of the run too |
 | 6 | The log line of the doors | It writes the doors at the start | It writes the seed too |
-| 7 | `CellGuide.Next`, `Edge`, `Look` | They do what they do now | No change in this file |
+| 7 | `CellGuide.Next`, `Edge`, `Look` | They do what they do now | The habit of a run (rule G, TASK-088) |
 | 8 | `SightLimit.Reach`, and the call in `Runtime/CellWalkEdge.cs` | The reach is shorter when fear is high (Sight-1, TASK-075) | It stays. The size of the loss is measured on the PC |
