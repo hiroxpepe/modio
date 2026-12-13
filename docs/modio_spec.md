@@ -2472,7 +2472,7 @@ look, so the check of seeing was not used. The rule above replaces it.
 A cell is seen when its middle is inside `reach`, `halfYaw` and `halfPitch`
 from the eye, and when a straight line from the eye to its middle, stepped
 cell by cell, does not go through a solid cell of a box already taken. A cell
-that is seen and holds no box is known to be empty. This is how a hole in the ground is known:
+that is seen and holds no box is known to be empty. When the eye looks down, it also sees the cone under it (11.7.11). This is how a hole in the ground is known:
 the cells over it are seen, and no floor is in them. The cost of the stepping
 is to be measured on the PC; a test of the core must keep to 0.1 second.
 
@@ -2523,6 +2523,8 @@ Not known yet: how fast the body turns (a number was measured earlier, to be
 found in the code), and if the body has a head (`Sight` `eyes`) that can turn
 without the body. If it has, a turn of the head comes first.
 
+A look down at the feet comes before any turn of this section (11.7.11).
+
 #### 11.7.7 The mind, and how it shows in the way
 
 `IMind` is given two more doors: `float SenseOfDirection { get; }` (0 to 1) and
@@ -2566,7 +2568,7 @@ The picture is also the first proof that the NPC does not know the whole level:
 + The wish of the mind (to go home, to look, to rest) should come from `animo` through a deed (`Seek`, `Deed`). The NPC has one wish only, to reach Home, so there is no deed layer here. This is a debt.
 + The sense of direction is not yet in `animo` (11.7.7).
 + The way of looking when Home is not in view (11.7.5, 11.7.6) is a proposal of 2026-12-13 and is not found in the older design papers.
-+ The height of the head, and whether the body has a head that turns, are not known.
++ The height of the head, and whether the body has a head that turns, are not known. The body has the bone `Neck` and `Head`, and a head that turns apart from the body can be made by `stemic` (`sight_checklist.md` 4.4 and 4.8), but nothing has been run. The look down of 11.7.11 is a switch of the eye, so it does not wait for the bone.
 
 #### 11.7.10 The way and the guide make no garbage
 
@@ -2582,3 +2584,42 @@ The bar of 3.7 holds for the guide too: a call of `Next` makes no garbage once t
 + `CellWalkEdge` writes its lines with `Debug.Log` only in the editor or in a development build, because a string cannot be given to `Debug.Log` with no garbage. A player of the game makes none.
 + `UnseenTint` keeps its two lists and clears them each time it builds the marks.
 + A count of the bytes of `Next`, over a run, is a test (`ZeroGarbageGuideTests`).
+
+#### 11.7.11 The eye looks down at the feet (2026-12-13, `TASK-093`)
+
+**What was found.** On the PC, three runs of Level_2 (seeds 12, 28 and 29) ended with no way. The body jumped, `Jump 4 from (-1,-2,18) to (-1,-5,22)`, and landed on a thin floor at height -3.5 (the box `{-0.75, -4, 21.25, 2.5, 0.5, 2.5}`) that it had not seen. The note `failed;` was right (11.2.1). Then the guide could not find its own cell (`CellGuide.find` was false), so it made no way, and the yellow panel of the way was not drawn. The same hole shows at the start of play: the cells round the body are not seen.
+
+**The cause.** The eye looks level. The wedge of 11.7.3 is `halfPitch` up and down from the level line, and the eye is high above the feet, so the cells near the feet are never in it. A floor that the body lands on is never seen, however long it looks round by turning (11.7.6). A person who lands, or who starts, looks down at the feet. This body must do the same, with its own eye, and the guide must not be given what the eye did not see.
+
+**The rule.** The eye has one switch more: `look_down`, off at first. When it is on, the eye sees the cone under it, as well as the wedge.
+
++ The cone holds each cell whose middle is within `reach` and is lower than the eye by an angle more down than `halfPitch`, over any yaw. It is the part that the level wedge can never see: it reaches out about as far as the eye is high.
++ A cell of the cone is seen when the line from the eye to its middle goes through no solid cell (11.7.3). Nothing else changes: with the switch off, the eye is as it was.
++ The cells at the feet are the 9 cells in the layer under the feet: the cell under the body and the 8 cells round it. The layer is the cell below the cell that the body stands in (`CellGuide.find`, `FEET` and `FEET_ROOM`).
++ When the body is on the ground (`grounded`, 11.4) and one of the 9 cells is not seen, the body looks down: the switch is on for one look of the eye, and then off. All the 9 cells are then in the cone, so they are seen.
++ The look down is made once for each cell that the body stands in. If a cell at the feet is still not seen after it (a solid cell is in the way of the line), the body does not look down again in that cell, and the guide goes on by 11.7.5 and 11.7.6.
++ A look down comes before the guide plans, in the same call of the part, so the guide gives no button while it lasts. It lasts one look.
++ A change of the switch marks the cells again, as a turn of the heading does (`CellEye.Look`).
++ The look down has a reason in the log: `feet_not_seen`, with the place. The part writes it, in the editor and in a development build only.
++ `SeenCells.Contains`, `Sees` and `Mark` take the switch, and a call that does not give it means off, so every test of today holds.
++ How long the look takes, and the turn of the neck bone for it, are not set here (11.7.9). The look is at once until `stemic` turns the head, and the time is then set on the PC.
++ `UnseenTint` takes its marks from the same set (11.7.8), so the cells at the feet show as seen when the eye has seen them.
++ A call of the check and of `Look` makes no garbage (11.7.10).
+
+**The table of cases.**
+
+| No. | Body | The 9 cells at the feet | What happens |
+| --- | --- | --- | --- |
+| 1 | at the start, on the ground | one is not seen | look down (`feet_not_seen`), then off |
+| 2 | landed, on the ground | one is not seen | look down (`feet_not_seen`), then off |
+| 3 | on the ground | all seen | no look down |
+| 4 | in the air | any | no look down |
+| 5 | on the ground, a look down was made in this cell | one is still not seen | no second look down in this cell; the guide goes on as before |
+| 6 | on the ground, in another cell | one is not seen | look down, once for that cell |
+
+**What this does not do.**
+
++ It does not make the reach of the jump right. The plan of `Jump 4 from (-1,-2,18) to (-1,-5,22)` took the landing for a lower floor, and the walk does not reach it (11.2, the end). Only the landing is now seen. The run-up and the reach of a jump are the next task.
++ It does not make a floor known that the eye has not seen. No box comes in by touch.
+
+**The check on the PC.** On Level_2, the seeds 12, 28 and 29: after the `failed;` of the landing, the log has `feet_not_seen`, then a new way (a `way` line), and the body goes on. At the start of each level the log has one `feet_not_seen`, and the cells round the body show as seen in `capture.game_view`. Level_1 and Level_3 keep their results. The test of the core uses the seeds 0 to 40 on the three levels (before this task, 38 of 41 reached Home on Level_2).

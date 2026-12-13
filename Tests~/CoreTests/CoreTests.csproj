@@ -27,6 +27,7 @@
     <Compile Include="..\..\Scripts\Core\SeenBox.cs" />
     <Compile Include="..\..\Scripts\Core\SeenCells.cs" />
     <Compile Include="..\..\Scripts\Core\CellEye.cs" />
+    <Compile Include="..\..\Scripts\Core\FeetLook.cs" />
     <Compile Include="..\..\Scripts\Core\Edge.cs" />
     <Compile Include="..\..\Scripts\Core\Look.cs" />
     <Compile Include="..\..\Scripts\Core\RouteDoors.cs" />
@@ -121,6 +122,7 @@
     <Compile Include="BodyRoomTests.cs" />
     <Compile Include="ClimbReachTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
+    <Compile Include="FeetLookTests.cs" />
     <Compile Include="DeskWorld.cs" />
     <Compile Include="CrossingDeskTests.cs" />
     <Compile Include="TouchTests.cs" />

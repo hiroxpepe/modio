@@ -18,12 +18,6 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>How far the place of the body is over its feet.</summary>
-        const float FEET = 0.055f;
-
-        /// <summary>How far under the feet the cell of the body is looked for.</summary>
-        const float FEET_ROOM = 0.05f;
-
         /// <summary>How far the height of a cell may be off the feet, and how far its place may be from the body, to be the cell of the body.</summary>
         const float HEIGHT_ROOM = 0.3f, PLACE_ROOM = 0.9f;
 
@@ -35,6 +29,15 @@ namespace Modio.Core {
 
         /// <summary>How many steps the lists of a way have room for at the start, and how long the note may be before it grows.</summary>
         const int WAY_ROOM = 512, NOTE_ROOM = 256;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>How far the place of the body is over its feet.</summary>
+        public const float FEET = 0.055f;
+
+        /// <summary>How far under the feet the cell of the body is looked for.</summary>
+        public const float FEET_ROOM = 0.05f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields

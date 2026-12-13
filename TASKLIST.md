@@ -97,6 +97,7 @@ change in as a commit.
 + [ ] TASK-090 [PHASE-06]: Use one height of the body (0.8 m) for every question of room
 + [ ] TASK-091 [PHASE-06]: Give a climb only where the RayBox touches the piece
 + [ ] TASK-092 [PHASE-06]: End a step as done only at its target, else as failed
++ [ ] TASK-093 [PHASE-06]: Let the eye look down at the feet when they are not seen
 
 ## Detail
 
@@ -3662,4 +3663,45 @@ Files: `Scripts/Core/CellWalk.cs` (two new constants `ARRIVE_NEAR` and `ARRIVE_U
 + No garbage: 1000 calls of `Next` on a walk at rest at the target make 0 bytes (`GC.GetAllocatedBytesForCurrentThread`).
 + The existing tests stay green, and the check of the three levels (seeds 0 to 40, 123 runs) does not give more runs that stay than the 9 of `TASK-091`.
 
-Not made in this task: the run-up of a jump (the next task, `TASK-093`), and the places where the guide cannot find the cell of the body after a landing (`TASK-089`, fault 2).
+Not made in this task: the run-up of a jump (the next task, `TASK-094`), and the places where the guide cannot find the cell of the body after a landing (`TASK-089`, fault 2).
+
+### TASK-093
+
+A part of `TASK-089` (fault 2, found on 2026-12-13): three runs of `Level_2` on the PC (seeds 12, 28 and 29) ended with no way after a jump that landed on a floor that the eye had not seen (11.7.11 of `docs/modio_spec.md`). At the word of the master: the body must look down at its own feet, with its own eye; the guide must not be given what the eye did not see, and no box comes in by touch.
+
+**The cause.** `SeenCells.Contains` keeps the cells in `half_pitch` of the level line, so the cone under the eye (more down than `half_pitch`) is never seen. The cells at the feet are in that cone.
+
+**What is done:** see 11.7.11. The order is: spec, this list, RED, code.
+
+Files: `Scripts/Core/SeenCells.cs` (`bool look_down = false` as the last parameter of `Contains`, `Sees` and the two `Mark`), `Scripts/Core/CellEye.cs` (`Look` takes `bool look_down = false` as its last parameter), new `Scripts/Core/FeetLook.cs`, `Scripts/Core/CellGuide.cs` (`FEET` and `FEET_ROOM` become `public const`), `Runtime/CellWalkEdge.cs` (calls `FeetLook` before `_eye.Look`, and writes the reason), new `Tests~/CoreTests/FeetLookTests.cs` and its line in `Tests~/CoreTests/CoreTests.csproj`.
+
+**The new type `FeetLook`** (`namespace Modio.Core`, `public sealed class`, a field `public const string REASON = "feet_not_seen"`, and `public bool Needed(CellMap map, float x, float feet, float z, bool grounded)`):
+
++ False when `grounded` is false.
++ The cell is `i = floor(x)`, `j = floor(z)`, and `k = ceil(feet - CellGuide.FEET_ROOM) - 1` (the layer under the feet).
++ False when the last `true` was given for the same `(i, k, j)`.
++ True when one of the 9 cells `(i + a, k, j + b)`, `a` and `b` from -1 to 1, is not `map.IsSeen`; then it keeps `(i, k, j)`.
++ False when the 9 cells are all seen. It makes no garbage.
+
+**Tests (all in `FeetLookTests`, `namespace Modio.Tests.Core`, each in 0.1 second; the eye at `0.5, 1.6, 0.5`, heading 0, reach 5, half_yaw 60, half_pitch 45, as in `SeenCellsTests`; the world is the floor `{0, -1, 0, 20, 1, 20}`, its top at 0):**
+
++ `Contains_WithLookDown_SeesTheCellUnderTheFeet`: the cell `(0, -1, 0)` is seen with `look_down: true`, and not seen without it.
++ `Contains_WithLookDown_SeesACellBehindTheFeet`: the cell `(0, -1, -1)` is seen with the switch on, and not seen with it off.
++ `Contains_WithLookDown_DoesNotSeeACellBehindAtTheLevel`: the cell `(0, 1, -3)` is not seen, switch on.
++ `Contains_WithLookDown_DoesNotSeeACellPastTheReach`: with reach 1, the cell `(0, -1, 0)` is not seen, switch on.
++ `Mark_WithLookDown_MarksTheNineCellsUnderTheFeet`: the 9 cells `(-1..1, -1, -1..1)` are `IsSeen` after a `Mark` with the switch on, and the cell `(0, -1, 0)` is not seen after a `Mark` with it off.
++ `Look_WithLookDown_GivesTheMapTheFloorUnderTheFeet`: a `CellEye` with the floor: `map.StandHeight(0, 0, 0)` is null after `Look` with the switch off, and not null after `Look` with it on.
++ `Needed_IsTrueOnTheGroundWhenACellAtTheFeetIsNotSeen`: an empty map, `Needed(map, 0.5f, 0f, 0.5f, true)` is true.
++ `Needed_IsFalseInTheAir`: the same with `grounded` false is false.
++ `Needed_IsFalseWhenTheNineCellsAreSeen`: the 9 cells `(-1..1, -1, -1..1)` marked with `MarkSeen`: false.
++ `Needed_IsTrueWhenOneOfTheNineIsNotSeen`: 8 of them marked: true.
++ `Needed_IsAskedOnceForACell`: true, then false for the same place.
++ `Needed_IsAskedAgainForAnotherCell`: true at `0.5, 0.5`, then true at `2.5, 0.5`.
++ `Needed_UsesTheLayerUnderTheFeet`: with `feet` -3.5, the 9 cells with `k` -4 marked: false; the 9 cells with `k` -1 marked and the others not: true.
++ `Needed_MakesNoGarbage`: after one call, 1000 calls make 0 bytes (`GC.GetAllocatedBytesForCurrentThread`).
++ `Reason_IsFeetNotSeen`: `FeetLook.REASON` is `feet_not_seen`.
++ The existing tests stay green, and the check of the three levels (seeds 0 to 40, 123 runs, StubMind) does not give a smaller number of runs that reach Home than the 114 of `TASK-092`; the seeds 12, 28 and 29 of `Level_2` are the ones to watch.
+
+Done on 2026-12-13: the 15 tests of `FeetLookTests` were made first and failed (9 of them, for the form made first gave no answer), then the code made them pass; all 536 tests of the core and the 106 of the conventions pass. The check of the three levels in the desk model (a test that was not kept, seeds 0 to 40, `StubMind`, 123 runs): without the look down 115 reach Home; with it 116. The seeds 12, 28 and 29 of `Level_2` now reach Home. Other runs changed, as the map is not the same: `Level_2` seeds 6, 14, 15 and 25 fall, `Level_1` seed 29 runs out of time, and `Level_3` seed 1 falls (a fall at the end of a floor is fault 1 of `TASK-089`). The test of the PC is still to be made.
+
+Not made in this task: the run-up of a jump and the reach of the plan (`TASK-094`), the turn of the neck bone (`stemic`, `sight_checklist.md` 4.4 and 4.8), and the time of the look.

@@ -19,9 +19,10 @@ namespace Modio.Core {
 
         /// <summary>
         /// True when the middle of the cell is within the reach of the eye, within half_yaw of the
-        /// heading across, and within half_pitch up or down (the eye looks level).
+        /// heading across, and within half_pitch up or down (the eye looks level). With look_down, the cone
+        /// under the eye is seen too: each cell lower than the eye by an angle more down than half_pitch, over any yaw.
         /// </summary>
-        public static bool Contains(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, int cell_i, int cell_k, int cell_j) {
+        public static bool Contains(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, int cell_i, int cell_k, int cell_j, bool look_down = false) {
             float across = (cell_i + 0.5f) - eye_x;
             float up = (cell_k + 0.5f) - eye_y;
             float ahead = (cell_j + 0.5f) - eye_z;
@@ -29,10 +30,13 @@ namespace Modio.Core {
             if ((level * level) + (up * up) > reach * reach) {
                 return false;
             }
+            float pitch = (float)(System.Math.Atan2(up, level) * 180.0 / System.Math.PI);
+            if (look_down && pitch < -half_pitch) {
+                return true;
+            }
             if (!yawIn(across: across, ahead: ahead, heading_degrees: heading_degrees, half_yaw: half_yaw)) {
                 return false;
             }
-            float pitch = (float)(System.Math.Atan2(up, level) * 180.0 / System.Math.PI);
             return System.Math.Abs(pitch) <= half_pitch;
         }
 
@@ -41,8 +45,8 @@ namespace Modio.Core {
         /// its middle, stepped cell by cell, goes through no solid cell of the map on the way. The
         /// cell itself may be solid: the face of a box is seen, and only what is past it is hidden.
         /// </summary>
-        public static bool Sees(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, int cell_i, int cell_k, int cell_j) {
-            if (!Contains(eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, cell_i: cell_i, cell_k: cell_k, cell_j: cell_j)) {
+        public static bool Sees(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, int cell_i, int cell_k, int cell_j, bool look_down = false) {
+            if (!Contains(eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, cell_i: cell_i, cell_k: cell_k, cell_j: cell_j, look_down: look_down)) {
                 return false;
             }
             float across = (cell_i + 0.5f) - eye_x;
@@ -82,15 +86,15 @@ namespace Modio.Core {
         /// Marks as seen, in the map, each cell in the cube of side twice the reach round the eye
         /// that is in sight. It makes nothing new.
         /// </summary>
-        public static void Mark(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch) {
-            Mark(truth: map, map: map, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, seen: null);
+        public static void Mark(CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, bool look_down = false) {
+            Mark(truth: map, map: map, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, seen: null, look_down: look_down);
         }
 
         /// <summary>
         /// The same, with two maps: what is in the way is read in the map of the real boxes (truth), and
         /// the mark is put in the map. Each cell that is newly marked is told to seen, when it is not null.
         /// </summary>
-        public static void Mark(CellMap truth, CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, System.Action<int, int, int>? seen) {
+        public static void Mark(CellMap truth, CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, System.Action<int, int, int>? seen, bool look_down = false) {
             int high_i = (int)System.Math.Floor(eye_x + reach);
             int high_j = (int)System.Math.Floor(eye_z + reach);
             double slope = System.Math.Tan(half_pitch * System.Math.PI / 180.0);
@@ -99,13 +103,17 @@ namespace Modio.Core {
                     float across = (i + 0.5f) - eye_x;
                     float ahead = (j + 0.5f) - eye_z;
                     float level = (float)System.Math.Sqrt((across * across) + (ahead * ahead));
-                    if (level > reach || !yawIn(across: across, ahead: ahead, heading_degrees: heading_degrees, half_yaw: half_yaw)) {
+                    if (level > reach || (!look_down && !yawIn(across: across, ahead: ahead, heading_degrees: heading_degrees, half_yaw: half_yaw))) {
                         continue;
                     }
-                    double room = System.Math.Min(level * slope, System.Math.Sqrt(System.Math.Max(0f, (reach * reach) - (level * level)))) + 1.0;
+                    double deep = System.Math.Sqrt(System.Math.Max(0f, (reach * reach) - (level * level)));
+                    double room = System.Math.Min(level * slope, deep) + 1.0;
+                    if (look_down) {
+                        room = deep + 1.0;
+                    }
                     int high_k = (int)System.Math.Floor(eye_y + room);
                     for (int k = (int)System.Math.Floor(eye_y - room); k <= high_k; k++) {
-                        if (!map.IsSeen(i: i, k: k, j: j) && Sees(map: truth, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, cell_i: i, cell_k: k, cell_j: j)) {
+                        if (!map.IsSeen(i: i, k: k, j: j) && Sees(map: truth, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, cell_i: i, cell_k: k, cell_j: j, look_down: look_down)) {
                             map.MarkSeen(i: i, k: k, j: j);
                             seen?.Invoke(i, k, j);
                         }

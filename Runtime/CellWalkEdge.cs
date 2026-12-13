@@ -52,6 +52,9 @@ namespace Modio.Runtime {
         /// <summary>The eye over the cells.</summary>
         CellEye? _eye;
 
+        // Tells when the eye must look down at the feet (TASK-093).
+        readonly FeetLook _feet = new FeetLook();
+
         /// <summary>The sight of the body, for the numbers of the eye.</summary>
         Sight? _sight;
 
@@ -141,8 +144,14 @@ namespace Modio.Runtime {
                 return;
             }
             Vector3 place = transform.position;
-            if (_eye != null && _sight != null) {
-                _eye.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch);
+            Vector3 speed = _body != null ? _body.linearVelocity : Vector3.zero;
+            bool grounded = _contact != null && _contact.State.Standing != 0;
+            if (_eye != null && _sight != null && _map != null) {
+                bool look_down = _feet.Needed(map: _map, x: place.x, feet: place.y - CellGuide.FEET, z: place.z, grounded: grounded);
+                if (look_down) {
+                    log(text: MARK + FeetLook.REASON + " at " + place.ToString("F2"));
+                }
+                _eye.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: look_down);
                 if (_eye.BoxCount != _logged) {
                     _logged = _eye.BoxCount;
                     log(text: MARK + "known boxes=" + _logged);
@@ -152,8 +161,6 @@ namespace Modio.Runtime {
                     log(text: MARK + "home seen at " + place.ToString("F2"));
                 }
             }
-            Vector3 speed = _body != null ? _body.linearVelocity : Vector3.zero;
-            bool grounded = _contact != null && _contact.State.Standing != 0;
             WalkButtons buttons = _guide.Next(x: place.x, y: place.y, z: place.z, heading: transform.eulerAngles.y, speed: new Vector2(speed.x, speed.z).magnitude, speed_up: speed.y, grounded: grounded, time: Time.time);
             if (_guide.NoteLength > 0) {
                 log(text: MARK + _guide.Note + " at " + place.ToString("F2") + " speed=" + new Vector2(speed.x, speed.z).magnitude.ToString("F2"));

@@ -56,6 +56,9 @@ namespace Modio.Core {
         /// <summary>The heading at the last mark.</summary>
         float _marked_heading;
 
+        // True when the cells were last marked with the look down.
+        bool _marked_down;
+
         /// <summary>True once a call was made.</summary>
         bool _started;
 
@@ -89,7 +92,7 @@ namespace Modio.Core {
         // public Methods [verb]
 
         /// <summary>Looks from the eye: marks the cells in sight, and gives the map the part of each box that is seen.</summary>
-        public void Look(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch) {
+        public void Look(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, bool look_down = false) {
             int cell_i = (int)System.Math.Floor(eye_x);
             int cell_j = (int)System.Math.Floor(eye_z);
             bool moved = !_started || cell_i != _cell_i || cell_j != _cell_j;
@@ -100,10 +103,11 @@ namespace Modio.Core {
             while (turn <= -180f) {
                 turn += 360f;
             }
-            if (moved || System.Math.Abs(turn) >= TURN_MARK) {
-                SeenCells.Mark(truth: _truth, map: _map, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, seen: _on_seen);
+            if (moved || System.Math.Abs(turn) >= TURN_MARK || look_down != _marked_down) {
+                SeenCells.Mark(truth: _truth, map: _map, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, seen: _on_seen, look_down: look_down);
                 give();
                 _marked_heading = heading_degrees;
+                _marked_down = look_down;
             }
             _cell_i = cell_i;
             _cell_j = cell_j;
