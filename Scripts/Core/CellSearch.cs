@@ -246,7 +246,7 @@ namespace Modio.Core {
         // Turns the base costs of the steps just made into the felt costs (rule A, rule B: never under the base cost).
         void feel(int count) {
             for (int at = 0; at < count; at++) {
-                _costs[at] *= FeltCost.Of(move: _steps[at].Move, doors: Doors);
+                _costs[at] *= Cost.Of(move: _steps[at].Move, doors: Doors);
             }
         }
 

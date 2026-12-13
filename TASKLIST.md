@@ -87,6 +87,7 @@ change in as a commit.
 + [ ] TASK-080 [PHASE-06]: Move the doors of the mind by what the NPC does, with a stub mind
 + [ ] TASK-081 [PHASE-06]: Let the guide give its steps to the stub mind and take the doors from it
 + [ ] TASK-082 [PHASE-06]: Keep one stub mind through all the levels and give it to the guide in the scene
++ [x] TASK-083 [PHASE-06]: Give the code of the route points the names of the route points
 
 ## Detail
 
@@ -3384,3 +3385,26 @@ The part in `Runtime/CellWalkEdge.cs` cannot be built or tested here (it needs U
 Not made in this task: the time between two levels (the load and the title) is not given to the mind, so it does not bring the doors back; a way to start the mind again from the scene; the measure of the four numbers of `StubMind` and of the size of a fall; the count of different routes on the three levels. Not checked: whether the doors settle at one place after many runs (the master is to be told if they do).
 
 Done on 2026-12-13. The 6 tests of `SharedMindTests` pass, and all 428 tests of the core pass (the two tests of `SightLimitTests` that wait for the form of the rule of the reach are not in this push). The convention tests give the same 6 failures as before, none in the new files. Each new test took under 0.1 second. The one line in `Runtime/CellWalkEdge.cs` has no error of syntax, and it is not built here. A guide that took the mind after two falls made a way of 14 steps, where the guide with the middle doors made 11. To be checked on the PC: three runs of Level_1, with the doors of each run in the console.
+
+### TASK-083
+
+Put in on 2026-12-13, at the GO of the master. The names of the eight route points (`docs/route_points_spec.md` section 2) are the ones to use, but three of them were in the code under other names, and one name in the table was wrong.
+
+Files: `Scripts/Core/Edge.cs`, `Scripts/Core/Look.cs`, `Scripts/Core/Cost.cs`, their three test files, `Scripts/Core/CellSearch.cs`, `Scripts/Core/CellGuide.cs`, `Tests~/CoreTests/CoreTests.csproj` and the two spec files.
+
+What is changed (no rule is changed, only names):
+
++ `CellFrontier` is now `Edge` (route point 7), with `Edge.Nearest` and `Edge.IsEdge`.
++ `LookAround` is now `Look` (route point 8), with `Look.Next`.
++ `FeltCost` is now `Cost` (route point 3), with `Cost.Of` and `Cost.Factor`.
++ The table of section 2 now says `CellWay.Steps` for Moves (the name `stepsOf` was never in the code) and `Cost` for Cost.
++ The test files are `EdgeTests.cs`, `LookTests.cs` and `CostTests.cs`.
+
+Not changed in this task, on purpose:
+
++ Search, Tie, Goal and Moves are not units of their own in the code. They are places inside `CellWay.Find`, `CellSearch.Find`, `CellGuide.Next` and `CellWay.Steps`. They keep their names until each one is cut out as its own unit by the task that makes its door.
++ Sight is `SightLimit`, which TASK-075 makes. It takes the name `Sight` when that task is done.
++ `Modio.Runtime.CellWalkEdge` is a component that scenes and asks name by its type, so it keeps its name. Its word Edge is the edge of the known map, not the route point.
++ The old names stay in the text of earlier tasks, since they say what was done at that time.
+
+Done on 2026-12-13. All the tests of the core pass except the two tests of `SightLimitTests` that wait for the form of the rule of the reach (not in this push). No old name is left in the code, the tests or the two spec files.

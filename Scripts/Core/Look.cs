@@ -13,7 +13,7 @@ namespace Modio.Core {
     /// marked seen or not seen. A positive angle is a turn to the right.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
-    public sealed class LookAround {
+    public sealed class Look {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -34,7 +34,7 @@ namespace Modio.Core {
         // Constructor
 
         /// <summary>Makes the look with no direction seen.</summary>
-        public LookAround() {
+        public Look() {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

@@ -27,10 +27,10 @@
     <Compile Include="..\..\Scripts\Core\SeenBox.cs" />
     <Compile Include="..\..\Scripts\Core\SeenCells.cs" />
     <Compile Include="..\..\Scripts\Core\CellEye.cs" />
-    <Compile Include="..\..\Scripts\Core\CellFrontier.cs" />
-    <Compile Include="..\..\Scripts\Core\LookAround.cs" />
+    <Compile Include="..\..\Scripts\Core\Edge.cs" />
+    <Compile Include="..\..\Scripts\Core\Look.cs" />
     <Compile Include="..\..\Scripts\Core\RouteDoors.cs" />
-    <Compile Include="..\..\Scripts\Core\FeltCost.cs" />
+    <Compile Include="..\..\Scripts\Core\Cost.cs" />
     <Compile Include="..\..\Scripts\Core\StubMind.cs" />
     <Compile Include="..\..\Scripts\Core\MindReport.cs" />
     <Compile Include="..\..\Scripts\Core\SharedMind.cs" />
@@ -127,9 +127,9 @@
     <Compile Include="CellGuideHomeTests.cs" />
     <Compile Include="CellGuideHomeSeenTests.cs" />
     <Compile Include="CellGuideLookTests.cs" />
-    <Compile Include="CellFrontierTests.cs" />
-    <Compile Include="LookAroundTests.cs" />
-    <Compile Include="FeltCostTests.cs" />
+    <Compile Include="EdgeTests.cs" />
+    <Compile Include="LookTests.cs" />
+    <Compile Include="CostTests.cs" />
     <Compile Include="StubMindTests.cs" />
     <Compile Include="MindReportTests.cs" />
     <Compile Include="CellGuideMindTests.cs" />

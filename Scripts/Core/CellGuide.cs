@@ -91,7 +91,7 @@ namespace Modio.Core {
         bool _waited;
 
         /// <summary>The look round of the place where the body stands (TASK-077, §11.7.6).</summary>
-        readonly LookAround _look = new LookAround();
+        readonly Look _look = new Look();
 
         /// <summary>The cell of the body when the look round was begun.</summary>
         (int i, int k, int j)? _look_place;
@@ -567,7 +567,7 @@ namespace Modio.Core {
 
             /// <summary>True for an edge of the known that is not done and has no block on it.</summary>
             public bool IsGoal(int i, int k, int j) {
-                return CellFrontier.IsEdge(map: _guide._map, i: i, k: k, j: j) && !_guide.isDone(i: i, k: k, j: j) && !_guide.isBlocked(i: i, j: j);
+                return Edge.IsEdge(map: _guide._map, i: i, k: k, j: j) && !_guide.isDone(i: i, k: k, j: j) && !_guide.isBlocked(i: i, j: j);
             }
         }
     }

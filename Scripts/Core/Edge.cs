@@ -12,7 +12,7 @@ namespace Modio.Core {
     /// at least one cell next to it, in the 8 directions at its own level, that is not seen.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
-    public static class CellFrontier {
+    public static class Edge {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 

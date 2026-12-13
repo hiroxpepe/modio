@@ -12,7 +12,7 @@ namespace Modio.Core {
     /// rules A and B). The factor is never under 1 and has an end, so a way that exists stays open.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
-    public static class FeltCost {
+    public static class Cost {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 

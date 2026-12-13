@@ -28,13 +28,13 @@ The numbers are for talk only. The names are the ones to use.
 | No. | Name | Place in the code | What it decides | Door it reads (a guess) |
 | --- | --- | --- | --- | --- |
 | 1 | Sight | `Sight`, and `SightLimit` (made by TASK-075) | What goes into the map | Fear |
-| 2 | Moves | `CellWay.stepsOf` | Which of run, climb, drop and jump are let in | Fear |
-| 3 | Cost | `CellWay` (the costs are constants now) | How dear each move is | Fear |
+| 2 | Moves | `CellWay.Steps` | Which of run, climb, drop and jump are let in | Fear |
+| 3 | Cost | `Cost`, and the costs in `CellWay` | How dear each move is | Fear |
 | 4 | Search | `CellWay.Find` | How the search goes: the least cost, or another way | Sense of direction |
 | 5 | Tie | `CellWay.Find` | Which way is taken when two cost the same | Curiosity |
 | 6 | Goal | `CellGuide.Next` | Home first, or an edge first | Sense of direction |
-| 7 | Edge | `CellFrontier.Nearest` | Which edge to go to | Curiosity |
-| 8 | Look | `LookAround.Next` | When to look round, and in which order | Sense of direction |
+| 7 | Edge | `Edge.Nearest` | Which edge to go to | Curiosity |
+| 8 | Look | `Look.Next` | When to look round, and in which order | Sense of direction |
 
 Not route points:
 

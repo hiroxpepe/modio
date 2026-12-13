@@ -16,23 +16,23 @@ namespace Modio.Tests.Core {
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
-    public class LookAroundTests {
+    public class LookTests {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
         [Test]
         public void Next_GivesNothingWhenAnEdgeIsInView() {
-            Assert.That(new LookAround().Next(0f, edge_in_view: true, home_in_view: false), Is.Null);
+            Assert.That(new Look().Next(0f, edge_in_view: true, home_in_view: false), Is.Null);
         }
 
         [Test]
         public void Next_GivesNothingWhenHomeIsInView() {
-            Assert.That(new LookAround().Next(0f, edge_in_view: false, home_in_view: true), Is.Null);
+            Assert.That(new Look().Next(0f, edge_in_view: false, home_in_view: true), Is.Null);
         }
 
         [Test]
         public void Next_TurnsToTheNearestDirectionThatIsNotSeen() {
-            var look = new LookAround();
+            var look = new Look();
             look.Cover(0f, 60f);
             float? turn = look.Next(0f, edge_in_view: false, home_in_view: false);
             Assert.That(turn, Is.Not.Null);
@@ -41,7 +41,7 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Next_TurnsTheShorterWayRound() {
-            var look = new LookAround();
+            var look = new Look();
             look.Cover(0f, 60f);
             float? turn = look.Next(300f, edge_in_view: false, home_in_view: false);
             Assert.That(turn, Is.Not.Null);
@@ -50,7 +50,7 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Done_IsTrueAfterFourCoversAtRightAngles() {
-            var look = new LookAround();
+            var look = new Look();
             look.Cover(0f, 60f);
             look.Cover(90f, 60f);
             look.Cover(180f, 60f);
@@ -61,7 +61,7 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void NewPlace_ClearsTheMarks() {
-            var look = new LookAround();
+            var look = new Look();
             look.Cover(0f, 60f);
             look.Cover(90f, 60f);
             look.Cover(180f, 60f);

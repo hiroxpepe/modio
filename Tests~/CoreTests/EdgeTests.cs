@@ -16,7 +16,7 @@ namespace Modio.Tests.Core {
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
-    public class CellFrontierTests {
+    public class EdgeTests {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
@@ -33,14 +33,14 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Nearest_GivesFalseWhenNothingIsSeen() {
-            Assert.That(CellFrontier.Nearest(block(floor: false), 0, 0, 5, out _, out _), Is.False);
+            Assert.That(Edge.Nearest(block(floor: false), 0, 0, 5, out _, out _), Is.False);
         }
 
         [Test]
         public void Nearest_GivesTheCellThatTouchesAnUnseenCell() {
             CellMap map = block(floor: true);
             map.MarkSeen(0, 0, 8);
-            Assert.That(CellFrontier.Nearest(map, 0, 0, 5, out int goal_i, out int goal_j), Is.True);
+            Assert.That(Edge.Nearest(map, 0, 0, 5, out int goal_i, out int goal_j), Is.True);
             Assert.That((goal_i, goal_j), Is.EqualTo((0, 8)));
         }
 
@@ -52,7 +52,7 @@ namespace Modio.Tests.Core {
                     map.MarkSeen(i, 0, j);
                 }
             }
-            Assert.That(CellFrontier.Nearest(map, 0, 0, 5, out int goal_i, out int goal_j), Is.True);
+            Assert.That(Edge.Nearest(map, 0, 0, 5, out int goal_i, out int goal_j), Is.True);
             Assert.That((goal_i, goal_j), Is.EqualTo((0, 7)));
         }
 
@@ -60,7 +60,7 @@ namespace Modio.Tests.Core {
         public void Nearest_LeavesOutACellThatIsDone() {
             CellMap map = block(floor: true);
             map.MarkSeen(0, 0, 8);
-            Assert.That(CellFrontier.Nearest(map, 0, 0, 5, (i, k, j) => i == 0 && k == 0 && j == 8, out _, out _), Is.False);
+            Assert.That(Edge.Nearest(map, 0, 0, 5, (i, k, j) => i == 0 && k == 0 && j == 8, out _, out _), Is.False);
         }
     }
 }

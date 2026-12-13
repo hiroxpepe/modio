@@ -2343,8 +2343,8 @@ here, in this order, and each is written in the list of tasks.
 | 3 | The seen cells | A cell is seen when its middle is in the wedge and no seen solid box is in the way (11.7.3) | `Scripts/Core/SeenCells.cs` |
 | 4 | The map | `CellMap` takes a box only when it is given, one at a time (11.7.4) | `Scripts/Core/CellMap.cs` |
 | 5 | Home | Home is known only after it has been seen (11.7.5) | `Scripts/Core/CellGuide.cs` |
-| 6 | The edge of the known | When Home is not seen, the way goes to the nearest cell that touches a cell not yet seen (11.7.5) | `Scripts/Core/CellFrontier.cs` |
-| 7 | Looking around | When nothing in view gives a way, the body turns to look, by the rules of 11.7.6 | `Scripts/Core/LookAround.cs` |
+| 6 | The edge of the known | When Home is not seen, the way goes to the nearest cell that touches a cell not yet seen (11.7.5) | `Scripts/Core/Edge.cs` |
+| 7 | Looking around | When nothing in view gives a way, the body turns to look, by the rules of 11.7.6 | `Scripts/Core/Look.cs` |
 | 8 | The way and the walk | `CellWay`, `CellWalk` and `JumpFlight` stay as they are (§11.3, §11.4) | `Scripts/Core` |
 | 9 | The buttons | The set of buttons goes to the `InputMapper` of the body that holds the part, and to no other (`TASK-066`) | `Runtime/CellWalkEdge.cs` |
 | 10 | Start | At Home, and beaten: press Start (`StartPress.Due`, as in germio.json). At Title and Ending a part of the scene reads the same rule table (`TASK-076`) | `Scripts/Core/StartPress.cs` |
@@ -2389,7 +2389,7 @@ is to be measured on the PC; a test of the core must keep to 0.1 second.
 Home is not given to the guide at the start. It is known when a box with the
 name `Home` has been seen (by the way of `Tag` and `INameSource`, §3.6). Until
 then the way goes to the nearest cell that can be stood on and touches a cell
-that is not yet seen (`CellFrontier`). When Home is seen, the way goes to Home.
+that is not yet seen (`Edge`). When Home is seen, the way goes to Home.
 When Home is seen but no way to it is known yet (the cells between are not yet seen),
 the way goes to the nearest edge in the same manner, and the plan is made again at each
 step. The guide ends only when it has no way to Home and no edge to go to.
@@ -2415,7 +2415,7 @@ the log. The rules:
 The guide uses these rules as follows (2026-12-13, on the word of the master, after Level_2 stopped on the PC):
 
 + When no way to Home is known, the guide goes to the nearest edge. If the nearest edge is under its feet, or there is no edge at all, it looks around at the cell where it stands, by rows 2 to 5 above.
-+ It turns to the direction that `LookAround.Next` gives, holds the button for that side until the heading is within 4 degrees of the aim, and asks again. While it turns, it looks every 12 calls for an edge or a way, and stops the turn at once if one is found.
++ It turns to the direction that `Look.Next` gives, holds the button for that side until the heading is within 4 degrees of the aim, and asks again. While it turns, it looks every 12 calls for an edge or a way, and stops the turn at once if one is found.
 + When the place is done and there is still no edge, the body waits if Home is not known (it does not end), and ends if Home is seen and no way to it is known.
 + A place that is done is never looked at again.
 
