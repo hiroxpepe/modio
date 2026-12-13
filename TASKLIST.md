@@ -82,6 +82,7 @@ change in as a commit.
 + [ ] TASK-075 [PHASE-06]: Give the mind two doors and let fear and sense of direction show
 + [ ] TASK-076 [PHASE-06]: Press Start at Title and Ending by a part of the scene
 + [ ] TASK-077 [PHASE-06]: Reach Home with only what is seen, with no turn of the body yet
++ [ ] TASK-078 [PHASE-06]: Keep the way and the guide at zero garbage
 
 ## Detail
 
@@ -3233,3 +3234,20 @@ On the PC, Level_2 stopped once (`no way from (2,-2,14)`) and passed on a second
 3. First RED, in a new `CellGuideLookTests`: with the floor all seen round it (no edge), the guide turns the body and gives the note with the reason, and the body is turned by about 135 degrees; when Home is not known the guide then waits and does not end; when Home is seen and no way is known the guide ends only after the turn.
 4. Result in the core on 2026-12-13: the three tests above went from RED to GREEN, and all 351 tests pass. The turn is held until the heading is within 4 degrees of the aim, with a look for an edge or a way every 12 calls. The test of `TASK-071` that walks to an edge now runs 900 frames, because with no eye in it every cell it reaches is looked round again. Not yet run on the PC: whether the look round stops the end of Level_2 there (the run is to be made several times, as the first fail was one of the two runs).
 5. Result on the PC on 2026-12-13, with the look round (`e0447f0`), every run by the NPC alone with the console at no error and the play stopped at the end: Level_1 once, cleared (Home seen at the first look, so it did not turn). Level_2 three times in a row, cleared each time: the body turned 9 times (about -93 and -138 degrees) at the same 6 places in the same order, jumped and dropped, touched Home and pressed Start; the first fail of the day (`no way from (2,-2,14)`) did not come back. Level_3 once, cleared, with the same 9 turns, 4 jumps and the move to `Ending`. Not yet run: the run from Title to Ending in one play (`TASK-067`), and Level_2 more than three times.
+
+### TASK-078
+
+Put in on 2026-12-13, on the word of the master (he was out: "zero garbage is to be held, fix it"). A count of the bytes of the run of the three levels found that the guide makes garbage: a call of `CellWay.Find` made about 138 KB, a call of `CellFrontier.Nearest` about 50 KB, and the frame with the most garbage 277 KB. The eye (`CellEye.Look`, `SeenCells.Mark`, `CellMap.Learn`) made nothing in steady use. The rule is in the new §11.7.10.
+
+Files: `Scripts/Core/CellSearch.cs`, `Scripts/Core/ICellGoal.cs`, `Scripts/Core/CellWay.cs`, `Scripts/Core/CellFrontier.cs`, `Scripts/Core/CellGuide.cs`, `Runtime/CellWalkEdge.cs`, `Runtime/UnseenTint.cs`, `Tests~/CoreTests/CellSearchTests.cs`, `Tests~/CoreTests/ZeroGarbageGuideTests.cs`.
+
+What is made:
+
+1. `CellSearch` (made once for a map) does the search of `CellWay.Find` and `CellWay.Nearest` with flat arrays and a heap that it keeps, and gives the same answer. `CellWay.Find` and `CellWay.Nearest` stay for the older tests.
+2. `ICellGoal` is the door for the goal of `Nearest`, so that no function is made on each call.
+3. `CellGuide` keeps its way in a list that is kept, the cells that are done, looked round or blocked in flat arrays, and its note in a `StringBuilder` that is kept. `Note` makes the string when it is read; `NoteLength` tells if there is one.
+4. `CellWalkEdge` asks `NoteLength` and reads `Note` only when it writes a line. `UnseenTint` keeps its two lists and clears them.
+
+First RED, in `CellSearchTests`: the way and the nearest edge of `CellSearch` are the same as those of `CellWay`, on the three levels; and 3 calls of each, after one call, make 0 bytes. In `ZeroGarbageGuideTests`: the calls of `Next` make 0 bytes after one run before (120 frames, while the body looks round, and 120 frames, while it walks the way); the calls of `Look` make 0 bytes, even when a box is seen for the first time; and `Note` still gives the same text.
+
+Result of the count before the fix (Level_1 and Level_2 and Level_3, one run each): the guide made 143 KB, 4.9 MB and 4.7 MB; the eye made about 800 bytes on 14 to 20 frames. After the fix, a count of the same three runs (a second run, after one run before) finds 0 bytes for every call of `Look` and of `Next`, on all 1642, 2612 and 2703 frames. The run in Unity (the profiler of `TASK-031`) is not done: the text of `Debug.Log` in `CellWalkEdge` and the marks of `UnseenTint` there are not counted by these tests.

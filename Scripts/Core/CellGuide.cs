@@ -33,6 +33,9 @@ namespace Modio.Core {
         /// <summary>How many calls pass, in a turn, between two looks for an edge or a way.</summary>
         const int TURN_LOOK = 12;
 
+        /// <summary>How many steps the lists of a way have room for at the start, and how long the note may be before it grows.</summary>
+        const int WAY_ROOM = 512, NOTE_ROOM = 256;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -48,8 +51,23 @@ namespace Modio.Core {
         /// <summary>The place of Home.</summary>
         float _home_x, _home_z;
 
-        /// <summary>The way now.</summary>
-        IReadOnlyList<CellStep>? _way;
+        /// <summary>The search of the way and of the nearest edge, made once (TASK-078).</summary>
+        readonly CellSearch _search;
+
+        /// <summary>The way now, kept in one list; it holds a way only while _have_way is true.</summary>
+        readonly List<CellStep> _way = new List<CellStep>(WAY_ROOM);
+
+        /// <summary>True while the list of the way holds a way that was found.</summary>
+        bool _have_way;
+
+        /// <summary>The list for a look at whether a way is known, so that the way now is not changed.</summary>
+        readonly List<CellStep> _view_way = new List<CellStep>(WAY_ROOM);
+
+        /// <summary>The note being built, kept so that no string is made on a call.</summary>
+        readonly System.Text.StringBuilder _note = new System.Text.StringBuilder(NOTE_ROOM);
+
+        /// <summary>What the search for an edge stops at.</summary>
+        readonly ICellGoal _edge_goal;
 
         /// <summary>The next step of the way.</summary>
         int _at;
@@ -60,11 +78,11 @@ namespace Modio.Core {
         /// <summary>True while a step is being walked; true once the last run to Home is begun.</summary>
         bool _walking, _touching;
 
-        /// <summary>The cells that are done, as the cell of the body when it was looked round (TASK-077).</summary>
-        readonly HashSet<(int i, int k, int j)> _done = new HashSet<(int i, int k, int j)>();
+        /// <summary>The cells that are done, as the cell of the body when it was looked round (TASK-077): one flag for each cell of the search.</summary>
+        readonly bool[] _done;
 
-        /// <summary>The places (across, ahead) of an edge that has no way to it.</summary>
-        readonly HashSet<(int i, int j)> _blocked = new HashSet<(int i, int j)>();
+        /// <summary>The places (across, ahead) of an edge that has no way to it: one flag for each column of the search.</summary>
+        readonly bool[] _blocked;
 
         /// <summary>The place of the edge the body goes to while Home is not known.</summary>
         int _seek_i, _seek_j;
@@ -78,8 +96,8 @@ namespace Modio.Core {
         /// <summary>The cell of the body when the look round was begun.</summary>
         (int i, int k, int j)? _look_place;
 
-        /// <summary>The places that were looked round once: they are not looked round again.</summary>
-        readonly HashSet<(int i, int k, int j)> _looked = new HashSet<(int i, int k, int j)>();
+        /// <summary>The places that were looked round once, one flag for each cell of the search: they are not looked round again.</summary>
+        readonly bool[] _looked;
 
         /// <summary>The heading a turn of the look round is to end at, and the calls made since the turn was begun.</summary>
         float? _aim;
@@ -89,8 +107,7 @@ namespace Modio.Core {
         // Constructor
 
         /// <summary>Makes the map from the boxes; the goal is the cell under Home.</summary>
-        public CellGuide(float[,] boxes, float home_x, float home_z) {
-            _map = new CellMap(boxes: boxes);
+        public CellGuide(float[,] boxes, float home_x, float home_z) : this(map: new CellMap(boxes: boxes)) {
             _home_x = home_x;
             _home_z = home_z;
             _goal_i = (int)System.Math.Floor(home_x);
@@ -101,6 +118,11 @@ namespace Modio.Core {
         /// <summary>Makes the guide over a map, with no Home yet: Home is known only after it has been seen (TASK-071, §11.7.5).</summary>
         public CellGuide(CellMap map) {
             _map = map;
+            _search = new CellSearch(map: map);
+            _done = new bool[_search.CellCount];
+            _looked = new bool[_search.CellCount];
+            _blocked = new bool[_search.ColumnCount];
+            _edge_goal = new EdgeGoal(guide: this);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -115,8 +137,11 @@ namespace Modio.Core {
         /// <summary>True only after the body has walked to Home and the walk did not fail (TASK-066 RED).</summary>
         public bool ReachedHome { get; private set; }
 
-        /// <summary>One line for each new step, for the console; empty when there is none this frame.</summary>
-        public string Note { get; private set; } = "";
+        /// <summary>One line for each new step, for the console; empty when there is none this frame. The string is made when it is read.</summary>
+        public string Note => _note.ToString();
+
+        /// <summary>How long the note is; 0 when there is none. It makes no string.</summary>
+        public int NoteLength => _note.Length;
 
         /// <summary>The half of the field of view across, in degrees, that a look round covers at one heading.</summary>
         public float LookHalfYaw { get; set; } = 90f;
@@ -130,13 +155,13 @@ namespace Modio.Core {
             _home_z = home_z;
             _goal_i = (int)System.Math.Floor(home_x);
             _goal_j = (int)System.Math.Floor(home_z);
-            _way = null;
+            _have_way = false;
             HomeKnown = true;
         }
 
         /// <summary>The buttons for now.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
-            Note = "";
+            _note.Clear();
             if (Ended) {
                 return WalkButtons.None;
             }
@@ -147,15 +172,16 @@ namespace Modio.Core {
                     return held;
                 }
                 _walking = false;
-                Note = "done; ";
+                _note.Append("done; ");
                 if (_walk.Failed) {
-                    _way = null;
-                    Note = "failed; ";
+                    _have_way = false;
+                    _note.Clear();
+                    _note.Append("failed; ");
                 }
                 if (_touching) {
                     Ended = true;
                     ReachedHome = !_walk.Failed;
-                    Note += "ended at home";
+                    _note.Append("ended at home");
                     return WalkButtons.None;
                 }
             }
@@ -169,7 +195,9 @@ namespace Modio.Core {
                 _touching = true;
                 _walking = true;
                 _walk.BeginTo(target_x: _home_x, target_z: _home_z, x: x, y: y, z: z, time: time);
-                Note += "touch from (" + i + "," + k + "," + j + ")";
+                _note.Append("touch from (");
+                putCell(i: i, k: k, j: j);
+                _note.Append(')');
                 return _walk.Next(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
             }
             if (_aim is not null) {
@@ -181,9 +209,9 @@ namespace Modio.Core {
                 }
                 _look.Cover(heading_degrees: found ? heading : _aim.Value, half_yaw: LookHalfYaw);
                 _aim = null;
-                _way = null;
+                _have_way = false;
             }
-            if (_way is null || _at >= _way.Count || (i, k, j) != _want) {
+            if (!_have_way || _at >= _way.Count || (i, k, j) != _want) {
                 bool to_edge = !HomeKnown;
                 if (!HomeKnown) {
                     if (seekEdge(i: i, k: k, j: j, heading: heading, held: out WalkButtons turn, edge: out bool edge)) {
@@ -192,15 +220,14 @@ namespace Modio.Core {
                     if (!edge) {
                         if (!_waited) {
                             _waited = true;
-                            Note += "no edge to go to";
+                            _note.Append("no edge to go to");
                         }
                         return WalkButtons.None;
                     }
                 }
                 _waited = false;
-                _way = HomeKnown
-                    ? CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j)
-                    : CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j);
+                _search.Find(i: i, k: k, j: j, goal_i: HomeKnown ? _goal_i : _seek_i, goal_j: HomeKnown ? _goal_j : _seek_j, way: _way);
+                _have_way = true;
                 _at = 0;
                 if (_way.Count == 0 && HomeKnown) {
                     if (seekEdge(i: i, k: k, j: j, heading: heading, held: out WalkButtons turn_home, edge: out bool edge_home)) {
@@ -208,20 +235,28 @@ namespace Modio.Core {
                     }
                     if (edge_home) {
                         to_edge = true;
-                        _way = CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j);
+                        _search.Find(i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j, way: _way);
                     }
                 }
                 if (_way.Count == 0) {
                     if (to_edge) {
-                        _blocked.Add((_seek_i, _seek_j));
-                        Note += "no way to the edge (" + _seek_i + "," + _seek_j + ")";
+                        markBlocked(i: _seek_i, j: _seek_j);
+                        _note.Append("no way to the edge (");
+                        putInt(value: _seek_i);
+                        _note.Append(',');
+                        putInt(value: _seek_j);
+                        _note.Append(')');
                         return WalkButtons.None;
                     }
                     Ended = true;
-                    Note += "no way from (" + i + "," + k + "," + j + ")";
+                    _note.Append("no way from (");
+                    putCell(i: i, k: k, j: j);
+                    _note.Append(')');
                     return WalkButtons.None;
                 }
-                Note += "way " + _way.Count + " ";
+                _note.Append("way ");
+                putInt(value: _way.Count);
+                _note.Append(' ');
             }
             CellStep step = _way[_at];
             bool go_on = false;
@@ -234,8 +269,48 @@ namespace Modio.Core {
             _want = (step.I, step.K, step.J);
             _at++;
             _walking = true;
-            Note += step.Move + (step.Move == CellMove.Jump ? " " + step.Cells : "") + " from (" + i + "," + k + "," + j + ") to (" + step.I + "," + step.K + "," + step.J + ")" + (go_on ? " on" : "");
+            _note.Append(moveName(move: step.Move));
+            if (step.Move == CellMove.Jump) {
+                _note.Append(' ');
+                putInt(value: step.Cells);
+            }
+            _note.Append(" from (");
+            putCell(i: i, k: k, j: j);
+            _note.Append(") to (");
+            putCell(i: step.I, k: step.K, j: step.J);
+            _note.Append(')');
+            if (go_on) {
+                _note.Append(" on");
+            }
             return _walk.Next(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        // The name of a kind of step, as the note gives it.
+        static string moveName(CellMove move) {
+            switch (move) {
+                case CellMove.Run:
+                    return "Run";
+                case CellMove.Climb:
+                    return "Climb";
+                case CellMove.Drop:
+                    return "Drop";
+                default:
+                    return "Jump";
+            }
+        }
+
+        // An angle in degrees, over -180 and up to 180.
+        static float wrap(float angle) {
+            while (angle > 180f) {
+                angle -= 360f;
+            }
+            while (angle <= -180f) {
+                angle += 360f;
+            }
+            return angle;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -250,15 +325,15 @@ namespace Modio.Core {
         // search is made again.
         Seek pickEdge(int i, int k, int j) {
             for (int tries = 0; tries < 8; tries++) {
-                bool found = CellFrontier.Nearest(map: _map, from_i: i, from_k: k, from_j: j, skip: (a, b, c) => _done.Contains((a, b, c)) || _blocked.Contains((a, c)), goal_i: out int goal_i, goal_j: out int goal_j);
+                bool found = _search.Nearest(i: i, k: k, j: j, goal: _edge_goal, goal_i: out int goal_i, goal_j: out int goal_j);
                 if (!found) {
                     return Seek.None;
                 }
                 if (goal_i == i && goal_j == j) {
-                    if (!_looked.Contains((i, k, j))) {
+                    if (!isLooked(i: i, k: k, j: j)) {
                         return Seek.Here;
                     }
-                    _done.Add((i, k, j));
+                    markDone(i: i, k: k, j: j);
                     continue;
                 }
                 _seek_i = goal_i;
@@ -288,7 +363,7 @@ namespace Modio.Core {
         // place is looked round (it is then not looked round again).
         bool lookRound(int i, int k, int j, float heading, out WalkButtons held) {
             held = WalkButtons.None;
-            if (_looked.Contains((i, k, j))) {
+            if (isLooked(i: i, k: k, j: j)) {
                 return false;
             }
             if (_look_place != (i, k, j)) {
@@ -298,34 +373,28 @@ namespace Modio.Core {
             _look.Cover(heading_degrees: heading, half_yaw: LookHalfYaw);
             float? turn = _look.Next(heading_degrees: heading, edge_in_view: false, home_in_view: false);
             if (turn is null) {
-                _looked.Add((i, k, j));
+                markLooked(i: i, k: k, j: j);
                 return false;
             }
             _aim = heading + turn.Value;
             _turn_calls = 0;
             held = turn.Value > 0f ? WalkButtons.Right : WalkButtons.Left;
-            Note += "turn " + (int)System.Math.Round(turn.Value) + " no_edge_in_view";
+            _note.Append("turn ");
+            putInt(value: (int)System.Math.Round(turn.Value));
+            _note.Append(" no_edge_in_view");
             return true;
         }
 
         // True when a way to Home, or an edge in another cell, is known now.
         bool wayInView(int i, int k, int j) {
-            if (HomeKnown && CellWay.Find(map: _map, i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j).Count > 0) {
-                return true;
+            if (HomeKnown) {
+                _search.Find(i: i, k: k, j: j, goal_i: _goal_i, goal_j: _goal_j, way: _view_way);
+                if (_view_way.Count > 0) {
+                    return true;
+                }
             }
-            bool found = CellFrontier.Nearest(map: _map, from_i: i, from_k: k, from_j: j, skip: (a, b, c) => _done.Contains((a, b, c)) || _blocked.Contains((a, c)), goal_i: out int goal_i, goal_j: out int goal_j);
+            bool found = _search.Nearest(i: i, k: k, j: j, goal: _edge_goal, goal_i: out int goal_i, goal_j: out int goal_j);
             return found && (goal_i != i || goal_j != j);
-        }
-
-        // An angle in degrees, over -180 and up to 180.
-        static float wrap(float angle) {
-            while (angle > 180f) {
-                angle -= 360f;
-            }
-            while (angle <= -180f) {
-                angle += 360f;
-            }
-            return angle;
         }
 
         // The cell the body is in: of the cells round it that it can stand in, at about the height of
@@ -358,6 +427,102 @@ namespace Modio.Core {
                 }
             }
             return nearest < float.MaxValue;
+        }
+
+        // True when the place of the cell is marked done, looked round, or (for a column) blocked.
+        bool isDone(int i, int k, int j) {
+            int at = _search.CellAt(i: i, k: k, j: j);
+            return at >= 0 && _done[at];
+        }
+
+        // Marks the place of the cell as done.
+        void markDone(int i, int k, int j) {
+            int at = _search.CellAt(i: i, k: k, j: j);
+            if (at >= 0) {
+                _done[at] = true;
+            }
+        }
+
+        // True when the place was looked round once.
+        bool isLooked(int i, int k, int j) {
+            int at = _search.CellAt(i: i, k: k, j: j);
+            return at >= 0 && _looked[at];
+        }
+
+        // Marks the place as looked round.
+        void markLooked(int i, int k, int j) {
+            int at = _search.CellAt(i: i, k: k, j: j);
+            if (at >= 0) {
+                _looked[at] = true;
+            }
+        }
+
+        // True when the edge over the column has no way to it.
+        bool isBlocked(int i, int j) {
+            int at = _search.ColumnAt(i: i, j: j);
+            return at >= 0 && _blocked[at];
+        }
+
+        // Marks the edge over the column as one that has no way to it.
+        void markBlocked(int i, int j) {
+            int at = _search.ColumnAt(i: i, j: j);
+            if (at >= 0) {
+                _blocked[at] = true;
+            }
+        }
+
+        // Puts a whole number in the note, with no string made.
+        void putInt(int value) {
+            long rest = value;
+            if (rest < 0) {
+                _note.Append('-');
+                rest = -rest;
+            }
+            long place = 1;
+            while (rest / place >= 10) {
+                place *= 10;
+            }
+            while (place > 0) {
+                _note.Append((char)('0' + (int)((rest / place) % 10)));
+                place /= 10;
+            }
+        }
+
+        // Puts a cell in the note, as "across,up,ahead".
+        void putCell(int i, int k, int j) {
+            putInt(value: i);
+            _note.Append(',');
+            putInt(value: k);
+            _note.Append(',');
+            putInt(value: j);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // inner Classes
+
+        /// <summary>The goal of the search for an edge: an edge that is not done and has no block on it (TASK-073).</summary>
+        sealed class EdgeGoal : ICellGoal {
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // Fields
+
+            /// <summary>The guide whose cells are done or blocked.</summary>
+            readonly CellGuide _guide;
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // Constructor
+
+            /// <summary>Makes the goal for a guide.</summary>
+            public EdgeGoal(CellGuide guide) {
+                _guide = guide;
+            }
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // public Methods [verb]
+
+            /// <summary>True for an edge of the known that is not done and has no block on it.</summary>
+            public bool IsGoal(int i, int k, int j) {
+                return CellFrontier.IsEdge(map: _guide._map, i: i, k: k, j: j) && !_guide.isDone(i: i, k: k, j: j) && !_guide.isBlocked(i: i, j: j);
+            }
         }
     }
 }

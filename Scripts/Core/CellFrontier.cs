@@ -21,7 +21,7 @@ namespace Modio.Core {
         /// which skip is true (a place that is done, TASK-073); false when there is none.
         /// </summary>
         public static bool Nearest(CellMap map, int from_i, int from_k, int from_j, System.Func<int, int, int, bool>? skip, out int goal_i, out int goal_j) {
-            return CellWay.Nearest(map: map, i: from_i, k: from_k, j: from_j, is_goal: (i, k, j) => isEdge(map: map, i: i, k: k, j: j) && (skip is null || !skip(i, k, j)), goal_i: out goal_i, goal_j: out goal_j);
+            return CellWay.Nearest(map: map, i: from_i, k: from_k, j: from_j, is_goal: (i, k, j) => IsEdge(map: map, i: i, k: k, j: j) && (skip is null || !skip(i, k, j)), goal_i: out goal_i, goal_j: out goal_j);
         }
 
         /// <summary>
@@ -31,11 +31,8 @@ namespace Modio.Core {
             return Nearest(map: map, from_i: from_i, from_k: from_k, from_j: from_j, skip: null, goal_i: out goal_i, goal_j: out goal_j);
         }
 
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private static Methods [verb]
-
-        // A cell that can be stood on and is seen, with a cell next to it, at its own level, not seen.
-        static bool isEdge(CellMap map, int i, int k, int j) {
+        /// <summary>True for a cell that can be stood on and is seen, with a cell next to it, at its own level, not seen.</summary>
+        public static bool IsEdge(CellMap map, int i, int k, int j) {
             if (map.StandHeight(i: i, k: k, j: j) is null || !map.IsSeen(i: i, k: k, j: j)) {
                 return false;
             }

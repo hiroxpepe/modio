@@ -154,7 +154,7 @@ namespace Modio.Runtime {
             Vector3 speed = _body != null ? _body.linearVelocity : Vector3.zero;
             bool grounded = _contact != null && _contact.State.Standing != 0;
             WalkButtons buttons = _guide.Next(x: place.x, y: place.y, z: place.z, heading: transform.eulerAngles.y, speed: new Vector2(speed.x, speed.z).magnitude, speed_up: speed.y, grounded: grounded, time: Time.time);
-            if (_guide.Note.Length > 0) {
+            if (_guide.NoteLength > 0) {
                 Debug.Log(MARK + _guide.Note + " at " + place.ToString("F2") + " speed=" + new Vector2(speed.x, speed.z).magnitude.ToString("F2"));
             }
             if (_guide.Ended && !_told) {

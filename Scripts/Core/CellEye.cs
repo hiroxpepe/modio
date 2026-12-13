@@ -32,8 +32,14 @@ namespace Modio.Core {
         /// <summary>The map of the real boxes, read only to see what is in the way.</summary>
         readonly CellMap _truth;
 
-        /// <summary>The cut last given to the map for each box; null when none was given.</summary>
-        readonly float[]?[] _given;
+        /// <summary>The cut last given to the map for each box (a row of six), and whether any was given.</summary>
+        readonly float[,] _given;
+
+        /// <summary>For each box, whether a cut was given.</summary>
+        readonly bool[] _has_given;
+
+        /// <summary>The cut that is made, kept so that no array is made on a look (TASK-078).</summary>
+        readonly float[] _cut = new float[6];
 
         /// <summary>For each box, the cells across and ahead that are seen and touch it (low and high), and whether any is seen.</summary>
         readonly int[] _low_i, _high_i, _low_j, _high_j;
@@ -60,7 +66,8 @@ namespace Modio.Core {
             _world = world;
             _truth = new CellMap(boxes: world);
             int count = world.GetLength(0);
-            _given = new float[]?[count];
+            _given = new float[count, 6];
+            _has_given = new bool[count];
             _low_i = new int[count];
             _high_i = new int[count];
             _low_j = new int[count];
@@ -111,6 +118,18 @@ namespace Modio.Core {
                 }
             }
             return false;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        // True when the range and the cell on one line cross, or only meet at a face; counts one more in strict when they cross.
+        static bool near(float low, float high, int cell, ref int strict) {
+            if (low < (cell + 1) - CellMap.NEAR && high > cell + CellMap.NEAR) {
+                strict++;
+                return true;
+            }
+            return System.Math.Abs(high - cell) <= CellMap.NEAR || System.Math.Abs((cell + 1) - low) <= CellMap.NEAR;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -168,35 +187,31 @@ namespace Modio.Core {
                 if (across_low >= across_high || ahead_low >= ahead_high) {
                     continue;
                 }
-                var cut = new float[] {
-                    (across_low + across_high) / 2f, _world[n, 1], (ahead_low + ahead_high) / 2f,
-                    across_high - across_low, _world[n, 4], ahead_high - ahead_low
-                };
-                if (same(a: cut, b: _given[n])) {
+                _cut[0] = (across_low + across_high) / 2f;
+                _cut[1] = _world[n, 1];
+                _cut[2] = (ahead_low + ahead_high) / 2f;
+                _cut[3] = across_high - across_low;
+                _cut[4] = _world[n, 4];
+                _cut[5] = ahead_high - ahead_low;
+                if (same(n: n)) {
                     continue;
                 }
-                _given[n] = cut;
-                _map.Learn(box: cut);
+                for (int part = 0; part < 6; part++) {
+                    _given[n, part] = _cut[part];
+                }
+                _has_given[n] = true;
+                _map.Learn(box: _cut);
                 Learned++;
             }
         }
 
-        // True when the range and the cell on one line cross, or only meet at a face; counts one more in strict when they cross.
-        static bool near(float low, float high, int cell, ref int strict) {
-            if (low < (cell + 1) - CellMap.NEAR && high > cell + CellMap.NEAR) {
-                strict++;
-                return true;
-            }
-            return System.Math.Abs(high - cell) <= CellMap.NEAR || System.Math.Abs((cell + 1) - low) <= CellMap.NEAR;
-        }
-
-        // True when the two cuts are the same.
-        static bool same(float[] a, float[]? b) {
-            if (b is null) {
+        // True when the cut that is made is the one last given for the box.
+        bool same(int n) {
+            if (!_has_given[n]) {
                 return false;
             }
-            for (int n = 0; n < 6; n++) {
-                if (a[n] != b[n]) {
+            for (int part = 0; part < 6; part++) {
+                if (_cut[part] != _given[n, part]) {
                     return false;
                 }
             }

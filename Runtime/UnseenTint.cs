@@ -48,6 +48,8 @@ namespace Modio.Runtime {
         /// <summary>The things drawn in the scene, and whether each has the grey now.</summary>
         readonly List<Renderer> _renderers = new List<Renderer>();
         readonly List<bool> _grey = new List<bool>();
+        readonly List<Vector3> _vertices = new List<Vector3>();
+        readonly List<int> _triangles = new List<int>();
 
         /// <summary>The colour that is put on a renderer.</summary>
         MaterialPropertyBlock? _block;
@@ -151,8 +153,10 @@ namespace Modio.Runtime {
 
         // Builds one mesh with a thin square over each seen cell that can be stood on.
         void buildMarks(CellMap map) {
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
+            List<Vector3> vertices = _vertices;
+            List<int> triangles = _triangles;
+            vertices.Clear();
+            triangles.Clear();
             float half = MARK_SIDE / 2f;
             for (int i = map.LowAcross; i <= map.HighAcross && vertices.Count < MARKS_MOST * 4; i++) {
                 for (int k = map.LowUp; k <= map.HighUp; k++) {

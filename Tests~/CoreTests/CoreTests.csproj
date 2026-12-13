@@ -18,6 +18,8 @@
   <ItemGroup>
     <Compile Include="..\..\Scripts\Core\CellMap.cs" />
     <Compile Include="..\..\Scripts\Core\CellWay.cs" />
+    <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
+    <Compile Include="..\..\Scripts\Core\ICellGoal.cs" />
     <Compile Include="..\..\Scripts\Core\CellWalk.cs" />
     <Compile Include="..\..\Scripts\Core\JumpFlight.cs" />
     <Compile Include="..\..\Scripts\Core\PressOrder.cs" />
@@ -76,6 +78,8 @@
     <Compile Include="MemoryTests.cs" />
     <Compile Include="CellMapTests.cs" />
     <Compile Include="CellWayTests.cs" />
+    <Compile Include="CellSearchTests.cs" />
+    <Compile Include="ZeroGarbageGuideTests.cs" />
     <Compile Include="CellWalkTests.cs" />
     <Compile Include="JumpFlightTests.cs" />
     <Compile Include="DeskHuman.cs" />

@@ -90,6 +90,12 @@ namespace Modio.Core {
         const double CORNER = 1.414;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>The most steps from one cell: 8 ways, each with a run, a climb, a drop and 4 jumps (TASK-078).</summary>
+        public const int MOST_STEPS = 64;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Fields
 
         /// <summary>The 8 ways, across and ahead, in their order.</summary>
@@ -103,13 +109,15 @@ namespace Modio.Core {
             var cost = new Dictionary<(int, int, int), double>();
             var before = new Dictionary<(int, int, int), ((int, int, int) cell, CellStep step)>();
             var open = new Heap();
+            var steps = new CellStep[MOST_STEPS];
+            var costs = new double[MOST_STEPS];
             var start = (i, k, j);
             cost[start] = 0;
-            open.Push(cost: far(i: i, j: j, goal_i: goal_i, goal_j: goal_j), cell: start);
+            open.Push(cost: Far(i: i, j: j, goal_i: goal_i, goal_j: goal_j), cell: start);
             while (open.Count > 0) {
                 (double key, (int, int, int) cell) = open.Pop();
                 double now = cost[cell];
-                if (key > now + far(i: cell.Item1, j: cell.Item3, goal_i: goal_i, goal_j: goal_j) + 0.000001) {
+                if (key > now + Far(i: cell.Item1, j: cell.Item3, goal_i: goal_i, goal_j: goal_j) + 0.000001) {
                     continue;
                 }
                 if (cell.Item1 == goal_i && cell.Item3 == goal_j) {
@@ -122,18 +130,20 @@ namespace Modio.Core {
                     way.Reverse();
                     return way;
                 }
-                foreach ((CellStep step, double step_cost) in stepsOf(map: map, i: cell.Item1, k: cell.Item2, j: cell.Item3)) {
+                int count = Steps(map: map, i: cell.Item1, k: cell.Item2, j: cell.Item3, steps: steps, costs: costs);
+                for (int at = 0; at < count; at++) {
+                    CellStep step = steps[at];
                     var next = (step.I, step.K, step.J);
                     if (!inside(map: map, i: step.I, k: step.K, j: step.J)) {
                         continue;
                     }
-                    double total = now + step_cost;
+                    double total = now + costs[at];
                     if (cost.TryGetValue(next, out double known) && known <= total) {
                         continue;
                     }
                     cost[next] = total;
                     before[next] = (cell, step);
-                    open.Push(cost: total + far(i: step.I, j: step.J, goal_i: goal_i, goal_j: goal_j), cell: next);
+                    open.Push(cost: total + Far(i: step.I, j: step.J, goal_i: goal_i, goal_j: goal_j), cell: next);
                 }
             }
             return new List<CellStep>();
@@ -149,6 +159,8 @@ namespace Modio.Core {
             goal_j = 0;
             var cost = new Dictionary<(int, int, int), double>();
             var open = new Heap();
+            var steps = new CellStep[MOST_STEPS];
+            var costs = new double[MOST_STEPS];
             var start = (i, k, j);
             cost[start] = 0;
             open.Push(cost: 0, cell: start);
@@ -163,12 +175,14 @@ namespace Modio.Core {
                     goal_j = cell.Item3;
                     return true;
                 }
-                foreach ((CellStep step, double step_cost) in stepsOf(map: map, i: cell.Item1, k: cell.Item2, j: cell.Item3)) {
+                int count = Steps(map: map, i: cell.Item1, k: cell.Item2, j: cell.Item3, steps: steps, costs: costs);
+                for (int at = 0; at < count; at++) {
+                    CellStep step = steps[at];
                     var next = (step.I, step.K, step.J);
                     if (!inside(map: map, i: step.I, k: step.K, j: step.J)) {
                         continue;
                     }
-                    double total = now + step_cost;
+                    double total = now + costs[at];
                     if (cost.TryGetValue(next, out double known) && known <= total) {
                         continue;
                     }
@@ -179,26 +193,20 @@ namespace Modio.Core {
             return false;
         }
 
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private static Methods [verb]
-
-        // The least cost from a cell to the goal: a straight run. It keeps the search toward the goal.
-        static double far(int i, int j, int goal_i, int goal_j) {
+        /// <summary>The least cost from a cell to the goal: a straight run. It keeps the search toward the goal.</summary>
+        public static double Far(int i, int j, int goal_i, int goal_j) {
             return RUN_COST * System.Math.Sqrt(((goal_i - i) * (goal_i - i)) + ((goal_j - j) * (goal_j - j)));
         }
 
-        static bool inside(CellMap map, int i, int k, int j) {
-            return i >= map.LowAcross - 1 && i <= map.HighAcross && j >= map.LowAhead - 1 && j <= map.HighAhead && k >= map.LowUp && k <= map.HighUp + 2;
-        }
-
-        static bool clear(CellMap map, int i, int k, int j) {
-            return !map.Solid(i: i, k: k, j: j) && !map.Solid(i: i, k: k + 1, j: j);
-        }
-
-        static IEnumerable<(CellStep step, double cost)> stepsOf(CellMap map, int i, int k, int j) {
+        /// <summary>
+        /// The steps that can be made from the cell and their costs, put in the two arrays (each of the room of
+        /// MOST_STEPS) in the order of the way, and how many there are. It makes no garbage (TASK-078).
+        /// </summary>
+        public static int Steps(CellMap map, int i, int k, int j, CellStep[] steps, double[] costs) {
+            int count = 0;
             float? stand = map.StandPlace(i: i, k: k, j: j, x: out float from_x, z: out float from_z);
             if (stand is null) {
-                yield break;
+                return 0;
             }
             float height = stand.Value;
             for (int way = 0; way < WAYS.GetLength(0); way++) {
@@ -211,13 +219,17 @@ namespace Modio.Core {
                 // Run.
                 float? run = map.StandPlace(i: next_i, k: k, j: next_j, x: out float run_x, z: out float run_z);
                 if (run is not null && System.Math.Abs(run.Value - height) <= RUN_STEP + CellMap.NEAR && map.Open(from_x: from_x, from_z: from_z, from_height: height, to_x: run_x, to_z: run_z, step: RUN_STEP)) {
-                    yield return (new CellStep(move: CellMove.Run, i: next_i, k: k, j: next_j, cells: 0), RUN_COST * (corner ? CORNER : 1.0));
+                    steps[count] = new CellStep(move: CellMove.Run, i: next_i, k: k, j: next_j, cells: 0);
+                    costs[count] = RUN_COST * (corner ? CORNER : 1.0);
+                    count++;
                 }
                 // Climb.
                 if (!corner && map.Solid(i: next_i, k: k, j: next_j)) {
                     float? up = map.StandHeight(i: next_i, k: k + 1, j: next_j);
                     if (up is not null && up.Value - height <= CLIMB_UP + CellMap.NEAR && !map.Solid(i: i, k: k + 1, j: j) && !map.Solid(i: i, k: k + 2, j: j)) {
-                        yield return (new CellStep(move: CellMove.Climb, i: next_i, k: k + 1, j: next_j, cells: 0), 1.6);
+                        steps[count] = new CellStep(move: CellMove.Climb, i: next_i, k: k + 1, j: next_j, cells: 0);
+                        costs[count] = 1.6;
+                        count++;
                     }
                 }
                 // Drop.
@@ -227,7 +239,9 @@ namespace Modio.Core {
                             break;
                         }
                         if (map.StandHeight(i: next_i, k: down, j: next_j) is not null) {
-                            yield return (new CellStep(move: CellMove.Drop, i: next_i, k: down, j: next_j, cells: 0), 1.0 + (0.3 * (k - down)));
+                            steps[count] = new CellStep(move: CellMove.Drop, i: next_i, k: down, j: next_j, cells: 0);
+                            costs[count] = 1.0 + (0.3 * (k - down));
+                            count++;
                             break;
                         }
                     }
@@ -254,7 +268,9 @@ namespace Modio.Core {
                         if (land is not null) {
                             float length = (float)System.Math.Sqrt(((land_x - from_x) * (land_x - from_x)) + ((land_z - from_z) * (land_z - from_z))) - JUMP_RUN;
                             if (reach(length: length, rise: land.Value - height)) {
-                                yield return (new CellStep(move: CellMove.Jump, i: end_i, k: to, j: end_j, cells: n), 1.2 + (0.25 * n));
+                                steps[count] = new CellStep(move: CellMove.Jump, i: end_i, k: to, j: end_j, cells: n);
+                                costs[count] = 1.2 + (0.25 * n);
+                                count++;
                             }
                             break;
                         }
@@ -264,6 +280,18 @@ namespace Modio.Core {
                     }
                 }
             }
+            return count;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        static bool inside(CellMap map, int i, int k, int j) {
+            return i >= map.LowAcross - 1 && i <= map.HighAcross && j >= map.LowAhead - 1 && j <= map.HighAhead && k >= map.LowUp && k <= map.HighUp + 2;
+        }
+
+        static bool clear(CellMap map, int i, int k, int j) {
+            return !map.Solid(i: i, k: k, j: j) && !map.Solid(i: i, k: k + 1, j: j);
         }
 
         // True when a jump of this length, up this rise, is one the body can do at any speed of a run.

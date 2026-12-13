@@ -2382,7 +2382,7 @@ is to be measured on the PC; a test of the core must keep to 0.1 second.
 + The three levels reach, from the start at (0, 0.05, 0): across -9.8 to 4.8, up -5.5 to 8.0, and ahead -1.2 to 32.5 (measured from `DeskLevels` on 2026-12-13). A test keeps every box of the three levels inside the block. The numbers of the block are set when the first test is written.
 + A map is made for each level, and thrown away when the level changes. When the body falls and the level goes back to its start (`sig_despawn`), the map stays, for it is the same level.
 + The map that grows can learn up to 4096 boxes (it was 512): a box is given again each time its seen span grows (11.7.2).
-+ `Learn` is the only place that makes new things. A tick that finds no new box makes nothing (zero garbage, `TASK-031`).
++ A tick that finds no new box makes nothing (zero garbage, `TASK-031`). A tick that finds a new box makes nothing either: the eye cuts the box into a float array that it keeps, and `Learn` copies it (11.7.10).
 
 #### 11.7.5 Home, and the edge of the known
 
@@ -2467,3 +2467,16 @@ The picture is also the first proof that the NPC does not know the whole level:
 + The sense of direction is not yet in `animo` (11.7.7).
 + The way of looking when Home is not in view (11.7.5, 11.7.6) is a proposal of 2026-12-13 and is not found in the older design papers.
 + The height of the head, and whether the body has a head that turns, are not known.
+
+#### 11.7.10 The way and the guide make no garbage
+
+The bar of 3.7 holds for the guide too: a call of `Next` makes no garbage once the same call has been made before. The master set this on 2026-12-13, after a count of the bytes found that one call of `CellWay.Find` made about 138 KB.
+
++ `CellSearch` is made once for a map. It holds, for each cell of the block of the search, the cost, the cell before and the step before, and a heap of the cells to look at. A search that is larger than any before makes the heap larger, once.
++ `CellSearch.Find` puts the way in a list that the caller gives. `CellSearch.Nearest` asks an `ICellGoal`, not a function made on each call.
++ `CellWay.Find` and `CellWay.Nearest` stay, for the older tests. They make garbage, and they give the same answer as `CellSearch`.
++ The cells that are done, looked round or blocked are kept in flat arrays of the same block, not in a `HashSet`.
++ The note of a step is built in a `StringBuilder` that is kept. `Note` makes the string when it is read; `NoteLength` tells if there is one.
++ Not counted: the first call of a method (the runtime makes it ready), a search larger than any before (the heap grows once), and the text of `Debug.Log` in `CellWalkEdge`, which is written only when a note is given.
++ `UnseenTint` keeps its two lists and clears them each time it builds the marks.
++ A count of the bytes of `Next`, over a run, is a test (`ZeroGarbageGuideTests`).
