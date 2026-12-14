@@ -217,7 +217,7 @@ play that a body does. The rules of Edge-6 are these.
 
 | No. | Rule of Edge-6 |
 | --- | --- |
-| 1 | The target is the nearest seen cell that the body can stand on, that is at least `CLIMB_VIEW` (0.5) m higher than the cell it stands on, that has a climb step into it, and that it has not stood on in this run |
+| 1 | The target is the nearest seen cell that the body can stand on, that is at least `CLIMB_VIEW` (0.5) m higher than the cell it stands on, that it has not stood on in this run, and the way to it has a climb step (the search is made over the moves that are let in, so the line of no is kept) |
 | 2 | It is used only when the guide goes to an edge. When Home is seen and there is a way to it, Goal wins, and there is no climb for play |
 | 3 | At most `MOST_CLIMB_TRIPS` (1) in a run, so that the body still reaches Home |
 | 4 | A climb that the line of no (rule E) puts out is never the target. A face that cannot be climbed (a rise of more than `CLIMB_UP`, or no room over the head) is never the target |

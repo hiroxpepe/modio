@@ -101,6 +101,7 @@ change in as a commit.
 + [x] TASK-095 [PHASE-06]: Tell why the guide ends, with the counts of its map
 + [x] TASK-096 [PHASE-06]: Go to an edge in a cell not yet stood in before the edge under the feet
 + [x] TASK-097 [PHASE-06]: Make the way of Look-3 turn to the back and not look first
++ [x] TASK-098 [PHASE-06]: Add Edge-6, a seen top to climb to, as a way of the edge point
 
 ## Detail
 
@@ -3781,3 +3782,32 @@ Files: `Scripts/Core/CellGuide.cs`, `Tests~/CoreTests/CellGuideFreshEdgeTests.cs
 Done on 2026-12-13: the 3 new tests of `CellGuideFreshEdgeTests` were made first and all 3 failed (the first note was `turn 135 look_first`), then the code made them pass; all 548 tests of the core and the 106 of the conventions pass. The check on the desk of 11.7.14 (seeds 0 to 40, three levels, 123 runs, the eye looks down at the feet): before, Home was reached in 116 runs with 2 227 turns, all of them in the 45 runs of the way of Look-3; after, Home is reached in 119 runs with no turn at all. The check on the PC (Level_2, three runs, commit `e699f26`, 2026-12-13): Home was reached in 25, 22 and 35 seconds, with no turn at all and no line of `look_first` in the log; the habits of the runs were 0 2 2, 0 1 3 and 2 3 0, and the steps that failed were 2, 3 and 6 (the jump, `TASK-094`).
 
 Not made in this task: the count of unseen cells for each direction (the first turn to the direction with the most unseen cells needs new data), the end of the guide, and the jump (`TASK-094`).
+
+### TASK-098
+
+Edge-6 of `docs/route_points_spec.md` (rule G, row 9): the guide goes to a seen top that it can climb to, for the view and for play. The master said on 2026-12-14 that a body must climb, as a child does in a park.
+
+Files: `Scripts/Core/TopWay.cs` (new), `Scripts/Core/Habit.cs`, `Scripts/Core/CellGuide.cs`, `Tests~/CoreTests/TopWayTests.cs` (new), `Tests~/CoreTests/CellGuideTopTests.cs` (new), `Tests~/CoreTests/CoreTests.csproj`.
+
+**The code.**
+
++ `TopWay` (`namespace Modio.Core`, `public static class`): `public const double CLIMB_VIEW = 0.5;`, `public const int MOST_CLIMB_TRIPS = 1;`, `public static bool Allows(int trips)` is `trips < MOST_CLIMB_TRIPS`
++ `Habit.EDGE_WAYS` is 6
++ In `CellGuide`: a goal of the search (an inner class like `EdgeGoal`, made once in the constructor, no allocation in a frame) that is true for a seen cell with a stand height of at least the stand height of the body plus `CLIMB_VIEW`, that is not stood in, not done and not blocked. In `edgeFind`, when `_edge_way` is 5, the guide is not in a trip of Goal, and `TopWay.Allows(trips: _climb_trips)`: the nearest such cell by `_search.Nearest`; the way to it is made with `_search.Find` into `_view_way`; it is taken only if the way has a step of `CellMove.Climb`. Else the way of Edge-1 is taken (rule 5 of Edge-6)
++ When a top is taken, `_climb_trips` goes up by one and the note gets the word `top` and a mark to end it. `_climb_trips` is set to 0 where `_trips` is
++ No string, no list and no new object in a frame
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`).
+
++ `TopWayTests.CLIMB_VIEW_IsHalfAMetre`, `TopWayTests.MOST_CLIMB_TRIPS_IsOne`, `TopWayTests.Allows_IsTrueBeforeTheTripAndFalseAfter` (`Allows(0)` true, `Allows(1)` false), `TopWayTests.EdgeWays_AreSix_AndSomeSeedPicksTheSixth` (`Habit.EDGE_WAYS` is 6, and one seed from 1 to 500 gives way 5)
++ `CellGuideTopTests.Next_WithEdgeSixAndATopInView_GoesToTheTop`: a strip with a block of one cell on it, seen; the first note contains `top;`
++ `CellGuideTopTests.Next_WithEdgeOneAndATopInView_DoesNotGoToTheTop`: the same, with a seed of way 0; the note has no `top`
++ `CellGuideTopTests.Next_WithEdgeSixAndNoTop_TakesTheNearestEdge`: the same strip with no block; the note has `way` and no `top`
++ `CellGuideTopTests.Next_WithEdgeSixAndATopInView_MakesNoGarbage`: after a first call, a call of `Next` makes 0 bytes
++ The tests that are green stay green
+
+**First on the PC (after the code).** One climb of 1.0 m: the check that `CellWalk.climb` does a climb of 1.0 m on the real body (no climb was done in any real run so far). Then 3 runs of Level_2 (the log has `top;`), and the numbers `CLIMB_VIEW` and `MOST_CLIMB_TRIPS` are looked at again from the runs.
+
+Done on 2026-12-14: the 8 tests were made first and 7 of them failed (the test of the first way passed as it should), then the code made all 8 pass; all 556 tests of the core and the 106 of the conventions pass. The check on the PC (one climb of 1.0 m, then 3 runs of Level_2) is not made yet.
+
+Not made in this task: Cost-6 (the climb costs less when Curiosity is high), and the jump (`TASK-094`).

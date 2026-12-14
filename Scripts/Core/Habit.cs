@@ -35,7 +35,7 @@ namespace Modio.Core {
         public const int GOAL_WAYS = 3;
 
         /// <summary>How many ways Edge has.</summary>
-        public const int EDGE_WAYS = 5;
+        public const int EDGE_WAYS = 6;
 
         /// <summary>How many ways Look has.</summary>
         public const int LOOK_WAYS = 4;

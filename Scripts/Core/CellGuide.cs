@@ -78,6 +78,18 @@ namespace Modio.Core {
         /// <summary>What the search for an edge stops at.</summary>
         readonly ICellGoal _edge_goal;
 
+        /// <summary>The goal of the search for a seen top to climb to, Edge-6 (TASK-098).</summary>
+        readonly TopGoal _top_goal;
+
+        /// <summary>The trips to a top that were made in the run (TASK-098).</summary>
+        int _climb_trips;
+
+        /// <summary>True when the last pick of an edge was a top (TASK-098).</summary>
+        bool _top_pick;
+
+        /// <summary>True while the guide makes a trip to an edge for a way of Goal: Edge-6 is not used then (TASK-098).</summary>
+        bool _in_trip;
+
         /// <summary>The next step of the way.</summary>
         int _at;
 
@@ -174,6 +186,7 @@ namespace Modio.Core {
             _stood = new bool[_search.CellCount];
             _blocked = new bool[_search.ColumnCount];
             _edge_goal = new EdgeGoal(guide: this);
+            _top_goal = new TopGoal(guide: this);
             _edge_score = new EdgeScore(guide: this);
         }
 
@@ -306,6 +319,9 @@ namespace Modio.Core {
                 }
                 _waited = false;
                 _search.Find(i: i, k: k, j: j, goal_i: HomeKnown ? _goal_i : _seek_i, goal_j: HomeKnown ? _goal_j : _seek_j, way: _way);
+                if (!HomeKnown) {
+                    countTop();
+                }
                 _have_way = true;
                 _at = 0;
                 if (HomeKnown && _way.Count > 0 && _goal_way != 0) {
@@ -318,6 +334,7 @@ namespace Modio.Core {
                     if (edge_home) {
                         to_edge = true;
                         _search.Find(i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j, way: _way);
+                        countTop();
                     }
                 }
                 if (_way.Count == 0) {
@@ -444,7 +461,12 @@ namespace Modio.Core {
 
         // The edge that the way of Edge of the run takes (rule G): the nearest by cost, or the best by the score of the way.
         bool edgeFind(int i, int k, int j, out int goal_i, out int goal_j) {
-            int way = _edge_way == 2 && !HomeKnown ? 0 : _edge_way;
+            _top_pick = false;
+            if (_edge_way == 5 && !_in_trip && TopWay.Allows(trips: _climb_trips) && topFind(i: i, k: k, j: j, goal_i: out goal_i, goal_j: out goal_j)) {
+                _top_pick = true;
+                return true;
+            }
+            int way = _edge_way == 2 && !HomeKnown ? 0 : (_edge_way == 5 ? 0 : _edge_way);
             if (way == 0) {
                 return _search.Nearest(i: i, k: k, j: j, goal: _edge_goal, goal_i: out goal_i, goal_j: out goal_j);
             }
@@ -452,10 +474,44 @@ namespace Modio.Core {
             return _search.Best(i: i, k: k, j: j, goal: _edge_goal, score: _edge_score, goal_i: out goal_i, goal_j: out goal_j);
         }
 
+        // Edge-6 (TASK-098): the nearest seen top that is CLIMB_VIEW higher than the stand of the body and is not stood in,
+        // taken only when the way to it has a climb step. False when there is none, and the way of Edge-1 is then taken.
+        bool topFind(int i, int k, int j, out int goal_i, out int goal_j) {
+            goal_i = 0;
+            goal_j = 0;
+            float? from = _map.StandHeight(i: i, k: k, j: j);
+            if (from is null) {
+                return false;
+            }
+            _top_goal.From = from.Value;
+            if (!_search.Nearest(i: i, k: k, j: j, goal: _top_goal, goal_i: out goal_i, goal_j: out goal_j)) {
+                return false;
+            }
+            _search.Find(i: i, k: k, j: j, goal_i: goal_i, goal_j: goal_j, way: _view_way);
+            for (int n = 0; n < _view_way.Count; n++) {
+                if (_view_way[n].Move == CellMove.Climb) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Counts the trip to a top when the way to it is taken (TASK-098).
+        void countTop() {
+            if (_top_pick) {
+                _top_pick = false;
+                _climb_trips++;
+                _note.Append("top; ");
+            }
+        }
+
         // With a way to Home known: for the Goal ways 1 and 2 the body may go to an edge first (rule G). The way of the edge
         // takes the place of the way to Home when the habit says so; at most GoalWay.MOST_TRIPS times in a run.
         void tripToEdge(int i, int k, int j) {
-            if (pickEdge(i: i, k: k, j: j) != Seek.Edge) {
+            _in_trip = true;
+            Seek seek = pickEdge(i: i, k: k, j: j);
+            _in_trip = false;
+            if (seek != Seek.Edge) {
                 return;
             }
             _search.Find(i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j, way: _view_way);
@@ -795,6 +851,38 @@ namespace Modio.Core {
             /// <summary>True for an edge of the known that is not done and has no block on it.</summary>
             public bool IsGoal(int i, int k, int j) {
                 return Edge.IsEdge(map: _guide._map, i: i, k: k, j: j) && !_guide.isDone(i: i, k: k, j: j) && !_guide.isBlocked(i: i, j: j) && !(_guide._fresh_only && _guide.isStood(i: i, k: k, j: j));
+            }
+        }
+
+        /// <summary>The goal of the search for Edge-6: a seen top, CLIMB_VIEW higher than the stand of the body, not stood in, not done and not blocked (TASK-098).</summary>
+        sealed class TopGoal : ICellGoal {
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // Fields
+
+            /// <summary>The guide whose map and cells are read.</summary>
+            readonly CellGuide _guide;
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // Constructor
+
+            /// <summary>Makes the goal for a guide.</summary>
+            public TopGoal(CellGuide guide) {
+                _guide = guide;
+            }
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // public Properties [noun, adjective]
+
+            /// <summary>The stand height of the body, which the search is begun from.</summary>
+            public float From { get; set; }
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // public Methods [verb]
+
+            /// <summary>True for a seen top that is high enough above the body and has not been stood in.</summary>
+            public bool IsGoal(int i, int k, int j) {
+                float? height = _guide._map.StandHeight(i: i, k: k, j: j);
+                return height is not null && _guide._map.IsSeen(i: i, k: k, j: j) && height.Value >= From + (float)TopWay.CLIMB_VIEW - 0.001f && !_guide.isStood(i: i, k: k, j: j) && !_guide.isDone(i: i, k: k, j: j) && !_guide.isBlocked(i: i, j: j);
             }
         }
 

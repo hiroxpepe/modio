@@ -37,6 +37,7 @@
     <Compile Include="..\..\Scripts\Core\Chance.cs" />
     <Compile Include="..\..\Scripts\Core\Habit.cs" />
     <Compile Include="..\..\Scripts\Core\GoalWay.cs" />
+    <Compile Include="..\..\Scripts\Core\TopWay.cs" />
     <Compile Include="..\..\Scripts\Core\ICellScore.cs" />
     <Compile Include="..\..\Scripts\Core\StubMind.cs" />
     <Compile Include="..\..\Scripts\Core\MindReport.cs" />
@@ -140,6 +141,8 @@
     <Compile Include="CellGuideLookTests.cs" />
     <Compile Include="GuideEndNoteTests.cs" />
     <Compile Include="CellGuideFreshEdgeTests.cs" />
+    <Compile Include="CellGuideTopTests.cs" />
+    <Compile Include="TopWayTests.cs" />
     <Compile Include="EdgeTests.cs" />
     <Compile Include="LookTests.cs" />
     <Compile Include="CostTests.cs" />
