@@ -103,6 +103,7 @@ change in as a commit.
 + [x] TASK-097 [PHASE-06]: Make the way of Look-3 turn to the back and not look first
 + [x] TASK-098 [PHASE-06]: Add Edge-6, a seen top to climb to, as a way of the edge point
 + [x] TASK-099 [PHASE-06]: Climb to a seen top while Curiosity is more than Fatigue, with no count of climbs
++ [ ] TASK-100 [PHASE-06]: Find why the guide ends with no way after it comes down to a lower floor
 
 ## Detail
 
@@ -3853,6 +3854,32 @@ Files: `Scripts/Core/TopWay.cs`, `Scripts/Core/Habit.cs`, `Scripts/Core/RouteDoo
 
 **First on the PC (after the code).** Level_2, 3 runs (the log has `top;`, and the lines `done; Climb` and `failed; Climb`). Then the numbers: how many climbs come in a run for each of the 4 entries, how many fail, the time to Home, and whether Fatigue ends the want. `CLIMB_VIEW`, `CURIOSITY_PER_CLIMB`, `FATIGUE_PER_CLIMB` and the start values of Curiosity are set from this.
 
-Done on 2026-12-14: the tests were made first and 18 of the new ones failed (the other new ones passed as they should, since they hold what the code did already), then the code made all pass; all 575 tests of the core and the 106 of the conventions pass. The check on the PC is not made yet.
+Done on 2026-12-14: the tests were made first and 18 of the new ones failed (the other new ones passed as they should, since they hold what the code did already), then the code made all pass; all 575 tests of the core and the 106 of the conventions pass. The check on the PC was made on 2026-12-14 (Level_2, 3 runs): 1 climb done, 0 failed, the want held in 1 run and ended after the climb; in the other 2 runs it did not hold, as the rule says. More runs of the three levels are still to be measured (section 7 of the spec).
 
 Not made in this task: Cost-7 (the climb costs less when Curiosity is high), the real Curiosity of `animo` (the stub gives it), and the jump (`TASK-094`).
+
+### TASK-100
+
+A run on the PC on 2026-12-14 ended before Home. This task is to find the cause. It is not a change of the code: no spec is made yet.
+
+What the log says (Level_2, run 1 of 3, ask `webio-ask-20261214-143253-b74f`):
+
++ The doors at the start: `fear 30 fatigue 60; seed 846427504; habit 2 0 0; curiosity 70`
++ The guide climbed to a top at (-1,1,2), came down, saw Home at 41.4 s, ran on, and made a jump of 5 cells from (2,0,9) to (2,-2,14), which was done
++ At (1.56, -2.45, 14.52) it turned twice (`turn -95 no_edge_in_view unseen 0 ... edges 15 fresh 15`, then `turn -138 no_edge_in_view unseen 0 ...`) and ended with `no way from (1,-2,14) known 61474 edges 37 done 0 blocked 0 home (0,28)`
++ The floor that it stands on (`B1F/grounds/Ground_5.0x0.5x5.0_Blue_2`, top at y -2.5) goes on to z 18.75, so there is a way on in the level
++ No step had failed in the run and no cell was marked blocked
+
+What is not known:
+
++ Why the guide has no way to Home and no edge to go to from this cell, with 37 edges known
++ Whether it is the same in the versions before rule H. The 13 runs before it did not end so, and a run on the desk with the same seed did not take this jump, so it did not end so
++ Whether the cause is in the map (cells not seen on the floor), in the search, or in the order of the turns and the end (TASK-095, TASK-096, TASK-097)
+
+First steps (the facts to get before a spec is made):
+
++ Run Level_2 on the PC with other seeds until a run ends with `no way from` again, and keep the log of each
++ In the note of the end, add the counts that tell why: the cells that are known and seen round the body, and the edges that were put out
++ On the desk, build the map of the cells that the log of the PC knew at the end, and ask the search for a way to Home
+
+Not made in this task: any change of the guide, until the cause is known and the master has set the spec.
