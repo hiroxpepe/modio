@@ -12,7 +12,7 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The numbers of Edge-6, a seen top to climb to, and the sixth way of Edge in the habit (TASK-098, docs/route_points_spec.md 5, rule G).
+    /// The numbers of the want to climb, and the ways of Edge in the habit (TASK-099, docs/route_points_spec.md 5, rule H).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
@@ -26,27 +26,23 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void MOST_CLIMB_TRIPS_IsOne() {
-            Assert.That(TopWay.MOST_CLIMB_TRIPS, Is.EqualTo(1));
+        public void Wants_WhenCuriosityIsMoreThanFatigue_IsTrue() {
+            Assert.That(TopWay.Wants(curiosity: 0.6f, fatigue: 0.5f), Is.True);
         }
 
         [Test]
-        public void Allows_IsTrueBeforeTheTripAndFalseAfter() {
-            Assert.That(TopWay.Allows(trips: 0), Is.True);
-            Assert.That(TopWay.Allows(trips: 1), Is.False);
+        public void Wants_WhenCuriosityEqualsFatigue_IsFalse() {
+            Assert.That(TopWay.Wants(curiosity: 0.5f, fatigue: 0.5f), Is.False);
         }
 
         [Test]
-        public void EdgeWays_AreSix_AndSomeSeedPicksTheSixth() {
-            Assert.That(Habit.EDGE_WAYS, Is.EqualTo(6));
-            bool found = false;
-            for (uint seed = 1u; seed <= 500u; seed++) {
-                if (Habit.Of(seed: seed, point: Habit.EDGE, ways: Habit.EDGE_WAYS) == 5) {
-                    found = true;
-                    break;
-                }
-            }
-            Assert.That(found, Is.True);
+        public void Wants_WhenCuriosityIsLessThanFatigue_IsFalse() {
+            Assert.That(TopWay.Wants(curiosity: 0.4f, fatigue: 0.5f), Is.False);
+        }
+
+        [Test]
+        public void EdgeWays_AreFive() {
+            Assert.That(Habit.EDGE_WAYS, Is.EqualTo(5));
         }
     }
 }

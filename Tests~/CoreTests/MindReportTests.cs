@@ -34,12 +34,34 @@ namespace Modio.Tests.Core {
             Assert.That(mind.Fear, Is.EqualTo(0.5f));
         }
 
-        [Test, Description("A climb that was done grows Fatigue as a run does")]
+        [Test, Description("A climb that was done grows Fatigue as a run does, and by 0.1 more for the climb")]
         public void Apply_ClimbDone_RaisesFatigueByTheTime() {
             var mind = new StubMind();
             MindReport.Apply(mind: mind, move: CellMove.Climb, failed: false, seconds: 10f);
-            Assert.That(mind.Fatigue, Is.EqualTo(0.6f).Within(NEAR));
+            Assert.That(mind.Fatigue, Is.EqualTo(0.7f).Within(NEAR));
             Assert.That(mind.Fear, Is.EqualTo(0.5f));
+        }
+
+        [Test, Description("A climb that was done takes 0.25 off Curiosity")]
+        public void Apply_ClimbDone_TakesCuriosityDown() {
+            var mind = new StubMind();
+            MindReport.Apply(mind: mind, move: CellMove.Climb, failed: false, seconds: 10f);
+            Assert.That(mind.Curiosity, Is.EqualTo(0.25f).Within(NEAR));
+        }
+
+        [Test, Description("A run that was done does not move Curiosity")]
+        public void Apply_RunDone_DoesNotMoveCuriosity() {
+            var mind = new StubMind();
+            MindReport.Apply(mind: mind, move: CellMove.Run, failed: false, seconds: 10f);
+            Assert.That(mind.Curiosity, Is.EqualTo(0.5f));
+        }
+
+        [Test, Description("A climb that failed moves neither Curiosity nor Fatigue")]
+        public void Apply_ClimbFailed_ChangesNeitherCuriosityNorFatigue() {
+            var mind = new StubMind();
+            MindReport.Apply(mind: mind, move: CellMove.Climb, failed: true, seconds: 10f);
+            Assert.That(mind.Curiosity, Is.EqualTo(0.5f));
+            Assert.That(mind.Fatigue, Is.EqualTo(0.5f));
         }
 
         [Test, Description("A drop that was done raises Fear a little")]

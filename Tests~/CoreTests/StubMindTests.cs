@@ -188,5 +188,83 @@ namespace Modio.Tests.Core {
             long after = GC.GetAllocatedBytesForCurrentThread();
             Assert.That(after - before, Is.EqualTo(0L));
         }
+
+        [Test, Description("A new stub mind has Curiosity at the middle too")]
+        public void Curiosity_StartsInTheMiddle() {
+            Assert.That(new StubMind().Curiosity, Is.EqualTo(0.5f));
+        }
+
+        [Test, Description("Doors holds Curiosity as it stands")]
+        public void Doors_HoldTheCuriosity() {
+            var mind = new StubMind();
+            mind.Affect(need: "curiosity", delta: 0.2f);
+            Assert.That(mind.Doors.Curiosity, Is.EqualTo(mind.Curiosity));
+            Assert.That(mind.Doors.Curiosity, Is.EqualTo(0.7f).Within(NEAR));
+        }
+
+        [Test, Description("Affect moves Curiosity and keeps it from 0 to 1, and does not move the other doors")]
+        public void Affect_Curiosity_MovesIt_AndKeepsItBetweenZeroAndOne() {
+            var mind = new StubMind();
+            mind.Affect(need: "curiosity", delta: 0.7f);
+            Assert.That(mind.Curiosity, Is.EqualTo(1f));
+            mind.Affect(need: "curiosity", delta: -2f);
+            Assert.That(mind.Curiosity, Is.EqualTo(0f));
+            Assert.That(mind.Fear, Is.EqualTo(0.5f));
+            Assert.That(mind.Fatigue, Is.EqualTo(0.5f));
+        }
+
+        [Test, Description("Time brings Curiosity back toward the middle, from over and from under")]
+        public void Pass_SettlesCuriosityTowardTheMiddle() {
+            var mind = new StubMind();
+            mind.Affect(need: "curiosity", delta: -0.4f);
+            mind.Pass(seconds: 100f);
+            Assert.That(mind.Curiosity, Is.EqualTo(0.3f).Within(NEAR));
+            mind.Pass(seconds: 10000f);
+            Assert.That(mind.Curiosity, Is.EqualTo(0.5f));
+        }
+
+        [Test, Description("A climb that is done takes 0.25 off Curiosity and puts 0.1 on Fatigue")]
+        public void Climb_TakesCuriosityDown_AndPutsFatigueUp() {
+            var mind = new StubMind();
+            mind.Climb();
+            Assert.That(mind.Curiosity, Is.EqualTo(0.25f).Within(NEAR));
+            Assert.That(mind.Fatigue, Is.EqualTo(0.6f).Within(NEAR));
+            Assert.That(mind.Fear, Is.EqualTo(0.5f));
+        }
+
+        [Test, Description("Curiosity does not go under 0 for a climb")]
+        public void Climb_KeepsCuriosityAboveZero() {
+            var mind = new StubMind();
+            mind.Affect(need: "curiosity", delta: -0.4f);
+            mind.Climb();
+            Assert.That(mind.Curiosity, Is.EqualTo(0f));
+        }
+
+        [Test, Description("From a full Curiosity the want holds after one climb and is gone after two")]
+        public void Climb_TwiceFromFullCuriosity_LeavesNoWant() {
+            var mind = new StubMind();
+            mind.Affect(need: "curiosity", delta: 0.5f);
+            mind.Climb();
+            Assert.That(TopWay.Wants(curiosity: mind.Curiosity, fatigue: mind.Fatigue), Is.True);
+            mind.Climb();
+            Assert.That(TopWay.Wants(curiosity: mind.Curiosity, fatigue: mind.Fatigue), Is.False);
+        }
+
+        [Test, Description("Climb makes no garbage")]
+        public void Climb_MakesNoGarbage() {
+            var mind = new StubMind();
+            mind.Climb();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            mind.Climb();
+            long after = GC.GetAllocatedBytesForCurrentThread();
+            Assert.That(after - before, Is.EqualTo(0L));
+        }
+
+        [Test, Description("RouteDoors of two arguments has a Curiosity of half, and so has the middle")]
+        public void RouteDoors_WithTwoArguments_AndTheMiddle_HaveACuriosityOfHalf() {
+            Assert.That(new RouteDoors(fear: 0.2f, fatigue: 0.9f).Curiosity, Is.EqualTo(0.5f));
+            Assert.That(RouteDoors.Middle.Curiosity, Is.EqualTo(0.5f));
+            Assert.That(new RouteDoors(fear: 0.2f, fatigue: 0.9f, curiosity: 0.7f).Curiosity, Is.EqualTo(0.7f));
+        }
     }
 }

@@ -56,6 +56,17 @@ namespace Modio.Tests.Core {
             }
         }
 
+        [Test, Description("Entries 0 to 3 give a Curiosity of 0.7, 0.3, 0.5 and 0.6, and Start sets it")]
+        public void StartDoors_GiveACuriosityForEachEntry() {
+            Assert.That(StubMind.StartDoors(entry: 0).Curiosity, Is.EqualTo(0.7f).Within(NEAR));
+            Assert.That(StubMind.StartDoors(entry: 1).Curiosity, Is.EqualTo(0.3f).Within(NEAR));
+            Assert.That(StubMind.StartDoors(entry: 2).Curiosity, Is.EqualTo(0.5f).Within(NEAR));
+            Assert.That(StubMind.StartDoors(entry: 3).Curiosity, Is.EqualTo(0.6f).Within(NEAR));
+            var mind = new StubMind();
+            mind.Start(entry: 1);
+            Assert.That(mind.Curiosity, Is.EqualTo(0.3f).Within(NEAR));
+        }
+
         [Test, Description("Start sets the doors of the mind to the pair of the entry")]
         public void Start_SetsTheDoors() {
             var mind = new StubMind();

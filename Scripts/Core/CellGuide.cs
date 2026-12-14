@@ -78,17 +78,20 @@ namespace Modio.Core {
         /// <summary>What the search for an edge stops at.</summary>
         readonly ICellGoal _edge_goal;
 
-        /// <summary>The goal of the search for a seen top to climb to, Edge-6 (TASK-098).</summary>
+        /// <summary>The goal of the search for a seen top to climb to (rule H, TASK-099).</summary>
         readonly TopGoal _top_goal;
 
-        /// <summary>The trips to a top that were made in the run (TASK-098).</summary>
-        int _climb_trips;
+        /// <summary>True when the want to climb holds in this call: Curiosity is more than Fatigue (rule H, TASK-099).</summary>
+        bool _wants_top;
 
-        /// <summary>True when the last pick of an edge was a top (TASK-098).</summary>
+        /// <summary>True when the last pick of an edge was a top (TASK-099).</summary>
         bool _top_pick;
 
-        /// <summary>True while the guide makes a trip to an edge for a way of Goal: Edge-6 is not used then (TASK-098).</summary>
-        bool _in_trip;
+        /// <summary>True while the way that is taken goes to a top (TASK-099).</summary>
+        bool _on_top;
+
+        /// <summary>The cell of the top that the way now taken goes to, across and ahead (TASK-099).</summary>
+        int _top_i, _top_j;
 
         /// <summary>The next step of the way.</summary>
         int _at;
@@ -247,6 +250,7 @@ namespace Modio.Core {
             _note.Clear();
             _heading = heading;
             StubMind? mind = Mind;
+            _wants_top = false;
             if (mind is not null) {
                 useMind(mind: mind, time: time);
             }
@@ -266,6 +270,10 @@ namespace Modio.Core {
                 _note.Append("done; ");
                 if (_walk.Failed) {
                     _have_way = false;
+                    if (_on_top) {
+                        markBlocked(i: _top_i, j: _top_j);
+                        _on_top = false;
+                    }
                     _note.Clear();
                     _note.Append("failed; ");
                 }
@@ -304,6 +312,8 @@ namespace Modio.Core {
                 _have_way = false;
             }
             if (!_have_way || _at >= _way.Count || (i, k, j) != _want) {
+                _on_top = false;
+                _top_pick = false;
                 bool to_edge = !HomeKnown;
                 if (!HomeKnown) {
                     if (seekEdge(i: i, k: k, j: j, heading: heading, held: out WalkButtons turn, edge: out bool edge)) {
@@ -320,11 +330,11 @@ namespace Modio.Core {
                 _waited = false;
                 _search.Find(i: i, k: k, j: j, goal_i: HomeKnown ? _goal_i : _seek_i, goal_j: HomeKnown ? _goal_j : _seek_j, way: _way);
                 if (!HomeKnown) {
-                    countTop();
+                    noteTop();
                 }
                 _have_way = true;
                 _at = 0;
-                if (HomeKnown && _way.Count > 0 && _goal_way != 0) {
+                if (HomeKnown && _way.Count > 0 && !(_wants_top && topTrip(i: i, k: k, j: j)) && _goal_way != 0) {
                     tripToEdge(i: i, k: k, j: j);
                 }
                 if (_way.Count == 0 && HomeKnown) {
@@ -334,7 +344,7 @@ namespace Modio.Core {
                     if (edge_home) {
                         to_edge = true;
                         _search.Find(i: i, k: k, j: j, goal_i: _seek_i, goal_j: _seek_j, way: _way);
-                        countTop();
+                        noteTop();
                     }
                 }
                 if (_way.Count == 0) {
@@ -437,6 +447,7 @@ namespace Modio.Core {
             _edge_way = Habit.Of(seed: mind.Seed, point: Habit.EDGE, ways: Habit.EDGE_WAYS);
             _look_way = Habit.Of(seed: mind.Seed, point: Habit.LOOK, ways: Habit.LOOK_WAYS);
             _look.LeftOnTie = _look_way == 1;
+            _wants_top = TopWay.Wants(curiosity: mind.Curiosity, fatigue: mind.Fatigue);
             if (!_logged) {
                 _logged = true;
                 _note.Append("doors fear ");
@@ -455,6 +466,8 @@ namespace Modio.Core {
                 putInt(value: _edge_way);
                 _note.Append(' ');
                 putInt(value: _look_way);
+                _note.Append("; curiosity ");
+                putInt(value: (int)((mind.Curiosity * 100f) + 0.5f));
                 _note.Append("; ");
             }
         }
@@ -462,11 +475,13 @@ namespace Modio.Core {
         // The edge that the way of Edge of the run takes (rule G): the nearest by cost, or the best by the score of the way.
         bool edgeFind(int i, int k, int j, out int goal_i, out int goal_j) {
             _top_pick = false;
-            if (_edge_way == 5 && !_in_trip && TopWay.Allows(trips: _climb_trips) && topFind(i: i, k: k, j: j, goal_i: out goal_i, goal_j: out goal_j)) {
+            if (_wants_top && topFind(i: i, k: k, j: j, goal_i: out goal_i, goal_j: out goal_j)) {
                 _top_pick = true;
+                _top_i = goal_i;
+                _top_j = goal_j;
                 return true;
             }
-            int way = _edge_way == 2 && !HomeKnown ? 0 : (_edge_way == 5 ? 0 : _edge_way);
+            int way = _edge_way == 2 && !HomeKnown ? 0 : _edge_way;
             if (way == 0) {
                 return _search.Nearest(i: i, k: k, j: j, goal: _edge_goal, goal_i: out goal_i, goal_j: out goal_j);
             }
@@ -474,7 +489,7 @@ namespace Modio.Core {
             return _search.Best(i: i, k: k, j: j, goal: _edge_goal, score: _edge_score, goal_i: out goal_i, goal_j: out goal_j);
         }
 
-        // Edge-6 (TASK-098): the nearest seen top that is CLIMB_VIEW higher than the stand of the body and is not stood in,
+        // Rule H (TASK-099): the nearest seen top that is CLIMB_VIEW higher than the stand of the body and is not stood in,
         // taken only when the way to it has a climb step. False when there is none, and the way of Edge-1 is then taken.
         bool topFind(int i, int k, int j, out int goal_i, out int goal_j) {
             goal_i = 0;
@@ -496,21 +511,36 @@ namespace Modio.Core {
             return false;
         }
 
-        // Counts the trip to a top when the way to it is taken (TASK-098).
-        void countTop() {
+        // Puts the word top in the note when the way that is taken goes to a top (rule H, TASK-099).
+        void noteTop() {
             if (_top_pick) {
                 _top_pick = false;
-                _climb_trips++;
+                _on_top = true;
                 _note.Append("top; ");
             }
+        }
+
+        // With a way to Home known and the want to climb: the way to the nearest top takes the place of the way to Home (rule H, row 2).
+        // False when there is no top that can be climbed to.
+        bool topTrip(int i, int k, int j) {
+            if (!topFind(i: i, k: k, j: j, goal_i: out int goal_i, goal_j: out int goal_j)) {
+                return false;
+            }
+            _way.Clear();
+            for (int n = 0; n < _view_way.Count; n++) {
+                _way.Add(_view_way[n]);
+            }
+            _top_i = goal_i;
+            _top_j = goal_j;
+            _on_top = true;
+            _note.Append("top; ");
+            return true;
         }
 
         // With a way to Home known: for the Goal ways 1 and 2 the body may go to an edge first (rule G). The way of the edge
         // takes the place of the way to Home when the habit says so; at most GoalWay.MOST_TRIPS times in a run.
         void tripToEdge(int i, int k, int j) {
-            _in_trip = true;
             Seek seek = pickEdge(i: i, k: k, j: j);
-            _in_trip = false;
             if (seek != Seek.Edge) {
                 return;
             }
@@ -854,7 +884,7 @@ namespace Modio.Core {
             }
         }
 
-        /// <summary>The goal of the search for Edge-6: a seen top, CLIMB_VIEW higher than the stand of the body, not stood in, not done and not blocked (TASK-098).</summary>
+        /// <summary>The goal of the search for a top (rule H): a seen top, CLIMB_VIEW higher than the stand of the body, not stood in, not done and not blocked (TASK-099).</summary>
         sealed class TopGoal : ICellGoal {
             ///////////////////////////////////////////////////////////////////////////////////////////
             // Fields

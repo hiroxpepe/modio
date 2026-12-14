@@ -102,6 +102,7 @@ change in as a commit.
 + [x] TASK-096 [PHASE-06]: Go to an edge in a cell not yet stood in before the edge under the feet
 + [x] TASK-097 [PHASE-06]: Make the way of Look-3 turn to the back and not look first
 + [x] TASK-098 [PHASE-06]: Add Edge-6, a seen top to climb to, as a way of the edge point
++ [x] TASK-099 [PHASE-06]: Climb to a seen top while Curiosity is more than Fatigue, with no count of climbs
 
 ## Detail
 
@@ -3811,3 +3812,47 @@ Files: `Scripts/Core/TopWay.cs` (new), `Scripts/Core/Habit.cs`, `Scripts/Core/Ce
 Done on 2026-12-14: the 8 tests were made first and 7 of them failed (the test of the first way passed as it should), then the code made all 8 pass; all 556 tests of the core and the 106 of the conventions pass. The check on the PC was made on 2026-12-14: in 6 runs of Level_2 the way of Edge-6 came in 2 runs and the guide took a top in 1 of them; that run did one climb of 1.0 m with `done` and no `failed`, and 11 jumps with none failed. 5 of the 6 runs went on to Level_3, and the 6th was cut by the end of the window at 120 seconds.
 
 Not made in this task: Cost-6 (the climb costs less when Curiosity is high), and the jump (`TASK-094`).
+
+TASK-099 takes the place of the new way of Edge, `MOST_CLIMB_TRIPS` and `Allows` of this task, with rule H.
+
+### TASK-099
+
+Rule H of `docs/route_points_spec.md` (the want to climb): the guide goes to a seen top first, and then to the next one, while Curiosity is greater than Fatigue. It takes the place of Edge-6 of TASK-098, which was one trip for a run and a way of the habit. The master said on 2026-12-14 that a curious one climbs every block that it can climb, and that a fixed count is wrong.
+
+Files: `Scripts/Core/TopWay.cs`, `Scripts/Core/Habit.cs`, `Scripts/Core/RouteDoors.cs`, `Scripts/Core/StubMind.cs`, `Scripts/Core/MindReport.cs`, `Scripts/Core/CellGuide.cs`, `Tests~/CoreTests/TopWayTests.cs`, `Tests~/CoreTests/CellGuideTopTests.cs`, `Tests~/CoreTests/MindReportTests.cs`, and the tests of `StubMind`, `RouteDoors` and `Habit` (find them with a search for the class name in `Tests~/CoreTests`). No new file is made, so `CoreTests.csproj` does not change.
+
+**The code.**
+
++ `TopWay`: take away `MOST_CLIMB_TRIPS` and `Allows`. Keep `CLIMB_VIEW` (0.5). Add `public static bool Wants(float curiosity, float fatigue)`, which is `curiosity > fatigue`. Change the summary of the class to say rule H.
++ `Habit.EDGE_WAYS` is 5 again. The ways 0 to 4 do what they did before TASK-098.
++ `RouteDoors`: add `Curiosity`. The constructor is `RouteDoors(float fear, float fatigue, float curiosity = 0.5f)`, so the calls with two arguments (36 of them in the tests and the code) still build and give a Curiosity of 0.5. `Middle` has a Curiosity of 0.5.
++ `StubMind`: add the constants `CURIOSITY_PER_CLIMB = 0.25f` and `FATIGUE_PER_CLIMB = 0.1f`, the field `_curiosity` (starts at the middle), the property `Curiosity`, and `Doors` that holds it. `Affect("curiosity", delta)` moves it, kept between 0 and 1 (as `fear` and `fatigue`). `Pass` settles it toward the middle with the other two. The new method `Climb()` takes `CURIOSITY_PER_CLIMB` off Curiosity and puts `FATIGUE_PER_CLIMB` on Fatigue, both kept between 0 and 1. `StartDoors(entry)` gives Curiosity 0.7, 0.3, 0.5 and 0.6 for the entries 0, 1, 2 and 3 (the fear and fatigue stay as they are), and `Start` sets `_curiosity` from it.
++ `MindReport.Apply`: a climb that is done calls `mind.Climb()` as well as `mind.Run(seconds)`. A climb that fails changes nothing (the failed branch is not changed).
++ `CellGuide`: take away `_climb_trips`, `_in_trip`, the test `_edge_way == 5` and `TopWay.Allows`. Add the field `bool _wants_top`, set at the top of `Next`: `false`, and then in `useMind` `TopWay.Wants(curiosity: mind.Curiosity, fatigue: mind.Fatigue)`. Add `bool _on_top` and `int _top_i`, `int _top_j`: the way now taken is a way to a top, and the cell of that top.
++ In `edgeFind`: first `_top_pick = false; if (_wants_top && topFind(...)) { _top_pick = true; return true; }`, and then the ways of Edge as before (`way = _edge_way == 2 && !HomeKnown ? 0 : _edge_way`). The name `countTop` becomes `noteTop`: when `_top_pick` is true, it puts the word the word `top` and a mark to end it in the note, sets `_on_top` to true, and keeps `_top_i`, `_top_j` (the goal of the search). It does not count.
++ When Home is known and there is a way to Home (the branch with `tripToEdge`): after the way to Home is taken, if `_wants_top` and `topFind` is true, the way of `_view_way` takes the place of `_way` (as `tripToEdge` does), the note gets the word `top` and a mark to end it and `_on_top` is true. This is the case of rule H, row 2. `_on_top` is false whenever a new way is taken without a top.
++ When a step fails (the place where `_note` is cleared and the word `failed` and a mark to end it is put): if `_on_top`, the column of the top is marked with `markBlocked(i: _top_i, j: _top_j)`, and `_on_top` is false. So the guide does not go to a top that it could not reach, in this run.
++ The first note, after the habit part (`habit G E L` and its mark to end it), gets the word `curiosity`, C and a mark to end it with C as a whole number from 0 to 100 (as `fear` and `fatigue` are put). Put it at the end, so that the tests that hold the start of the note stay green.
++ No string, no list and no new object in a frame.
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`). The old tests that hold `MOST_CLIMB_TRIPS`, `Allows`, or the way 5 of Edge are taken away or changed as the spec no longer holds them.
+
++ `TopWayTests`: `CLIMB_VIEW_IsHalfAMetre`; `Wants_WhenCuriosityIsMoreThanFatigue_IsTrue` (0.6 and 0.5); `Wants_WhenCuriosityEqualsFatigue_IsFalse`; `Wants_WhenCuriosityIsLessThanFatigue_IsFalse`; `EdgeWays_AreFive`
++ `StubMindTests`: `Curiosity_StartsInTheMiddle`; `Doors_HoldTheCuriosity`; `Affect_Curiosity_MovesIt_AndKeepsItBetweenZeroAndOne`; `Pass_SettlesCuriosityTowardTheMiddle`; `Climb_TakesCuriosityDown_AndPutsFatigueUp` (0.5 and 0.5 give 0.25 and 0.6); `Climb_KeepsCuriosityAboveZero` (from 0.1, give 0); `Climb_TwiceFromFullCuriosity_LeavesNoWant` (the want holds after one climb and not after two); `Climb_MakesNoGarbage`; `RouteDoors_WithTwoArguments_AndTheMiddle_HaveACuriosityOfHalf`; and in `StubMindStartTests`: `StartDoors_GiveACuriosityForEachEntry` (0.7, 0.3, 0.5 and 0.6)
++ `MindReportTests`: `Apply_ClimbDone_TakesCuriosityDown` (curiosity 0.25 less); `Apply_RunDone_DoesNotMoveCuriosity`; `Apply_ClimbFailed_ChangesNeitherCuriosityNorFatigue`; the test of the fatigue after a climb that is done (10 seconds) now expects 0.7, since `Climb()` adds 0.1 to the 0.1 of the time
++ `CellGuideTopTests` (the strip with a block of the old tests; a `StubMind` with `Affect("curiosity", 0.3f)` gives a want, as 0.8 is more than 0.5; the default mind gives no want, as 0.5 is not more than 0.5):
+  + `Next_WhenTheWantHolds_AndATopIsInView_GoesToTheTop`: the first note has `top;`
+  + `Next_WhenTheWantHolds_AndHomeIsSeenWithAWay_GoesToTheTopFirst`: `SeeHome` on the strip; the first note has `top;`
+  + `Next_WhenTheWantDoesNotHold_DoesNotGoToTheTop`: the default mind; the note has no `top`
+  + `Next_WhenCuriosityIsNotMoreThanFatigue_AndHomeIsSeen_GoesToHome`: the note has no `top`
+  + `Next_WithNoMind_DoesNotGoToTheTop`
+  + `Next_AfterAStepToTheTopFailed_DoesNotGoToThatTopAgain`: make a step fail as the tests of `CellGuideMindTests` do (use the same helper), then a call of `Next` gives a note with no `top;` for the top that was marked
+  + `Next_FirstNote_HoldsTheCuriosity`: the note has `curiosity 80;` for the mind of the want
+  + `Next_WhenTheWantHolds_AndATopIsInView_MakesNoGarbage`: after a first call, a call of `Next` makes 0 bytes
++ The tests that are green stay green. The test of the habit that held 6 ways of Edge is changed to hold 5.
+
+**First on the PC (after the code).** Level_2, 3 runs (the log has `top;`, and the lines `done; Climb` and `failed; Climb`). Then the numbers: how many climbs come in a run for each of the 4 entries, how many fail, the time to Home, and whether Fatigue ends the want. `CLIMB_VIEW`, `CURIOSITY_PER_CLIMB`, `FATIGUE_PER_CLIMB` and the start values of Curiosity are set from this.
+
+Done on 2026-12-14: the tests were made first and 18 of the new ones failed (the other new ones passed as they should, since they hold what the code did already), then the code made all pass; all 575 tests of the core and the 106 of the conventions pass. The check on the PC is not made yet.
+
+Not made in this task: Cost-7 (the climb costs less when Curiosity is high), the real Curiosity of `animo` (the stub gives it), and the jump (`TASK-094`).

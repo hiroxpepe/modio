@@ -29,8 +29,11 @@ namespace Modio.Core {
             }
             switch (move) {
                 case CellMove.Run:
+                    mind.Run(seconds: seconds);
+                    break;
                 case CellMove.Climb:
                     mind.Run(seconds: seconds);
+                    mind.Climb();
                     break;
                 case CellMove.Drop:
                     mind.Drop();

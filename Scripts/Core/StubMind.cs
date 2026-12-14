@@ -39,11 +39,18 @@ namespace Modio.Core {
         /// <summary>How much Fear grows at a fall.</summary>
         public const float FEAR_PER_FALL = 0.2f;
 
+        /// <summary>What a climb that is done takes off Curiosity: the fall of `rule_explore` of animo, on a scale of 0 to 1 (TASK-099).</summary>
+        public const float CURIOSITY_PER_CLIMB = 0.25f;
+
+        /// <summary>What a climb that is done puts on Fatigue, a first guess, set and not measured (TASK-099).</summary>
+        public const float FATIGUE_PER_CLIMB = 0.1f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
         float _fear = MIDDLE;
         float _fatigue = MIDDLE;
+        float _curiosity = MIDDLE;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
@@ -54,8 +61,11 @@ namespace Modio.Core {
         /// <summary>The door of Fatigue, from 0 to 1.</summary>
         public float Fatigue => _fatigue;
 
+        /// <summary>Curiosity, from 0 to 1.</summary>
+        public float Curiosity => _curiosity;
+
         /// <summary>The two doors, for the search.</summary>
-        public RouteDoors Doors => new RouteDoors(fear: _fear, fatigue: _fatigue);
+        public RouteDoors Doors => new RouteDoors(fear: _fear, fatigue: _fatigue, curiosity: _curiosity);
 
         /// <summary>The stub has no deed, so the text is empty.</summary>
         public string Behavior => "";
@@ -70,13 +80,13 @@ namespace Modio.Core {
         public static RouteDoors StartDoors(int entry) {
             switch (entry & 3) {
                 case 0:
-                    return new RouteDoors(fear: 0.3f, fatigue: 0.6f);
+                    return new RouteDoors(fear: 0.3f, fatigue: 0.6f, curiosity: 0.7f);
                 case 1:
-                    return new RouteDoors(fear: 0.9f, fatigue: 0.4f);
+                    return new RouteDoors(fear: 0.9f, fatigue: 0.4f, curiosity: 0.3f);
                 case 2:
-                    return new RouteDoors(fear: 0.5f, fatigue: 0.85f);
+                    return new RouteDoors(fear: 0.5f, fatigue: 0.85f, curiosity: 0.5f);
                 default:
-                    return new RouteDoors(fear: 0.7f, fatigue: 0.3f);
+                    return new RouteDoors(fear: 0.7f, fatigue: 0.3f, curiosity: 0.6f);
             }
         }
 
@@ -88,6 +98,7 @@ namespace Modio.Core {
             RouteDoors doors = StartDoors(entry: entry);
             _fear = doors.Fear;
             _fatigue = doors.Fatigue;
+            _curiosity = doors.Curiosity;
         }
 
         /// <summary>The stub has no deed, so there is nothing to hold.</summary>
@@ -103,6 +114,8 @@ namespace Modio.Core {
                 _fear = keep(value: _fear + delta);
             } else if (string.Equals(need, "fatigue", StringComparison.Ordinal)) {
                 _fatigue = keep(value: _fatigue + delta);
+            } else if (string.Equals(need, "curiosity", StringComparison.Ordinal)) {
+                _curiosity = keep(value: _curiosity + delta);
             }
         }
 
@@ -112,6 +125,12 @@ namespace Modio.Core {
         }
 
         /// <summary>A drop raises Fear a little.</summary>
+        /// <summary>A climb that was done: Curiosity falls by CURIOSITY_PER_CLIMB and Fatigue rises by FATIGUE_PER_CLIMB (TASK-099).</summary>
+        public void Climb() {
+            Affect(need: "curiosity", delta: -CURIOSITY_PER_CLIMB);
+            Affect(need: "fatigue", delta: FATIGUE_PER_CLIMB);
+        }
+
         public void Drop() {
             Affect(need: "fear", delta: FEAR_PER_DROP);
         }
@@ -126,6 +145,7 @@ namespace Modio.Core {
             float step = SETTLE_PER_SECOND * seconds;
             _fear = settle(value: _fear, step: step);
             _fatigue = settle(value: _fatigue, step: step);
+            _curiosity = settle(value: _curiosity, step: step);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

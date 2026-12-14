@@ -39,8 +39,8 @@ The numbers are for talk only. The names are the ones to use.
 | 3 | Cost | `Cost`, and the costs in `CellWay` | How dear each move is. It is only a weak order among the ways that are left (rule A) | Fear, Fatigue |
 | 4 | Search | `CellWay.Find` | Which ways are in the band, and how wide the band is (rule F) | Sense of direction |
 | 5 | Tie | `CellWay.Find` | Which one of the ways in the band is taken, by the seed (rule F) | Curiosity |
-| 6 | Goal | `CellGuide.Next` | Home first, or an edge first | Sense of direction |
-| 7 | Edge | `Edge.Nearest` | Which edge to go to, or which seen top to climb to (Edge-6) | Curiosity |
+| 6 | Goal | `CellGuide.Next` | Home first, or an edge first, or a seen top first when the want to climb holds (rule H) | Sense of direction, Curiosity, Fatigue |
+| 7 | Edge | `Edge.Nearest` | Which edge to go to | Curiosity |
 | 8 | Look | `Look.Next` | When to look round, and in which order | Sense of direction |
 
 The column "Place in the code" says where the point is now. Points 2, 4 and 5
@@ -74,6 +74,9 @@ Checked on 2026-12-13:
 + Whether the Need `curiosity` is the right door for Tie and Edge is a guess.
   That `fear` is the right door for a jump and a drop, and `fatigue` for a
   climb, is a guess too.
++ Rule H reads Curiosity and Fatigue for the want to climb. `RouteDoors` holds
+  Curiosity as the third door, and the stub moves it (rule C). It was `Fear`
+  and `Fatigue` only before rule H.
 
 ---
 
@@ -200,38 +203,48 @@ set and not measured.
 | 1 | Goal (3) | 0 Goal-1 (now) | Home if there is a way to it, if not, an edge |
 | 2 | Goal (3) | 1 Goal-2 | When a way to Home is known, an edge is gone to first if the way to it has less than `NEAR_EDGE` (0.5) times the steps of the way to Home |
 | 3 | Goal (3) | 2 Goal-3 | An edge is gone to first if the way to Home has `MANY_JUMPS` (2) jumps or more |
-| 4 | Edge (6) | 0 Edge-1 (now) | The nearest edge, by cost |
-| 5 | Edge (6) | 1 Edge-2 | The edge that costs the most to reach |
-| 6 | Edge (6) | 2 Edge-3 | When Home is known, the edge nearest to it in a straight line; if not, the nearest by cost |
-| 7 | Edge (6) | 3 Edge-4 | The edge with the least turn from the heading now |
-| 8 | Edge (6) | 4 Edge-5 | The edge with the most cells next to it that are not seen |
-| 9 | Edge (6) | 5 Edge-6 | A seen top to climb to (the text under this table) |
-| 10 | Look (4) | 0 Look-1 (now) | Only when stuck, the nearest direction first, the right side on a tie |
-| 11 | Look (4) | 1 Look-2 | The left side on a tie |
-| 12 | Look (4) | 2 Look-3 | When a turn is needed, the first turn is to the unseen direction nearest to the back (11.7.14 of `docs/modio_spec.md`). It does not look round before it goes to an edge |
-| 13 | Look (4) | 3 Look-4 | When Home is known, the first turn is to the side of Home |
-
-Edge-6 is a place to climb to, as a child climbs in a park: not because the
-way to Home needs it, but because a high place sees more, and a climb is a
-play that a body does. The rules of Edge-6 are these.
-
-| No. | Rule of Edge-6 |
-| --- | --- |
-| 1 | The target is the nearest seen cell that the body can stand on, that is at least `CLIMB_VIEW` (0.5) m higher than the cell it stands on, that it has not stood on in this run, and the way to it has a climb step (the search is made over the moves that are let in, so the line of no is kept) |
-| 2 | It is used only when the guide goes to an edge. When Home is seen and there is a way to it, Goal wins, and there is no climb for play |
-| 3 | At most `MOST_CLIMB_TRIPS` (1) in a run, so that the body still reaches Home |
-| 4 | A climb that the line of no (rule E) puts out is never the target. A face that cannot be climbed (a rise of more than `CLIMB_UP`, or no room over the head) is never the target |
-| 5 | When no cell fits, Edge-6 takes the way of Edge-1, so the guide is never without a target |
-| 6 | The same seed gives the same pick (rule D). The pick makes no garbage |
-
-The numbers `CLIMB_VIEW` and `MOST_CLIMB_TRIPS` are first guesses, set and not
-measured.
+| 4 | Edge (5) | 0 Edge-1 (now) | The nearest edge, by cost |
+| 5 | Edge (5) | 1 Edge-2 | The edge that costs the most to reach |
+| 6 | Edge (5) | 2 Edge-3 | When Home is known, the edge nearest to it in a straight line; if not, the nearest by cost |
+| 7 | Edge (5) | 3 Edge-4 | The edge with the least turn from the heading now |
+| 8 | Edge (5) | 4 Edge-5 | The edge with the most cells next to it that are not seen |
+| 9 | Look (4) | 0 Look-1 (now) | Only when stuck, the nearest direction first, the right side on a tie |
+| 10 | Look (4) | 1 Look-2 | The left side on a tie |
+| 11 | Look (4) | 2 Look-3 | When a turn is needed, the first turn is to the unseen direction nearest to the back (11.7.14 of `docs/modio_spec.md`). It does not look round before it goes to an edge |
+| 12 | Look (4) | 3 Look-4 | When Home is known, the first turn is to the side of Home |
 
 Goal-2 and Goal-3 are trips to an edge, at most `MOST_TRIPS` (2) in a run, so
 that the body still reaches Home. Goal-4 is what the guide does now: an edge with
 no way to it is marked, and another edge is taken. Look-5 (one turn, and then it
 gives up) is not built, since the body could be left with no way to Home, and
 every run has to reach Home.
+
+---
+
+### Rule H: the want to climb
+
+A child who sees a block that can be climbed climbs it, and then the next one,
+until the want is gone. The guide does the same. There is no number of climbs
+for a run, and no chance of a climb. The want is a state of the mind, and the
+mind moves it by the rules of rule C. It is not a way of the habit, so the seed
+does not set it.
+
+| No. | Rule of H |
+| --- | --- |
+| 1 | The want holds when Curiosity is greater than Fatigue (`TopWay.Wants`). When they are equal, it does not hold |
+| 2 | While the want holds and a top is in view, the guide goes to the nearest top first. It does so when Home is seen and there is a way to Home too |
+| 3 | A top is the nearest seen cell that the body can stand on, that is at least `CLIMB_VIEW` (0.5) m higher than the cell it stands on, that it has not stood on in this run, that the line of no (rule E) does not put out, and the way to it has a climb step. A face that cannot be climbed is never a top |
+| 4 | There is no limit on the climbs in a run. The limit is in the mind: each climb that is done takes `CURIOSITY_PER_CLIMB` (0.25) off Curiosity, and puts `FATIGUE_PER_CLIMB` (0.1) on Fatigue |
+| 5 | A climb that fails changes neither door, since a want that is not met stays (5.5 and 5.6 of `docs/modio_spec.md`). The top that failed is marked, so the guide does not go to it again in this run |
+| 6 | With time both doors go back toward the middle (rule C), so the want comes back after a rest |
+| 7 | When Curiosity is not greater than Fatigue, the guide takes no top for play, and goes on to Home as before. So a run still ends at Home |
+| 8 | The doors at the start have a Curiosity for each entry. The first guesses are 0.7, 0.3, 0.5 and 0.6 for the entries 0 to 3 |
+| 9 | The same mind and the same seed give the same pick (rule D). The pick makes no garbage |
+
+The numbers `CLIMB_VIEW`, `CURIOSITY_PER_CLIMB`, `FATIGUE_PER_CLIMB` and the
+start values are first guesses, set and not measured. The fall of 0.25 for a
+climb is the size of the fall of `curiosity` in the rule `rule_explore` of
+`animo`, on a scale of 0 to 1.
 
 ---
 
@@ -270,7 +283,7 @@ down, jump 1.2 and 0.25 for each cell, a corner 1.414 times):
 | Cost-3 | Bold: a jump costs less | |
 | Cost-4 | Lazy: a climb costs more | `animo` has a fatigue Need |
 | Cost-5 | Keep to seen floor: a cell on an edge, or next to a drop, costs more | |
-| Cost-6 | A climb costs less when Curiosity is high (not built; it is taken up after Edge-6 is measured on the PC) | |
+| Cost-7 | A climb costs less when Curiosity is high (not built; it is taken up after rule H is measured on the PC) | |
 | Cost-6 | Felt cost: the base cost times a factor from Fear and Fatigue (rule A of section 5) | Chosen, as a weak order only. It is built already (TASK-079) |
 
 Search:
@@ -311,7 +324,6 @@ Edge:
 | Edge-3 | The edge nearest to the side where Home was seen |
 | Edge-4 | The edge nearest to the heading now |
 | Edge-5 | The edge with the most cells not seen round it |
-| Edge-6 | A seen top to climb to, for the view and for play (built by the next task) |
 
 Look:
 
@@ -347,8 +359,8 @@ Look:
   start that the stub gives. Both are measured on the PC.
 + How many different routes come in 10 runs of each of Level_1, Level_2 and
   Level_3, on the PC. A level with one way only gives one route.
-+ A climb of 1.0 m on the PC was done on 2026-12-14: Level_2, 1 run of 6, Edge-6 took a top and the log has `done; Climb from (-1,0,1) to (-1,1,2)`. One climb tells nothing about how often a climb fails, and that is not measured. The way of Edge-6 came in 2 of the 6 runs; a top was in view at the start in 1 of them.
-+ How many climbs come in 10 runs of each of Level_1, Level_2 and Level_3 with Edge-6, and whether the time to Home stays near what it is now. The numbers `CLIMB_VIEW` and `MOST_CLIMB_TRIPS` are set from this. On the desk, Level_1 has 9 cells that a climb reaches, Level_2 has 13 and Level_3 has 9, and all of them can be reached from the start.
++ A climb of 1.0 m on the PC was done on 2026-12-14: Level_2, 1 run of 6, and the log has `done; Climb from (-1,0,1) to (-1,1,2)`. It came from the first form (one trip to a top, as a way of the habit), which rule H takes the place of. One climb tells nothing about how often a climb fails, and that is not measured.
++ How many climbs come in 10 runs of each of Level_1, Level_2 and Level_3 with rule H, how many climbs fail, and whether the time to Home stays near what it is now. The numbers `CLIMB_VIEW`, `CURIOSITY_PER_CLIMB`, `FATIGUE_PER_CLIMB` and the start values of Curiosity are set from this. On the desk, Level_1 has 9 cells that a climb reaches, Level_2 has 13 and Level_3 has 9, and all of them can be reached from the start. Whether a want that never ends in a wide level keeps the body from Home too long, and whether Fatigue ends it in time, is also not checked.
 + The world that changes (row 3 of section 5): the levels do not move now, so it is not made.
 + Whether the doors that are carried (rule C) stay between two plays of a level,
   on the PC. `SharedMind` keeps one mind in a static field, and it is not checked
@@ -368,5 +380,5 @@ Checked in the code on 2026-12-13.
 | 4 | `RouteDoors` and `StubMind` | The doors start at the middle | The doors at the start come from the list of rule C |
 | 5 | `SharedMind` | One mind through the levels | It stays. It holds the seed of the run too |
 | 6 | The log line of the doors | It writes the doors at the start | It writes the seed too |
-| 7 | `CellGuide.Next`, `Edge`, `Look` | They do what they do now | The habit of a run (rule G, TASK-088), and Edge-6, a new way of Edge (a seen top to climb to) |
+| 7 | `CellGuide.Next`, `Edge`, `Look` | They do what they do now, and a seen top is taken as a way of Edge (a habit of 6 ways) | The habit of a run (rule G, TASK-088) has 5 ways of Edge again. A top is taken by the want to climb (rule H, TASK-099) |
 | 8 | `SightLimit.Reach`, and the call in `Runtime/CellWalkEdge.cs` | The reach is shorter when fear is high (Sight-1, TASK-075) | It stays. The size of the loss is measured on the PC |
