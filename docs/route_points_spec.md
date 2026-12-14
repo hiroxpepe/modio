@@ -347,7 +347,7 @@ Look:
   start that the stub gives. Both are measured on the PC.
 + How many different routes come in 10 runs of each of Level_1, Level_2 and
   Level_3, on the PC. A level with one way only gives one route.
-+ A climb of 1.0 m on the PC. In all the real runs so far no climb was done (only a step of 0.25 m was seen). The first check of Edge-6 is one climb of 1.0 m on the PC.
++ A climb of 1.0 m on the PC was done on 2026-12-14: Level_2, 1 run of 6, Edge-6 took a top and the log has `done; Climb from (-1,0,1) to (-1,1,2)`. One climb tells nothing about how often a climb fails, and that is not measured. The way of Edge-6 came in 2 of the 6 runs; a top was in view at the start in 1 of them.
 + How many climbs come in 10 runs of each of Level_1, Level_2 and Level_3 with Edge-6, and whether the time to Home stays near what it is now. The numbers `CLIMB_VIEW` and `MOST_CLIMB_TRIPS` are set from this. On the desk, Level_1 has 9 cells that a climb reaches, Level_2 has 13 and Level_3 has 9, and all of them can be reached from the start.
 + The world that changes (row 3 of section 5): the levels do not move now, so it is not made.
 + Whether the doors that are carried (rule C) stay between two plays of a level,

@@ -3808,6 +3808,6 @@ Files: `Scripts/Core/TopWay.cs` (new), `Scripts/Core/Habit.cs`, `Scripts/Core/Ce
 
 **First on the PC (after the code).** One climb of 1.0 m: the check that `CellWalk.climb` does a climb of 1.0 m on the real body (no climb was done in any real run so far). Then 3 runs of Level_2 (the log has `top;`), and the numbers `CLIMB_VIEW` and `MOST_CLIMB_TRIPS` are looked at again from the runs.
 
-Done on 2026-12-14: the 8 tests were made first and 7 of them failed (the test of the first way passed as it should), then the code made all 8 pass; all 556 tests of the core and the 106 of the conventions pass. The check on the PC (one climb of 1.0 m, then 3 runs of Level_2) is not made yet.
+Done on 2026-12-14: the 8 tests were made first and 7 of them failed (the test of the first way passed as it should), then the code made all 8 pass; all 556 tests of the core and the 106 of the conventions pass. The check on the PC was made on 2026-12-14: in 6 runs of Level_2 the way of Edge-6 came in 2 runs and the guide took a top in 1 of them; that run did one climb of 1.0 m with `done` and no `failed`, and 11 jumps with none failed. 5 of the 6 runs went on to Level_3, and the 6th was cut by the end of the window at 120 seconds.
 
 Not made in this task: Cost-6 (the climb costs less when Curiosity is high), and the jump (`TASK-094`).
