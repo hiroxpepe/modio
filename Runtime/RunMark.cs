@@ -29,7 +29,7 @@ namespace Modio.Runtime {
         public static int Falls;
 
         /// <summary>The limit of seconds; a value of 0 or less is no limit.</summary>
-        public static float Limit = 60f;
+        public static float Limit = 50f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]

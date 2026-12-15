@@ -3932,7 +3932,7 @@ Files: `Scripts/Core/RunEnd.cs`, `Scripts/Core/RunJudge.cs`, `Runtime/RunMark.cs
 
 + `RunEnd` (`Scripts/Core/RunEnd.cs`): `public enum RunEnd { Running = 0, Clear = 1, Fell = 2, Over = 3 }`.
 + `RunJudge` (`Scripts/Core/RunJudge.cs`): `public static class RunJudge` with `public static RunEnd Decide(bool home_reached, int fall_count, float seconds, float limit)`. The rule, in this order: seconds below 0 gives `Running`; `home_reached` true gives `Clear`; `fall_count` more than 0 gives `Fell`; `limit` more than 0 and `seconds` equal to or more than `limit` gives `Over`; else `Running`. It makes no string, no list and no object.
-+ `RunMark` (`Runtime/RunMark.cs`, not run on the desk): `public static class RunMark` with the fields `public static bool Ended`, `public static int End`, `public static float Seconds`, `public static int Falls` and `public static float Limit = 60f`, and `public static void Reset()` that sets `Ended` to false and `End`, `Seconds` and `Falls` to 0 (it does not change `Limit`).
++ `RunMark` (`Runtime/RunMark.cs`, not run on the desk): `public static class RunMark` with the fields `public static bool Ended`, `public static int End`, `public static float Seconds`, `public static int Falls` and `public static float Limit = 50f`, and `public static void Reset()` that sets `Ended` to false and `End`, `Seconds` and `Falls` to 0 (it does not change `Limit`).
 + `RunResult` (`Runtime/RunResult.cs`, not run on the desk): a `MonoBehaviour`, all of it inside `#if UNITY_EDITOR || DEVELOPMENT_BUILD`. A method `static void Boot()` with `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]` makes a `GameObject` named `RunResult` with `hideFlags` set to `HideFlags.HideAndDontSave` and adds this part. `OnEnable` calls `RunMark.Reset()` and keeps `Time.unscaledTime` as the start. Each 30 frames, until it has both, it looks for `GameSystem` (`GameObject.Find("GameSystem")`, then `GetComponent<GameSystem>()`, namespace `Germio.Systems`) and for the component `Despawn` (namespace `Germio.Triggers`) on the object `Despawn`; on the second it joins the event `Despawned` with a method that adds 1 to a field `_falls`. `OnDisable` leaves the event. `Update`: when `RunMark.Ended` is true, return; else call `RunJudge.Decide(home_reached: _game != null && _game.Home, fall_count: _falls, seconds: Time.unscaledTime - _start, limit: RunMark.Limit)`; when the answer is not `Running`, set `RunMark.Seconds`, `RunMark.Falls` and `RunMark.End` (the number of the answer), write one line with `Debug.Log`: `[Modio Run] result clear seconds 12.5 falls 0` (the word after `result` is `clear`, `fell` or `over`; the seconds have one place after the point), and then set `RunMark.Ended = true` last, so the line is in the console when the wait is over. That line is made once, and nothing is made in a frame that does not end the run.
 
 **Tests** (each in 0.1 second, `namespace Modio.Tests.Core`, `[TestFixture]`, named arguments), all in `RunJudgeTests`. The first values are `home_reached`, `fall_count`, `seconds`, `limit`.
@@ -3958,3 +3958,18 @@ Files: `Scripts/Core/RunEnd.cs`, `Scripts/Core/RunJudge.cs`, `Runtime/RunMark.cs
 Not made in this task: the tool `make-unity-all` and `read-unity-all` (a task of `opinio`), and any change of `germio`.
 
 Step for TASK-102 (2026-12-15). The RED was written and failed as it should (5 of the 12 tests: 2 for `Clear`, 2 for `Fell`, 1 for `Over`), then `RunJudge.Decide` was written and the 12 tests pass. The core tests are 603 and the convention tests are 106, all green. `Runtime/RunMark.cs` and `Runtime/RunResult.cs` are written and not built on the desk (`RunResult` is inside `#if UNITY_5_3_OR_NEWER && (UNITY_EDITOR || DEVELOPMENT_BUILD)`). Not done yet: the check on the PC, and the limit from the real runs.
+
+Check on the PC for TASK-102 (2026-12-15, modio at `0714a94`; the editor in the back, about 9.5 frames in a second). The wait of `job.wait` on `Modio.Runtime.RunMark.Ended` (the full name with the namespace reads) was met in every run, and there was no error in any run.
+
+| No. | Level | The end | Seconds | Note |
+| --- | --- | --- | --- | --- |
+| 1 | Level_2 | over | 60.0 | The guide ended at about 7 seconds with no way (the same kind as `TASK-100`) |
+| 2 | Level_2 | clear (from the wait) | about 25 | The line was out of the last 40 lines of the log |
+| 3 | Level_2 | clear (from the wait) | about 23 to 32 | The line was out of the last 40 lines of the log |
+| 4 | Level_2 | clear | 34.3 | `[Modio Run] result clear seconds 34.3 falls 0` |
+| 5 | Level_1 | fell | 22.3 | 1 fall |
+| 6 | Level_1 | clear | 18.8 | |
+| 7 | Level_3 | fell | 25.6 | 1 fall |
+| 8 | Level_3 | clear | 35.1 | |
+
+The limit is set to 50 from these runs (11.7.16 row 8). The line `[Modio Run]` is read from `console.get` with `tail` 400, since `console.get` has no `find` (it takes only `tail`, `level`, `since` and `since-session`). Not done: the tool `make-unity-all` of `opinio`, and the clear rate over many runs.
