@@ -2725,3 +2725,24 @@ The panels of 11.7.8 were of one colour: a cell that was seen once kept its pane
 | 8 | The grey | The dark grey on what is not seen stays as it was, taken from the seen set |
 
 **The check on the PC.** Level_2, one run, with `capture.game_view` at about 2 and 8 seconds: the bright panels lie in the cone of the eye, the pale panels lie on the cells that were left, and no panel is bright behind the body. The frame time with the debug part on is not more than twice the frame time with it off.
+
+#### 11.7.16 The end of a run is told by the game (2026-12-15, `TASK-102`)
+
+A check of a level waited for a fixed time, and the master said that this waiting is a waste: the run must tell its end at once, as a clear or as a fall. A PoC on the PC (2026-12-15) gave the facts: `job.wait` of the editor tools can read a static member of the game, and it gives the answer in about 1.5 seconds when the condition is met (2 frames seen). When the condition is not met, it waits about 58 seconds whatever `timeout` says (`TASK-065`). So the game must always end with a mark, and the check waits for that mark only.
+
+| No. | Point | The rule |
+| --- | --- | --- |
+| 1 | The three ends | `clear`: the flag `flags.player_at_home` of the game (`GameSystem.Home`) is true. It is set before time stops, so it is read in place of `CellGuide.ReachedHome` (the `TASK-066` fix). `fell`: the first `Despawn.Despawned` after the run began. A fall sends the level back to its start (11.7), but a check ends at the first fall, and the number of falls is kept. `over`: the seconds of the run reach the limit of the part |
+| 2 | The order | If the home flag is true, the end is `clear`, even when a fall came in the same frame. Else if a fall came, it is `fell`. Else if the seconds are equal to or more than the limit, it is `over`. Else the run goes on |
+| 3 | The judge | A pure function in `Core`: `RunJudge.Decide(bool homeReached, int fallCount, float seconds, float limit)` gives `RunEnd`: `Running` 0, `Clear` 1, `Fell` 2, `Over` 3. A limit of 0 or less means that there is no limit, and `Over` never comes. Seconds below 0 give `Running`. It makes no string, no list and no object. The test is `Tests~/CoreTests/RunJudgeTests.cs` and it takes less than 100 ms |
+| 4 | The seconds | The part counts `Time.unscaledTime` from its start. The game stops time at the clear (`timeScale` 0), so the clock of the game cannot be used |
+| 5 | The mark | A static class `RunMark` in `Runtime`: `Ended` (bool), `End` (int, the value of `RunEnd`), `Seconds` (float), `Falls` (int), `Limit` (float). The part sets them once, at the end of the run, and sets `Ended` last. At the start of a play it sets all of them back (the editor may keep the old values between plays) |
+| 6 | The log line | One line at the end, made once and only in the editor and in a development build. An example: `[Modio Run] result clear seconds 12.5 falls 0`. The word after `result` is `clear`, `fell` or `over`. The per frame path makes no garbage |
+| 7 | The part | `RunResult`, a `MonoBehaviour` in `Runtime`, for the editor and a development build, as 11.7.8. It is made by code at the start of a play (`RuntimeInitializeOnLoadMethod`, after the scene is loaded) with `HideAndDontSave`, so no scene is changed. The PoC showed that a part added to a scene in the editor did not run in the play. It reads `GameSystem.Home`, listens to `Despawn.Despawned`, and calls `RunJudge.Decide` in `Update` |
+| 8 | The limit | The field `Limit` of the part, in seconds of the clock that time scale does not touch (`Time.unscaledTime`). Its first value is 60. It is fixed from the real runs of Level_1, Level_2 and Level_3 on the PC, with a margin, and then written here |
+| 9 | The NPC | It never reads the mark. The guide, the search and the rule of seen are as they were |
+| 10 | The wait | The check asks the editor tools to wait until `RunMark.Ended` equals `true`. `timeout` is not trusted. The limit of the part makes `Ended` true at the latest, so the wait never reaches the 58 seconds |
+
+**The check on the PC.** Level_2, 3 runs. Each run gives one `[Modio Run]` line. `Ended` becomes true within the limit. `End` is the same as what is on the screen. The time of a run is the time to the end, not a fixed time.
+
+**Not made in this task:** the ask of the editor that builds, runs and reads the end (`opinio` 17.25), and any change of `germio`, since the events are there already.

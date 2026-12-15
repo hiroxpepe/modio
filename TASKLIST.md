@@ -105,6 +105,7 @@ change in as a commit.
 + [x] TASK-099 [PHASE-06]: Climb to a seen top while Curiosity is more than Fatigue, with no count of climbs
 + [ ] TASK-100 [PHASE-06]: Find why the guide ends with no way after it comes down to a lower floor
 + [ ] TASK-101 [PHASE-06]: Show the view now and the memory as two shades of the one yellow in the panels
++ [ ] TASK-102 [PHASE-06]: Tell the end of a run from the game (clear, fall, over) so that a check does not wait a fixed time
 
 ## Detail
 
@@ -3920,3 +3921,38 @@ Files: `Scripts/Core/CellMap.cs`, `Scripts/Core/SeenCells.cs`, `Scripts/Core/Cel
 **On the PC (after the code).** Level_2, one run, with `capture.game_view` at about 2 and 8 seconds, as in 11.7.15 (the check on the PC). Then the frame time with the part on and off.
 
 Not made in this task: any change of the guide, the search or the rule of seen; the cells whose middle is hidden but whose edge is seen still count as not seen.
+
+### TASK-102
+
+Section 11.7.16 of `docs/modio_spec.md` and section 17.25 of `opinio` (`docs/webio_bridge.md`): the game tells the end of a run, as `clear`, `fell` or `over`, with a mark that the editor tools can wait for. The judge is a pure function in `Core`. The part that reads the game and sets the mark is in `Runtime` for the editor and a development build. The NPC never reads the mark.
+
+Files: `Scripts/Core/RunEnd.cs`, `Scripts/Core/RunJudge.cs`, `Runtime/RunMark.cs`, `Runtime/RunResult.cs`, `Tests~/CoreTests/RunJudgeTests.cs`, `Tests~/CoreTests/CoreTests.csproj` (a `Compile Include` for the two Core files, as `<Compile Include="..\..\Scripts\Core\RunEnd.cs" />`, and one for the test file, as `<Compile Include="RunJudgeTests.cs" />`).
+
+**The code.** The namespace of `Core` files is `Modio.Core` and of `Runtime` files `Modio.Runtime`. Each parameter has a name in snake case and each call has named arguments, as the other files. No garbage in a per frame path.
+
++ `RunEnd` (`Scripts/Core/RunEnd.cs`): `public enum RunEnd { Running = 0, Clear = 1, Fell = 2, Over = 3 }`.
++ `RunJudge` (`Scripts/Core/RunJudge.cs`): `public static class RunJudge` with `public static RunEnd Decide(bool home_reached, int fall_count, float seconds, float limit)`. The rule, in this order: seconds below 0 gives `Running`; `home_reached` true gives `Clear`; `fall_count` more than 0 gives `Fell`; `limit` more than 0 and `seconds` equal to or more than `limit` gives `Over`; else `Running`. It makes no string, no list and no object.
++ `RunMark` (`Runtime/RunMark.cs`, not run on the desk): `public static class RunMark` with the fields `public static bool Ended`, `public static int End`, `public static float Seconds`, `public static int Falls` and `public static float Limit = 60f`, and `public static void Reset()` that sets `Ended` to false and `End`, `Seconds` and `Falls` to 0 (it does not change `Limit`).
++ `RunResult` (`Runtime/RunResult.cs`, not run on the desk): a `MonoBehaviour`, all of it inside `#if UNITY_EDITOR || DEVELOPMENT_BUILD`. A method `static void Boot()` with `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]` makes a `GameObject` named `RunResult` with `hideFlags` set to `HideFlags.HideAndDontSave` and adds this part. `OnEnable` calls `RunMark.Reset()` and keeps `Time.unscaledTime` as the start. Each 30 frames, until it has both, it looks for `GameSystem` (`GameObject.Find("GameSystem")`, then `GetComponent<GameSystem>()`, namespace `Germio.Systems`) and for the component `Despawn` (namespace `Germio.Triggers`) on the object `Despawn`; on the second it joins the event `Despawned` with a method that adds 1 to a field `_falls`. `OnDisable` leaves the event. `Update`: when `RunMark.Ended` is true, return; else call `RunJudge.Decide(home_reached: _game != null && _game.Home, fall_count: _falls, seconds: Time.unscaledTime - _start, limit: RunMark.Limit)`; when the answer is not `Running`, set `RunMark.Seconds`, `RunMark.Falls` and `RunMark.End` (the number of the answer), then `RunMark.Ended = true` last, and write one line with `Debug.Log`: `[Modio Run] result clear seconds 12.5 falls 0` (the word after `result` is `clear`, `fell` or `over`; the seconds have one place after the point). That line is made once, and nothing is made in a frame that does not end the run.
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`, `[TestFixture]`, named arguments), all in `RunJudgeTests`. The first values are `home_reached`, `fall_count`, `seconds`, `limit`.
+
++ `Decide_HomeReached_IsClear`: `true`, 0, 3, 60 gives `RunEnd.Clear`
++ `Decide_HomeReachedWithAFallAtTheSameTime_IsClear`: `true`, 2, 3, 60 gives `RunEnd.Clear`
++ `Decide_AFall_IsFell`: `false`, 1, 3, 60 gives `RunEnd.Fell`
++ `Decide_AFallAfterTheLimit_IsFell`: `false`, 1, 100, 60 gives `RunEnd.Fell`
++ `Decide_SecondsEqualToTheLimit_IsOver`: `false`, 0, 60, 60 gives `RunEnd.Over`
++ `Decide_SecondsJustUnderTheLimit_IsRunning`: `false`, 0, 59.999f, 60 gives `RunEnd.Running`
++ `Decide_NothingYet_IsRunning`: `false`, 0, 3, 60 gives `RunEnd.Running`
++ `Decide_LimitOfZero_NeverIsOver`: `false`, 0, 1000, 0 gives `RunEnd.Running`
++ `Decide_LimitBelowZero_NeverIsOver`: `false`, 0, 1000, -1 gives `RunEnd.Running`
++ `Decide_SecondsBelowZero_IsRunning`: `true`, 0, -1, 60 gives `RunEnd.Running`
++ `RunEnd_HasTheNumbersOfTheSpec`: `(int)RunEnd.Running` is 0, `Clear` 1, `Fell` 2, `Over` 3
++ `Decide_MakesNoGarbage`: after one call, 1000 calls make 0 bytes (`GC.GetAllocatedBytesForCurrentThread`, as `ZeroGarbageGuideTests`)
++ The tests that are green stay green.
+
+**The order of the work.** The RED is `RunEnd.cs`, a `RunJudge.cs` whose `Decide` always gives `RunEnd.Running`, the test file and the `csproj` lines: it builds, and the tests with `Clear`, `Fell` and `Over` fail. Then the GREEN is the rule above. `RunMark.cs` and `RunResult.cs` are written after the GREEN, and they are not built on the desk.
+
+**On the PC (after the code).** Level_2, 3 runs, with the patterns of 17.25 of `opinio` made by hand in a group ask (the tool `make-unity-all` is not made yet). Each run gives one `[Modio Run]` line. `RunMark.Ended` becomes true within the limit, `End` is what the screen shows, and the wait of `job.wait` is the time to the end, not a fixed time. Then the limit is fixed from the real runs of Level_1, Level_2 and Level_3, with a margin, and written in row 8 of 11.7.16.
+
+Not made in this task: the tool `make-unity-all` and `read-unity-all` (a task of `opinio`), and any change of `germio`.
