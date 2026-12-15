@@ -2355,6 +2355,39 @@ and the body, which jumped from rest, came down `2.4` m on, on the same
 floor. The note said `done;`, the mind was told nothing, and the same plan
 came again, 4 times in 18 seconds, to the end of the time.
 
+### 11.2.2 A climb has no top height (2026-12-15, `TASK-103`)
+
+The real body has no limit of height in a climb (row 8 of the table of 5.7: "There is no limit of height"). The cell map held a limit of `1.0` (`CLIMB_UP`) that the body does not have, so a wall of 2 m was no way and the search never took a climb on it. The master said that a wall over 1 m is climbed in the real game. The limit is taken away.
+
+| No. | Point | The rule |
+| --- | --- | --- |
+| 1 | The wall | As in 11.2: one of the 4 straight ways (not a corner), and the next cell is solid in the cell of the start, `k` |
+| 2 | The top | Going up from `k + 1` in the cell of the wall, the first cell that is not solid is the top cell, `kt`. The target is that cell. The place to stand at is `StandHeight` of it, and it must not be null. A wall that is solid up to the top of the map is no way |
+| 3 | The touch | `RayReaches` is asked as in 11.2, for the first piece, the one at the feet. The cells over it need no ask, for the `RayBox` goes up with the body and keeps touch while the wall goes on |
+| 4 | The room | The cells over the start cell, from `k + 1` up to `kt + 1`, are all not solid. For a rise of one cell this is `k + 1` and `k + 2`, as it was |
+| 5 | The rise | The top of the target less the feet. No number is put on it |
+| 6 | The cost | `1.6` while the rise is `1.0` or less, as it was, so no run that was measured changes. Over `1.0` it is `1.6 + (rise - 1.0) / 1.5`: each 1.0 m over the first is at the real speed of the climb, `1.5` m a second |
+| 7 | The old limit | `CLIMB_UP` is taken out. The loop up the wall stops at the top cell or at the top of the map, so no new number is added |
+| 8 | The pieces | `Crossing.CLIMB_MOST` and the rules of 5.7 are about pieces and are not changed here |
+| 9 | Garbage | The loop is on the stack. No list, no string and no object |
+
+**The cases,** with feet at `1.0` and the top of the wall over the start:
+
+| No. | The wall | The rise | The climb | The cost |
+| --- | --- | --- | --- | --- |
+| 1 | 1 cell, top at `2.0` | `1.0` | yes | `1.6` |
+| 2 | 2 cells, top at `3.0` | `2.0` | yes | `2.2667` (within `0.001`) |
+| 3 | 3 cells, top at `4.0` | `3.0` | yes | `2.9333` (within `0.001`) |
+| 4 | 2 cells, and the cell `k + 2` over the start is solid | | no (no room) | |
+| 5 | 2 cells, on a corner way | | no | |
+| 6 | solid up to the top of the map | | no | |
+| 7 | the first piece has its bottom at or over `feet + RAY_HIGH - NEAR` | | no (as 11.2) | |
+| 8 | the top cell has no place to stand at | | no | |
+
+**The check on the PC.** A wall of two blocks, one on the other (2 m), is put by a PoC in a scene that is not saved. The real body climbs it with `y` and `up` held. The seconds from the first touch to the stand on the top are read, and then the same wall is given to the map, and the climb with the rise `2.0` is asked. If the seconds for each 1.0 m are not near `0.67`, the speed in row 6 is put right from the number that was read.
+
+**Not checked:** a hole in a wall that is less than a cell high, for the map does not see it. Whether anything still reads the rules of the pieces (`Crossing.CLIMB_MOST`).
+
 ### 11.3 The way over the cells
 
 The way from a cell to the cell of Home is the way of least cost over
@@ -2746,3 +2779,22 @@ A check of a level waited for a fixed time, and the master said that this waitin
 **The check on the PC.** Level_2, 3 runs. Each run gives one `[Modio Run]` line. `Ended` becomes true within the limit. `End` is the same as what is on the screen. The time of a run is the time to the end, not a fixed time.
 
 **Not made in this task:** the ask of the editor that builds, runs and reads the end (`opinio` 17.25), and any change of `germio`, since the events are there already.
+
+#### 11.7.17 The panels on the side of a wall that is climbed (2026-12-15, `TASK-104`)
+
+The master asked for a panel on the side face of a block that can be climbed, as there is on the floor. Now the panels (11.7.15) are on the tops only, so a wall that is a way shows nothing.
+
+| No. | Point | The rule |
+| --- | --- | --- |
+| 1 | The face | The side of a wall that gives a climb by 11.2.2, from a start cell that has a place to stand at. One panel for each cell of the wall, from `k` up to `kt - 1`, on the face that looks at the start cell |
+| 2 | The same height as the climb | There is no top height (11.2.2), so a wall of 2 m or 3 m has 2 or 3 panels, one over the other |
+| 3 | Seen and in view | As 11.7.15: a panel for a wall cell only when that cell is seen. It is bright when the cell is in view now, and pale when it is only seen. A cell that is not seen has no panel, so the picture never shows more than the NPC knows |
+| 4 | The colour | The same yellow, with the fourth number `0.5` and `0.18`. The panel stands off the face, toward the start cell, by the lift of the floor panels, so the two do not fight |
+| 5 | The one pass | Made in the same pass as the floor panels in `buildMarks`, into the same two sets of marks. The cap of the marks counts both |
+| 6 | Where it is not | Not on a corner way, and not where 11.2.2 gives no climb |
+| 7 | The memory of the NPC | It does not change, as in 11.7.15. The panel is in `Runtime` only |
+| 8 | Garbage | The same fixed lists. No new object each time |
+
+**The check on the PC.** First, a list of `IsSeen` and `StandHeight` for the tops that are climbed in `Level_2`, because the gap of 11.7.3 (a cell whose middle is hidden and whose edge is seen counts as not seen) can be why some tops have no panel, and the side panels use the same mark. Then the panels are looked at with `capture.game_view`, on a wall of 1 m and on a wall of 2 m from 11.2.2.
+
+**Not checked:** whether a cell that is solid gets the seen mark from its face. This is read in the list above before any code.

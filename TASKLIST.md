@@ -104,8 +104,10 @@ change in as a commit.
 + [x] TASK-098 [PHASE-06]: Add Edge-6, a seen top to climb to, as a way of the edge point
 + [x] TASK-099 [PHASE-06]: Climb to a seen top while Curiosity is more than Fatigue, with no count of climbs
 + [ ] TASK-100 [PHASE-06]: Find why the guide ends with no way after it comes down to a lower floor
-+ [ ] TASK-101 [PHASE-06]: Show the view now and the memory as two shades of the one yellow in the panels
-+ [ ] TASK-102 [PHASE-06]: Tell the end of a run from the game (clear, fall, over) so that a check does not wait a fixed time
++ [x] TASK-101 [PHASE-06]: Show the view now and the memory as two shades of the one yellow in the panels
++ [x] TASK-102 [PHASE-06]: Tell the end of a run from the game (clear, fall, over) so that a check does not wait a fixed time
++ [ ] TASK-103 [PHASE-06]: Take away the top height of a climb, so a wall of any height is a way and costs by its rise
++ [ ] TASK-104 [PHASE-06]: Put the panels on the side of a wall that is climbed, as bright when in view and pale when seen
 
 ## Detail
 
@@ -3922,6 +3924,8 @@ Files: `Scripts/Core/CellMap.cs`, `Scripts/Core/SeenCells.cs`, `Scripts/Core/Cel
 
 Not made in this task: any change of the guide, the search or the rule of seen; the cells whose middle is hidden but whose edge is seen still count as not seen.
 
+Check on the PC for TASK-101 (2026-12-15, modio at `ffc3163`, Level_2, one run, `capture.game_view` 4 times). The bright panels lie on the floor ahead in the cone of the eye, no panel is bright behind the body, and the pale panels lie on the cells that were left. The frame time with the panels was 119.8, 119.7, 119.6 and 119.0 a second, and without them 114.5, 115.8, 120.1 and 119.0: the panels cost nothing that can be read. The master said the colour is right, and the pale panel stays at the fourth number 0.18. Not done: the panels on the side of a wall (`TASK-104`).
+
 ### TASK-102
 
 Section 11.7.16 of `docs/modio_spec.md` and section 17.25 of `opinio` (`docs/webio_bridge.md`): the game tells the end of a run, as `clear`, `fell` or `over`, with a mark that the editor tools can wait for. The judge is a pure function in `Core`. The part that reads the game and sets the mark is in `Runtime` for the editor and a development build. The NPC never reads the mark.
@@ -3973,3 +3977,72 @@ Check on the PC for TASK-102 (2026-12-15, modio at `0714a94`; the editor in the 
 | 8 | Level_3 | clear | 35.1 | |
 
 The limit is set to 50 from these runs (11.7.16 row 8). The line `[Modio Run]` is read from `console.get` with `tail` 400, since `console.get` has no `find` (it takes only `tail`, `level`, `since` and `since-session`). Not done: the tool `make-unity-all` of `opinio`, and the clear rate over many runs.
+
+### TASK-103
+
+Section 11.2.2 of `docs/modio_spec.md`: a climb has no top height, as the real body has none (5.7, row 8 of the table: "There is no limit of height"). The old limit `CLIMB_UP` (`1.0`) of `CellWay` is taken away, a wall of any height is a way, and its cost grows with the rise. The rule of the climb is one function in `Core`, so the panels of `TASK-104` ask the same rule.
+
+Files: `Scripts/Core/CellMap.cs`, `Scripts/Core/CellWay.cs`, `Tests~/CoreTests/ClimbHeightTests.cs`, `Tests~/CoreTests/CoreTests.csproj` (one line `<Compile Include="ClimbHeightTests.cs" />`). The namespace is `Modio.Core`; each call has named arguments; no garbage on a per frame path; the section header comments are as in the other files.
+
+**The code.**
+
++ `CellMap.RayClimbs` in `Scripts/Core/CellMap.cs`, put after `RayReaches` in `// public Methods [verb]`: `public bool RayClimbs(int i, int j, float feet, float top)`. Summary: true when the `RayBox` of a body with its feet at a height keeps in touch with the pieces over the middle of the cell, from the feet up to the top (11.2.2). The rule: let `x = i + 0.5f` and `z = j + 0.5f`. A piece is over the middle when `Math.Abs(x - box centre across) <= (size across / 2) + NEAR` and the same for `z` (as `RayReaches`). Let `reach = feet`. First, look for a piece over the middle with `bottom < feet + RAY_HIGH - NEAR` and `high > feet + NEAR`; if there is none, give false. Then repeat: set `reach` to the biggest `high` of the pieces over the middle that have `bottom <= reach + NEAR` and `high > reach`; stop when `reach >= top - NEAR` (give true) or when no piece raises `reach` (give false). The loop is at most one turn for each box. `RayReaches` stays as it is.
++ `CellWay.Climbs` in `Scripts/Core/CellWay.cs`, put before `Steps` in `// public static Methods [verb]`: `public static bool Climbs(CellMap map, int i, int k, int j, int next_i, int next_j, float height, out int top_k, out float rise)`. It starts with `top_k = k` and `rise = 0f`. It gives false when `!map.Solid(i: next_i, k: k, j: next_j)`. Then for `target` from `k + 1` while `target <= map.HighUp`: `float? up = map.StandHeight(i: next_i, k: target, j: next_j)`. When `up` is not null: give false unless `map.RayClimbs(i: next_i, j: next_j, feet: height, top: up.Value)` and, for every `room` from `k + 1` to `target + 1`, `!map.Solid(i: i, k: room, j: j)`; when both hold, set `top_k = target` and `rise = up.Value - height` and give true. When `up` is null and `!map.Solid(i: next_i, k: target, j: next_j)`: give false. When `up` is null and the cell is solid: go on to the next `target`. When the loop ends, give false.
++ In `CellWay`: take out `const float CLIMB_UP = 1f;`. Put in `const float CLIMB_FLAT = 1f;`, `const double CLIMB_COST = 1.6;` and `const double CLIMB_SPEED = 1.5;` (the speed of row 8 in 5.7), each with a summary. In `Steps`, the block `// Climb.` is: `if (!corner && Climbs(map: map, i: i, k: k, j: j, next_i: next_i, next_j: next_j, height: height, top_k: out int top_k, rise: out float rise)) { steps[count] = new CellStep(move: CellMove.Climb, i: next_i, k: top_k, j: next_j, cells: 0); costs[count] = rise <= CLIMB_FLAT + CellMap.NEAR ? CLIMB_COST : CLIMB_COST + ((rise - CLIMB_FLAT) / CLIMB_SPEED); count++; }`. (`out` arguments are put as `top_k: out int top_k`.) Nothing else in `Steps` changes.
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`, `[TestFixture]`, named arguments), all in `ClimbHeightTests`. The small functions that the tests use, as in `ClimbReachTests`: `static CellMap mapOf(float size)` gives `new CellMap(boxes: new float[,] { { 0.5f, 0f, 0.5f, 6f, 1f, 6f }, { 3.5f, 1f, 0.5f, 2f, size, 2f } })`; `static CellMap stacked()` gives the floor and two pieces `{ 3.5f, 1f, 0.5f, 2f, 1f, 2f }` and `{ 3.5f, 2f, 0.5f, 2f, 1f, 2f }`; `static bool climbs(CellMap map, int to_i, int to_k, int to_j, out double cost)` calls `CellWay.Steps` for the cell `(1, 1, 0)` and finds the step with `CellMove.Climb` to the target and gives its cost. The start is always `(1, 1, 0)` with the feet at `1.0`.
+
++ `Steps_WallOneHigh_ClimbCostIs1_6`: `mapOf(size: 1f)`, target `(2, 2, 0)`, cost `1.6` within `0.001`
++ `Steps_WallTwoHigh_ClimbsToK3`: `mapOf(size: 2f)`, target `(2, 3, 0)`, cost `2.2667` within `0.001`
++ `Steps_WallThreeHigh_ClimbsToK4`: `mapOf(size: 3f)`, target `(2, 4, 0)`, cost `2.9333` within `0.001`
++ `Steps_TwoPiecesOneOnTheOther_ClimbsToK3`: `stacked()`, target `(2, 3, 0)`, cost `2.2667` within `0.001`
++ `Steps_RiseOverTheOldLimit_NowClimbs`: `mapOf(size: 1.4f)`, target `(2, 2, 0)`, cost `1.8667` within `0.001`
++ `Steps_RoofOverTheStart_HasNoClimb`: `mapOf(size: 2f)` with the third piece `{ 1.5f, 3f, 0.5f, 1f, 0.5f, 1f }` added, no climb to `(2, 3, 0)`
++ `Steps_WallOnACornerWay_HasNoClimb`: the floor and one piece `{ 2.5f, 1f, 1.5f, 1f, 2f, 1f }` (the cell `(2, 1, 1)` only), no climb to `(2, 3, 1)` from `(1, 1, 0)`
++ `Steps_WallSolidToTheTopOfTheMap_HasNoClimb`: `mapOf(size: 100f)`, no step with `CellMove.Climb` at all
++ `Steps_FirstPieceOverTheRayBox_HasNoClimb`: the floor and one piece `{ 3.5f, 1.5f, 0.5f, 2f, 1.5f, 2f }`, no step with `CellMove.Climb` at all
++ `Steps_RoofCloseOverTheTop_HasNoClimb`: `mapOf(size: 2f)` with the piece `{ 3.5f, 3.2f, 0.5f, 2f, 1f, 2f }` added, no climb to `(2, 3, 0)` and none to `(2, 4, 0)`
++ `Climbs_Wall2High_GivesTopAndRise`: `mapOf(size: 2f)`, `CellWay.Climbs(map: ..., i: 1, k: 1, j: 0, next_i: 2, next_j: 0, height: 1f, top_k: out int top_k, rise: out float rise)` is true, `top_k` is 3, `rise` is `2.0` within `0.001`
++ `Climbs_NoWall_IsFalseWithK`: `mapOf(size: 1f)`, from `(1, 1, 5)` ahead: false, `top_k` is 1, `rise` is 0
++ `RayClimbs_OnePiece_IsAsRayReaches`: `RayClimbs(i: 2, j: 0, feet: 1f, top: ...)` is true, true, false for the three maps of `ClimbReachTests` (bottom `1.0` size `1.0` top `2.0`; bottom `1.45` size `0.5` top `1.95`; bottom `1.5` size `0.5` top `2.0`)
++ `RayClimbs_TwoPiecesThatMeet_IsTrue`: `stacked()`, `feet: 1f`, `top: 3f`
++ `RayClimbs_TwoPiecesWithAGap_IsFalse`: the floor and the pieces `{ 3.5f, 1f, 0.5f, 2f, 1f, 2f }` and `{ 3.5f, 2.2f, 0.5f, 2f, 1f, 2f }`, `feet: 1f`, `top: 3.2f` is false
++ `RayClimbs_TwoPiecesThatMeetWithinNear_IsTrue`: the same with the second bottom at `2.005f`, `top: 3.005f` is true
++ `Climbs_ManyCalls_MakeNoGarbage`: after one call, 1000 calls of `Climbs` on `mapOf(size: 2f)` make 0 bytes (`GC.GetAllocatedBytesForCurrentThread`, as `ZeroGarbageGuideTests`)
++ The tests that are green stay green. A test in `CellWayTests` that held the old limit of `1.0` is changed to the cases above, and the step note says which.
+
+**The order of the work.** The RED is `RayClimbs` that always gives false, `Climbs` that always gives false with `top_k = k` and `rise = 0f`, the test file and the `csproj` line: it builds, and the tests for a wall of 2 m or more, the two pieces that meet and the rise `1.4` fail. Then the GREEN is the rule above, and the block in `Steps` is changed to call `Climbs`.
+
+**On the PC (after the code).** As the check of 11.2.2: a wall of two pieces, one on the other, is put by a PoC in a scene that is not saved, the real body climbs it with `y` and `up` held, and the seconds are read; the map is asked for the climb with the rise `2.0`. If the seconds for each `1.0` m are not near `0.67`, `CLIMB_SPEED` is put right from the number that was read. Then `Level_1`, `Level_2` and `Level_3` are run once each, and each ends in `clear` or `fell` without an error.
+
+Not made in this task: the panels (`TASK-104`); the pieces (`Crossing.CLIMB_MOST`) are not changed.
+
+### TASK-104
+
+Section 11.7.17 of `docs/modio_spec.md`: the panels on the side of a wall that is climbed. The rule of the climb is `CellWay.Climbs` of `TASK-103` (it must be done first). The corners of a panel are made by a pure function in `Core`; the part that builds the marks is in `Runtime`.
+
+Files: `Scripts/Core/WallFace.cs`, `Tests~/CoreTests/WallFaceTests.cs`, `Tests~/CoreTests/CoreTests.csproj` (a `Compile Include` for the Core file, as `<Compile Include="..\..\Scripts\Core\WallFace.cs" />`, and one for the test file), `Runtime/UnseenTint.cs`.
+
+**Step 1, on the PC, before any code (a read ask, no code).** In `Level_2`, a list of `IsSeen` and `StandHeight` for the tops that are climbed, after one run of 10 seconds. This tells whether the gap of 11.7.3 is why some tops have no panel, and whether a solid cell gets the seen mark from its face (11.7.17, "Not checked"). The answer is written in the step note of this task, and if the seen mark of a solid cell is missing, the rule 3 of 11.7.17 is put right in the spec first.
+
+**The code.**
+
++ `WallFace` (`Scripts/Core/WallFace.cs`): `public static class WallFace` with `public static void Corners(int i, int k, int j, int from_i, int from_j, float half, float lift, float[] corners)`. It writes 12 numbers, the 4 corners of a square that stands on the face of the wall cell `(i, k, j)` that looks at the cell `(from_i, from_j)` at the same height, each corner as `x, y, z`. Let `yc = k + 0.5f`. When `from_i == i - 1`: the plane is `x = i - lift`, and with `zc = j + 0.5f` the corners are `(x, yc - half, zc - half)`, `(x, yc - half, zc + half)`, `(x, yc + half, zc + half)`, `(x, yc + half, zc - half)`. When `from_i == i + 1`: the plane is `x = i + 1 + lift` and the corners are the same. When `from_j == j - 1`: the plane is `z = j - lift`, and with `xc = i + 0.5f` the corners are `(xc - half, yc - half, z)`, `(xc + half, yc - half, z)`, `(xc + half, yc + half, z)`, `(xc - half, yc + half, z)`. When `from_j == j + 1`: the plane is `z = j + 1 + lift` and the corners are the same. When `(from_i, from_j)` is not the next cell across or ahead (both differ, or none differs), all 12 are `float.NaN`. It makes no garbage.
++ `Runtime/UnseenTint.cs`, in `buildMarks`, after the loop of the floor panels (not run on the desk): for each cell `(i, k, j)` that is seen and has `stand = map.StandHeight(...)` not null, for each of the 4 straight ways `(step_i, step_j)` of `{ {0,1}, {1,0}, {0,-1}, {-1,0} }`: when `CellWay.Climbs(map: map, i: i, k: k, j: j, next_i: i + step_i, next_j: j + step_j, height: stand.Value, top_k: out int top_k, rise: out float rise)` is true, then for each `wall` from `k` to `top_k - 1`: when `map.IsSeen(i: i + step_i, k: wall, j: j + step_j)`, make the corners with `WallFace.Corners(i: i + step_i, k: wall, j: j + step_j, from_i: i, from_j: j, half: half, lift: (in_view ? VIEW_LIFT : MARK_LIFT), corners: _corners)` and add the 4 corners, joined as the floor panels are, into the view lists when `map.IsInView(...)` of the wall cell is true, and into the other lists when not. `_corners` is a `float[12]` kept in a field. The cap `MARKS_MOST * 4` counts the corners of both floor and face panels. The colours, the fourth numbers `0.5` and `0.18` and the rebuild every 6 frames are not changed.
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`, `[TestFixture]`, named arguments), all in `WallFaceTests`, with `half` `0.3f`, `lift` `0.03f`, a `float[12]`, and each number within `0.0001`:
+
++ `Corners_FromTheLowAcrossSide_IsOnThePlaneUnderI`: the wall cell `(2, 1, 0)`, `from_i: 1`, `from_j: 0`: the 12 numbers are `1.97, 1.2, 0.2, 1.97, 1.2, 0.8, 1.97, 1.8, 0.8, 1.97, 1.8, 0.2`
++ `Corners_FromTheHighAcrossSide_IsOnThePlaneOverI`: `(2, 1, 0)`, `from_i: 3`, `from_j: 0`: the same with `x` `3.03`
++ `Corners_FromTheLowAheadSide_IsOnThePlaneUnderJ`: `(2, 1, 0)`, `from_i: 2`, `from_j: -1`: `2.2, 1.2, -0.03, 2.8, 1.2, -0.03, 2.8, 1.8, -0.03, 2.2, 1.8, -0.03`
++ `Corners_FromTheHighAheadSide_IsOnThePlaneOverJ`: `(2, 1, 0)`, `from_i: 2`, `from_j: 1`: the same with `z` `1.03`
++ `Corners_FromACorner_IsAllNaN`: `from_i: 1`, `from_j: 1` for the wall `(2, 1, 0)`: all 12 are `NaN`
++ `Corners_FromTheSameCell_IsAllNaN`: `from_i: 2`, `from_j: 0`: all 12 are `NaN`
++ `Corners_ManyCalls_MakeNoGarbage`: after one call, 1000 calls make 0 bytes
++ The tests that are green stay green.
+
+**The order of the work.** The RED is `WallFace.cs` whose `Corners` writes 12 numbers of `0`, the test file and the `csproj` lines: it builds, and the tests with real numbers fail. Then the GREEN is the rule above, and the loop is put in `UnseenTint.cs` (not built on the desk).
+
+**On the PC (after the code).** `Level_2`, one run, `capture.game_view` at about 2 and 8 seconds, and the same on a wall of 1 m and a wall of 2 m from `TASK-103`: a panel stands on each wall cell that is seen, bright in view and pale when only seen, and none on a wall cell that is not seen. The frame time is not more than twice the frame time without the panels (as 11.7.15).
+
+Not made in this task: a panel on the face from two start cells at two heights is made twice (the same colour; not checked how it looks).
