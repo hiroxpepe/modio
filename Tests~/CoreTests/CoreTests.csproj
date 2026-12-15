@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="..\..\Scripts\Core\CellMap.cs" />
     <Compile Include="..\..\Scripts\Core\CellWay.cs" />
+    <Compile Include="..\..\Scripts\Core\WallFace.cs" />
     <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
     <Compile Include="..\..\Scripts\Core\ICellGoal.cs" />
     <Compile Include="..\..\Scripts\Core\CellWalk.cs" />
@@ -128,6 +129,7 @@
     <Compile Include="BodyRoomTests.cs" />
     <Compile Include="ClimbReachTests.cs" />
     <Compile Include="ClimbHeightTests.cs" />
+    <Compile Include="WallFaceTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />
     <Compile Include="DeskWorld.cs" />

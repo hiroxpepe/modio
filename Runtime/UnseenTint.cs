@@ -54,6 +54,12 @@ namespace Modio.Runtime {
         readonly List<Vector3> _view_vertices = new List<Vector3>();
         readonly List<int> _view_triangles = new List<int>();
 
+        /// <summary>The 12 numbers of the corners of one panel on the side face of a wall (11.7.17).</summary>
+        readonly float[] _corners = new float[12];
+
+        /// <summary>The four straight ways (across, ahead) from a cell to the next one.</summary>
+        static readonly int[] STEP_I = { 0, 1, 0, -1 }, STEP_J = { 1, 0, -1, 0 };
+
         /// <summary>The colour that is put on a renderer.</summary>
         MaterialPropertyBlock? _block;
 
@@ -197,6 +203,30 @@ namespace Modio.Runtime {
                         into.Add(new Vector3(i + 0.5f + half, y, j + 0.5f - half));
                         into_triangles.Add(at); into_triangles.Add(at + 1); into_triangles.Add(at + 2);
                         into_triangles.Add(at); into_triangles.Add(at + 2); into_triangles.Add(at + 3);
+                        for (int way = 0; way < 4; way++) {
+                            int next_i = i + STEP_I[way], next_j = j + STEP_J[way];
+                            if (!CellWay.Climbs(map: map, i: i, k: k, j: j, next_i: next_i, next_j: next_j, height: stand.Value, top_k: out int top_k, rise: out float rise)) {
+                                continue;
+                            }
+                            for (int wall = k; wall < top_k; wall++) {
+                                if (!map.IsSeen(i: next_i, k: wall, j: next_j)) {
+                                    continue;
+                                }
+                                bool wall_in_view = map.IsInView(i: next_i, k: wall, j: next_j);
+                                List<Vector3> face_into = wall_in_view ? view_vertices : vertices;
+                                List<int> face_triangles = wall_in_view ? view_triangles : triangles;
+                                if (face_into.Count >= MARKS_MOST * 4) {
+                                    continue;
+                                }
+                                WallFace.Corners(i: next_i, k: wall, j: next_j, from_i: i, from_j: j, half: half, lift: wall_in_view ? VIEW_LIFT : MARK_LIFT, corners: _corners);
+                                int face_at = face_into.Count;
+                                for (int corner = 0; corner < 12; corner += 3) {
+                                    face_into.Add(new Vector3(_corners[corner], _corners[corner + 1], _corners[corner + 2]));
+                                }
+                                face_triangles.Add(face_at); face_triangles.Add(face_at + 1); face_triangles.Add(face_at + 2);
+                                face_triangles.Add(face_at); face_triangles.Add(face_at + 2); face_triangles.Add(face_at + 3);
+                            }
+                        }
                     }
                 }
             }
