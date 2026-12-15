@@ -129,6 +129,7 @@
     <Compile Include="BodyRoomTests.cs" />
     <Compile Include="ClimbReachTests.cs" />
     <Compile Include="ClimbHeightTests.cs" />
+    <Compile Include="CellFaceTests.cs" />
     <Compile Include="WallFaceTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />

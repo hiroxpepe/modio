@@ -17,27 +17,24 @@ namespace Modio.Core {
         // public static Methods [verb]
 
         /// <summary>
-        /// Writes 12 numbers, the 4 corners (x, y, z) of a square on the face of the wall cell (i, k, j) that looks
-        /// at the cell (from_i, from_j) at the same height. All 12 are NaN when that cell is not the next one across or ahead.
+        /// Writes 12 numbers, the 4 corners (x, y, z) of a square on the plane given, on the face of the cell (i, j) that looks
+        /// at the cell (from_i, from_j). All 12 are NaN when that cell is not the next one across or ahead.
         /// </summary>
-        public static void Corners(int i, int k, int j, int from_i, int from_j, float half, float lift, float[] corners) {
-            float mid_y = k + 0.5f;
+        public static void Corners(int i, int j, int from_i, int from_j, float plane, float low_along, float high_along, float low_up, float high_up, float lift, float[] corners) {
             if (from_j == j && (from_i == i - 1 || from_i == i + 1)) {
-                float x = from_i == i - 1 ? i - lift : i + 1 + lift;
-                float mid_z = j + 0.5f;
-                set(corners: corners, at: 0, x: x, y: mid_y - half, z: mid_z - half);
-                set(corners: corners, at: 3, x: x, y: mid_y - half, z: mid_z + half);
-                set(corners: corners, at: 6, x: x, y: mid_y + half, z: mid_z + half);
-                set(corners: corners, at: 9, x: x, y: mid_y + half, z: mid_z - half);
+                float x = from_i == i - 1 ? plane - lift : plane + lift;
+                set(corners: corners, at: 0, x: x, y: low_up, z: low_along);
+                set(corners: corners, at: 3, x: x, y: low_up, z: high_along);
+                set(corners: corners, at: 6, x: x, y: high_up, z: high_along);
+                set(corners: corners, at: 9, x: x, y: high_up, z: low_along);
                 return;
             }
             if (from_i == i && (from_j == j - 1 || from_j == j + 1)) {
-                float z = from_j == j - 1 ? j - lift : j + 1 + lift;
-                float mid_x = i + 0.5f;
-                set(corners: corners, at: 0, x: mid_x - half, y: mid_y - half, z: z);
-                set(corners: corners, at: 3, x: mid_x + half, y: mid_y - half, z: z);
-                set(corners: corners, at: 6, x: mid_x + half, y: mid_y + half, z: z);
-                set(corners: corners, at: 9, x: mid_x - half, y: mid_y + half, z: z);
+                float z = from_j == j - 1 ? plane - lift : plane + lift;
+                set(corners: corners, at: 0, x: low_along, y: low_up, z: z);
+                set(corners: corners, at: 3, x: high_along, y: low_up, z: z);
+                set(corners: corners, at: 6, x: high_along, y: high_up, z: z);
+                set(corners: corners, at: 9, x: low_along, y: high_up, z: z);
                 return;
             }
             for (int n = 0; n < 12; n++) {

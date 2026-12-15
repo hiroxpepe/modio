@@ -249,6 +249,62 @@ namespace Modio.Core {
             return false;
         }
 
+        /// <summary>
+        /// The real face of the wall cell (i, k, j) that looks at the cell (from_i, from_j) at the same height (11.7.17, row 9):
+        /// the plane of the side of the box, and the panel cut to the box. False when the cell is not solid, or when
+        /// (from_i, from_j) is not the next cell across or ahead.
+        /// </summary>
+        public bool Face(int i, int k, int j, int from_i, int from_j, float half, float margin, out float plane, out float low_along, out float high_along, out float low_up, out float high_up) {
+            plane = 0f;
+            low_along = 0f;
+            high_along = 0f;
+            low_up = 0f;
+            high_up = 0f;
+            bool across_face = from_j == j && (from_i == i - 1 || from_i == i + 1);
+            bool ahead_face = from_i == i && (from_j == j - 1 || from_j == j + 1);
+            if (!across_face && !ahead_face) {
+                return false;
+            }
+            float across = i + 0.5f, ahead = j + 0.5f;
+            int chosen = -1;
+            float best = 0f;
+            for (int n = 0; n < _box_count; n++) {
+                float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
+                float cover = System.Math.Min(k + 1f, high) - System.Math.Max(k, bottom);
+                if (cover < COVER - NEAR
+                    || System.Math.Abs(across - _boxes[n, 0]) > (_boxes[n, 3] / 2f) + EDGE
+                    || System.Math.Abs(ahead - _boxes[n, 2]) > (_boxes[n, 5] / 2f) + EDGE) {
+                    continue;
+                }
+                float side;
+                if (across_face) {
+                    side = from_i < i ? _boxes[n, 0] - (_boxes[n, 3] / 2f) : _boxes[n, 0] + (_boxes[n, 3] / 2f);
+                } else {
+                    side = from_j < j ? _boxes[n, 2] - (_boxes[n, 5] / 2f) : _boxes[n, 2] + (_boxes[n, 5] / 2f);
+                }
+                bool nearer = across_face ? (from_i < i ? side < best : side > best) : (from_j < j ? side < best : side > best);
+                if (chosen < 0 || nearer) {
+                    chosen = n;
+                    best = side;
+                }
+            }
+            if (chosen < 0) {
+                return false;
+            }
+            float box_bottom = _boxes[chosen, 1], box_high = box_bottom + _boxes[chosen, 4];
+            plane = best;
+            low_up = System.Math.Max(k, box_bottom) + margin;
+            high_up = System.Math.Min(k + 1f, box_high) - margin;
+            if (across_face) {
+                low_along = System.Math.Max(ahead - half, _boxes[chosen, 2] - (_boxes[chosen, 5] / 2f));
+                high_along = System.Math.Min(ahead + half, _boxes[chosen, 2] + (_boxes[chosen, 5] / 2f));
+            } else {
+                low_along = System.Math.Max(across - half, _boxes[chosen, 0] - (_boxes[chosen, 3] / 2f));
+                high_along = System.Math.Min(across + half, _boxes[chosen, 0] + (_boxes[chosen, 3] / 2f));
+            }
+            return true;
+        }
+
         /// <summary>True when the RayBox of a body with its feet at a height goes into the piece, over the middle of the cell, that has the top given (11.1.2).</summary>
         public bool RayReaches(int i, int j, float feet, float top) {
             float x = i + 0.5f, z = j + 0.5f;

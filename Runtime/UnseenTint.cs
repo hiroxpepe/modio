@@ -37,6 +37,9 @@ namespace Modio.Runtime {
         /// <summary>How far above the top of a cell a mark is put, and the side of a mark.</summary>
         const float MARK_LIFT = 0.02f, VIEW_LIFT = 0.03f, MARK_SIDE = 0.9f;
 
+        /// <summary>How far in from the top and the bottom of a wall cell a panel on its side is drawn (11.7.17, row 9).</summary>
+        const float FACE_MARGIN = 0.05f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -218,7 +221,10 @@ namespace Modio.Runtime {
                                 if (face_into.Count >= MARKS_MOST * 4) {
                                     continue;
                                 }
-                                WallFace.Corners(i: next_i, k: wall, j: next_j, from_i: i, from_j: j, half: half, lift: wall_in_view ? VIEW_LIFT : MARK_LIFT, corners: _corners);
+                                if (!map.Face(i: next_i, k: wall, j: next_j, from_i: i, from_j: j, half: half, margin: FACE_MARGIN, plane: out float plane, low_along: out float low_along, high_along: out float high_along, low_up: out float low_up, high_up: out float high_up)) {
+                                    continue;
+                                }
+                                WallFace.Corners(i: next_i, j: next_j, from_i: i, from_j: j, plane: plane, low_along: low_along, high_along: high_along, low_up: low_up, high_up: high_up, lift: wall_in_view ? VIEW_LIFT : MARK_LIFT, corners: _corners);
                                 int face_at = face_into.Count;
                                 for (int corner = 0; corner < 12; corner += 3) {
                                     face_into.Add(new Vector3(_corners[corner], _corners[corner + 1], _corners[corner + 2]));

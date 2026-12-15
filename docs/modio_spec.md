@@ -2786,15 +2786,16 @@ The master asked for a panel on the side face of a block that can be climbed, as
 
 | No. | Point | The rule |
 | --- | --- | --- |
-| 1 | The face | The side of a wall that gives a climb by 11.2.2, from a start cell that has a place to stand at. One panel for each cell of the wall, from `k` up to `kt - 1`, on the face that looks at the start cell |
+| 1 | The face | The side of a wall that gives a climb by 11.2.2, from a start cell that has a place to stand at. One panel for each cell of the wall, from `k` up to `kt - 1`, on the face that looks at the start cell. The panel stands on the real face of the box that makes the cell solid (row 9), not on the edge of the cell |
 | 2 | The same height as the climb | There is no top height (11.2.2), so a wall of 2 m or 3 m has 2 or 3 panels, one over the other |
 | 3 | Seen and in view | As 11.7.15: a panel for a wall cell only when that cell is seen. It is bright when the cell is in view now, and pale when it is only seen. A cell that is not seen has no panel, so the picture never shows more than the NPC knows |
-| 4 | The colour | The same yellow, with the fourth number `0.5` and `0.18`. The panel stands off the face, toward the start cell, by the lift of the floor panels, so the two do not fight |
+| 4 | The colour | The same yellow, with the fourth number `0.5` and `0.18`. The panel stands off the real face, toward the start cell, by the lift of the floor panels, so the two do not fight |
 | 5 | The one pass | Made in the same pass as the floor panels in `buildMarks`, into the same two sets of marks. The cap of the marks counts both |
 | 6 | Where it is not | Not on a corner way, and not where 11.2.2 gives no climb |
 | 7 | The memory of the NPC | It does not change, as in 11.7.15. The panel is in `Runtime` only |
 | 8 | Garbage | The same fixed lists. No new object each time |
+| 9 | The real face (2026-12-15) | The boxes of a level are at steps of `0.25` and `0.5`, so the edge of a cell is often `0.25` or `0.5` away from the side of a box (a block of 1 m with its middle at `x = -1.0` has its sides at `-1.5` and `-0.5`, and it makes the two cells `-2` and `-1` solid, whose edges are at `-2` and `0`). A panel on the edge of a cell then floats in the air. So the panel is put on the box: the box that makes the wall cell solid (11.2, the same test as `Solid`: it covers the cell by `0.5` up and the middle of the cell is in its sides, with `0.1` to spare). The plane is the side of that box that looks at the start cell (when there are two boxes, the one that is nearest to the start cell). Up, the panel goes from the larger of the bottom of the box and `k` to the smaller of the top of the box and `k + 1`, each end drawn in by `0.05`. Along the face, it is the middle of the cell with `0.3` each way, cut to the sides of the box |
 
 **The check on the PC.** First, a list of `IsSeen` and `StandHeight` for the tops that are climbed in `Level_2`, because the gap of 11.7.3 (a cell whose middle is hidden and whose edge is seen counts as not seen) can be why some tops have no panel, and the side panels use the same mark. Then the panels are looked at with `capture.game_view`, on a wall of 1 m and on a wall of 2 m from 11.2.2.
 
-**Not checked:** whether a cell that is solid gets the seen mark from its face. This is read in the list above before any code.
+**Not checked:** whether a cell that is solid gets the seen mark from its face. This is read in the list above before any code. The first panels (6c5a20d) were put on the edge of the cells, and on the PC (2026-12-15) they stood off the blocks, in the air; row 9 puts it right.
