@@ -19,6 +19,8 @@
     <Compile Include="..\..\Scripts\Core\CellMap.cs" />
     <Compile Include="..\..\Scripts\Core\CellWay.cs" />
     <Compile Include="..\..\Scripts\Core\WallFace.cs" />
+    <Compile Include="..\..\Scripts\Core\BoxSteps.cs" />
+    <Compile Include="..\..\Scripts\Core\PanelCover.cs" />
     <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
     <Compile Include="..\..\Scripts\Core\ICellGoal.cs" />
     <Compile Include="..\..\Scripts\Core\CellWalk.cs" />
@@ -131,6 +133,8 @@
     <Compile Include="ClimbHeightTests.cs" />
     <Compile Include="CellFaceTests.cs" />
     <Compile Include="WallFaceTests.cs" />
+    <Compile Include="BoxStepsTests.cs" />
+    <Compile Include="PanelCoverTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />
     <Compile Include="DeskWorld.cs" />

@@ -2799,3 +2799,137 @@ The master asked for a panel on the side face of a block that can be climbed, as
 **The check on the PC.** First, a list of `IsSeen` and `StandHeight` for the tops that are climbed in `Level_2`, because the gap of 11.7.3 (a cell whose middle is hidden and whose edge is seen counts as not seen) can be why some tops have no panel, and the side panels use the same mark. Then the panels are looked at with `capture.game_view`, on a wall of 1 m and on a wall of 2 m from 11.2.2.
 
 **Not checked:** whether a cell that is solid gets the seen mark from its face. This is read in the list above before any code. The first panels (6c5a20d) were put on the edge of the cells, and on the PC (2026-12-15) they stood off the blocks, in the air; row 9 puts it right.
+
+## 12. The measuring instrument of the world (2026-12-15)
+
+The panels and the walk of the NPC are made of cells of 1 m that stand
+on the world in fixed lines. The boxes of a level do not stand on those
+lines. A block of 1 m with its middle at `x = -1.0` has its sides at
+`-1.5` and `-0.5`, and the panel of a cell is a square of `0.9` round
+the middle of the cell. So a panel hangs over the top of a block, or
+covers a part of its face only. The master's word (2026-12-15): the
+walk of the NPC is out of line for the same reason, and the cells must
+be made from the objects. The cell stays `1 m` at the base. It is split
+into `0.5 m` and `0.25 m` where a face of a box crosses it (chapter 13,
+to be written after this chapter).
+
+Before any change of the cells, the present state is measured with
+numbers, so that the change can be held against them. The rule: nothing
+is called fixed or right without the numbers of this instrument.
+
+### 12.1 The three readings
+
+| No. | Reading | Where it is made | Note |
+| --- | --- | --- | --- |
+| 1 | The steps of the boxes: how far each face of each box is from a multiple of `1`, `0.5`, `0.25` | `Scripts/Core/BoxSteps.cs`; read in the scene by `Runtime/PanelAudit.cs` | 12.2 |
+| 2 | The cover of the panels: how much of a face a panel covers, and how much of a panel hangs over | `Scripts/Core/PanelCover.cs`; read in the scene by `Runtime/PanelAudit.cs` | 12.3 and 12.4 |
+| 3 | The base of the cell version: clears, seconds and different routes in `Level_1`, `Level_2`, `Level_3` | A script on the log of a run (not part of the product) | 12.5 |
+
+The two pure parts (`BoxSteps`, `PanelCover`) make no garbage and are
+tested on the desk. `PanelAudit` is not built on the desk; it is read
+on the PC.
+
+### 12.2 The steps of the boxes
+
++ A box is a row of 6 numbers, as in `CellMap`: the middle across, the
+  bottom, the middle ahead, then the size across, up, ahead. It has 6
+  faces: low and high across `x = middle ∓ size / 2`, low and high up
+  `y = bottom` and `bottom + size`, low and high ahead (as across).
++ `Gap(value, step)` is the distance from `value` to the nearest
+  multiple of `step`. It is `0` on a multiple and `step / 2` at most.
++ A face is on a step when its gap to that step is the allowed gap or
+  less. The allowed gap is `0.05` (the gap that the panels can take; it
+  is given as a number, so a test can use another).
++ The class of a face is the biggest step it is on: `ON_ONE` (a multiple
+  of `1`), else `ON_HALF` (of `0.5`), else `ON_QUARTER` (of `0.25`),
+  else `OFF`. The numbers are `OFF` `0`, `ON_ONE` `1`, `ON_HALF` `2`,
+  `ON_QUARTER` `3`.
++ `Count(boxes, allowed, counts, biggest)` counts the faces of all boxes by
+  class into `counts` (4 places, set to `0` first) and gives in `biggest`
+  the biggest gap to a multiple of `0.25` of any face. Nothing is made
+  new in the call.
++ What it tells: the faces `OFF` are the faces that a split to `0.25 m`
+  cannot meet (they are held by the allowed gap of the split, chapter
+  13). The faces `ON_HALF` and `ON_QUARTER` are where a cell must be
+  split.
+
+### 12.3 The cover of a panel
+
++ A panel is a flat shape with 4 straight sides, and so is a face. The
+  sides go along the world directions, and the two are in the same
+  plane. Each is two ranges: `panel_low_first`, `panel_high_first` and
+  `panel_low_second`, `panel_high_second` for the panel,
+  `face_low_first`, `face_high_first` and `face_low_second`,
+  `face_high_second` for the face (the first range of each is in the
+  same direction).
++ `Area(low_first, high_first, low_second, high_second)` is
+  `(high_first - low_first) * (high_second - low_second)`, or `0` when a
+  range is empty (`high` is not over `low`).
++ `Common(...)` is the area of the part that the panel and the face have
+  in common. It is `0` when they are apart or only touch.
++ `Out(...)` is the longest that the panel goes out over the face on one
+  side: the biggest of `face_low_first - panel_low_first`,
+  `panel_high_first - face_high_first`,
+  `face_low_second - panel_low_second`,
+  `panel_high_second - face_high_second` and `0`.
++ From these: the part of a panel that hangs over is
+  `1 - Common / Area(panel)`; the part of a face that is covered is the
+  sum of the `Common` of the panels on it, over `Area(face)`, and not
+  over `1` (the panels of one plane do not lie on each other, except the
+  two panels of a wall from two start cells, which are cut at `1`).
++ Nothing is made new in a call.
+
+### 12.4 The reading in the scene (`Runtime/PanelAudit.cs`)
+
++ It is put on the Human with the others (like `UnseenTint`). It reads
+  the boxes as `CellWalkEdge` does (every `Collider` that is not a
+  trigger and whose name starts with `Ground` or `Block`), and every
+  `6` seconds (a constant) it puts the lines below, that start with
+  `[Audit]`, in the log.
++ The boxes, once: `[Audit] boxes n on_one a on_half b on_quarter c off d biggest w`
+  and a line for each `OFF` face: `[Audit] off box n face f value v gap g`.
++ The panels: it reads the `Mesh` of each of the objects `UnseenTintMarks` and
+  `UnseenTintView`. Each 4 points of a `Mesh` (in the order made) are one
+  panel. A
+  panel is a floor panel when its 4 heights are the same (within
+  `0.001`), else a side panel.
++ A floor panel belongs to the top face of the box whose top is the
+  nearest under it (within `0.1`) with the most `Common`; a side panel
+  belongs to the side face of a box whose plane is the nearest (within
+  `0.1`) with the most `Common`. A panel that belongs to no box is
+  counted as `none`.
++ The lines of a reading:
+  `[Audit] floor panels n over_mean m over_biggest w out_biggest o none z`,
+  `[Audit] side panels n over_mean m over_biggest w out_biggest o none z`,
+  `[Audit] tops n covered_mean m covered_least l empty e` and
+  `[Audit] sides n covered_mean m covered_least l empty e` (here `n` is
+  the number of faces that have a panel, and the mean and the least are
+  of those only; `e` is the number of faces that have none, which is not
+  a fault, as a face that the NPC has not seen has no panel).
++ The frames: `[Audit] frame mean m biggest w` (the mean and the longest
+  `Time.unscaledDeltaTime` since the last reading, in seconds). This is
+  the base of the time of the walk for the change of the cells (the
+  size of the search).
++ A call that is not for the master's eye is silent: the lines are made
+  only when `PanelAudit` is on the Human.
+
+### 12.5 The base of the cell version
+
++ In each of `Level_1`, `Level_2`, `Level_3`: runs by the way of
+  `docs/how_to_work_with_unity_editor.md` (at most `3` runs in one ask,
+  as the runs are not steady in many; as many asks as needed). A run
+  ends by the line `[Modio Run] result <clear|fell|over> seconds <s> falls <n>`.
++ The route of a run is the list of its `Jump` and `Climb` steps, read
+  from the lines `[Modio Cells] ... Jump|Climb ... from (i,k,j) to (i,k,j)`.
+  Two runs are of one route when the two lists are the same.
++ The numbers for each level: the runs, the clears, the mean seconds of
+  the clears, the different routes. They are kept in
+  `docs/base_cell_version_2026-12-15.md` with the date and the commit
+  of the code that gave them.
+
+### 12.6 Not measured
+
++ A box that is turned, a slope, or a collider that is not a box: the
+  reading in the scene takes `Collider.bounds` (a box that is not turned). Such a thing is out
+  of the scope of chapter 13 and is noted there.
++ The time of the search for one way (only the frames are read).

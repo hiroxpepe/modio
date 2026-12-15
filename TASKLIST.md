@@ -108,6 +108,7 @@ change in as a commit.
 + [x] TASK-102 [PHASE-06]: Tell the end of a run from the game (clear, fall, over) so that a check does not wait a fixed time
 + [ ] TASK-103 [PHASE-06]: Take away the top height of a climb, so a wall of any height is a way and costs by its rise
 + [ ] TASK-104 [PHASE-06]: Put the panels on the side of a wall that is climbed, as bright when in view and pale when seen
++ [ ] TASK-105 [PHASE-06]: Build the instrument that measures the boxes and the panels, before the cells are made from the objects
 
 ## Detail
 
@@ -4068,3 +4069,54 @@ Not made in this task: a panel on the face from two start cells at two heights i
 Step for TASK-104 (2026-12-15). The RED was written and failed as it should (6 of the 7 tests of `WallFaceTests`; the test of garbage passed on the empty body), then `WallFace.Corners` was written and the 7 tests pass, and the loop of the side panels was put in `UnseenTint.buildMarks` (not run on the desk). The core tests are 627 and the convention tests are 106, all green; one name rule asked for plain words, so the middles are `mid_x`, `mid_y` and `mid_z`. Not done: Step 1 (the read ask of `IsSeen` and `StandHeight`) and the check on the PC. The loop is as the plan says, so if the seen mark of a solid cell is missing on the PC, rule 3 of 11.7.17 is put right in the spec first.
 
 Step for TASK-104, the second part (2026-12-15). The first panels (`6c5a20d`) were put on the edge of the cell, and on the PC they stood off the blocks (a block of 1 m with its middle at `x = -1.0` makes two cells solid, whose edges are `0.5` m from its real sides). The spec was put right first (11.7.17, row 9), then the task, then the RED (11 of the 15 tests failed on the empty bodies of `CellMap.Face` and `WallFace.Corners`; the 4 that passed are the two tests of a false answer and the two of garbage), then the GREEN. The core tests are 635 and the convention tests are 106. The loop in `UnseenTint.buildMarks` now asks `map.Face` and `WallFace.Corners` for the real face (not run on the desk). One thing that is not from this task: a full run of the core tests fails now and then on one or more of the tests of garbage (`Next_WhileWalkingTheWay_MakesNoGarbage` 6624 bytes, `Find_WithASeed_MakesNoGarbage`, `FromAStartOutsideTheBlock_MakesNoGarbage`, `Next_WhenItTurns_MakesNoGarbage`), and each passes alone; it happened too on `6c5a20d` without this change (1 run in 4), so it is older. The cause is not known (not checked). Not done: the check on the PC.
+
+### TASK-105
+
+Chapter 12 of `docs/modio_spec.md`: the measuring instrument of the world. It is the first step of the change that makes the cells from the objects (the master, 2026-12-15: the base cell stays `1 m` and is split into `0.5 m` and `0.25 m` where a face of a box crosses it). Nothing of the cells is changed in this task.
+
+Files: `Scripts/Core/BoxSteps.cs`, `Scripts/Core/PanelCover.cs`, `Tests~/CoreTests/BoxStepsTests.cs`, `Tests~/CoreTests/PanelCoverTests.cs`, `Tests~/CoreTests/CoreTests.csproj` (a `Compile Include` for each test file), `Runtime/PanelAudit.cs`, and after the reading on the PC `docs/base_cell_version_2026-12-15.md`.
+
+**The code (Core, pure, no garbage).**
+
++ `BoxSteps` (`public static class BoxSteps`): constants `OFF = 0`, `ON_ONE = 1`, `ON_HALF = 2`, `ON_QUARTER = 3`; `public static float Gap(float value, float step)`; `public static int Class(float value, float allowed)`; `public static void Count(float[,] boxes, float allowed, int[] counts, out float biggest)` (the rows are 6 numbers as in `CellMap`: middle across, bottom, middle ahead, size across, up, ahead).
++ `PanelCover` (`public static class PanelCover`): `Area(float low_first, float high_first, float low_second, float high_second)`, `Common(float panel_low_first, float panel_high_first, float panel_low_second, float panel_high_second, float face_low_first, float face_high_first, float face_low_second, float face_high_second)`, `Out(...)` with the same 8 numbers.
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`, `[TestFixture]`, named arguments, each number within `0.0001`).
+
+`BoxStepsTests`:
+
++ `Gap_OnAMultiple_IsZero`: `Gap(1.5f, 0.25f)` and `Gap(-0.75f, 0.25f)` are `0`
++ `Gap_BetweenMultiples_IsTheDistanceToTheNearest`: `Gap(0.62f, 0.25f)` is `0.12`; `Gap(-1.519f, 0.25f)` is `0.019`
++ `Gap_HalfWayBetween_IsHalfTheStep`: `Gap(0.125f, 0.25f)` is `0.125`
++ `Class_OnOne_IsOnOne`: `Class(3.0f, 0.05f)` is `ON_ONE`; `Class(1.501f, 0.01f)` is `ON_HALF`
++ `Class_OnHalf_IsOnHalf`: `Class(2.5f, 0.05f)` is `ON_HALF`
++ `Class_OnQuarter_IsOnQuarter`: `Class(2.25f, 0.05f)` and `Class(2.26f, 0.05f)` are `ON_QUARTER`
++ `Class_Between_IsOff`: `Class(2.4f, 0.05f)` is `OFF`
++ `Count_OfOneBox_CountsTheSixFaces`: `{ 0.5f, 0.25f, 0.5f, 1f, 1f, 1f }`, allowed `0.05f`: `counts` is `0, 4, 0, 2`, `biggest` is `0`
++ `Count_WithAnOffFace_GivesTheWorstGap`: `{ 0.6f, 0f, 0.5f, 1f, 1f, 1f }`: `counts` is `2, 4, 0, 0`, `biggest` is `0.1`
++ `Count_OfTwoBoxes_AddsUp`: the two boxes above: `counts` is `2, 8, 0, 2`
++ `Count_ClearsTheCountsFirst`: `counts` set to `99` before the call: the same answer as with `0`
++ `Count_OfNoBoxes_IsAllZero`: `new float[0, 6]`: `counts` is `0, 0, 0, 0`, `biggest` is `0`
++ `Count_OfTheDeskLevels_AreAllOnQuarterSteps`: for each of the 3 levels of `DeskLevels`, `counts[0]` is `0` and `biggest` is under `0.0001` (the desk boxes are put on steps of `0.25`)
++ `Count_ManyCalls_MakeNoGarbage`: after one call, 1000 calls make 0 bytes
+
+`PanelCoverTests`:
+
++ `Area_OfARectangle`: `Area(0f, 2f, 0f, 3f)` is `6`; `Area(2f, 0f, 0f, 3f)` is `0`
++ `Common_PanelInsideTheFace_IsTheAreaOfThePanel`: the panel `[0.05, 0.95]` by `[0.05, 0.95]` on the face `[0, 1]` by `[0, 1]`: `0.81`
++ `Common_PanelPartlyOut_IsThePartInside`: the panel `[0.5, 1.5]` by `[0, 1]`: `0.5`
++ `Common_FaceInsideThePanel_IsTheAreaOfTheFace`: the panel `[-1, 2]` by `[-1, 2]`: `1`
++ `Common_Apart_IsZero`: the panel `[3, 4]` by `[0, 1]`: `0`
++ `Common_Touching_IsZero`: the panel `[1, 2]` by `[0, 1]`: `0`
++ `Out_Inside_IsZero`: the first panel above: `0`
++ `Out_OnOneSide_IsThePartOut`: the panel `[0.5, 1.5]` by `[0, 1]`: `0.5`
++ `Out_OnTwoSides_IsTheLonger`: the panel `[-0.2, 1.1]` by `[0, 1.4]`: `0.4`
++ `Out_Apart_IsTheFar`: the panel `[3, 4]` by `[0, 1]`: `3`
++ `Common_ManyCalls_MakeNoGarbage`: after one call, 1000 calls of `Common` and of `Out` make 0 bytes
++ The tests that are green stay green.
+
+**The order of the work.** The RED is the two classes whose methods give `0` (and `OFF`), with the tests and the `csproj` lines: it builds, and the tests with real numbers fail. Then the GREEN is the rule of 12.2 and 12.3. `Runtime/PanelAudit.cs` is written after (not built on the desk).
+
+**On the PC (after the code).** One ask for each level: `PanelAudit` on the Human, a run, the log of `[Audit]` lines read. The numbers go to `docs/base_cell_version_2026-12-15.md` with the base of 12.5.
+
+Not made in this task: any change of the cells, the search or the panels.
