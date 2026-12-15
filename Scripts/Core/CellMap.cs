@@ -263,6 +263,39 @@ namespace Modio.Core {
             return false;
         }
 
+        /// <summary>True when the RayBox of a body with its feet at a height keeps in touch with the pieces over the middle of the cell, from the feet up to the top (11.2.2).</summary>
+        public bool RayClimbs(int i, int j, float feet, float top) {
+            float x = i + 0.5f, z = j + 0.5f;
+            bool touched = false;
+            float reach = feet;
+            for (int n = 0; n < _box_count; n++) {
+                float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
+                if (bottom < feet + RAY_HIGH - NEAR && high > feet + NEAR && over(n: n, x: x, z: z)) {
+                    touched = true;
+                    if (high > reach) {
+                        reach = high;
+                    }
+                }
+            }
+            if (!touched) {
+                return false;
+            }
+            for (int turn = 0; turn < _box_count && reach < top - NEAR; turn++) {
+                float best = reach;
+                for (int n = 0; n < _box_count; n++) {
+                    float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
+                    if (bottom <= reach + NEAR && high > best && over(n: n, x: x, z: z)) {
+                        best = high;
+                    }
+                }
+                if (best <= reach) {
+                    return false;
+                }
+                reach = best;
+            }
+            return reach >= top - NEAR;
+        }
+
         /// <summary>True when the cell is not solid and the body fits in it, with its feet at the bottom of the cell (§11.1.1).</summary>
         public bool Fits(int i, int k, int j) {
             return !Solid(i: i, k: k, j: j) && !Meets(x: i + 0.5f, z: j + 0.5f, feet: k);
@@ -347,6 +380,11 @@ namespace Modio.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        // True when the box is over the point across and ahead, within NEAR of its sides.
+        bool over(int n, float x, float z) {
+            return System.Math.Abs(x - _boxes[n, 0]) <= (_boxes[n, 3] / 2f) + NEAR && System.Math.Abs(z - _boxes[n, 2]) <= (_boxes[n, 5] / 2f) + NEAR;
+        }
 
         // The height of the top the body stands on over the cell, and the place it stands at: the top of
         // the boxes that make the cell under it solid. Null when the cell under it is not solid.

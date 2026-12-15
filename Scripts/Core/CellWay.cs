@@ -62,8 +62,14 @@ namespace Modio.Core {
         /// <summary>The most the height of the next cell is off, for a run.</summary>
         const float RUN_STEP = 0.3f;
 
-        /// <summary>The most a climb goes up.</summary>
-        const float CLIMB_UP = 1f;
+        /// <summary>The rise up to which a climb costs CLIMB_COST (11.2.2).</summary>
+        const float CLIMB_FLAT = 1f;
+
+        /// <summary>The cost of a climb with a rise of CLIMB_FLAT or less, in seconds.</summary>
+        const double CLIMB_COST = 1.6;
+
+        /// <summary>The speed of a climb, in m a second (5.7, row 8).</summary>
+        const double CLIMB_SPEED = 1.5;
 
         /// <summary>The most cells a drop goes down.</summary>
         const int DROP_CELLS = 3;
@@ -198,6 +204,35 @@ namespace Modio.Core {
             return RUN_COST * System.Math.Sqrt(((goal_i - i) * (goal_i - i)) + ((goal_j - j) * (goal_j - j)));
         }
 
+        /// <summary>True when the wall at the next cell can be climbed from the cell (i, k, j) with the feet at the height (11.2.2); gives the top cell and the rise.</summary>
+        public static bool Climbs(CellMap map, int i, int k, int j, int next_i, int next_j, float height, out int top_k, out float rise) {
+            top_k = k;
+            rise = 0f;
+            if (!map.Solid(i: next_i, k: k, j: next_j)) {
+                return false;
+            }
+            for (int target = k + 1; target <= map.HighUp; target++) {
+                float? up = map.StandHeight(i: next_i, k: target, j: next_j);
+                if (up is not null) {
+                    if (!map.RayClimbs(i: next_i, j: next_j, feet: height, top: up.Value)) {
+                        return false;
+                    }
+                    for (int room = k + 1; room <= target + 1; room++) {
+                        if (map.Solid(i: i, k: room, j: j)) {
+                            return false;
+                        }
+                    }
+                    top_k = target;
+                    rise = up.Value - height;
+                    return true;
+                }
+                if (!map.Solid(i: next_i, k: target, j: next_j)) {
+                    return false;
+                }
+            }
+            return false;
+        }
+
         /// <summary>
         /// The steps that can be made from the cell and their costs, put in the two arrays (each of the room of
         /// MOST_STEPS) in the order of the way, and how many there are. It makes no garbage (TASK-078).
@@ -224,13 +259,10 @@ namespace Modio.Core {
                     count++;
                 }
                 // Climb.
-                if (!corner && map.Solid(i: next_i, k: k, j: next_j)) {
-                    float? up = map.StandHeight(i: next_i, k: k + 1, j: next_j);
-                    if (up is not null && up.Value - height <= CLIMB_UP + CellMap.NEAR && map.RayReaches(i: next_i, j: next_j, feet: height, top: up.Value) && !map.Solid(i: i, k: k + 1, j: j) && !map.Solid(i: i, k: k + 2, j: j)) {
-                        steps[count] = new CellStep(move: CellMove.Climb, i: next_i, k: k + 1, j: next_j, cells: 0);
-                        costs[count] = 1.6;
-                        count++;
-                    }
+                if (!corner && Climbs(map: map, i: i, k: k, j: j, next_i: next_i, next_j: next_j, height: height, top_k: out int top_k, rise: out float rise)) {
+                    steps[count] = new CellStep(move: CellMove.Climb, i: next_i, k: top_k, j: next_j, cells: 0);
+                    costs[count] = rise <= CLIMB_FLAT + CellMap.NEAR ? CLIMB_COST : CLIMB_COST + ((rise - CLIMB_FLAT) / CLIMB_SPEED);
+                    count++;
                 }
                 // Drop.
                 if (map.Fits(i: next_i, k: k, j: next_j) && run is null && sides) {

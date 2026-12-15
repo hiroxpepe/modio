@@ -4017,6 +4017,8 @@ Files: `Scripts/Core/CellMap.cs`, `Scripts/Core/CellWay.cs`, `Tests~/CoreTests/C
 
 Not made in this task: the panels (`TASK-104`); the pieces (`Crossing.CLIMB_MOST`) are not changed.
 
+Step for TASK-103 (2026-12-15). The RED was written and failed as it should (8 of the 17 tests: the wall of 2 and of 3, the two pieces that meet, the rise 1.4, `Climbs` with the top and the rise, and three of `RayClimbs`), then the rule was written and the 17 tests pass. The core tests are 620 and the convention tests are 106, all green. Two things were put right while the GREEN was written: `RayClimbs` starts its reach from the highest top among the pieces that the `RayBox` touches at the feet (a piece with its bottom at 1.45 starts over the feet), and the test for a wall that is solid to the top of the map uses a map with a range (`low_up` 0, `high_up` 4) with `Learn`, for a map made from boxes always has the top of the wall inside it. One run of the full tests failed once on `FromAStartOutsideTheBlock_MakesNoGarbage` (6280 bytes) and did not again in the single run of that test and in 2 full runs; the cause is not known (not checked). Not done: the check on the PC.
+
 ### TASK-104
 
 Section 11.7.17 of `docs/modio_spec.md`: the panels on the side of a wall that is climbed. The rule of the climb is `CellWay.Climbs` of `TASK-103` (it must be done first). The corners of a panel are made by a pure function in `Core`; the part that builds the marks is in `Runtime`.

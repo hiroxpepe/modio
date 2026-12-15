@@ -127,6 +127,7 @@
     <Compile Include="DeskLevels.cs" />
     <Compile Include="BodyRoomTests.cs" />
     <Compile Include="ClimbReachTests.cs" />
+    <Compile Include="ClimbHeightTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />
     <Compile Include="DeskWorld.cs" />
