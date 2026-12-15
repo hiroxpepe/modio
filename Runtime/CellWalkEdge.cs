@@ -85,11 +85,29 @@ namespace Modio.Runtime {
         /// <summary>True once Start was pressed in this level.</summary>
         bool _start_given;
 
+        /// <summary>True when the last look of the eye was with the look down, for the debug view (§11.7.15).</summary>
+        bool _view_down;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
         /// <summary>The map of the cells, for the view of what is not seen (UnseenTint). Null before the start.</summary>
         public CellMap? SeenMap => _map;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Methods [verb]
+
+        /// <summary>
+        /// Makes the set of the cells in view now, from the eye of now (§11.7.15). It is for the debug
+        /// view only: the guide never reads the set, and nothing in the frame of the body calls it.
+        /// </summary>
+        public void RefreshView() {
+            if (_eye == null || _sight == null || _map == null || _guide == null) {
+                return;
+            }
+            Vector3 place = transform.position;
+            _eye.View(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: _view_down);
+        }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // update Methods
@@ -148,6 +166,7 @@ namespace Modio.Runtime {
             bool grounded = _contact != null && _contact.State.Standing != 0;
             if (_eye != null && _sight != null && _map != null) {
                 bool look_down = _feet.Needed(map: _map, x: place.x, feet: place.y - CellGuide.FEET, z: place.z, grounded: grounded);
+                _view_down = look_down;
                 if (look_down) {
                     log(text: MARK + FeetLook.REASON + " at " + place.ToString("F2"));
                 }

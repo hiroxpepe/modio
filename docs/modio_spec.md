@@ -2559,6 +2559,7 @@ and takes it off when it is seen. The rules:
 + The part reads every thing drawn in the scene, but it only gives colour. Nothing it reads goes to the NPC (a test keeps it out of `Scripts/Core`).
 + A floor is one box, so it cannot show a part seen. A thin mark of 1 m is put on each seen cell of the floor.
 + What is seen is taken from the same set as the map, so the picture and the knowledge cannot differ.
++ The panels have two shades, the view now and the memory (11.7.15).
 
 The picture is also the first proof that the NPC does not know the whole level:
 `capture.game_view` can take it.
@@ -2707,3 +2708,20 @@ The way of Look-3 made the body turn in each new place, also with an edge in vie
 | 3 | The steps that failed | 2, 3 and 6 in the three runs. They are jumps (the run-up and the reach, not in this task) |
 
 The real values of the levels, read from the editor on the same day, are in `docs/level_values_2026-12-13.md`.
+
+#### 11.7.15 The panels show the view now and the memory (2026-12-15, `TASK-101`)
+
+The panels of 11.7.8 were of one colour: a cell that was seen once kept its panel for good, so the panels did not tell what the body sees now. The master asked for three things: a panel only in the view, a panel that goes at once when the cell is out of view, and the view as the picture of the panels. The answer is one colour with two shades.
+
+| No. | Point | The rule |
+| --- | --- | --- |
+| 1 | The two sets | Seen (11.7.3) is the memory and is never cleared. In view is a second set in the same map, made again every 6 frames. A cell is in view when it is seen and the eye sees it now (`SeenCells.Sees`, with the heading of now and the look down of now, 11.7.11) |
+| 2 | The order | In view is always a part of seen. A cell that the eye sees now but that is not marked seen yet has no panel, so the picture never shows more than the NPC knows |
+| 3 | The colour | One yellow, `(1, 0.9, 0.2)`. A cell in view has the fourth number 0.5, as in 11.7.8. A cell that is seen but not in view has 0.18. A cell that is not seen has no panel |
+| 4 | The new making | Every 6 frames the set is made again, and the two sets of marks are built again, from the one pass over the seen cells. So a panel gives way at once when its cell goes out of view, and the pale panel is there already |
+| 5 | The place | In `Runtime` only, for the editor and a development build, as 11.7.8. `CellEye.View` makes the set, `CellWalkEdge.RefreshView` gives it the eye of now, and the debug part calls it. The NPC never calls it, and the guide never reads the set. A test keeps the debug part out of `Scripts/Core` as before |
+| 6 | The memory of the NPC | It does not change. The guide, the search and the rule of seen are as they were |
+| 7 | Garbage | The set is a fixed array, cleared with `Array.Clear`. The making again makes no string, no list and no object |
+| 8 | The grey | The dark grey on what is not seen stays as it was, taken from the seen set |
+
+**The check on the PC.** Level_2, one run, with `capture.game_view` at about 2 and 8 seconds: the bright panels lie in the cone of the eye, the pale panels lie on the cells that were left, and no panel is bright behind the body. The frame time with the debug part on is not more than twice the frame time with it off.

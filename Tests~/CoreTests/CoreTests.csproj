@@ -84,6 +84,9 @@
 
   <ItemGroup>
     <Compile Include="CellEyeTests.cs" />
+    <Compile Include="CellEyeViewTests.cs" />
+    <Compile Include="CellMapViewTests.cs" />
+    <Compile Include="SeenCellsViewTests.cs" />
     <Compile Include="DebugViewKeptOutTests.cs" />
     <Compile Include="CellGuideSeekTests.cs" />
     <Compile Include="PerceiveTests.cs" />

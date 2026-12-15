@@ -122,6 +122,38 @@ namespace Modio.Core {
             }
         }
 
+        /// <summary>
+        /// Makes the set of the cells in view now (TASK-101, §11.7.15): the cells that are seen, and that
+        /// the eye sees from where it is now. The set is cleared first, so it holds only the view of now.
+        /// </summary>
+        public static void View(CellMap truth, CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, bool look_down = false) {
+            map.ClearView();
+            int high_i = (int)System.Math.Floor(eye_x + reach);
+            int high_j = (int)System.Math.Floor(eye_z + reach);
+            double slope = System.Math.Tan(half_pitch * System.Math.PI / 180.0);
+            for (int i = (int)System.Math.Floor(eye_x - reach); i <= high_i; i++) {
+                for (int j = (int)System.Math.Floor(eye_z - reach); j <= high_j; j++) {
+                    float across = (i + 0.5f) - eye_x;
+                    float ahead = (j + 0.5f) - eye_z;
+                    float level = (float)System.Math.Sqrt((across * across) + (ahead * ahead));
+                    if (level > reach || (!look_down && !yawIn(across: across, ahead: ahead, heading_degrees: heading_degrees, half_yaw: half_yaw))) {
+                        continue;
+                    }
+                    double deep = System.Math.Sqrt(System.Math.Max(0f, (reach * reach) - (level * level)));
+                    double room = System.Math.Min(level * slope, deep) + 1.0;
+                    if (look_down) {
+                        room = deep + 1.0;
+                    }
+                    int high_k = (int)System.Math.Floor(eye_y + room);
+                    for (int k = (int)System.Math.Floor(eye_y - room); k <= high_k; k++) {
+                        if (map.IsSeen(i: i, k: k, j: j) && Sees(map: truth, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, cell_i: i, cell_k: k, cell_j: j, look_down: look_down)) {
+                            map.MarkView(i: i, k: k, j: j);
+                        }
+                    }
+                }
+            }
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 

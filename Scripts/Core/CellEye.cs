@@ -114,6 +114,11 @@ namespace Modio.Core {
             _started = true;
         }
 
+        /// <summary>Makes the set of the cells in view now, from the eye of now (TASK-101, §11.7.15). It changes nothing that is seen.</summary>
+        public void View(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, bool look_down = false) {
+            SeenCells.View(truth: _truth, map: _map, eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, look_down: look_down);
+        }
+
         /// <summary>True when a cell of the column over the place is marked as seen.</summary>
         public bool SeesColumn(float x, float z) {
             int i = (int)System.Math.Floor(x);

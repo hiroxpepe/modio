@@ -15,7 +15,8 @@ namespace Modio.Runtime {
     /// A view of what the NPC has not seen, for the one who looks (TASK-074, §11.7.8). For the editor
     /// and a development build only. It gives a dark grey to each thing drawn in the scene that has
     /// no cell seen by the NPC, takes it off when a cell of it is seen, and puts a thin mark of 1 m on
-    /// each seen cell that can be stood on. It only reads the map of CellWalkEdge and only gives colour:
+    /// each seen cell that can be stood on: bright when the cell is in view now, pale when it is only
+    /// remembered (TASK-101, §11.7.15). It only reads the map of CellWalkEdge and only gives colour:
     /// what it reads never goes to the NPC. It changes no shared material and no file, and it puts
     /// everything back when play stops or the part is taken away. Put it on any object of the scene.
     /// </summary>
@@ -28,13 +29,13 @@ namespace Modio.Runtime {
         const string COLOR = "_Color", BASE_COLOR = "_BaseColor";
 
         /// <summary>The frames between two looks at what is seen, and between two builds of the marks.</summary>
-        const int LOOK_EVERY = 6, MARKS_EVERY = 30;
+        const int LOOK_EVERY = 6, MARKS_EVERY = 6;
 
         /// <summary>The most marks that are drawn.</summary>
         const int MARKS_MOST = 6000;
 
         /// <summary>How far above the top of a cell a mark is put, and the side of a mark.</summary>
-        const float MARK_LIFT = 0.02f, MARK_SIDE = 0.9f;
+        const float MARK_LIFT = 0.02f, VIEW_LIFT = 0.03f, MARK_SIDE = 0.9f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
@@ -50,6 +51,8 @@ namespace Modio.Runtime {
         readonly List<bool> _grey = new List<bool>();
         readonly List<Vector3> _vertices = new List<Vector3>();
         readonly List<int> _triangles = new List<int>();
+        readonly List<Vector3> _view_vertices = new List<Vector3>();
+        readonly List<int> _view_triangles = new List<int>();
 
         /// <summary>The colour that is put on a renderer.</summary>
         MaterialPropertyBlock? _block;
@@ -58,6 +61,11 @@ namespace Modio.Runtime {
         GameObject? _marks;
         Mesh? _mesh;
         Material? _material;
+
+        /// <summary>The object, the mesh and the material of the marks of the cells in view now.</summary>
+        GameObject? _view_marks;
+        Mesh? _view_mesh;
+        Material? _view_material;
 
         /// <summary>The frames counted.</summary>
         int _frame;
@@ -101,6 +109,9 @@ namespace Modio.Runtime {
                 }
             }
             if (_frame % MARKS_EVERY == 0) {
+                if (_edge != null) {
+                    _edge.RefreshView();
+                }
                 buildMarks(map: map);
             }
         }
@@ -151,47 +162,73 @@ namespace Modio.Runtime {
             renderer.SetPropertyBlock(_block);
         }
 
-        // Builds one mesh with a thin square over each seen cell that can be stood on.
+        // Builds two meshes with a thin square over each seen cell that can be stood on: the cells in view now in one, and the other seen cells in the other.
         void buildMarks(CellMap map) {
             List<Vector3> vertices = _vertices;
             List<int> triangles = _triangles;
+            List<Vector3> view_vertices = _view_vertices;
+            List<int> view_triangles = _view_triangles;
             vertices.Clear();
             triangles.Clear();
+            view_vertices.Clear();
+            view_triangles.Clear();
             float half = MARK_SIDE / 2f;
-            for (int i = map.LowAcross; i <= map.HighAcross && vertices.Count < MARKS_MOST * 4; i++) {
+            for (int i = map.LowAcross; i <= map.HighAcross; i++) {
                 for (int k = map.LowUp; k <= map.HighUp; k++) {
                     for (int j = map.LowAhead; j <= map.HighAhead; j++) {
                         if (!map.IsSeen(i: i, k: k, j: j)) {
                             continue;
                         }
                         float? stand = map.StandHeight(i: i, k: k, j: j);
-                        if (stand == null || vertices.Count >= MARKS_MOST * 4) {
+                        if (stand == null) {
                             continue;
                         }
-                        int at = vertices.Count;
-                        float y = stand.Value + MARK_LIFT;
-                        vertices.Add(new Vector3(i + 0.5f - half, y, j + 0.5f - half));
-                        vertices.Add(new Vector3(i + 0.5f - half, y, j + 0.5f + half));
-                        vertices.Add(new Vector3(i + 0.5f + half, y, j + 0.5f + half));
-                        vertices.Add(new Vector3(i + 0.5f + half, y, j + 0.5f - half));
-                        triangles.Add(at); triangles.Add(at + 1); triangles.Add(at + 2);
-                        triangles.Add(at); triangles.Add(at + 2); triangles.Add(at + 3);
+                        bool in_view = map.IsInView(i: i, k: k, j: j);
+                        List<Vector3> into = in_view ? view_vertices : vertices;
+                        List<int> into_triangles = in_view ? view_triangles : triangles;
+                        if (into.Count >= MARKS_MOST * 4) {
+                            continue;
+                        }
+                        int at = into.Count;
+                        float y = stand.Value + (in_view ? VIEW_LIFT : MARK_LIFT);
+                        into.Add(new Vector3(i + 0.5f - half, y, j + 0.5f - half));
+                        into.Add(new Vector3(i + 0.5f - half, y, j + 0.5f + half));
+                        into.Add(new Vector3(i + 0.5f + half, y, j + 0.5f + half));
+                        into.Add(new Vector3(i + 0.5f + half, y, j + 0.5f - half));
+                        into_triangles.Add(at); into_triangles.Add(at + 1); into_triangles.Add(at + 2);
+                        into_triangles.Add(at); into_triangles.Add(at + 2); into_triangles.Add(at + 3);
                     }
                 }
             }
             if (_marks == null) {
-                _marks = new GameObject("UnseenTintMarks");
-                _mesh = new Mesh { name = "UnseenTintMarks", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-                _material = new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.9f, 0.2f, 0.5f) };
-                _marks.AddComponent<MeshFilter>().sharedMesh = _mesh;
-                _marks.AddComponent<MeshRenderer>().sharedMaterial = _material;
+                _marks = makeMarks(name: "UnseenTintMarks", alpha: 0.18f, mesh: out _mesh, material: out _material);
             }
-            if (_mesh != null) {
-                _mesh.Clear();
-                _mesh.SetVertices(vertices);
-                _mesh.SetTriangles(triangles, 0);
-                _mesh.RecalculateBounds();
+            if (_view_marks == null) {
+                _view_marks = makeMarks(name: "UnseenTintView", alpha: 0.5f, mesh: out _view_mesh, material: out _view_material);
             }
+            fill(mesh: _mesh, vertices: vertices, triangles: triangles);
+            fill(mesh: _view_mesh, vertices: view_vertices, triangles: view_triangles);
+        }
+
+        // Makes an object with a mesh and a material of the yellow, with the fourth number given.
+        static GameObject makeMarks(string name, float alpha, out Mesh mesh, out Material material) {
+            var marks = new GameObject(name);
+            mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            material = new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.9f, 0.2f, alpha) };
+            marks.AddComponent<MeshFilter>().sharedMesh = mesh;
+            marks.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return marks;
+        }
+
+        // Gives the squares to a mesh.
+        static void fill(Mesh? mesh, List<Vector3> vertices, List<int> triangles) {
+            if (mesh == null) {
+                return;
+            }
+            mesh.Clear();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
         }
 
         // Takes off every colour and every mark.
@@ -213,6 +250,18 @@ namespace Modio.Runtime {
             if (_material != null) {
                 Destroy(_material);
                 _material = null;
+            }
+            if (_view_marks != null) {
+                Destroy(_view_marks);
+                _view_marks = null;
+            }
+            if (_view_mesh != null) {
+                Destroy(_view_mesh);
+                _view_mesh = null;
+            }
+            if (_view_material != null) {
+                Destroy(_view_material);
+                _view_material = null;
             }
         }
     }

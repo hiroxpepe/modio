@@ -104,6 +104,7 @@ change in as a commit.
 + [x] TASK-098 [PHASE-06]: Add Edge-6, a seen top to climb to, as a way of the edge point
 + [x] TASK-099 [PHASE-06]: Climb to a seen top while Curiosity is more than Fatigue, with no count of climbs
 + [ ] TASK-100 [PHASE-06]: Find why the guide ends with no way after it comes down to a lower floor
++ [ ] TASK-101 [PHASE-06]: Show the view now and the memory as two shades of the one yellow in the panels
 
 ## Detail
 
@@ -3883,3 +3884,39 @@ First steps (the facts to get before a spec is made):
 + On the desk, build the map of the cells that the log of the PC knew at the end, and ask the search for a way to Home
 
 Not made in this task: any change of the guide, until the cause is known and the master has set the spec.
+
+### TASK-101
+
+Section 11.7.15 of `docs/modio_spec.md`: the panels of `UnseenTint` show two shades of the one yellow, the cells in view now (the fourth number 0.5) and the cells that are seen but not in view (the fourth number 0.18). The set of cells in view is a part of the seen set, made again every 6 frames. The memory of the NPC does not change.
+
+Files: `Scripts/Core/CellMap.cs`, `Scripts/Core/SeenCells.cs`, `Scripts/Core/CellEye.cs`, `Runtime/CellWalkEdge.cs`, `Runtime/UnseenTint.cs`, `Tests~/CoreTests/CellMapViewTests.cs`, `Tests~/CoreTests/SeenCellsViewTests.cs`, `Tests~/CoreTests/CellEyeViewTests.cs`, `Tests~/CoreTests/CoreTests.csproj` (a `Compile Include` for each new test file).
+
+**The code.** The word `UnseenTint` is not written in any file of `Scripts/Core` (the test `NoFileOfCoreNamesTheTint` holds). In the core say "the debug view".
+
++ `CellMap`: add the field `readonly bool[] _view`, made in both places where the map is made, with the length of `_tops` (as `_seen` is). Add `public void MarkView(int i, int k, int j)` (as `MarkSeen`, and a cell out of the block is passed over), `public bool IsInView(int i, int k, int j)` (false out of the block), and `public void ClearView()`, which is `System.Array.Clear(_view, 0, _view.Length)`. `MarkView` does not mark seen, and `ClearView` does not touch seen.
++ `SeenCells`: add `public static void View(CellMap truth, CellMap map, float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, bool look_down = false)`. It calls `map.ClearView()` and goes over the cells with the same loops, the same `yawIn` test, the same `room` and the same `look_down` rule as `Mark`. For each cell, when `map.IsSeen(i, k, j)` and `Sees(map: truth, ...)` hold, it calls `map.MarkView(i, k, j)`. No call made on the spot, no list, no string.
++ `CellEye`: add `public void View(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, bool look_down = false)`, which calls `SeenCells.View(truth: _truth, map: _map, ...)`. It does not change `_map` seen, `_given`, `BoxCount` or the other state of `Look`.
++ `CellWalkEdge` (`Runtime`, not run on the desk): add the field `bool _view_down`, set in `Update` to `look_down` next to the call of `_eye.Look`. Add `public void RefreshView()`: when `_eye`, `_sight` and `_map` are not null, call `_eye.View(...)` with the same eye as the call of `_eye.Look` in `Update` (`place.y + _sight.EyeHeight`, the heading of the transform, the reach with `SightLimit.Reach`, the two half angles, `look_down: _view_down`).
++ `UnseenTint` (`Runtime`): `MARKS_EVERY` becomes 6 (the same as `LOOK_EVERY`). Each 6 frames, after the grey is done, call `_edge.RefreshView()` and then build both marks in one pass over the map: for each seen cell with a stand height, a square goes to the view lists when `map.IsInView(i, k, j)`, and to the memory lists in all other cases. There are two objects, two `Mesh` objects and two materials: the view `new Color(1f, 0.9f, 0.2f, 0.5f)` with the lift `0.03f`, the memory `new Color(1f, 0.9f, 0.2f, 0.18f)` with the lift `0.02f`. Each has its own two lists, made once and cleared (no list is made in the loop), and the most of `MARKS_MOST` squares. `putBack` takes away both objects, both `Mesh` objects and both materials.
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`, `[TestFixture]`, named arguments). The map is `new CellMap(-32, 32, -16, 16, -16, 80)`, the eye is at `(0.5, 1.6, 0.5)`, the heading 0 is along the line of `j`, reach 30, half yaw 30, half pitch 45, unless the test says other.
+
++ `CellMapViewTests`: `IsInView_BeforeAnyMark_IsFalse` (the cell 0, 0, 10); `MarkView_PutsTheCellInView`; `MarkView_DoesNotMarkTheCellSeen` (`IsSeen` stays false); `ClearView_TakesOutEveryCell_AndKeepsTheSeenOnes` (mark seen and view, clear: `IsInView` false, `IsSeen` true); `MarkView_OutOfTheBlock_IsPassedOver` (cell 500, 0, 0: no throw, `IsInView` false)
++ `SeenCellsViewTests` (the truth map is `new CellMap(boxes: new float[,] { { 0f, -1f, 10f, 4f, 1f, 20f } })` (each row is the base of a box: the middle across, the bottom, the middle ahead, and then its size), so the cell 0, 0, 10 is a cell of air over a floor, in sight; `MarkSeen` is called by the test for the cells it needs):
+  + `View_MarksASeenCellThatIsInSight`: seen 0, 0, 10; View at heading 0: `IsInView` true
+  + `View_DoesNotMarkACellThatIsNotSeen`: nothing marked seen; View: `IsInView(0, 0, 10)` false
+  + `View_DoesNotMarkASeenCellBehindTheEye`: seen 0, 0, -5; View at heading 0: false
+  + `View_AfterTheBodyTurns_TakesTheCellOut_AndKeepsItSeen`: seen 0, 0, 10; View at heading 0 (true); View at heading 180: `IsInView` false, `IsSeen` true
+  + `View_DoesNotMarkACellHiddenByAWall`: the truth has a wall `{ 0f, 0f, 5.5f, 4f, 3f, 1f }` as well; seen 0, 0, 10 and 0, 1, 5; View: the wall cell 0, 1, 5 is in view (a face is seen) and 0, 0, 10 is not
+  + `View_WithTheLookDown_MarksASeenCellUnderTheFeetThatIsBehind`: seen 0, -1, 0; heading 180 with `look_down: false` gives false and with `look_down: true` gives true (eye at 0.5, 1.6, 0.5; the cell under the feet is in reach)
+  + `View_IsAlwaysAPartOfSeen`: seen a block of cells ahead (0 to 3, 0, 10 to 14); View; for every cell of the block of the map that `IsInView`, `IsSeen` is true
+  + `View_MakesNoGarbage`: after one call, 50 calls make 0 bytes (`GC.GetAllocatedBytesForCurrentThread`, as `ZeroGarbageGuideTests`)
++ `CellEyeViewTests` (the world is `new float[,] { { 0f, -1f, 10f, 4f, 1f, 20f } }`):
+  + `View_AfterLook_PutsTheSeenCellsInSight`: `Look` at heading 0 with half yaw 90; `View` the same; `IsInView(0, 0, 10)` true
+  + `View_DoesNotChangeTheSeenCellsOrTheBoxCount`: before and after `View`, `IsSeen(0, 0, 10)`, `IsSeen(0, 0, -5)` and `BoxCount` are the same
+  + `View_FollowsTheHeadingBetweenTwoLooks`: `Look` at heading 0 with half yaw 30, so the cell 0, 0, 10 is seen; `View` at heading 0 (true); `View` at heading 40 (false, the cell is not in sight any more); `IsSeen` stays true
++ The tests that are green stay green.
+
+**On the PC (after the code).** Level_2, one run, with `capture.game_view` at about 2 and 8 seconds, as in 11.7.15 (the check on the PC). Then the frame time with the part on and off.
+
+Not made in this task: any change of the guide, the search or the rule of seen; the cells whose middle is hidden but whose edge is seen still count as not seen.

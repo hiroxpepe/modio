@@ -68,6 +68,9 @@ namespace Modio.Core {
         /// <summary>The cells that the eye has seen, by cell, kept as the tops are.</summary>
         readonly bool[] _seen;
 
+        /// <summary>The cells that are in view now, by cell: a part of the seen cells, made again at each look of the debug view (§11.7.15).</summary>
+        readonly bool[] _view;
+
         /// <summary>The tops found so far, by cell: not a number when not yet looked at, under NONE when not solid.</summary>
         readonly float[] _tops;
 
@@ -111,6 +114,7 @@ namespace Modio.Core {
             _place_x = new float[_tops.Length];
             _place_z = new float[_tops.Length];
             _seen = new bool[_tops.Length];
+            _view = new bool[_tops.Length];
             for (int n = 0; n < _tops.Length; n++) {
                 _tops[n] = float.NaN;
                 _stands[n] = float.NaN;
@@ -139,6 +143,7 @@ namespace Modio.Core {
             _place_x = new float[_tops.Length];
             _place_z = new float[_tops.Length];
             _seen = new bool[_tops.Length];
+            _view = new bool[_tops.Length];
             for (int n = 0; n < _tops.Length; n++) {
                 _tops[n] = float.NaN;
                 _stands[n] = float.NaN;
@@ -275,6 +280,25 @@ namespace Modio.Core {
         public bool IsSeen(int i, int k, int j) {
             int at = placeOf(i: i, k: k, j: j);
             return at >= 0 && _seen[at];
+        }
+
+        /// <summary>Marks the cell as in view now (TASK-101, §11.7.15). It does not mark the cell as seen.</summary>
+        public void MarkView(int i, int k, int j) {
+            int at = placeOf(i: i, k: k, j: j);
+            if (at >= 0) {
+                _view[at] = true;
+            }
+        }
+
+        /// <summary>True when the cell has been marked as in view now.</summary>
+        public bool IsInView(int i, int k, int j) {
+            int at = placeOf(i: i, k: k, j: j);
+            return at >= 0 && _view[at];
+        }
+
+        /// <summary>Takes every cell out of the view. The seen cells are kept.</summary>
+        public void ClearView() {
+            System.Array.Clear(_view, 0, _view.Length);
         }
 
         /// <summary>
