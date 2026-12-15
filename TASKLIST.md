@@ -108,7 +108,7 @@ change in as a commit.
 + [x] TASK-102 [PHASE-06]: Tell the end of a run from the game (clear, fall, over) so that a check does not wait a fixed time
 + [ ] TASK-103 [PHASE-06]: Take away the top height of a climb, so a wall of any height is a way and costs by its rise
 + [ ] TASK-104 [PHASE-06]: Put the panels on the side of a wall that is climbed, as bright when in view and pale when seen
-+ [ ] TASK-105 [PHASE-06]: Build the instrument that measures the boxes and the panels, before the cells are made from the objects
++ [x] TASK-105 [PHASE-06]: Build the instrument that measures the boxes and the panels, before the cells are made from the objects
 
 ## Detail
 
@@ -4120,3 +4120,5 @@ Files: `Scripts/Core/BoxSteps.cs`, `Scripts/Core/PanelCover.cs`, `Tests~/CoreTes
 **On the PC (after the code).** One ask for each level: `PanelAudit` on the Human, a run, the log of `[Audit]` lines read. The numbers go to `docs/base_cell_version_2026-12-15.md` with the base of 12.5.
 
 Not made in this task: any change of the cells, the search or the panels.
+
+Step for TASK-105 (2026-12-15). The spec (chapter 12) and this task were written first. The RED was the two classes with empty bodies and the 25 tests: it built, and 18 of the tests failed on real numbers. Then the GREEN was written and the 25 tests pass. The names were put right for the naming rule (`biggest`, `Common`, `panel_low_first` and the like) in the code, the tests, the spec and this task. `Runtime/PanelAudit.cs` first failed to build in the editor (the type `Vector3` is in `Modio.Core` and in `UnityEngine`); the alias line of `UnseenTint` was put in, and `with` as a name was changed to `have`. On the PC, one run in each level gave the readings, and three runs in each level gave the base of the runs. All the numbers are in `docs/base_cell_version_2026-12-15.md`. The first push is `184d9e3`, the put right of the build is `4081ee1`.
