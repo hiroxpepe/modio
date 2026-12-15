@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using Modio.Core;
+using Vector3 = UnityEngine.Vector3;
 
 namespace Modio.Runtime {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -208,7 +209,7 @@ namespace Modio.Runtime {
 
         // Puts the line for the faces of the kinds given: those that have a panel (their mean and least cover) and those that have none.
         void sumUp(string label, int from_kind, int to_kind, int skip_kind = -1) {
-            int with = 0, empty = 0;
+            int have = 0, empty = 0;
             float sum = 0f, least = 1f;
             for (int n = 0; n < _boxes.GetLength(0); n++) {
                 for (int kind = from_kind; kind <= to_kind; kind++) {
@@ -221,12 +222,12 @@ namespace Modio.Runtime {
                         continue;
                     }
                     float share = Mathf.Min(_covered[at] / _area[at], 1f);
-                    with++;
+                    have++;
                     sum += share;
                     least = Mathf.Min(least, share);
                 }
             }
-            Debug.Log(MARK + label + " " + with + " covered_mean " + text(with > 0 ? sum / with : 0f) + " covered_least " + text(with > 0 ? least : 0f) + " empty " + empty);
+            Debug.Log(MARK + label + " " + have + " covered_mean " + text(have > 0 ? sum / have : 0f) + " covered_least " + text(have > 0 ? least : 0f) + " empty " + empty);
         }
 
         // A number with 3 places, in the same form on every machine.
