@@ -2933,3 +2933,225 @@ on the PC.
   reading in the scene takes `Collider.bounds` (a box that is not turned). Such a thing is out
   of the scope of chapter 13 and is noted there.
 + The time of the search for one way (only the frames are read).
+
+## 13. The world of objects (2026-12-15)
+
+**A draft. The master has not yet confirmed it: the decisions D1 to D7 (13.9)
+and the aims of 13.10 are his. No task and no code are made from it before he does.**
+
+The master's word of 2026-12-15: make the cells from the objects (the
+prefabs), not from lines drawn in the air. The NPC moved a little off
+because the cells did not keep to the boxes. The measure of chapter 12
+gave the proof (the code of `4081ee1`, one run in each of the 3 levels):
+
++ About two in three of the faces of the boxes are not on a multiple of
+  1 m: 48 of 132, 47 of 132 and 45 of 132 are on 1 m, the rest on `0.5`
+  or `0.25` (12.2). No face is off the steps of `0.25`.
++ The panels on the floor are over the real top by `0.11` to `0.12` in
+  the mean, and by `0.61` to `0.75` at the most; they go out past the
+  top of a box by `0.45` at the most (12.3).
++ The tops that the NPC has seen are covered by a panel `0.55` to `0.71`
+  in the mean, and some of them not at all (12.3).
+
+The base cell stays 1 m. A cell that a face of a box goes through is
+cut in 8 cells of 0.5 m, and again in 8 cells of 0.25 m. Where no face
+goes through a cell, it stays one cell of 1 m, as it is now.
+
+### 13.1 The cell tree
+
++ A **root** is a cell of 1 m as in 11.1: `(i, k, j)`, the cube from
+  `(i, k, j)` to `(i + 1, k + 1, j + 1)`.
++ A **leaf** is a root, or a cell that a cut of a root made. A leaf has a
+  size of 1, `0.5` or `0.25` m, and a low corner `(x, y, z)` in m.
++ A box **cuts** a leaf when the box is in the leaf in all three ways (it
+  has some of its body inside the leaf, by more than `SNAP` in each) and a
+  face of the box is inside the leaf, by more than `SNAP` from each of
+  its sides. A face that is within `SNAP` of the side of a leaf is taken
+  to be on that side, and cuts nothing. `SNAP` is `0.05`, the gap that
+  12.2 allows.
++ A cut leaf has 8 children of half its size. The child number is
+  `dx + 2 * dy + 4 * dz`, where each of `dx`, `dy`, `dz` is `1` for the
+  high half in that way and `0` for the low half.
++ A leaf of `0.25` is not cut again. A face that is off every step of
+  `0.25` by more than `SNAP` is taken to the nearest step for the walk
+  and noted once in the log (`[Modio Cells] face off the steps`). The
+  three levels have none. The panels (13.5) are drawn on the real faces.
++ The cuts are not the same for two levels, and not the same after a new
+  box is new to the map (13.5). The tree is a thing of the map, not a number in a file.
+
+### 13.2 The leaves that are solid, and the floor
+
++ A leaf is **solid** when its middle is in a box (from the low side of
+  the box, not to its high side). After the cuts, a box covers a leaf
+  wholly or not at all (apart from `SNAP`), so the rule of 11.1 that asked
+  for `0.5` of the height (`COVER`) is not needed.
++ A leaf is a **floor** when it is not solid, the box under it has its top
+  at the bottom of the leaf (within `SNAP`), the leaf is wholly on the
+  top of boxes, and the body at the place to stand at, with its feet at
+  the bottom of the leaf, meets no box (11.1.1).
++ The place to stand at is the middle of the leaf across and ahead, and
+  the bottom of the leaf up. The old rule that the place is `INSET`
+  (`0.25`) in from the side of the box, and may be `REACH` off the
+  middle, goes: a floor leaf is wholly on the top, so its middle is half
+  the size of the leaf in from every side. For a leaf of `0.25` that is
+  `0.125`, and the body is `0.15` from its middle (`BODY_WIDE`): it may
+  be a little over the edge. This is a thing to be tested on the PC (13.9, D3).
++ The rules of 11.1.1 (`Meets`, `Fits`, `BODY_HIGH`, `BODY_WIDE`) and of
+  11.1.2 (the `RayBox`) are kept as they are: they ask the real boxes,
+  not the cells.
+
+### 13.3 The leaves that are joined, and the ways
+
++ Two floor leaves are **joined** when a side of one and a side of the
+  other are on one plane and have a part in common that is more than
+  nothing. A leaf of 1 m may be joined to as many as 4 leaves of `0.5`
+  or 16 leaves of `0.25` on one side.
++ A way of the NPC keeps its four kinds (11.2): run (the leaf that it is
+  joined to, on the same floor), climb (a wall that the body goes up, as
+  11.2.2), drop (a floor under, as far as `DROP_CELLS`) and jump (a floor
+  across a gap, as far as `JUMP_CELLS`). The numbers of 11.2 are in m
+  already (`JUMP_UP`, `JUMP_RUN`, `LOW_SPEED`, `HIGH_SPEED`); the ones
+  that are in cells are made m (13.8).
++ The 8 ways: 4 by the sides of a leaf, and 4 by its corners. A way by a
+  corner is taken when the two leaves at the sides of the corner fit the
+  body (`Fits`), as it is now.
++ The cost of a step is the true distance, in m, from the middle of
+  one leaf to the middle of the next, times the cost of 1 m. The cost
+  of 1 m is `RUN_COST` (now `0.28` for a cell of 1 m, so `0.28` for
+  1 m). `CORNER` (`1.414`) goes, as a corner way has its own distance.
++ The climb and the jump are asked with the real boxes (`RayReaches`),
+  as in 11.2.2, so a leaf of any size is the same to them.
+
+### 13.4 The search over the leaves
+
++ A node of the search is a floor leaf. The arrays of the search (the
+  cost, the leaf before, the heap) are made once, with one place for each
+  node of the pool (13.7), and are not made again in a run, so the search
+  makes no garbage (as now, `CellSearch`).
++ `Far`, the least cost to the goal, is `RUN_COST` times the straight
+  distance in m across and ahead. It is never more than the true
+  cost, so the way found is the least one.
++ The goal is the leaf that the place of `Home` is in, or the floor leaf
+  nearest to it.
++ The chance of the cost of a step (`Chance.Unit(seed, cell, step)`,
+  `BAND`) is kept. The **number of a leaf** is `root * 73 + node`, where
+  `root` is the number of its root and `node` is `0` for the root,
+  `1 + c` for a child and `9 + 8 * c + d` for a child of a child (`c`
+  and `d` are the child numbers of 13.1). It is the same in every run,
+  and does not change when other roots are cut.
+
+### 13.5 What the NPC has seen
+
++ The flag of a seen leaf is kept for each leaf. A cut leaf gives its
+  flag to its 8 children. The rules of 11.7 (the eye, the look round, the
+  memory) are kept, but they are asked of leaves.
++ **Learn.** A box that is new to the map in a run may cut leaves that are not cut yet.
+  Only those leaves are cut again; the others stay as they were. The flags
+  go down to the children, and the way is found again from the leaf that
+  the body is in, as in 11.4. A leaf that the NPC stood on is never
+  taken from under it: the floor leaves of the same place are found again
+  from the children.
++ **The panels** (11.7.17) are the true faces of the leaves: a panel on the
+  top of each seen floor leaf, and a panel on each side of a solid leaf
+  that is joined to a seen floor leaf. A panel is a square of the leaf
+  with a margin of `0.05` of the size of the leaf on each side (the same
+  `0.9` as `MARK_SIDE` now), so a panel is over a face by none, and
+  covers `0.81` of it, not less.
++ A panel is drawn at the face of a leaf, so it is on the top or the side
+  of the real box that gave the leaf (the cuts are on the faces of the
+  boxes). The shift of the side panels, in the pictures of
+  2026-12-15, is ended by this and not by a number.
+
+### 13.6 What each part of 11 becomes
+
+| No. | Part | What it becomes |
+| --- | --- | --- |
+| 1 | 11.1 The cells | 13.1 and 13.2; the rule of `COVER` and of `INSET` goes |
+| 2 | 11.1.1 The body | Kept as it is |
+| 3 | 11.1.2 The `RayBox` | Kept as it is |
+| 4 | 11.2 The moves | The moves are kept; the cost and the cells in the rules are made m (13.3 and 13.8) |
+| 5 | 11.2.2 A climb has no top height | Kept; the wrong rule of `RayClimbs` is ended in the same work (see the note of `TASK-103`): a climb is asked with `RayReaches` |
+| 6 | 11.3 The way | 13.3 and 13.4 |
+| 7 | 11.4 Walking the way | The same; the walk goes to the middle of a leaf |
+| 8 | 11.5, 11.6 | Kept as they are |
+| 9 | 11.7 The NPC that knows only what it has seen | 13.5; the rules are kept, the flags are on leaves |
+| 10 | 11.7.17 The side panels | 13.5 |
+| 11 | 12 The measure | The judge of the new cells (13.10) |
+
+### 13.7 The pool, and no garbage
+
++ The leaves and the cut cells (the nodes) are in one pool that is made
+  once, as large as the most that a level may need. A node has: the
+  number of its parent, the number of its first child (the children are
+  side by side, so one number is enough), its size, its low corner and
+  its flags (solid, floor, seen).
++ The pool has `16384` nodes. A count made once on the desk, on the three levels
+  (a cut where a face is inside a cell, down to `0.25`) gave `6647`,
+  `6947` and `7020` leaves in the roots near the boxes and one layer over
+  them, so about `8000` nodes with the cut cells, a little under half of the pool.
++ When the pool is full, no cell is cut more, and one line is written
+  (`[Modio Cells] pool full`). The walk goes on with the cells that it has.
++ After the pool is made, no call of the map, the search or the guide
+  makes garbage (the test of the garbage of each, as now).
+
+### 13.8 The numbers that were of a cell of 1 m
+
+| No. | Number | Now | What it becomes |
+| --- | --- | --- | --- |
+| 1 | `COVER` | `0.5` | Goes (13.2) |
+| 2 | `INSET`, `REACH` | `0.25`, `0.3` | Go; the place to stand at is the middle of the leaf (13.2) |
+| 3 | `EDGE` | `0.1` | A leaf with its middle within this of the side of a box is not a floor; kept for a leaf of 1 m, and half the size of the leaf for the others (to be tested, D3) |
+| 4 | `SAMPLE` | `0.125` | Kept; it is a distance in m, and is the least leaf over 2 |
+| 5 | `ROOM` | `8` | Kept: cells of 1 m past the boxes, each way |
+| 6 | `RUN_COST` | `0.28` | Kept, for 1 m |
+| 7 | `CORNER` | `1.414` | Goes (13.3) |
+| 8 | `MOST_STEPS` | `64` | Is read again: the most joins of a leaf (13.3) may be 16 on one side, so the number is to be as large as the most that the tree gives (a test finds it) |
+| 9 | `HEAP_ROOM`, `WAY_ROOM` | `32768`, `512` | Set from the pool (13.7) |
+| 10 | `MARKS_MOST` | `6000` | Set from the number of floor leaves that the 3 levels give (`840` the most, with `4` panels of side to a leaf, so a little over `6000`; to be read) |
+| 11 | `AROUND`, `AROUND_UP` | `12`, `3` | They count cells of 1 m round the body; they are made m (`12` and `3`) |
+| 12 | `HEIGHT_ROOM`, `PLACE_ROOM` | `0.3`, `0.9` | Kept; they are m |
+| 13 | `FEET`, `FEET_ROOM` | `0.055`, `0.05` | Kept |
+| 14 | The digits of the look round, `U` and `D` | 1 cell | Made the leaf of the body and the leaves round it; set in the task |
+
+### 13.9 Decisions that the master makes
+
+| No. | Decision | The proposal | Why |
+| --- | --- | --- | --- |
+| D1 | The gap that is taken as the same plane | `SNAP 0.05` | The gap of 12.2; the biggest gap in the levels is `0.031` |
+| D2 | The least leaf | `0.25` (2 cuts) | The master's word; every face of the levels is on a step of `0.25` |
+| D3 | The place to stand at on a leaf of `0.25` | The middle, with a test on the PC for a leaf next to an edge | The body is `0.3` wide; the leaf is `0.25` |
+| D4 | A face off the steps | The nearest step, and one line in the log | The levels have none; the panels keep the real faces |
+| D5 | The pool | `16384` nodes; when full, no more cuts | A little over twice what the levels need |
+| D6 | The number of a leaf | `root * 73 + node` | Stable when other roots are cut |
+| D7 | The old cell code | Ended in the last step, after the new cells are judged | The old and the new are side by side until then |
+
+### 13.10 How the new cells are judged
+
+The measure of chapter 12 and the base of `docs/base_cell_version_2026-12-15.md`
+are the judge. These are proposals, and the master sets them:
+
+| No. | Reading | The base | The aim |
+| --- | --- | --- | --- |
+| 1 | Floor panels, over the real top, the mean | `0.11` to `0.12` | `0.00`, and the most `0.05` |
+| 2 | Floor panels, out past the box, the most | `0.451` | `0.00` |
+| 3 | Seen tops covered, the mean | `0.55` to `0.71` | `0.80` or more |
+| 4 | Seen sides covered, the mean | `0.60` to `0.65` | `0.80` or more |
+| 5 | Tops with no panel | `1`, `1`, `5` | `0` |
+| 6 | The runs of each level that clear, in 3 | `3`, `2`, `3` | Not less than the base, in 3 runs |
+| 7 | The mean seconds of the clears | `25.4`, `27.3`, `35.0` | Not more than the base by `10` of 100 |
+| 8 | The different routes in 3 runs | `3`, `3`, `3` | `2` or more |
+| 9 | The mean frame time | `0.010` to `0.012` | `0.020` or less |
+
+### 13.11 The order of the work, and what is not done
+
++ The order: the tree of cuts and the pool (on the desk levels, no
+  garbage); the solid and floor leaves; the joins; the ways; the search;
+  the guide, the eye and the seen flags; the panels; the switch of
+  `CellWalkEdge` to the new map, with the reading of 13.10 on the PC; the
+  end of the old cell code and its tests.
++ Not done here: a box that is turned, a slope, a collider that is not a
+  box (12.6); the crossing by pieces and points (`Crossing`, `Pieces`,
+  `PieceCrossing`), which the cells never used; a leaf under `0.25`.
++ Not changed here: the rules of the jump run (`TASK-094`), the dead end
+  after a landing (`TASK-100`), and the number `half` of 11.7.17 (the
+  spec says `0.3`, the code `0.45`). They are noted in the task list.
