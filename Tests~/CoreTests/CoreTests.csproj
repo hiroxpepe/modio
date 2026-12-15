@@ -35,6 +35,8 @@
     <Compile Include="..\..\Scripts\Core\SightLimit.cs" />
     <Compile Include="..\..\Scripts\Core\Line.cs" />
     <Compile Include="..\..\Scripts\Core\Chance.cs" />
+    <Compile Include="..\..\Scripts\Core\RunEnd.cs" />
+    <Compile Include="..\..\Scripts\Core\RunJudge.cs" />
     <Compile Include="..\..\Scripts\Core\Habit.cs" />
     <Compile Include="..\..\Scripts\Core\GoalWay.cs" />
     <Compile Include="..\..\Scripts\Core\TopWay.cs" />
@@ -154,6 +156,7 @@
     <Compile Include="CellSearchLineTests.cs" />
     <Compile Include="ChanceTests.cs" />
     <Compile Include="CellSearchChanceTests.cs" />
+    <Compile Include="RunJudgeTests.cs" />
     <Compile Include="StubMindTests.cs" />
     <Compile Include="MindReportTests.cs" />
     <Compile Include="CellGuideMindTests.cs" />
