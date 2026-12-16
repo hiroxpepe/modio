@@ -30,12 +30,19 @@ namespace Modio.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Properties [noun, adjective]
+
+        /// <summary>How many leaves have been marked (a leaf marked twice is counted once).</summary>
+        public int Count { get; private set; }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
         /// <summary>Marks a leaf.</summary>
         public void Set(int leaf) {
-            if (leaf >= 0 && leaf < _marked.Length) {
+            if (leaf >= 0 && leaf < _marked.Length && !_marked[leaf]) {
                 _marked[leaf] = true;
+                Count++;
             }
         }
 

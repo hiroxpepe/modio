@@ -114,7 +114,7 @@ change in as a commit.
 + [x] TASK-108 [PHASE-06]: Join the floor leaves that have a side in common (13.3)
 + [x] TASK-109 [PHASE-06]: Make the four ways over the leaves, at the cost of the true distance, and end the wrong climb of TASK-103 (13.3)
 + [x] TASK-110 [PHASE-06]: Search the way over the leaves with no garbage (13.4)
-+ [ ] TASK-111 [PHASE-06]: Move the guide, the eye and the seen flags to the leaves (13.5)
++ [x] TASK-111 [PHASE-06]: Move the guide, the eye and the seen flags to the leaves (13.5)
 + [ ] TASK-112 [PHASE-06]: Put the panels on the true faces of the leaves, in the place of TASK-104 (13.5)
 + [ ] TASK-113 [PHASE-06]: Switch CellWalkEdge to the cell tree and judge it by 13.10 on the PC
 + [ ] TASK-114 [PHASE-06]: End the old cell code and its tests (D7 of 13.9)
@@ -4296,7 +4296,16 @@ Part B-2 of `TASK-111` is made: `LeafMarks`, `LeafKnown` and the guide with Home
 + The flags of done, looked round, stood in and blocked are on the leaves of the known tree and pass to the children when a leaf is cut (`LeafMarks`).
 + A way to an edge of no steps (the place is within 0.25 m of the leaf of the body) makes the edge done. The body is already as near as it can be.
 + The eye was slow (about 6 s for a level). `Sees` now follows the line from leaf to leaf, the eye looks only at the leaves within 1.5 m of a box (given by `LeafKnown`), leaves that are deep in a box are left out, and the roots that are out of the cone are left out first. A level now takes 1 to 3 s in the test. The cost of a mark is to be judged on the PC in `TASK-113`.
-+ Not made yet (part B-3): the mind and the habits, the tops, the trips, the look toward Home and the notes of `putAround` and `putEnd`.
+
+### Step for TASK-111b-3 (2026-12-16)
+
+Part B-3 of `TASK-111` is made, and with it the whole of `TASK-111`: the mind, the habits, the tops, the trips, the look toward Home and the notes are in `LeafGuide`. `GoalWay`, `EdgeWay` and `LookWay` are public. `LeafMarks` has `Count`. The inner classes `EdgeScore` and `TopGoal` are new. 19 tests in `LeafGuideMindTests` (the habit note with a seed, with no seed and with no mind; the six cases of the top; the trip; the note of the end; the note of a turn; level 1 with each edge way from 1 to 4; levels 2 and 3 with a look way; no garbage).
+
++ I decided this myself: a world that is made in a test needs air over the highest box inside the range of the tree (3 m), or the body is out of the tree and the guide says nothing.
++ I decided this myself: the end note counts the known floor leaves and the edges only when the guide has a `LeafKnown`; with a tree alone they are 0.
++ I decided this myself: Home is given in the end note as whole numbers, rounded down.
++ Not covered by a test: the trip with a Goal way of 2 (it needs two jumps on the way to Home), and the ways 1 to 4 of Edge on levels 2 and 3 (level 1 has each of them; levels 2 and 3 have one habit).
++ Seen in a full run of the tests: an old zero-garbage test of `CellGuide` (`Next_WhileWalkingTheWay_MakesNoGarbage`) failed once in two runs and passed alone; it is of the same kind as the tests that sometimes fail, and its cause is not known.
 
 ### TASK-111
 
@@ -4320,7 +4329,16 @@ Chapter 13, 13.5: the eye, the seen flags and the guide on the leaves. This task
 + `LeafGuide` gets a second constructor, `LeafGuide(LeafKnown known)`, with Home not known: `HomeKnown` is false, `SeeHome(home_x, home_z)` makes it true, and `LookHalfYaw` is 90. With Home not known, the guide takes the nearest edge leaf by cost (`LeafSearch.Nearest`; first the leaves not stood in, then all) that is not done and not blocked. When it is the leaf of the body, the body is turned round (`Look`: eight directions of 45 degrees; the turn stops at `AIM_ROOM` 4; a look for an edge in another leaf is made every `TURN_LOOK` 12 calls) and the leaf is then done. When it is another leaf, the way to its place to stand at is walked as with Home known; with no way, the leaf is blocked. With no edge left, the note says `no edge to go to` once.
 + Tests. `LeafKnownTests`: at the start no box is known; a box that is seen is put in the known tree only to its span (a box 10 m long that is seen from a short reach is not known far from the eye); a box that is not seen is not known; `SeesColumn` is false behind the eye and true ahead. `LeafGuideSeekTests`: on the three desk levels the known tree starts empty, the eye is made each frame (reach 20, half yaw 90, half pitch 45), `SeeHome` is called when `SeesColumn` is true, and the NPC gets to Home; the leaf behind the body is not seen at the first look; a run makes no garbage.
 
-**Part B-3: the mind, the habits, the tops, the trips and the notes (TASK-111b-3).** Written in detail when part B-2 is pushed. They are the rules G and H of 11.7: the edge ways 0 to 4, the tops that can be climbed, the trips to an edge, the look toward Home, and the notes of `putAround` and `putEnd`.
+**Part B-3: the mind, the habits, the tops, the trips and the notes (TASK-111b-3).** The rules G and H of 11.7 over the leaves, with the same classes `Habit`, `GoalWay`, `TopWay`, `StubMind`, `MindReport` and `Look`.
+
++ The habit. With a mind, each call of `Next` takes `_goal_way`, `_edge_way` and `_look_way` from `Habit.Of(seed, point, ways)`, `_look.LeftOnTie = (_look_way == 1)`, and `_wants_top = TopWay.Wants(curiosity, fatigue)`. The first call gives the note `doors fear N fatigue N;` then `seed N;` (only when the seed is not 0) then `habit G E L; curiosity N;`, in whole percent as `CellGuide` gave it. `GoalWay`, `EdgeWay` and `LookWay` are public (get only); with no mind all three are 0.
++ The edge ways (rule G). With a want for the top, the top is tried first (below). Then way 0, or way 2 while Home is not known: the nearest edge leaf by cost (`LeafSearch.Nearest`). Ways 1 to 4: `LeafSearch.Best` with the score of `EdgeScore`: way 1 is the cost taken from zero (the edge that costs the most wins); way 2 is the square of the distance from the middle of the leaf to Home; way 3 is the turn, in degrees, from the heading to the line from the place to stand at of the leaf of the body to that of the edge leaf; way 4 is the number of the eight points outside its sides that are not seen, taken from zero (the edge with most unseen wins).
++ The look round. On the first turn of a place: with `_look_way` 3 and Home known, the heading toward Home is the side to turn to first (`Look.Next` with toward); with `_look_way` 2 the side behind (`heading + 180`).
++ The top (rule H). `TopGoal`: a floor leaf that is seen, whose bottom (`LowUp`) is `TopWay.CLIMB_VIEW` (0.5) or more over the bottom of the leaf of the body (less 0.001), that is not stood in, not done and not blocked. `topFind` takes the nearest by cost and keeps it only when the way to it (`LeafSearch.Find` to its place to stand at, put in `_view_way`) has a Climb step. With the want to climb: while Home is not known the top is the edge that is gone to (the note says `top;`); with Home known and a way to it, the way to the top takes the place of the way to Home (`topTrip`, the note says `top;`). A walk that fails on the way to a top blocks that top.
++ The trip (rule G). With Home known, a way to it and `_goal_way` not 0: when `GoalWay.TakesTrip(way, home_steps, home_jumps, edge_steps, trips)` is true for the way to the edge that `pickEdge` gives, the way to the edge takes the place (the note says `trip;`), at most `GoalWay.MOST_TRIPS` times in a run.
++ Home known and no way to it, with a known tree (`LeafGuide(LeafKnown)` after `SeeHome`): the guide goes to the edges as with Home not known, and ends only when no edge is left. With no `LeafKnown` it ends at once, as in B-1.
++ The notes. A turn gives `unseen N DDDDDDDD edges N fresh N` after its words (the eight points as 0 for seen and 1 for not seen; the edge leaves within 3 m of the body that are not done and not blocked, and how many of them are not stood in). When the guide ends with no way, the note adds `known N edges N done N blocked N home (x,z)` (the floor leaves that are seen; the floor leaves that are edges; the leaves marked done and blocked; Home as whole numbers). `LeafMarks.Count` gives the number of leaves that are marked.
++ Tests (`LeafGuideMindTests`, small worlds, the first call of `Next` and a few more): the habit note with a seed, with no seed, with no mind, no habit in the second note; no garbage after the first calls with a seed; the six cases of the top (the want holds with a block and Home not known; with Home known; the want does not hold; no mind; no block gives an edge and not a top); the note of the end holds the counts; the edge ways 1 to 4 each pick an edge on a strip with two edges (the way 1 takes the one that is further off, way 2 the one nearer to Home); the three levels are walked with a mind of a seed for each edge way. Each is made in the test, none takes 0.1 s except the three levels.
 
 ### TASK-112
 

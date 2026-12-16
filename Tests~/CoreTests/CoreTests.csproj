@@ -157,6 +157,7 @@
     <Compile Include="LeafEyeTests.cs" />
     <Compile Include="LeafKnownTests.cs" />
     <Compile Include="LeafGuideSeekTests.cs" />
+    <Compile Include="LeafGuideMindTests.cs" />
     <Compile Include="LeafGuideTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />

@@ -3135,6 +3135,16 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   in eight directions, and goes on to the next one, until Home is seen. The
   eye follows its line from leaf to leaf, and looks only at the leaves that are
   within 1.5 m of a box of the world.
++ **Made in TASK-111b-3.** The guide over the leaves has the mind and the
+  habit of 11.7: the three ways of the habit come from the seed, the want of
+  the top from the doors, and the first call writes them in the note. The edge
+  is taken by the way of Edge (the nearest by cost, the one that costs most, the nearest
+  to Home, the least turn, or the most not seen round it), a seen top that is
+  0.5 m or more over the stand of the body is gone to first when it is wanted
+  and the way to it has a climb, and with Home known the body may go to an edge
+  first (the trip, at most two times). With Home known and no way to it, the
+  guide goes to the edges, and ends only when none is left, with the counts in
+  its note.
 + **The panels** (11.7.17) are the true faces of the leaves: a panel on the
   top of each seen floor leaf, and a panel on each side of a solid leaf
   that is joined to a seen floor leaf. A panel is a square of the leaf
