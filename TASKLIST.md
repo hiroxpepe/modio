@@ -109,7 +109,7 @@ change in as a commit.
 + [ ] TASK-103 [PHASE-06]: Take away the top height of a climb, so a wall of any height is a way and costs by its rise
 + [ ] TASK-104 [PHASE-06]: Put the panels on the side of a wall that is climbed, as bright when in view and pale when seen
 + [x] TASK-105 [PHASE-06]: Build the instrument that measures the boxes and the panels, before the cells are made from the objects
-+ [ ] TASK-106 [PHASE-06]: Make the cell tree of chapter 13: cut a cell of 1 m by the faces of the boxes, down to 0.25 m, in a fixed pool
++ [x] TASK-106 [PHASE-06]: Make the cell tree of chapter 13: cut a cell of 1 m by the faces of the boxes, down to 0.25 m, in a fixed pool
 + [ ] TASK-107 [PHASE-06]: Find the solid leaves and the floor leaves of the cell tree (13.2)
 + [ ] TASK-108 [PHASE-06]: Join the floor leaves that have a side in common (13.3)
 + [ ] TASK-109 [PHASE-06]: Make the four ways over the leaves, at the cost of the true distance, and end the wrong climb of TASK-103 (13.3)
@@ -4176,6 +4176,8 @@ Files: `Scripts/Core/CellTree.cs`, `Tests~/CoreTests/CellTreeTests.cs`, `Tests~/
 **On the PC.** Nothing: this task has no Unity part.
 
 Not made in this task: the solid leaf, the floor, the joins, the ways, the search, the guide, the panels, the log line for `Full` (it is written in `Runtime` when the tree is switched in, `TASK-113`), and the table for a range that is very large (a table of the cut roots only, when a level needs it).
+
+Step for TASK-106 (2026-12-16). The spec (chapter 13) and this task were written first. The RED was the class with the constructor and the members that give `0`, `false` or `NO_LEAF`, with the 21 tests and the `csproj` lines: it built, and 18 of the tests failed on real numbers. Then the GREEN was written in `Scripts/Core/CellTree.cs` and the 21 tests pass. The three desk levels make 7,070, 7,394 and 7,483 nodes and 7,903, 10,808 and 10,570 leaves, with no face off the steps, and the pool of 16,384 is not full. `Find`, `IsLeaf`, `Size`, the three `Low` members and `Learn` make 0 bytes after the constructor. The rules of the code made these changes: the private methods are `part`, `inside`, `meets`, `off` and `cut`, the one-letter names are `child_number`, `second_number` and `inner`, the private constants are in a section before the public ones, and the calls to `meets` have named arguments. The tests of Core are 681 and the tests of the rules are 106, all green in the last runs. The test `Next_WhenTheWantHolds_AndATopIsInView_MakesNoGarbage` of the guide fails now and then, also in the build without `CellTree` (the guide does not use it), and the cause is not known. This task is all in Core: nothing was done on the PC.
 
 ### TASK-107
 
