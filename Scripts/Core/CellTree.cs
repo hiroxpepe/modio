@@ -54,6 +54,9 @@ namespace Modio.Core {
         /// <summary>How many boxes can be learned after the start.</summary>
         public const int LEARN_ROOM = 4096;
 
+        /// <summary>The most leaves that a root cell of 1 m can have: 8 children, each cut into 8.</summary>
+        public const int LEAVES_IN_ROOT = 64;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -161,6 +164,50 @@ namespace Modio.Core {
             }
             _box_count++;
             return cut(x: box[0], y: box[1], z: box[2], size_x: box[3], size_y: box[4], size_z: box[5]);
+        }
+
+        /// <summary>
+        /// Puts the numbers of the leaves of the root cell of 1 m at (across, up, ahead) in leaves, and gives how many
+        /// (at most LEAVES_IN_ROOT). A root that is not in the range gives 0. Makes no garbage.
+        /// </summary>
+        public int LeavesIn(int across, int up, int ahead, int[] leaves) {
+            if (across < _low_across || across >= _low_across + _count_across
+                || up < _low_up || up >= _low_up + _count_up
+                || ahead < _low_ahead || ahead >= _low_ahead + _count_ahead) {
+                return 0;
+            }
+            int root = (((across - _low_across) * _count_up) + (up - _low_up)) * _count_ahead + (ahead - _low_ahead);
+            int number = root * NODES_PER_ROOT;
+            int node = _root_node[root];
+            if (node == NOT_CUT) {
+                leaves[0] = number;
+                return 1;
+            }
+            int first = _first_child[node];
+            int at = 0;
+            for (int child_number = 0; child_number < CHILDREN; child_number++) {
+                if (_first_child[first + child_number] == NOT_CUT) {
+                    leaves[at++] = number + 1 + child_number;
+                    continue;
+                }
+                for (int second_number = 0; second_number < CHILDREN; second_number++) {
+                    leaves[at++] = number + 9 + (CHILDREN * child_number) + second_number;
+                }
+            }
+            return at;
+        }
+
+        /// <summary>The number of the cell that the leaf was cut from, or NO_LEAF for the leaf of a root.</summary>
+        public int Parent(int leaf) {
+            if (leaf < 0 || leaf / NODES_PER_ROOT >= _roots) {
+                return NO_LEAF;
+            }
+            int root_number = (leaf / NODES_PER_ROOT) * NODES_PER_ROOT;
+            int node = leaf - root_number;
+            if (node == 0) {
+                return NO_LEAF;
+            }
+            return node <= CHILDREN ? root_number : root_number + 1 + ((node - 9) / CHILDREN);
         }
 
         /// <summary>The leaf at a point (the low side of a leaf is in it, the high side is not), or NO_LEAF.</summary>

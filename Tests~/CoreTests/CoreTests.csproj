@@ -27,6 +27,8 @@
     <Compile Include="..\..\Scripts\Core\ILeafGoal.cs" />
     <Compile Include="..\..\Scripts\Core\ILeafScore.cs" />
     <Compile Include="..\..\Scripts\Core\LeafSearch.cs" />
+    <Compile Include="..\..\Scripts\Core\LeafSeen.cs" />
+    <Compile Include="..\..\Scripts\Core\LeafEye.cs" />
     <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
     <Compile Include="..\..\Scripts\Core\ICellGoal.cs" />
     <Compile Include="..\..\Scripts\Core\CellWalk.cs" />
@@ -147,6 +149,9 @@
     <Compile Include="CellTreeReachTests.cs" />
     <Compile Include="LeafWaysTests.cs" />
     <Compile Include="LeafSearchTests.cs" />
+    <Compile Include="CellTreeLeavesInTests.cs" />
+    <Compile Include="LeafSeenTests.cs" />
+    <Compile Include="LeafEyeTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />
     <Compile Include="DeskWorld.cs" />

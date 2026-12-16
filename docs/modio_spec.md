@@ -3114,6 +3114,12 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   the body is in, as in 11.4. A leaf that the NPC stood on is never
   taken from under it: the floor leaves of the same place are found again
   from the children.
++ **Made in TASK-111a.** The flag is kept for each leaf number, and the flag
+  of a leaf is read from the leaf and from each cell above it, so a cut leaf
+  gives its flag to its children with no hook in `Learn`. The eye marks a leaf
+  when the middle of the leaf is in the cone and the line to it, in steps of
+  `0.125` m, meets no other solid leaf. A solid leaf that is the end of the
+  line is seen, so the face of a wall is seen.
 + **The panels** (11.7.17) are the true faces of the leaves: a panel on the
   top of each seen floor leaf, and a panel on each side of a solid leaf
   that is joined to a seen floor leaf. A panel is a square of the leaf

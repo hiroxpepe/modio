@@ -4277,9 +4277,22 @@ Files: `Scripts/Core/LeafSearch.cs`, `Scripts/Core/ILeafGoal.cs`, `Scripts/Core/
 
 Step for TASK-110 (2026-12-16). `LeafSearch` is made over `LeafWays`. The RED had 10 of 12 tests failing on the shell; the GREEN had 2 wrong tests of mine (a goal made in a loop, which is garbage of the test; and the jump of 4 steps that costs less than the jump of 3 and a run), mended. The old `CellSearch` stays till TASK-114. The cost is kept in `float` here.
 
+### Step for TASK-111a (2026-12-16)
+
+Part A of `TASK-111` is made: `CellTree.LeavesIn` and `CellTree.Parent`, `LeafSeen` and `LeafEye` (new files `LeafSeen.cs` and `LeafEye.cs`), and 21 tests in `CellTreeLeavesInTests`, `LeafSeenTests` and `LeafEyeTests`. Core 767 of 767. The task stays open for part B, the guide.
+
 ### TASK-111
 
-Chapter 13, 13.5: the guide, the eye and the seen flags on the leaves; the flags of a cut leaf go to its children; a new box (`Learn`) cuts only the leaves it cuts, and the way is found again. Written in detail when `TASK-110` is done.
+Chapter 13, 13.5: the eye, the seen flags and the guide on the leaves. This task is made in two parts, and each part is one push.
+
+**Part A: the seen flags and the eye (TASK-111a).**
+
++ `CellTree` gets two small members. `public int LeavesIn(int across, int up, int ahead, int[] leaves)` puts the numbers of the leaves of the root cell of 1 m at (across, up, ahead) in `leaves` (most `LEAVES_IN_ROOT` 64) and gives how many; a root that is not in the range gives 0. `public int Parent(int leaf)` gives the leaf number of the cell that the leaf was cut from (`root * 73` for a child of the root, `root * 73 + 1 + (node - 9) / 8` for a child of a child), or `NO_LEAF` for a root.
++ `LeafSeen(CellTree tree)` in `Scripts/Core/LeafSeen.cs`: two flag arrays of `tree.LeafRoom`, one for seen and one for in view now. `Mark(leaf)`, `MarkView(leaf)`, `ClearView()`, `IsSeen(leaf)` (true when the leaf or any cell above it is marked: this is how a cut leaf gives its flag to the children, so no hook in `Learn` is needed), `IsInView(leaf)` (true only when the leaf is a seen leaf that is marked in view). Zero garbage.
++ `LeafEye(CellTree truth, LeafSeen seen)` in `Scripts/Core/LeafEye.cs`: `static bool Contains(...)` is the cone of `SeenCells.Contains` asked of the middle of a leaf (reach, half yaw, half pitch, look down); `bool Sees(...)` walks the line from the eye to the middle of the leaf in steps of `0.125` m and is false when a point of the line is in another leaf that is solid; `void Mark(...)` goes over the cells of 1 m round the eye (the same loops as `SeenCells.Mark`), asks `LeavesIn` for each, and marks the leaves that are in the cone, not yet seen and seen from the eye; `void View(...)` clears the view and marks the seen leaves that are in the cone and seen from the eye now. Zero garbage (the leaf list is made once).
++ Tests (`CellTreeLeavesInTests`, `LeafSeenTests`, `LeafEyeTests`) on made worlds: a floor box and a wall box, 8 tests each at most. Named numbers: `LeavesIn` of a cell with no cut gives 1 and of a cell cut once gives 8; `Parent` of leaf `n * 73 + 3` is `n * 73`; a flag on a leaf is seen on its children after a `Learn` that cuts it; a wall between the eye and a leaf stops the sight; a leaf behind the eye is not seen; 20 calls of `Mark` and `View` make no garbage.
+
+**Part B: the guide (TASK-111b).** Written in detail when part A is pushed. In short: `LeafGuide` over `LeafSearch`, `LeafWays`, `LeafSeen` and `LeafEye`, with the same rules as `CellGuide` (11.7: edges, look round, doors, mind, notes), and `LeafWalk` for the `LeafStep` of a way.
 
 ### TASK-112
 
