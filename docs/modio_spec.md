@@ -3096,6 +3096,12 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   `0.5` and the low corner is moved by `0.5` in each way where the bit of
   `c` is set; for `node` 9 to 72 the size is `0.25` and the corner is moved
   by `0.5` for the bits of `c` and by `0.25` for the bits of `d`.
++ Made in TASK-110 (`LeafSearch`): the arrays of the search have one place for each leaf number (`CellTree.LeafRoom`, the roots
+  times 73), not one for each node of the pool, so no table of leaf numbers is needed; a level much larger than the desk levels
+  may need such a table, and that is to be asked when it is met. The goal of `Find` is a point: a floor leaf holds it when the
+  point is in the leaf, or out of it by not more than `0.25` (`GOAL_MARGIN`, how far in from the edge the place to stand at is), as a point on
+  the edge of a top has no floor leaf of its own. The start must be a floor leaf. The doors, the line and its give, the chance
+  (`Chance.Unit` with the leaf number as the cell) and `BAND` are as in 11.7.10 and the route spec 5.
 
 ### 13.5 What the NPC has seen
 

@@ -113,7 +113,7 @@ change in as a commit.
 + [x] TASK-107 [PHASE-06]: Find the solid leaves and the floor leaves of the cell tree (13.2)
 + [x] TASK-108 [PHASE-06]: Join the floor leaves that have a side in common (13.3)
 + [x] TASK-109 [PHASE-06]: Make the four ways over the leaves, at the cost of the true distance, and end the wrong climb of TASK-103 (13.3)
-+ [ ] TASK-110 [PHASE-06]: Search the way over the leaves with no garbage (13.4)
++ [x] TASK-110 [PHASE-06]: Search the way over the leaves with no garbage (13.4)
 + [ ] TASK-111 [PHASE-06]: Move the guide, the eye and the seen flags to the leaves (13.5)
 + [ ] TASK-112 [PHASE-06]: Put the panels on the true faces of the leaves, in the place of TASK-104 (13.5)
 + [ ] TASK-113 [PHASE-06]: Switch CellWalkEdge to the cell tree and judge it by 13.10 on the PC
@@ -4268,7 +4268,14 @@ Step for TASK-109 (2026-12-16). `LeafWays` is made, with `LeafStep`, and `CellTr
 
 ### TASK-110
 
-Chapter 13, 13.4: the search over the leaves with the arrays made once (zero garbage), `Far` by the straight distance in m, the chance of the cost kept by the number of the leaf. Written in detail when `TASK-109` is done.
+Chapter 13, 13.4: the search over the leaves: the way of least cost to a goal point, the nearest leaf and the goal leaf with the least score, with the doors, the line and its give, and the chance of the old `CellSearch`. No garbage after the start. Not made here: the guide, the eye, the seen flags.
+
+Files: `Scripts/Core/LeafSearch.cs`, `Scripts/Core/ILeafGoal.cs`, `Scripts/Core/ILeafScore.cs` (new), `Scripts/Core/CellTree.cs` (`LeafRoom`), `Tests~/CoreTests/LeafSearchTests.cs` (new), `Tests~/CoreTests/CellTreeReachTests.cs` (one test), and the lines in `CoreTests.csproj`.
+
++ `LeafSearch(CellTree tree, LeafWays ways)`; `bool Find(int leaf, float goal_x, float goal_z, List<LeafStep>? way)`; `bool Best(int leaf, ILeafGoal goal, ILeafScore score, out int goal_leaf)`; `bool Nearest(int leaf, ILeafGoal goal, out int goal_leaf)`; properties `Doors`, `Seed`, `Given`.
++ Tests (14): the way over a flat floor by two corner runs; the start that holds the point; a point out of a leaf by less than `0.25`; the jump of four steps over a gap; a jump and a run when the goal is not on the landing; no way (false, give 2); a start that is not a floor leaf; the doors that refuse the jump (give 1); a seed; `Nearest` (two cases); `Best` (two scores); no garbage in 20 calls of `Find` and `Nearest`; and `LeafRoom` of the tree.
+
+Step for TASK-110 (2026-12-16). `LeafSearch` is made over `LeafWays`. The RED had 10 of 12 tests failing on the shell; the GREEN had 2 wrong tests of mine (a goal made in a loop, which is garbage of the test; and the jump of 4 steps that costs less than the jump of 3 and a run), mended. The old `CellSearch` stays till TASK-114. The cost is kept in `float` here.
 
 ### TASK-111
 

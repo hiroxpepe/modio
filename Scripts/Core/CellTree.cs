@@ -138,6 +138,9 @@ namespace Modio.Core {
         /// <summary>How many boxes are kept.</summary>
         public int Boxes => _box_count;
 
+        /// <summary>How many leaf numbers there can be: the roots times NODES_PER_ROOT. The arrays of a search have this room.</summary>
+        public int LeafRoom => _roots * NODES_PER_ROOT;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 

@@ -80,6 +80,15 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // LeafRoom
+
+        [Test]
+        public void LeafRoom_IsTheRootsTimesSeventyThree() {
+            var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f } }, across: 3, up: 2, ahead: 3);
+            Assert.That(tree.LeafRoom, Is.EqualTo(18 * CellTree.NODES_PER_ROOT));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
         /// <summary>The tree of the boxes, over the range from 0: 1 across, 1 up and 1 ahead if not said.</summary>
