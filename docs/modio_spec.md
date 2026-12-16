@@ -2936,8 +2936,8 @@ on the PC.
 
 ## 13. The world of objects (2026-12-15)
 
-**A draft. The master has not yet confirmed it: the decisions D1 to D7 (13.9)
-and the aims of 13.10 are his. No task and no code are made from it before he does.**
+**Confirmed by the master on 2026-12-16: the decisions D1 to D9 (13.9) and the
+aims of 13.10, all as proposed except D3 (13.2).**
 
 The master's word of 2026-12-15: make the cells from the objects (the
 prefabs), not from lines drawn in the air. The NPC moved a little off
@@ -2987,15 +2987,17 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   for `0.5` of the height (`COVER`) is not needed.
 + A leaf is a **floor** when it is not solid, the box under it has its top
   at the bottom of the leaf (within `SNAP`), the leaf is wholly on the
-  top of boxes, and the body at the place to stand at, with its feet at
+  top of boxes, the middle of the leaf is `INSET` (`0.25`) or more in from
+  the edge of the top of the box under it (13.2), and the body at the place to stand at, with its feet at
   the bottom of the leaf, meets no box (11.1.1).
 + The place to stand at is the middle of the leaf across and ahead, and
-  the bottom of the leaf up. The old rule that the place is `INSET`
-  (`0.25`) in from the side of the box, and may be `REACH` off the
-  middle, goes: a floor leaf is wholly on the top, so its middle is half
-  the size of the leaf in from every side. For a leaf of `0.25` that is
-  `0.125`, and the body is `0.15` from its middle (`BODY_WIDE`): it may
-  be a little over the edge. This is a thing to be tested on the PC (13.9, D3).
+  the bottom of the leaf up. The rule that the place is `INSET` (`0.25`)
+  in from the edge of the box under it stays (the master's word of
+  2026-12-16: always `0.25` or more in from the edge). So a leaf of
+  `0.25` at the edge of a top is no floor, and a top that is less than
+  `0.5` across has no floor. `REACH` goes, as the place is the middle of
+  the leaf. The task reads `StandPlace` for the exact rule where two
+  boxes with one top meet.
 + The rules of 11.1.1 (`Meets`, `Fits`, `BODY_HIGH`, `BODY_WIDE`) and of
   11.1.2 (the `RayBox`) are kept as they are: they ask the real boxes,
   not the cells.
@@ -3039,6 +3041,14 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   `1 + c` for a child and `9 + 8 * c + d` for a child of a child (`c`
   and `d` are the child numbers of 13.1). It is the same in every run,
   and does not change when other roots are cut.
++ The **number of a root** `(i, k, j)` in a range of roots is
+  `(i - low_across) * ups * aheads + (k - low_up) * aheads + (j - low_ahead)`,
+  where `ups` and `aheads` are the sizes of the range up and ahead. The
+  size and the low corner of a leaf are made from its number: the root
+  gives the low corner of the 1 m cube; for `node` 1 to 8 the size is
+  `0.5` and the low corner is moved by `0.5` in each way where the bit of
+  `c` is set; for `node` 9 to 72 the size is `0.25` and the corner is moved
+  by `0.5` for the bits of `c` and by `0.25` for the bits of `d`.
 
 ### 13.5 What the NPC has seen
 
@@ -3080,15 +3090,21 @@ goes through a cell, it stays one cell of 1 m, as it is now.
 
 ### 13.7 The pool, and no garbage
 
-+ The leaves and the cut cells (the nodes) are in one pool that is made
-  once, as large as the most that a level may need. A node has: the
-  number of its parent, the number of its first child (the children are
-  side by side, so one number is enough), its size, its low corner and
-  its flags (solid, floor, seen).
-+ The pool has `16384` nodes. A count made once on the desk, on the three levels
-  (a cut where a face is inside a cell, down to `0.25`) gave `6647`,
-  `6947` and `7020` leaves in the roots near the boxes and one layer over
-  them, so about `8000` nodes with the cut cells, a little under half of the pool.
++ The cut cells (the nodes) are in one pool that is made once. A root
+  that is not cut has no node: it is a leaf of 1 m that is known by its
+  number. The first cut of a root makes the node of the root and the 8
+  nodes of its children (9 nodes); each cut of a child makes 8 more. A
+  node has the number of its first child (the children are side by side,
+  so one number is enough; none for a leaf) and its flags (solid, floor,
+  seen). The size and the low corner of a leaf come from its number
+  (13.4), so they are not kept. A table from the number of a root to its
+  node is made once for the range of the roots.
++ The pool has `16384` nodes. A count made once on the desk, on the three
+  levels (the roots from the lowest face to the highest face in each way,
+  the cuts of 13.1), gave `7070`, `7394` and `7483` nodes, for `438`,
+  `442` and `443` cut roots: the pool is more than twice what a level
+  needs. A first count that kept a node for every root, cut or not, gave
+  `9257`, `12202` and `11940`: that is why a root that is not cut has no node.
 + When the pool is full, no cell is cut more, and one line is written
   (`[Modio Cells] pool full`). The walk goes on with the cells that it has.
 + After the pool is made, no call of the map, the search or the guide
@@ -3099,8 +3115,8 @@ goes through a cell, it stays one cell of 1 m, as it is now.
 | No. | Number | Now | What it becomes |
 | --- | --- | --- | --- |
 | 1 | `COVER` | `0.5` | Goes (13.2) |
-| 2 | `INSET`, `REACH` | `0.25`, `0.3` | Go; the place to stand at is the middle of the leaf (13.2) |
-| 3 | `EDGE` | `0.1` | A leaf with its middle within this of the side of a box is not a floor; kept for a leaf of 1 m, and half the size of the leaf for the others (to be tested, D3) |
+| 2 | `INSET`, `REACH` | `0.25`, `0.3` | `INSET` stays `0.25` (13.2); `REACH` goes |
+| 3 | `EDGE` | `0.1` | Goes: after the cuts a leaf middle is `0.125` or more from every face (a face within `SNAP` of a side is taken on the side) |
 | 4 | `SAMPLE` | `0.125` | Kept; it is a distance in m, and is the least leaf over 2 |
 | 5 | `ROOM` | `8` | Kept: cells of 1 m past the boxes, each way |
 | 6 | `RUN_COST` | `0.28` | Kept, for 1 m |
@@ -3113,13 +3129,16 @@ goes through a cell, it stays one cell of 1 m, as it is now.
 | 13 | `FEET`, `FEET_ROOM` | `0.055`, `0.05` | Kept |
 | 14 | The digits of the look round, `U` and `D` | 1 cell | Made the leaf of the body and the leaves round it; set in the task |
 
-### 13.9 Decisions that the master makes
+### 13.9 Decisions of the master (2026-12-16)
+
+All as proposed, except D3: the master's word is that the place is always
+`0.25` or more in from the edge.
 
 | No. | Decision | The proposal | Why |
 | --- | --- | --- | --- |
 | D1 | The gap that is taken as the same plane | `SNAP 0.05` | The gap of 12.2; the biggest gap in the levels is `0.031` |
 | D2 | The least leaf | `0.25` (2 cuts) | The master's word; every face of the levels is on a step of `0.25` |
-| D3 | The place to stand at on a leaf of `0.25` | The middle, with a test on the PC for a leaf next to an edge | The body is `0.3` wide; the leaf is `0.25` |
+| D3 | The place to stand at on a leaf of `0.25` | The middle, and `0.25` or more in from the edge of the top under it (the master's word) | The same as the old `INSET`; a leaf of `0.25` at the edge of a top is no floor |
 | D4 | A face off the steps | The nearest step, and one line in the log | The levels have none; the panels keep the real faces |
 | D5 | The pool | `16384` nodes; when full, no more cuts | A little over twice what the levels need |
 | D6 | The number of a leaf | `root * 73 + node` | Stable when other roots are cut |
@@ -3128,7 +3147,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
 ### 13.10 How the new cells are judged
 
 The measure of chapter 12 and the base of `docs/base_cell_version_2026-12-15.md`
-are the judge. These are proposals, and the master sets them:
+are the judge. The master took these as proposed on 2026-12-16:
 
 | No. | Reading | The base | The aim |
 | --- | --- | --- | --- |

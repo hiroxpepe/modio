@@ -109,6 +109,15 @@ change in as a commit.
 + [ ] TASK-103 [PHASE-06]: Take away the top height of a climb, so a wall of any height is a way and costs by its rise
 + [ ] TASK-104 [PHASE-06]: Put the panels on the side of a wall that is climbed, as bright when in view and pale when seen
 + [x] TASK-105 [PHASE-06]: Build the instrument that measures the boxes and the panels, before the cells are made from the objects
++ [ ] TASK-106 [PHASE-06]: Make the cell tree of chapter 13: cut a cell of 1 m by the faces of the boxes, down to 0.25 m, in a fixed pool
++ [ ] TASK-107 [PHASE-06]: Find the solid leaves and the floor leaves of the cell tree (13.2)
++ [ ] TASK-108 [PHASE-06]: Join the floor leaves that have a side in common (13.3)
++ [ ] TASK-109 [PHASE-06]: Make the four ways over the leaves, at the cost of the true distance, and end the wrong climb of TASK-103 (13.3)
++ [ ] TASK-110 [PHASE-06]: Search the way over the leaves with no garbage (13.4)
++ [ ] TASK-111 [PHASE-06]: Move the guide, the eye and the seen flags to the leaves (13.5)
++ [ ] TASK-112 [PHASE-06]: Put the panels on the true faces of the leaves, in the place of TASK-104 (13.5)
++ [ ] TASK-113 [PHASE-06]: Switch CellWalkEdge to the cell tree and judge it by 13.10 on the PC
++ [ ] TASK-114 [PHASE-06]: End the old cell code and its tests (D7 of 13.9)
 
 ## Detail
 
@@ -4122,3 +4131,80 @@ Files: `Scripts/Core/BoxSteps.cs`, `Scripts/Core/PanelCover.cs`, `Tests~/CoreTes
 Not made in this task: any change of the cells, the search or the panels.
 
 Step for TASK-105 (2026-12-15). The spec (chapter 12) and this task were written first. The RED was the two classes with empty bodies and the 25 tests: it built, and 18 of the tests failed on real numbers. Then the GREEN was written and the 25 tests pass. The names were put right for the naming rule (`biggest`, `Common`, `panel_low_first` and the like) in the code, the tests, the spec and this task. `Runtime/PanelAudit.cs` first failed to build in the editor (the type `Vector3` is in `Modio.Core` and in `UnityEngine`); the alias line of `UnseenTint` was put in, and `with` as a name was changed to `have`. On the PC, one run in each level gave the readings, and three runs in each level gave the base of the runs. All the numbers are in `docs/base_cell_version_2026-12-15.md`. The first push is `184d9e3`, the put right of the build is `4081ee1`.
+
+### TASK-106
+
+Chapter 13 of `docs/modio_spec.md` (confirmed by the master on 2026-12-16), 13.1, 13.4 and 13.7: the cell tree. It is the first step of the change that makes the cells from the objects. This task makes the tree of cuts, the pool and the numbers of the leaves. It makes no solid leaf, no floor and no way (those are `TASK-107` and after). The old cells (`CellMap` and the rest) are not touched.
+
+Files: `Scripts/Core/CellTree.cs`, `Tests~/CoreTests/CellTreeTests.cs`, `Tests~/CoreTests/CoreTests.csproj` (a `Compile Include` for each of the two files). The bodies of `TASK-107` to `TASK-114` are written one at a time, when the one before is done, from the real code of it.
+
+**The code (Core, pure, no garbage after the constructor).** `namespace Modio.Core`, `public sealed class CellTree`:
+
++ Constants: `public const float SNAP = 0.05f;` `public const int NODES_PER_ROOT = 73;` `public const int NO_LEAF = -1;`
++ `public CellTree(float[,] boxes, int low_across, int high_across, int low_up, int high_up, int low_ahead, int high_ahead, int most_nodes)`: the range of the roots (the high end is not in the range) and the size of the pool. `boxes` has 6 columns: the middle across, the bottom, the middle ahead, the size across, the size up, the size ahead (as `CellMap`). Each box is given to `Learn`. An empty range, or `most_nodes` under `0`, throws `ArgumentException`. All the arrays are made here, once: the nodes (the number of the first child, `-1` for a leaf), the table from the number of a root to its node (`-1` for a root that is not cut), and a small fixed stack for the cuts.
++ Properties: `int Nodes` (the nodes in use), `int Leaves` (the leaves over the whole range, a root that is not cut is one leaf), `int OffFaces` (the faces that `BoxSteps.Class(value, SNAP)` gives `OFF` for, added at each `Learn`), `bool Full` (true once a cut was not made because the pool had no room).
++ `public int Learn(float[] box)`: the rule of 13.1. A leaf is cut when the box is in it by more than `SNAP` in each of the three ways, and a face of the box is inside the leaf by more than `SNAP` from each side of it (the plane of that face, in its own way), and the size of the leaf is more than `0.25`. A cut makes 8 children of half the size; the child number `c` is `dx + 2 * dy + 4 * dz`. The first cut of a root makes the node of the root and the 8 nodes of the children (9 nodes); each later cut of a child makes 8 nodes. The leaves of one box are cut in the order of the number of the root, then of the child number `c` (0 to 7), and the children are cut again when the rule says so. When the pool has no room for a cut, the cut is not made and `Full` is true. It gives the number of leaves that it cut (0 when nothing changed). A part of the box outside the range of the roots is dropped.
++ `public int Find(float x, float y, float z)`: the number of the leaf that has the point, or `NO_LEAF` outside the range. The low side of a leaf is in it, the high side is not.
++ The number of a leaf is `root * NODES_PER_ROOT + node` (13.4): the number of a root of `(i, k, j)` is `(i - low_across) * ups * aheads + (k - low_up) * aheads + (j - low_ahead)`; `node` is `0` for the root, `1 + c` for a child and `9 + 8 * c + d` for a child of a child.
++ `public bool IsLeaf(int leaf)`, `public float Size(int leaf)`, `public float LowAcross(int leaf)`, `public float LowUp(int leaf)`, `public float LowAhead(int leaf)`: the size and the low corner are made from the number alone (13.4); `IsLeaf` is true only for a leaf that is in the tree now (its parents are cut, and it is not cut); a number outside the range, or `-1`, gives false.
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`, `[TestFixture]`, named arguments, each number within `0.0001`). A box is `{ middle across, bottom, middle ahead, size across, size up, size ahead }`. A tree with `A` means the range `0..1` in each way and `most_nodes` `16384`, unless it is said.
+
++ `Roots_WithNoBoxes_AreLeavesOfOneMetre`: the range across `0..2`, up `0..1`, ahead `0..2`, `new float[0, 6]`: `Nodes` `0`, `Leaves` `4`, `OffFaces` `0`, `Full` false; `Find(0.5f, 0.5f, 0.5f)` is `0`; `Find(0.5f, 0.5f, 1.5f)` is `73`; `Find(1.5f, 0.5f, 1.5f)` is `219` and its `LowAcross` and `LowAhead` are `1`, its `Size` is `1`
++ `Find_Outside_IsNoLeaf`: on that tree `Find(-0.1f, 0.5f, 0.5f)`, `Find(2f, 0.5f, 0.5f)`, `Find(0.5f, 1f, 0.5f)` and `Find(0.5f, 0.5f, 2f)` are `NO_LEAF`; `Find(0f, 0f, 0f)` is `0`
++ `Find_WithANegativeRange_UsesTheRootNumber`: the range across `-2..0`, up `0..1`, ahead `0..1`: `Find(-1.5f, 0.5f, 0.5f)` is `0`; `Find(-0.5f, 0.5f, 0.5f)` is `73` and its `LowAcross` is `-1`
++ `Constructor_WithAnEmptyRange_Throws`: `high_across` equal to `low_across` throws `ArgumentException`; so does `most_nodes` `-1`
++ `Box_OnTheLines_CutsNothing`: the range `0..2` in each way except up `0..1`; the box `{ 1f, 0f, 1f, 2f, 1f, 2f }`: `Nodes` `0`, `Leaves` `4`
++ `Face_AtHalf_CutsTheRootOnce`: `A`, the box `{ 0.5f, 0f, 0.5f, 1f, 0.5f, 1f }`: `Nodes` `9`, `Leaves` `8`; `Find(0.25f, 0.25f, 0.25f)` is `1` with `Size` `0.5`; `Find(0.75f, 0.25f, 0.25f)` is `2`; `Find(0.25f, 0.75f, 0.25f)` is `3`; `Find(0.25f, 0.25f, 0.75f)` is `5`; `Find(0.75f, 0.75f, 0.75f)` is `8`; `LowAcross(2)` is `0.5`, `LowUp(3)` is `0.5`, `LowAhead(5)` is `0.5`; `IsLeaf(0)` false, `IsLeaf(1)` to `IsLeaf(8)` true
++ `Face_AtQuarter_CutsTwice`: `A`, the box `{ 0.5f, 0f, 0.5f, 1f, 0.25f, 1f }`: `Nodes` `41`, `Leaves` `36`; `Find(0.1f, 0.1f, 0.1f)` is `9` with `Size` `0.25`; `Find(0.3f, 0.1f, 0.1f)` is `10`; `Find(0.1f, 0.3f, 0.1f)` is `11`; `Find(0.3f, 0.3f, 0.3f)` is `16`; `Find(0.6f, 0.1f, 0.1f)` is `17`; `Find(0.9f, 0.9f, 0.9f)` is `8` with `Size` `0.5`; `LowAcross(10)` is `0.25`, `LowUp(11)` is `0.25`, `LowAcross(17)` is `0.5`
++ `Face_NearASide_IsTakenOnTheSide`: `A`, the box `{ 0.5f, 0f, 0.5f, 1f, 0.52f, 1f }`: `Nodes` `9`, `Leaves` `8`, `OffFaces` `0`
++ `Face_OffTheSteps_CutsToAQuarterAndIsCounted`: `A`, the box `{ 0.5f, 0f, 0.5f, 1f, 0.4f, 1f }`: `Nodes` `41`, `Leaves` `36`, `OffFaces` `1`
++ `Box_NotInTheLeaf_DoesNotCutIt`: the range across `0..2`, up `0..1`, ahead `0..1`; the box `{ 1.4f, 0f, 0.5f, 0.4f, 0.5f, 1f }`: `Find(0.5f, 0.5f, 0.5f)` is `0`, `IsLeaf(0)` true, `Size(0)` is `1`; `Find(1.1f, 0.1f, 0.1f)` has `Size` `0.25`
++ `Learn_ANewBox_CutsOnlyTheLeavesItCuts`: the range across `0..2`, up `0..1`, ahead `0..1`, `new float[0, 6]`: `Learn` of `{ 0.5f, 0f, 0.5f, 1f, 0.5f, 1f }` gives `1`, `Nodes` `9`, `Leaves` `9`; then `Learn` of `{ 1.5f, 0f, 0.5f, 1f, 0.5f, 1f }` gives `1`, `Nodes` `18`, `Leaves` `16`; `Find(0.25f, 0.25f, 0.25f)` is still `1` and `Find(1.25f, 0.25f, 0.25f)` is `74`
++ `Learn_TheSameBoxAgain_ChangesNothing`: the tree of the half face above: `Learn` of the same box gives `0` and `Nodes` stays `9`
++ `Learn_ABoxThatCutsBelow_CutsTheLowerChildren`: `A` with the half face box, then `Learn` of `{ 0.5f, 0f, 0.5f, 1f, 0.25f, 1f }` gives `4`, `Nodes` `41`
++ `Pool_WithNoRoom_StopsCutting`: `A` with `most_nodes` `9` and the quarter box: `Full` true, `Nodes` `9`, `Leaves` `8`
++ `Pool_WithRoomForPart_StopsAtTheLast`: the same with `most_nodes` `40`: `Full` true, `Nodes` `33`, `Leaves` `29`; with `41`: `Full` false, `Nodes` `41`
++ `IsLeaf_OfOtherNumbers_IsFalse`: the half face tree: `IsLeaf(9)` false (its parent is not cut), `IsLeaf(73)` false (outside the range), `IsLeaf(-1)` false
++ `DeskLevels_FitThePool` (a `TestCase` for each of `1`, `2`, `3`): the boxes of `DeskLevel.Of(number)`; the range of the roots is, in each way, from the floor of the lowest face to the ceiling of the highest face (across and ahead a face is the middle moved by half the size, down and up; up a face is the bottom and the top); `most_nodes` `16384`: `Full` false; `Nodes` is `7070`, `7394`, `7483`; `Leaves` is `7903`, `10808`, `10570`; `OffFaces` is `0`
++ `Find_ManyCalls_MakeNoGarbage`: on the quarter box tree, after one call, 1000 calls of `Find` make 0 bytes (as in `BoxStepsTests`)
++ `Learn_OfABox_MakesNoGarbage`: the range across `0..2`, up `0..1`, ahead `0..1`; one `Learn` of the half box in root 0 first; then one `Learn` of a new box that cuts in root 1 makes 0 bytes, and 1000 calls of the same `Learn` make 0 bytes
++ The tests that are green stay green.
+
+**The order of the work.** The RED is the class with the constructor and the members that give `0`, `false` or `NO_LEAF` (and `Size` `0`), with the tests and the `csproj` lines: it builds, and the tests with real numbers fail. Then the GREEN is the rule of 13.1 and the numbers of 13.4. If the convention test refuses a word of the names, the word goes in `draft_words.md` and the work stops there (the master moves it). The numbers of `DeskLevels_FitThePool` come from a count made on the desk on 2026-12-16 (`13.7`); if the GREEN gives other numbers, the rule is read again before the numbers are changed.
+
+**On the PC.** Nothing: this task has no Unity part.
+
+Not made in this task: the solid leaf, the floor, the joins, the ways, the search, the guide, the panels, the log line for `Full` (it is written in `Runtime` when the tree is switched in, `TASK-113`), and the table for a range that is very large (a table of the cut roots only, when a level needs it).
+
+### TASK-107
+
+Chapter 13, 13.2: the solid leaves and the floor leaves of `CellTree` (the middle of a leaf in a box; a floor is a leaf that is wholly on a top, with its middle `0.25` or more in from the edge of the top, and the body meets no box there). Its files, signatures and test numbers are written when `TASK-106` is done, from the real code of it. Not made here: the joins, the ways, the search.
+
+### TASK-108
+
+Chapter 13, 13.3: the floor leaves that have a side in common (up to 4 of `0.5`, or 16 of `0.25`, on one side of a leaf of 1 m), and the corner joins when the two leaves at the sides fit the body. Written in detail when `TASK-107` is done. Not made here: the ways, the search.
+
+### TASK-109
+
+Chapter 13, 13.3: the four ways over the joined leaves (run, climb, drop, jump) at the cost of the true distance in m; `CORNER` goes. The wrong rule of `RayClimbs` (the note of `TASK-103`) ends here: a climb is asked with `RayReaches`, and the test of the pieces that are put one on the other is turned. Written in detail when `TASK-108` is done. Not made here: the search.
+
+### TASK-110
+
+Chapter 13, 13.4: the search over the leaves with the arrays made once (zero garbage), `Far` by the straight distance in m, the chance of the cost kept by the number of the leaf. Written in detail when `TASK-109` is done.
+
+### TASK-111
+
+Chapter 13, 13.5: the guide, the eye and the seen flags on the leaves; the flags of a cut leaf go to its children; a new box (`Learn`) cuts only the leaves it cuts, and the way is found again. Written in detail when `TASK-110` is done.
+
+### TASK-112
+
+Chapter 13, 13.5: the panels on the true faces of the leaves (a margin of `0.05` of the size of the leaf on each side), so the panels are over a face by none; it takes the place of `TASK-104`. Written in detail when `TASK-111` is done.
+
+### TASK-113
+
+Chapter 13, 13.10: `CellWalkEdge` goes over to the cell tree; the log line for `Full`; the reading of chapter 12 and the runs of `docs/base_cell_version_2026-12-15.md` are made again on the PC and set against the aims of 13.10. Written in detail when `TASK-112` is done.
+
+### TASK-114
+
+Chapter 13, D7 of 13.9: the old cell code (`CellMap`, `CellWay`, `CellSearch`, `CellGuide`, `CellEye`, `SeenCells` and the tests of them that the new cells take the place of) is ended after `TASK-113` is judged. Written in detail when `TASK-113` is done.
