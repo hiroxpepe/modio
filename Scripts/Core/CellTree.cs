@@ -144,6 +144,24 @@ namespace Modio.Core {
         /// <summary>How many leaf numbers there can be: the roots times NODES_PER_ROOT. The arrays of a search have this room.</summary>
         public int LeafRoom => _roots * NODES_PER_ROOT;
 
+        /// <summary>The number of the first root cell across.</summary>
+        public int FirstAcross => _low_across;
+
+        /// <summary>How many root cells there are across.</summary>
+        public int RootsAcross => _count_across;
+
+        /// <summary>The number of the first root cell up.</summary>
+        public int FirstUp => _low_up;
+
+        /// <summary>How many root cells there are up.</summary>
+        public int RootsUp => _count_up;
+
+        /// <summary>The number of the first root cell ahead.</summary>
+        public int FirstAhead => _low_ahead;
+
+        /// <summary>How many root cells there are ahead.</summary>
+        public int RootsAhead => _count_ahead;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 

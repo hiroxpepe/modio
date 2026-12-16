@@ -4287,6 +4287,17 @@ Part B of `TASK-111` is made in parts. Part B-1 is made: `LeafGuide` with Home k
 
 **Question for the master (found in B-1).** A leaf above a top is not cut by the box under it (13.1), so over the edge of a top that is not on a line of 1 m, a leaf of 1 m is over the edge and is not a floor: the band of the top that is within 0.5 m (up to 0.75 m) of such an edge has no floor leaf. Level 3, the platform at `y` 5 with its edge at `z` 22.5, shows it: the first floor leaf is at `z` 23.5. The guide goes round it today by looking for a floor leaf within 1.5 m. To make the band a floor, a leaf that rests on a top should be cut by the edges of that top.
 
+### Step for TASK-111b-2 (2026-12-16)
+
+Part B-2 of `TASK-111` is made: `LeafMarks`, `LeafKnown` and the guide with Home not known (`LeafGuide(LeafKnown known)`, `SeeHome`, `HomeKnown`, `LookHalfYaw`). On the three desk levels the NPC, with a known tree that starts with no box, goes to the edges, looks round and gets to Home when it sees it (`LeafGuideSeekTests`). What I decided:
+
++ The box is put in the known tree by the AIR leaves that touch it, not by its solid leaves. A line to the middle of a solid leaf in the top layer goes in through the next leaf at a low angle, so a top is seen by its solid leaves only when it is near (about 2 m for an eye 1.6 m up).
++ A box that is touched only at a side face gets the layer of the box that is as thick as the leaf, so a wall that is seen from the side is a block, not a flat face.
++ The flags of done, looked round, stood in and blocked are on the leaves of the known tree and pass to the children when a leaf is cut (`LeafMarks`).
++ A way to an edge of no steps (the place is within 0.25 m of the leaf of the body) makes the edge done. The body is already as near as it can be.
++ The eye was slow (about 6 s for a level). `Sees` now follows the line from leaf to leaf, the eye looks only at the leaves within 1.5 m of a box (given by `LeafKnown`), leaves that are deep in a box are left out, and the roots that are out of the cone are left out first. A level now takes 1 to 3 s in the test. The cost of a mark is to be judged on the PC in `TASK-113`.
++ Not made yet (part B-3): the mind and the habits, the tops, the trips, the look toward Home and the notes of `putAround` and `putEnd`.
+
 ### TASK-111
 
 Chapter 13, 13.5: the eye, the seen flags and the guide on the leaves. This task is made in two parts, and each part is one push.
@@ -4299,6 +4310,17 @@ Chapter 13, 13.5: the eye, the seen flags and the guide on the leaves. This task
 + Tests (`CellTreeLeavesInTests`, `LeafSeenTests`, `LeafEyeTests`) on made worlds: a floor box and a wall box, 8 tests each at most. Named numbers: `LeavesIn` of a cell with no cut gives 1 and of a cell cut once gives 8; `Parent` of leaf `n * 73 + 3` is `n * 73`; a flag on a leaf is seen on its children after a `Learn` that cuts it; a wall between the eye and a leaf stops the sight; a leaf behind the eye is not seen; 20 calls of `Mark` and `View` make no garbage.
 
 **Part B: the guide (TASK-111b).** Written in detail when part A is pushed. In short: `LeafGuide` over `LeafSearch`, `LeafWays`, `LeafSeen` and `LeafEye`, with the same rules as `CellGuide` (11.7: edges, look round, doors, mind, notes), and `LeafWalk` for the `LeafStep` of a way.
+
+**Part B-2: Home not known; the edges, the look round and what the eye takes in (TASK-111b-2).**
+
++ Two trees. The guide plans on the known tree, which starts with no box. The eye reads the true tree. `LeafKnown` (new file `Scripts/Core/LeafKnown.cs`) holds both trees, the boxes of the world, a `LeafSeen` over the true tree and a `LeafEye` over the true tree. `Look(...)` marks the leaves in sight only when the eye is in another root cell of 1 m, or the heading has turned 30 degrees or more, or look down has changed (the rule of `CellEye.Look`), and then puts the boxes in the known tree. `View(...)` makes the view. `SeesColumn(x, z)` is true when a seen leaf of the true tree holds (x, z). `BoxCount` is how many boxes were put in the known tree.
++ What is put in the known tree. `LeafEye.OnSeen` is called, with no garbage, for each leaf that is newly seen. For each box of the world that the leaf touches (it crosses the box in two lines or more and meets it or crosses it in the third, as in `CellEye.onSeen`) the span of the box across and ahead grows by the extent of the leaf. After the mark, each box with a new span is put in the known tree with `CellTree.Learn`, cut to its span across and ahead and with its whole height. The air leaf over a top touches the top, so a top that is far is taken in when its air is seen. The solid leaves cannot be used for this: the line to the middle of a solid leaf goes in through the leaf before it, so a top is seen by its solid leaves only when it is near.
++ The edges. A floor leaf of the known tree is an edge when it is seen (the true leaf at its middle is seen) and one of the eight points `0.125` m outside its sides, at the height of its middle, is in a true leaf that is not seen. A point out of the range is not counted.
++ `LeafMarks(CellTree tree)` in `Scripts/Core/LeafMarks.cs`: one flag per leaf, with the rule of `LeafSeen.IsSeen` (a flag on a cell is on the leaves cut from it). It is used for the leaves that are done, looked round, stood in and blocked.
++ `LeafGuide` gets a second constructor, `LeafGuide(LeafKnown known)`, with Home not known: `HomeKnown` is false, `SeeHome(home_x, home_z)` makes it true, and `LookHalfYaw` is 90. With Home not known, the guide takes the nearest edge leaf by cost (`LeafSearch.Nearest`; first the leaves not stood in, then all) that is not done and not blocked. When it is the leaf of the body, the body is turned round (`Look`: eight directions of 45 degrees; the turn stops at `AIM_ROOM` 4; a look for an edge in another leaf is made every `TURN_LOOK` 12 calls) and the leaf is then done. When it is another leaf, the way to its place to stand at is walked as with Home known; with no way, the leaf is blocked. With no edge left, the note says `no edge to go to` once.
++ Tests. `LeafKnownTests`: at the start no box is known; a box that is seen is put in the known tree only to its span (a box 10 m long that is seen from a short reach is not known far from the eye); a box that is not seen is not known; `SeesColumn` is false behind the eye and true ahead. `LeafGuideSeekTests`: on the three desk levels the known tree starts empty, the eye is made each frame (reach 20, half yaw 90, half pitch 45), `SeeHome` is called when `SeesColumn` is true, and the NPC gets to Home; the leaf behind the body is not seen at the first look; a run makes no garbage.
+
+**Part B-3: the mind, the habits, the tops, the trips and the notes (TASK-111b-3).** Written in detail when part B-2 is pushed. They are the rules G and H of 11.7: the edge ways 0 to 4, the tops that can be climbed, the trips to an edge, the look toward Home, and the notes of `putAround` and `putEnd`.
 
 ### TASK-112
 

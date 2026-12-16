@@ -3125,6 +3125,16 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   place to stand at is the nearest within 1.5 m. The steps of a leaf are short and
   the walk was made for 1 m, so runs that go straight are joined in one step. A jump
   starts only from a leaf that has no floor ahead in its way, so it starts at the edge.
++ **Made in TASK-111b-2.** What the NPC knows is kept in a known tree that
+  starts with no box, apart from the true tree that the eye reads. A seen leaf
+  that touches a box gives the span of the box that it touches; the box is put
+  in the known tree, cut to that span across and ahead, with its whole height.
+  The air leaf over a top touches the top, so a far top is taken in when its
+  air is seen. The guide with Home not known goes to the nearest edge leaf (a
+  seen floor leaf with a leaf that is not seen beside it), turns round there
+  in eight directions, and goes on to the next one, until Home is seen. The
+  eye follows its line from leaf to leaf, and looks only at the leaves that are
+  within 1.5 m of a box of the world.
 + **The panels** (11.7.17) are the true faces of the leaves: a panel on the
   top of each seen floor leaf, and a panel on each side of a solid leaf
   that is joined to a seen floor leaf. A panel is a square of the leaf
