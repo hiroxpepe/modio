@@ -27,6 +27,12 @@ namespace Modio.Core {
         /// <summary>The mark in the tables for a root or a child that is not cut.</summary>
         const int NOT_CUT = -1;
 
+        /// <summary>How wide the body is from its middle (across and ahead), and how high it is: the numbers of 11.1.1.</summary>
+        const float BODY_WIDE = 0.15f, BODY_HIGH = 0.8f;
+
+        /// <summary>Two heights nearer than this are taken as the same, when the body and the boxes are asked.</summary>
+        const float NEAR = 0.01f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -38,6 +44,12 @@ namespace Modio.Core {
 
         /// <summary>The number given when no leaf is there.</summary>
         public const int NO_LEAF = -1;
+
+        /// <summary>How far in from the edge of the top under it the place to stand at is, at the least.</summary>
+        public const float INSET = 0.25f;
+
+        /// <summary>How many boxes can be learned after the start.</summary>
+        public const int LEARN_ROOM = 4096;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
@@ -53,9 +65,13 @@ namespace Modio.Core {
         /// <summary>For each root: its node in the pool, or NOT_CUT. A root that is not cut has no node.</summary>
         readonly int[] _root_node;
 
+        /// <summary>The boxes kept, 6 numbers each: the rows given at the start, and LEARN_ROOM rows more.</summary>
+        readonly float[,] _boxes;
+
         int _nodes;
         int _leaves;
         int _off_faces;
+        int _box_count;
         bool _full;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -89,6 +105,13 @@ namespace Modio.Core {
                 _root_node[n] = NOT_CUT;
             }
             _leaves = _roots;
+            _boxes = new float[boxes.GetLength(0) + LEARN_ROOM, 6];
+            for (int at = 0; at < boxes.GetLength(0); at++) {
+                for (int number = 0; number < 6; number++) {
+                    _boxes[at, number] = boxes[at, number];
+                }
+            }
+            _box_count = boxes.GetLength(0);
             for (int at = 0; at < boxes.GetLength(0); at++) {
                 cut(x: boxes[at, 0], y: boxes[at, 1], z: boxes[at, 2], size_x: boxes[at, 3], size_y: boxes[at, 4], size_z: boxes[at, 5]);
             }
@@ -109,6 +132,9 @@ namespace Modio.Core {
         /// <summary>True when a cut was needed and the pool had no room: the cutting has stopped.</summary>
         public bool Full => _full;
 
+        /// <summary>How many boxes are kept.</summary>
+        public int Boxes => _box_count;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -120,6 +146,14 @@ namespace Modio.Core {
             if (box == null || box.Length < 6) {
                 throw new System.ArgumentException("A box has 6 numbers.");
             }
+            if (_box_count >= _boxes.GetLength(0)) {
+                _full = true;
+                return 0;
+            }
+            for (int number = 0; number < 6; number++) {
+                _boxes[_box_count, number] = box[number];
+            }
+            _box_count++;
             return cut(x: box[0], y: box[1], z: box[2], size_x: box[3], size_y: box[4], size_z: box[5]);
         }
 
@@ -178,6 +212,49 @@ namespace Modio.Core {
                 return _first_child[first + node - 1] == NOT_CUT;
             }
             return _first_child[first + ((node - 9) / CHILDREN)] != NOT_CUT;
+        }
+
+        /// <summary>True when the leaf is solid: the middle of it is in a box (13.2).</summary>
+        public bool Solid(int leaf) {
+            if (!IsLeaf(leaf: leaf)) {
+                return false;
+            }
+            float half = Size(leaf: leaf) / 2f;
+            float middle_x = LowAcross(leaf: leaf) + half, middle_y = LowUp(leaf: leaf) + half, middle_z = LowAhead(leaf: leaf) + half;
+            for (int n = 0; n < _box_count; n++) {
+                if (isIn(point: middle_x, low: _boxes[n, 0] - (_boxes[n, 3] / 2f), size: _boxes[n, 3])
+                    && isIn(point: middle_y, low: _boxes[n, 1], size: _boxes[n, 4])
+                    && isIn(point: middle_z, low: _boxes[n, 2] - (_boxes[n, 5] / 2f), size: _boxes[n, 5])) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// True when the body can stand in the leaf (13.2): the leaf is not solid, the area around its
+        /// middle is wholly on tops at the bottom of the leaf, and the body there meets no box. Gives the
+        /// place (the middle of the leaf across and ahead); the feet are at the bottom of the leaf.
+        /// </summary>
+        public bool Stand(int leaf, out float x, out float z) {
+            x = 0f;
+            z = 0f;
+            if (!IsLeaf(leaf: leaf)) {
+                return false;
+            }
+            float size = Size(leaf: leaf);
+            x = LowAcross(leaf: leaf) + (size / 2f);
+            z = LowAhead(leaf: leaf) + (size / 2f);
+            if (Solid(leaf: leaf)) {
+                return false;
+            }
+            float feet = LowUp(leaf: leaf);
+            return isOnTops(x: x, z: z, half: System.Math.Max(size / 2f, INSET), feet: feet) && !meetsBody(x: x, z: z, feet: feet);
+        }
+
+        /// <summary>True when the body can stand in the leaf: the same as Stand.</summary>
+        public bool Floor(int leaf) {
+            return Stand(leaf: leaf, x: out _, z: out _);
         }
 
         /// <summary>The size of a leaf, from its number alone: 1, 0.5 or 0.25.</summary>
@@ -246,6 +323,11 @@ namespace Modio.Core {
                 || inside(face: box_low_z, low: low_z, size: size) || inside(face: box_high_z, low: low_z, size: size);
         }
 
+        /// <summary>True when the point is from the low side of a span and not to its high side.</summary>
+        static bool isIn(float point, float low, float size) {
+            return point >= low && point < low + size;
+        }
+
         /// <summary>1 when a face is off the steps, else 0.</summary>
         static int off(float face) {
             return BoxSteps.Class(value: face, allowed: SNAP) == BoxSteps.OFF ? 1 : 0;
@@ -253,6 +335,55 @@ namespace Modio.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        /// <summary>
+        /// True when the area around the place, half wide each way, is wholly on tops at the height of the feet:
+        /// the middle of each cell of 0.25 that the area touches by more than SNAP is on the top of a box.
+        /// </summary>
+        bool isOnTops(float x, float z, float half, float feet) {
+            int first_across = (int)System.Math.Floor((x - half + SNAP) / LEAST);
+            int last_across = (int)System.Math.Ceiling((x + half - SNAP) / LEAST) - 1;
+            int first_ahead = (int)System.Math.Floor((z - half + SNAP) / LEAST);
+            int last_ahead = (int)System.Math.Ceiling((z + half - SNAP) / LEAST) - 1;
+            for (int across = first_across; across <= last_across; across++) {
+                for (int ahead = first_ahead; ahead <= last_ahead; ahead++) {
+                    if (!isTop(x: (across + 0.5f) * LEAST, z: (ahead + 0.5f) * LEAST, feet: feet)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        /// <summary>True when a box has its top at the height of the feet (within SNAP) and holds the point across and ahead.</summary>
+        bool isTop(float x, float z, float feet) {
+            for (int n = 0; n < _box_count; n++) {
+                if (System.Math.Abs(_boxes[n, 1] + _boxes[n, 4] - feet) <= SNAP
+                    && isIn(point: x, low: _boxes[n, 0] - (_boxes[n, 3] / 2f), size: _boxes[n, 3])
+                    && isIn(point: z, low: _boxes[n, 2] - (_boxes[n, 5] / 2f), size: _boxes[n, 5])) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// True when the body at the place, with its feet at the height, meets a box: the box is within the width
+        /// of the body across and ahead, its bottom is under the head, and its top is over the feet (11.1.1). A top
+        /// within SNAP of the feet is the floor, and is not met: the feet are at the bottom of the leaf, and
+        /// the top may be a little over it.
+        /// </summary>
+        bool meetsBody(float x, float z, float feet) {
+            for (int n = 0; n < _box_count; n++) {
+                float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
+                if (bottom < feet + BODY_HIGH - NEAR && high > feet + SNAP
+                    && System.Math.Abs(x - _boxes[n, 0]) < (_boxes[n, 3] / 2f) + BODY_WIDE
+                    && System.Math.Abs(z - _boxes[n, 2]) < (_boxes[n, 5] / 2f) + BODY_WIDE) {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>Cuts the leaves a box cuts. Gives how many were cut. Makes no garbage.</summary>
         int cut(float x, float y, float z, float size_x, float size_y, float size_z) {

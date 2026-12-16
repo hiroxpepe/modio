@@ -137,6 +137,7 @@
     <Compile Include="BoxStepsTests.cs" />
     <Compile Include="PanelCoverTests.cs" />
     <Compile Include="CellTreeTests.cs" />
+    <Compile Include="CellTreeFloorTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />
     <Compile Include="DeskWorld.cs" />

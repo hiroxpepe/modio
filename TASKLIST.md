@@ -110,7 +110,7 @@ change in as a commit.
 + [ ] TASK-104 [PHASE-06]: Put the panels on the side of a wall that is climbed, as bright when in view and pale when seen
 + [x] TASK-105 [PHASE-06]: Build the instrument that measures the boxes and the panels, before the cells are made from the objects
 + [x] TASK-106 [PHASE-06]: Make the cell tree of chapter 13: cut a cell of 1 m by the faces of the boxes, down to 0.25 m, in a fixed pool
-+ [ ] TASK-107 [PHASE-06]: Find the solid leaves and the floor leaves of the cell tree (13.2)
++ [x] TASK-107 [PHASE-06]: Find the solid leaves and the floor leaves of the cell tree (13.2)
 + [ ] TASK-108 [PHASE-06]: Join the floor leaves that have a side in common (13.3)
 + [ ] TASK-109 [PHASE-06]: Make the four ways over the leaves, at the cost of the true distance, and end the wrong climb of TASK-103 (13.3)
 + [ ] TASK-110 [PHASE-06]: Search the way over the leaves with no garbage (13.4)
@@ -4181,7 +4181,53 @@ Step for TASK-106 (2026-12-16). The spec (chapter 13) and this task were written
 
 ### TASK-107
 
-Chapter 13, 13.2: the solid leaves and the floor leaves of `CellTree` (the middle of a leaf in a box; a floor is a leaf that is wholly on a top, with its middle `0.25` or more in from the edge of the top, and the body meets no box there). Its files, signatures and test numbers are written when `TASK-106` is done, from the real code of it. Not made here: the joins, the ways, the search.
+Chapter 13 of `docs/modio_spec.md`, 13.2: which leaves of the cell tree are solid, and which are floor. It adds to `CellTree` (the tree of `TASK-106`). It makes no join, no way and no search (those are `TASK-108` and after). The old cells (`CellMap` and the rest) are not touched.
+
+The word of the master of 2026-12-16 (D3) holds: the place to stand at is the middle of the leaf, and it is always `0.25` or more in from the edge of the top under it. The spec left to this task the rule for two boxes with one top; it is now in 13.2: the boxes that are next to each other with the same top height are one top, and the join of two of them is no edge. The two platforms of Level_3 (top `2.5`, joined at `-0.25` across) are the real case: with the edge of each box alone, the leaves over the join would be no floor.
+
+Files: `Scripts/Core/CellTree.cs` (changed), `Tests~/CoreTests/CellTreeFloorTests.cs` (new), `Tests~/CoreTests/CoreTests.csproj` (a `Compile Include` for the new test file). `CellTreeTests.cs` is not changed; its tests stay green.
+
+**The code (Core, pure, no garbage).** In `CellTree`:
+
++ New public constants: `public const float INSET = 0.25f;` `public const int LEARN_ROOM = 4096;`. New private constants: `BODY_WIDE = 0.15f`, `BODY_HIGH = 0.8f`, `NEAR = 0.01f` (the numbers of `CellMap`; its own go with it in `TASK-114`); `NEAR` is used for the bottom of a box against the head.
++ The constructor keeps a copy of each box it is given (6 numbers), in a table made once, with `LEARN_ROOM` rows more than the boxes given. `public int Boxes` is how many boxes are kept.
++ `Learn(float[] box)` keeps the box in the next row, then cuts as before. When no row is free, nothing is kept and nothing is cut, `Full` becomes true, and it gives `0`.
++ `public bool Solid(int leaf)`: false when `IsLeaf(leaf)` is false. Else true when the middle of the leaf (the low side plus half the size, each way) is in a box, each way from the low side of the box and not to its high side.
++ `public bool Stand(int leaf, out float x, out float z)`: `x` is the middle of the leaf across and `z` the middle ahead (set in every case); the feet are at `LowUp(leaf)`. True when: `IsLeaf(leaf)` is true; `Solid(leaf)` is false; the area around the middle is wholly on tops at the height of the feet; and the body at (`x`, `z`) with its feet there meets no box.
++ The area: `half` is the distance from the middle to each side of it, `half = max(Size(leaf) / 2, INSET)`. It goes from `x - half` to `x + half` across, and from `z - half` to `z + half` ahead. Each cell of `0.25` in the world that it touches by more than `SNAP` each way must have its middle on the top of a box. The cell `n` goes from `n * 0.25` to `(n + 1) * 0.25`, its middle is `(n + 0.5) * 0.25`, and the cells across are `n` from `floor((x - half + SNAP) / 0.25)` to `ceil((x + half - SNAP) / 0.25) - 1` (the same ahead). A box has the middle of a cell on its top when `abs(top - feet) <= SNAP` and the middle is, each way, from the low side of the box and not to its high side.
++ The body meets a box when: the bottom of the box is under `feet + BODY_HIGH - NEAR`, its top is over `feet + SNAP`, and `abs(x - middle across of the box)` is under half its size across plus `BODY_WIDE`, and the same ahead (the rule of `CellMap.Meets`, with `SNAP` in the place of `NEAR` for the top). A box with its top at the feet, within `SNAP`, is the floor and is not met: the feet are at the bottom of the leaf, and the top may be over it by up to `SNAP`.
++ `public bool Floor(int leaf)`: the same as `Stand(leaf, out _, out _)`.
+
+**Tests** (each in 0.1 second, `namespace Modio.Tests.Core`, `[TestFixture]`, named arguments, each number within `0.0001`), in `CellTreeFloorTests`. A box is `{ middle across, bottom, middle ahead, size across, size up, size ahead }`. `Make(boxes, across, up, ahead)` is the tree with the range `0..across`, `0..up` and `0..ahead` (each `1` unless it is said) and `most_nodes` `16384`. A leaf is found with `Find` at the point given.
+
++ `Solid_OfALeafWithItsMiddleInABox_IsTrue`: `across` `2`, the box `{ 0.5f, 0f, 0.5f, 1f, 1f, 1f }`: `Boxes` is `1`, `Nodes` is `0`; `Solid` is true for the leaf at `(0.5, 0.5, 0.5)` and false for the leaf at `(1.5, 0.5, 0.5)`
++ `Solid_OfALeafThatIsNotOne_IsFalse`: the box `{ 0.5f, 0f, 0.5f, 1f, 0.5f, 1f }`: `Solid(0)` (the root, it is cut), `Solid(-1)` and `Solid(73)` are false
++ `Solid_OfTheLeavesOfACut_FollowsTheBox`: the same box: `Solid` of the leaves `1`, `2`, `5` and `6` is true; of `3`, `4`, `7` and `8` is false
++ `Solid_OfQuarterLeaves_FollowsTheBox`: the box `{ 0.5f, 0f, 0.5f, 1f, 0.25f, 1f }`: `Solid(9)` is true and `Solid(11)` is false
++ `Floor_OnABigTop_IsTrueOverIt`: `across` `4`, `up` `2`, `ahead` `4`, the box `{ 1.5f, 0f, 2f, 3f, 1f, 4f }` (across `0..3`, ahead `0..4`, top `1`): `Floor` is true for the leaves at `(1.5, 1.5, 1.5)` (and `Stand` gives `x` `1.5`, `z` `1.5`), at `(0.5, 1.5, 0.5)` and at `(2.5, 1.5, 3.5)`; false at `(3.5, 1.5, 1.5)` (no box under it) and at `(1.5, 0.5, 1.5)` (it is solid)
++ `Floor_AtTheEdgeOfATopOfHalf_IsTrue`: the box `{ 0.25f, 0f, 0.5f, 0.5f, 0.5f, 1f }`: the leaf at `(0.25, 0.75, 0.25)` is a floor (`Stand` gives `x` `0.25`, `z` `0.25`); the leaf at `(0.75, 0.75, 0.25)` is not
++ `Floor_OfATopLessThanHalfAcross_IsFalse`: the box `{ 0.125f, 0f, 0.5f, 0.25f, 0.5f, 1f }`: the leaf at `(0.1, 0.75, 0.25)` is not a floor
++ `Floor_OfQuarterLeaves_NeedsTheInsetToo`: the box `{ 0.5f, 0f, 0.5f, 1f, 0.25f, 1f }`: the leaves at `(0.375, 0.3, 0.375)`, `(0.625, 0.3, 0.375)`, `(0.375, 0.3, 0.625)` and `(0.625, 0.3, 0.625)` are floors (`Stand` at the first gives `x` `0.375`, `z` `0.375`); the leaves at `(0.125, 0.3, 0.375)`, `(0.875, 0.3, 0.375)`, `(0.375, 0.3, 0.125)`, `(0.375, 0.3, 0.875)` and `(0.125, 0.3, 0.125)` are not
++ `Floor_OverTheJoinOfTwoBoxesWithOneTop_IsTrue`: the boxes `{ 0.125f, 0f, 0.5f, 0.25f, 0.5f, 1f }` and `{ 0.625f, 0f, 0.5f, 0.75f, 0.5f, 1f }` (the join at `0.25` across, top `0.5`): the leaf at `(0.25, 0.75, 0.25)` is a floor
++ `Floor_OverAGapBetweenTwoBoxes_IsFalse`: the boxes `{ 0.125f, 0f, 0.5f, 0.25f, 0.5f, 1f }` and `{ 0.75f, 0f, 0.5f, 0.5f, 0.5f, 1f }` (a gap from `0.25` to `0.5`): the leaf at `(0.25, 0.75, 0.25)` is not a floor
++ `Floor_WithTheTopNotAtTheFeet_IsFalse`: `up` `3`, the box `{ 0.5f, 0f, 0.5f, 1f, 1f, 1f }`: the leaf at `(0.5, 2.5, 0.5)` is not a floor (its feet are at `2`, the top is at `1`)
++ `Floor_WithTheTopWithinSnap_IsTrue`: `up` `2`, the box `{ 0.5f, 0f, 0.5f, 1f, 1.02f, 1f }`: the leaf at `(0.5, 1.5, 0.5)` is a floor
++ `Floor_WithABoxInTheWayOfTheBody_IsFalse`: `up` `2`, the boxes `{ 0.5f, 0f, 0.5f, 1f, 1f, 1f }` and `{ 0.5f, 1.5f, 0.5f, 1f, 0.5f, 1f }` (a low roof from `1.5` to `2`): the leaf at `(0.25, 1.25, 0.25)` is not a floor and it is not solid
++ `Floor_WithRoomForTheBody_IsTrue`: `up` `2`, the boxes `{ 0.5f, 0f, 0.5f, 1f, 1f, 1f }` and `{ 0.5f, 1.8f, 0.5f, 1f, 0.2f, 1f }` (a roof from `1.8` to `2`): the leaf at `(0.25, 1.25, 0.25)` is a floor (`Stand` gives `x` `0.25`, `z` `0.25`)
++ `Floor_OfALeafThatIsNotOne_IsFalse`: the half box of `Solid_OfALeafThatIsNotOne_IsFalse`: `Floor(0)`, `Floor(-1)` and `Floor(73)` are false
++ `Floor_OverTheJoinOfTheTwoPlatformsOfLevel3_IsTrue`: the tree of the boxes of `DeskLevel.Of(number: 3)` (the range as in `DeskLevels_FitThePool`, `most_nodes` `16384`): the leaf at `(-0.3, 2.75, 16.25)` has `Size` `0.5`, `LowAcross` `-0.5` and `LowUp` `2.5`; it is a floor, and `Stand` gives `x` `-0.25`, `z` `16.25`
++ `Learn_ABoxAfterTheStart_IsKept`: `up` `2`, no box: `Boxes` is `0`; the leaf at `(0.5, 1.5, 0.5)` is not a floor; `Learn({ 0.5f, 0f, 0.5f, 1f, 1f, 1f })` gives `0`, `Boxes` is `1`, the leaf at `(0.5, 0.5, 0.5)` is solid and the leaf at `(0.5, 1.5, 0.5)` is a floor
++ `Learn_WithNoRoomForTheBox_StopsAndIsFull`: no box, `up` `2`; `Learn` of the box `{ 0.5f, 0f, 0.5f, 1f, 1f, 1f }` is made `LEARN_ROOM` times: `Boxes` is `LEARN_ROOM` and `Full` is false; one more `Learn` gives `0`, `Full` is true and `Boxes` is still `LEARN_ROOM`
++ `Solid_AndFloor_ManyCalls_MakeNoGarbage`: on the tree of `Floor_OfQuarterLeaves_NeedsTheInsetToo`, after one call of each, 1000 calls of `Solid`, `Stand` and `Floor` on the leaf at `(0.375, 0.3, 0.375)` make 0 bytes
++ The tests of `CellTreeTests` stay green (the constructor and `Learn` keep their results).
+
+**The order of the work.** The spec (13.2) is written first. The RED is `INSET` and `LEARN_ROOM`, and `Boxes`, `Solid`, `Stand` and `Floor` that give `0` or `false` (and `x` and `z` `0`), with the tests and the `csproj` line: it builds, and the tests with real numbers fail. Then the GREEN is the rules above.
+
+**On the PC.** Nothing: this task has no Unity part.
+
+Not made in this task: the joins, the ways, the search, the guide, the panels, and the cache of the floor of each leaf (the joins of `TASK-108` ask `Floor` as it is; a cache is made only if a measure on the PC shows it is needed).
+
+Step for TASK-107 (2026-12-16). The rule of 13.2 for two boxes with one top was written first (the boxes next to each other with the same top height are one top), with this task. The RED was `INSET`, `LEARN_ROOM`, `Boxes`, `Solid`, `Stand` and `Floor` that give `0` or `false`, and the 19 new tests: it built, and 12 of the new tests failed on real numbers. Then the GREEN was written in `Scripts/Core/CellTree.cs`, and the 40 tests of `CellTree` pass. One test, `Floor_WithTheTopWithinSnap_IsTrue`, failed in the GREEN: a top that is `0.02` over the feet was met by the body, as the rule of 11.1.1 asks the top over the feet by `NEAR` (`0.01`), and then no top within `SNAP` could be a floor. The rule is now `SNAP` for that one comparison (13.2 and the task are written so), and `NEAR` stays for the bottom of a box against the head. The roof tests (a roof from `1.5` is met, a roof from `1.8` is not) keep the head rule right. The leaf over the join of the two platforms of Level_3 is a floor. `Solid`, `Stand` and `Floor` make 0 bytes. The rules of the code passed with the names `isIn`, `isOnTops`, `isTop` and `meetsBody` for the private methods. The tests of Core are 700 and the tests of the rules are 106; in three runs of Core, one run was all green, and the other two had one or two of the zero-garbage tests of the guide fail, a different one each time (the guide does not use `CellTree`; the cause is not known, as before). This task is all in Core: nothing was done on the PC.
 
 ### TASK-108
 

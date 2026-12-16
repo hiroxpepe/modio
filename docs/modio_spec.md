@@ -2996,8 +2996,27 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   2026-12-16: always `0.25` or more in from the edge). So a leaf of
   `0.25` at the edge of a top is no floor, and a top that is less than
   `0.5` across has no floor. `REACH` goes, as the place is the middle of
-  the leaf. The task reads `StandPlace` for the exact rule where two
-  boxes with one top meet.
+  the leaf. The exact rule where two boxes with one top meet is in the
+  next point.
++ **The edge is the edge of the top as a whole (2026-12-16, TASK-107).**
+  The old `StandPlace` moved the place a little off the middle of the
+  cell, so the body stood well in from the edge of one box; a floor made
+  of two boxes with one top (the two platforms of Level_3, with top `2.5`
+  and the join at `-0.25` across) was a floor over the join. The place now
+  does not move, so the boxes that are next to each other and have the
+  same top height (within `SNAP`) are taken as one top, and the join is no
+  edge. A leaf is a floor when the area around its middle is wholly on
+  tops at the bottom of the leaf. The area goes from the middle by the half
+  size of the leaf each way, or by `INSET` when that is more. It is asked with the
+  cells of `0.25` in the world that the area touches by more than `SNAP`:
+  the middle of each of them must be on the top of a box. The boxes are on
+  steps of `0.25` (13.1), so a cell of `0.25` is wholly on a top, or not
+  at all. For one box this is the same as: the middle of the leaf is
+  `INSET` or more in from each edge of the top, and the leaf is wholly on it.
+  The feet are at the bottom of the leaf, and the top may be over it by up
+  to `SNAP`, so a box with its top within `SNAP` of the feet is the floor
+  and is not met by the body (the rule of 11.1.1 asks the top over the
+  feet by `SNAP`, in the place of `NEAR`).
 + The rules of 11.1.1 (`Meets`, `Fits`, `BODY_HIGH`, `BODY_WIDE`) and of
   11.1.2 (the `RayBox`) are kept as they are: they ask the real boxes,
   not the cells.
