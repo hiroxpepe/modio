@@ -30,6 +30,7 @@
     <Compile Include="..\..\Scripts\Core\LeafSeen.cs" />
     <Compile Include="..\..\Scripts\Core\LeafEye.cs" />
     <Compile Include="..\..\Scripts\Core\LeafMarks.cs" />
+    <Compile Include="..\..\Scripts\Core\LeafPanels.cs" />
     <Compile Include="..\..\Scripts\Core\LeafKnown.cs" />
     <Compile Include="..\..\Scripts\Core\LeafGuide.cs" />
     <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
@@ -158,6 +159,7 @@
     <Compile Include="LeafKnownTests.cs" />
     <Compile Include="LeafGuideSeekTests.cs" />
     <Compile Include="LeafGuideMindTests.cs" />
+    <Compile Include="LeafPanelsTests.cs" />
     <Compile Include="LeafGuideTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />

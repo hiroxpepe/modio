@@ -3155,6 +3155,10 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   of the real box that gave the leaf (the cuts are on the faces of the
   boxes). The shift of the side panels, in the pictures of
   2026-12-15, is ended by this and not by a number.
++ **Made in TASK-112.** `LeafPanels` gives the squares as numbers: the top
+  square of each seen floor leaf and the side squares of the seen solid
+  leaves next to the side that a Climb step goes up. `Count`, `Corners`,
+  `Full` and `InView` are what the Unity part reads in TASK-113.
 
 ### 13.6 What each part of 11 becomes
 

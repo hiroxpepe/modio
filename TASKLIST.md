@@ -115,7 +115,7 @@ change in as a commit.
 + [x] TASK-109 [PHASE-06]: Make the four ways over the leaves, at the cost of the true distance, and end the wrong climb of TASK-103 (13.3)
 + [x] TASK-110 [PHASE-06]: Search the way over the leaves with no garbage (13.4)
 + [x] TASK-111 [PHASE-06]: Move the guide, the eye and the seen flags to the leaves (13.5)
-+ [ ] TASK-112 [PHASE-06]: Put the panels on the true faces of the leaves, in the place of TASK-104 (13.5)
++ [x] TASK-112 [PHASE-06]: Put the panels on the true faces of the leaves, in the place of TASK-104 (13.5)
 + [ ] TASK-113 [PHASE-06]: Switch CellWalkEdge to the cell tree and judge it by 13.10 on the PC
 + [ ] TASK-114 [PHASE-06]: End the old cell code and its tests (D7 of 13.9)
 
@@ -4339,6 +4339,16 @@ Chapter 13, 13.5: the eye, the seen flags and the guide on the leaves. This task
 + Home known and no way to it, with a known tree (`LeafGuide(LeafKnown)` after `SeeHome`): the guide goes to the edges as with Home not known, and ends only when no edge is left. With no `LeafKnown` it ends at once, as in B-1.
 + The notes. A turn gives `unseen N DDDDDDDD edges N fresh N` after its words (the eight points as 0 for seen and 1 for not seen; the edge leaves within 3 m of the body that are not done and not blocked, and how many of them are not stood in). When the guide ends with no way, the note adds `known N edges N done N blocked N home (x,z)` (the floor leaves that are seen; the floor leaves that are edges; the leaves marked done and blocked; Home as whole numbers). `LeafMarks.Count` gives the number of leaves that are marked.
 + Tests (`LeafGuideMindTests`, small worlds, the first call of `Next` and a few more): the habit note with a seed, with no seed, with no mind, no habit in the second note; no garbage after the first calls with a seed; the six cases of the top (the want holds with a block and Home not known; with Home known; the want does not hold; no mind; no block gives an edge and not a top); the note of the end holds the counts; the edge ways 1 to 4 each pick an edge on a strip with two edges (the way 1 takes the one that is further off, way 2 the one nearer to Home); the three levels are walked with a mind of a seed for each edge way. Each is made in the test, none takes 0.1 s except the three levels.
+
+### Step for TASK-112 (2026-12-17)
+
+`LeafPanels` is made in `Scripts/Core/LeafPanels.cs`: the squares of the panels, as numbers, from the true tree and the seen flags. The top square is on each seen floor leaf (the margin is `0.05` of the size of the leaf, the lift is `0.02`, and `0.03` in view). The side squares are on the seen solid leaves that are next to the side of a seen floor leaf that a Climb step goes up, from the height of the floor leaf up to the height of the leaf that the step reaches, off the face by the lift, on the side of the body. `Count`, `Corners`, `Full` and `InView(square)` are as the body of the task says. 11 tests are in `LeafPanelsTests`; the whole run of `Core` is 813 tests.
+
++ I decided this myself: the wall is found by points that are 0.25 m apart along the side and up it (the least leaf), and a solid leaf gets its square at the first point of it, so a leaf is not given a square twice.
++ I decided this myself: a side is made once for each floor leaf, even if two Climb steps go up that side; the height is that of the first Climb step on the side.
++ I decided this myself: the floor leaf of 0.5 m in the test has a small box in the air over its end, because the tree does not cut the air over a floor at a line that is not on a whole m (the open question of 13.1 that is written for the master).
++ Not covered by a test: a wall of leaves of different sizes (a leaf of 1 m next to floor leaves of 0.5 m) and the square that is cut at the end of the shared part of a face.
++ Seen in a full run of the tests: the old zero-garbage test of `CellGuide` (`Next_WhileWalkingTheWay_MakesNoGarbage`) failed in one run and passed alone, as before; its cause is not known.
 
 ### TASK-112
 
