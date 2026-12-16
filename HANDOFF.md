@@ -4,13 +4,13 @@ Where things stand right now, for whoever picks this up next.
 
 ## State
 
-State on 2026-12-13, checked against the code and against the real editor.
+State on 2026-12-17. Rows 1 to 10 are as of 2026-12-13 unless they say otherwise. Rows 11 to 14 are of 2026-12-16 and were checked in the tests, not on the PC.
 
 | # | Part | State |
 | --- | --- | --- |
 | 1 | Phases | `PHASE-01`, `PHASE-03`, `PHASE-04`, and `PHASE-05` are done; `PHASE-02` (seeking) is in progress; `PHASE-06` (the join to `stemic`) is in progress: the NPC guide reaches Home on the three levels (row 8) |
 | 2 | The code | `Scripts/Modio.csproj` holds the real, working code: `Seek`, `Memory`, `Deed`, `Hand`, `IMind`, `EngineMind`, the source windows, and `NameSourceAdapter` |
-| 3 | The tests | 548 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass. In some full runs one test of zero garbage fails once and passes when it is run again; it fails also without the work of 2026-12-13, and its cause is not known |
+| 3 | The tests | 802 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass. In some full runs one old test of zero garbage fails once and passes when it is run again (seen with `CellGuide` and `CellSearch` tests); its cause is not known |
 | 4 | The thin edges | `Runtime/` holds `SightEdge`, `HeadingEdge`, `BroadPhaseEdge`, and `RayEdge` (built 2026-09-22); none has been run in a real Unity |
 | 5 | Open work | `TASKLIST.md` marks each task. `TASK-094` (the run-up and the reach of a jump) is named in the notes of other tasks and is not opened in the list yet |
 | 6 | The design | `docs/modio_spec.md` holds the whole design this build follows |
@@ -18,6 +18,10 @@ State on 2026-12-13, checked against the code and against the real editor.
 | 8 | The guide (2026-12-13) | `CellGuide` walks the NPC to Home by what the eye has seen: edges, a look round only when no edge and no way is in view (11.7.6, 11.7.13, 11.7.14), a seed for the habit of each run, and the doors of the mind for the cost of each step (`docs/route_points_spec.md`). On the desk, 123 runs (3 levels, seeds 0 to 40) reach Home in 119 runs with no turn. On the PC, Level_2, three runs: Home in 25, 22 and 35 seconds with no turn; 2, 3 and 6 steps failed (the jump) |
 | 9 | The levels (2026-12-13) | The real values of `Level_1`, `Level_2` and `Level_3` are in `docs/level_values_2026-12-13.md`. Each level has 22 pieces; the desk boxes of `Tests~/CoreTests/DeskLevels.cs` match them in size, and in place within 0.031 m |
 | 10 | The way to measure on the PC | Give the editor an ask for a build and wait: the editor loads the code again and the next ask starts with 10 calls of `editor.status`. Then run a level in a group ask (`webio make-unity-group`), three runs at most for each ask |
+| 11 | The cell world over leaves (2026-12-16) | Chapter 13 of `docs/modio_spec.md` is confirmed. `TASK-106` to `TASK-111` are done and pushed (head `d2e2e41`): the cell tree, solid and floor, joins, ways, the search, and the guide, the eye and the seen flags on leaves (`LeafGuide`, `LeafKnown`, `LeafEye`, `LeafSeen`, `LeafMarks`, `LeafSearch`). The old cell code (`CellMap`, `CellGuide`, `CellEye` and the rest) still stands, and `CellWalkEdge` still uses it |
+| 12 | Next move | `TASK-112` (the panels on the true faces: `LeafPanels` in `Core`). Its body is written in `TASKLIST.md`; no test and no code yet. Then `TASK-113` (switch `CellWalkEdge`, `UnseenTint` and `PanelAudit` to the leaf world, and judge on the PC by 13.10) and `TASK-114` (end the old cell code). The master orders all of it in one go, with zero garbage and TDD |
+| 13 | The PC | The modio on the PC is at `4081ee1`. All the work since is in `Core` and in the documents, so a pull is needed only when `TASK-113` changes `Runtime`. The eye of the leaf world takes 1 to 3 s a level in the tests; its cost in Unity is to be judged in `TASK-113` |
+| 14 | For the master to decide | 13.1: a floor leaf over a top whose edge is not on a line of 1 m has no floor leaf in the band 0.5 to 0.75 m from the edge (level 3, the platform at height 5). The guide works round it by a search for a floor leaf within 1.5 m. The root fix changes 13.1 and many tests (`TASKLIST.md`, "Question for the master"). Not decided. Also not covered by a test: the trip of Goal way 2, and Edge ways 1 to 4 on levels 2 and 3 |
 
 ## What is settled
 
