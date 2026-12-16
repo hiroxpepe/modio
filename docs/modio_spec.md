@@ -3027,6 +3027,34 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   other are on one plane and have a part in common that is more than
   nothing. A leaf of 1 m may be joined to as many as 4 leaves of `0.5`
   or 16 leaves of `0.25` on one side.
++ The joins of a side are found from the leaf alone (TASK-108, `CellJoins`).
+  The side is read at the pitch of `0.25`; at each place of the pitch, a
+  point `0.125` out of the side is asked of the tree, at three heights over
+  the feet of the leaf (`-0.125`, `+0.125`, `+0.375`). The leaf found is
+  joined when it is a floor leaf and its feet are not more than `RUN_STEP`
+  (`0.3`) off the feet of the leaf. A leaf that is found at more than one
+  place is given once. A leaf that is not a floor leaf has no joins. A way
+  by a corner is given by the leaf that holds the point `0.125` out of the
+  corner, and only when that leaf and the two leaves at the sides of the
+  corner are all floor leaves that are not more than `RUN_STEP` off in
+  height. Note: a step of `0.25` between two tops has no run join, as the
+  place to stand at keeps `0.25` in from the edge (D3) and so the first
+  leaf over the higher top is not a floor leaf; that step is a climb, and
+  TASK-109 has the test of it.
++ The ways over the leaves are made by `LeafWays` (TASK-109), from a floor leaf, at the cost of the place to stand at
+  of one leaf to the place of the next, in m, times `RUN_COST` (`0.28`). The run is a join (above). The climb is over
+  a side: the leaf out of the side at the feet is solid, and the first floor leaf over the wall, asked at `0.125`,
+  `0.375`, `0.625`, `0.875` and `1.125` into it, is the end. It is a climb only when `RayReaches` is true for the place
+  of that leaf (one box, with that top, whose bottom is under the RayBox over the feet), so two pieces one on the other
+  give no climb to the top of the second (the game stops there, TASK-103), and when the leaves over the start, up to
+  `0.875` over the top, are not solid. Its cost is `1.6` for a rise up to 1 m, and over that `1.6` and the rise over 1 m
+  divided by `1.5`. The drop is over a side with no run: the leaf out of the side is free for the body, and the first
+  floor leaf under it, not more than `3` m down, is the end; its cost is `1` and `0.3` for each m of the fall. The jump is
+  along each of the 8 ways, for 2 to 5 steps (`1` m on a side way, the root of two on a corner way): the points between
+  must be free for the body and not solid up to 2 m over the feet, and the end is the first floor leaf under the point
+  from 2 m over the feet to 3 m under; the jump is made when the flight of 11.2.3 reaches (`reach`, the same as the old
+  code), and costs `1.2` and `0.25` for each step. The drop is made over the 4 sides only; the old code had it over the
+  corners too, and a drop over a corner is now a run or a jump and a drop (to be asked in TASK-113).
 + A way of the NPC keeps its four kinds (11.2): run (the leaf that it is
   joined to, on the same floor), climb (a wall that the body goes up, as
   11.2.2), drop (a floor under, as far as `DROP_CELLS`) and jump (a floor

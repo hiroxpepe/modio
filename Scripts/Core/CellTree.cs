@@ -33,6 +33,9 @@ namespace Modio.Core {
         /// <summary>Two heights nearer than this are taken as the same, when the body and the boxes are asked.</summary>
         const float NEAR = 0.01f;
 
+        /// <summary>How high the RayBox of the body goes over the feet: the number of 11.1.2.</summary>
+        const float RAY_HIGH = 0.4675f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -255,6 +258,28 @@ namespace Modio.Core {
         /// <summary>True when the body can stand in the leaf: the same as Stand.</summary>
         public bool Floor(int leaf) {
             return Stand(leaf: leaf, x: out _, z: out _);
+        }
+
+        /// <summary>
+        /// True when the RayBox of a body with its feet at a height goes into one box, over the point, that has the
+        /// top given (11.1.2 and 13.3): the bottom of the box is under the feet and the RayBox, and the point is over it.
+        /// </summary>
+        public bool RayReaches(float x, float z, float feet, float top) {
+            for (int n = 0; n < _box_count; n++) {
+                float bottom = _boxes[n, 1];
+                float high = bottom + _boxes[n, 4];
+                if (System.Math.Abs(high - top) <= NEAR && bottom < feet + RAY_HIGH - NEAR
+                    && System.Math.Abs(x - _boxes[n, 0]) <= (_boxes[n, 3] / 2f) + NEAR
+                    && System.Math.Abs(z - _boxes[n, 2]) <= (_boxes[n, 5] / 2f) + NEAR) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when the body, with its feet at the height, meets no box at the place (x, z): the place is free.</summary>
+        public bool Fits(float x, float z, float feet) {
+            return !meetsBody(x: x, z: z, feet: feet);
         }
 
         /// <summary>The size of a leaf, from its number alone: 1, 0.5 or 0.25.</summary>

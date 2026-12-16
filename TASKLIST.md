@@ -111,8 +111,8 @@ change in as a commit.
 + [x] TASK-105 [PHASE-06]: Build the instrument that measures the boxes and the panels, before the cells are made from the objects
 + [x] TASK-106 [PHASE-06]: Make the cell tree of chapter 13: cut a cell of 1 m by the faces of the boxes, down to 0.25 m, in a fixed pool
 + [x] TASK-107 [PHASE-06]: Find the solid leaves and the floor leaves of the cell tree (13.2)
-+ [ ] TASK-108 [PHASE-06]: Join the floor leaves that have a side in common (13.3)
-+ [ ] TASK-109 [PHASE-06]: Make the four ways over the leaves, at the cost of the true distance, and end the wrong climb of TASK-103 (13.3)
++ [x] TASK-108 [PHASE-06]: Join the floor leaves that have a side in common (13.3)
++ [x] TASK-109 [PHASE-06]: Make the four ways over the leaves, at the cost of the true distance, and end the wrong climb of TASK-103 (13.3)
 + [ ] TASK-110 [PHASE-06]: Search the way over the leaves with no garbage (13.4)
 + [ ] TASK-111 [PHASE-06]: Move the guide, the eye and the seen flags to the leaves (13.5)
 + [ ] TASK-112 [PHASE-06]: Put the panels on the true faces of the leaves, in the place of TASK-104 (13.5)
@@ -4231,11 +4231,40 @@ Step for TASK-107 (2026-12-16). The rule of 13.2 for two boxes with one top was 
 
 ### TASK-108
 
-Chapter 13, 13.3: the floor leaves that have a side in common (up to 4 of `0.5`, or 16 of `0.25`, on one side of a leaf of 1 m), and the corner joins when the two leaves at the sides fit the body. Written in detail when `TASK-107` is done. Not made here: the ways, the search.
+Chapter 13, 13.3: the floor leaves that have a side in common (up to 4 of `0.5`, or 16 of `0.25`, on one side of a leaf of 1 m), and the corner joins when the two leaves at the sides fit the body. Not made here: the ways, the search.
+
+Files: `Scripts/Core/CellJoins.cs` (new), `Tests~/CoreTests/CellJoinsTests.cs` (new), and a line for each in `Tests~/CoreTests/CoreTests.csproj`.
+
+`CellJoins(CellTree tree)`. Public fixed numbers: `RUN_STEP 0.3`, `SIDES 4`, `MOST_ON_SIDE 16`. The sides: 0 is the high side across, 1 the low side across, 2 the high side ahead, 3 the low side ahead.
+
++ `int Side(int leaf, int side, int[] joined)`: gives how many leaves are joined to the leaf on the side, and puts them in `joined` (it stops at the length of `joined`). A leaf that is not a floor leaf gives 0. No garbage.
++ `int Corner(int leaf, int across_side, int ahead_side)`: gives the leaf at the corner (`across_side` is 0 or 1, `ahead_side` is 2 or 3), or `NO_LEAF`. The leaf, the leaf across and the leaf ahead must all be floor leaves not more than `RUN_STEP` off in height. No garbage.
+
+The tests, on hand-made worlds (range across 3, up 2, ahead 3; a flat floor is the box `{1.5, 0, 1.5, 3, 1, 3}`, so the floor leaves are at y 1 to 2):
+
++ 1: on the flat floor, the leaf at (1.5, 1.5, 1.5) has 1 join on the high side across, the leaf at (2.5, 1.5, 1.5); 1 join on each of the other 3 sides.
++ 2: the flat floor and a box on it (`{2.75, 1, 1.75, 0.5, 1, 0.5}`, so x 2.5 to 3, z 1.5 to 2), which cuts the cell at x 2 to 3 over the floor into leaves of `0.5`: the leaf at (1.5, 1.5, 1.5) has 2 joins on the high side across (the leaves at (2.25, 1.25, 1.25) and (2.25, 1.25, 1.75)); and the leaf at (2.25, 1.25, 1.25) has 1 join on the low side across, the leaf at (1.5, 1.5, 1.5).
++ 3: with `joined` of length 1, the same side gives the count 1 (the room is kept).
++ 4: a step of 1 (box 1: `{1, 0, 1.5, 2, 1, 3}`, box 2: `{2.5, 0, 1.5, 1, 2, 3}`, up 3): the leaf at (1.5, 1.5, 1.5) has 0 joins on the high side across.
++ 5: a leaf that is solid, at (1.5, 0.5, 1.5), has 0 joins on each side; a leaf in the air over no floor has 0.
++ 6: the corner of the leaf at (1.5, 1.5, 1.5), high across and high ahead, on the flat floor, is the leaf at (2.5, 1.5, 2.5).
++ 7: with a floor that has the hole of one leaf at the side (box 1 `{1, 0, 1.5, 2, 1, 3}`, box 2 `{2.5, 0, 2.5, 1, 1, 1}`), the corner (high across, high ahead) of the leaf at (1.5, 1.5, 1.5) is `NO_LEAF`, as the leaf across is not a floor.
++ 8: on the desk level 3, the leaf at (-0.75, 2.6, 15.25) has 1 join on the high side across, the leaf at (-0.25, 2.6, 15.25), which stands over the meet of the two platforms at x -0.25 (a leaf over a top is not cut by the box under it, so it is a leaf of `0.5`).
++ 9: no garbage: 1000 calls of `Side` and `Corner` on the flat floor make 0 bytes.
+
+Step for TASK-108 (2026-12-16). `CellJoins` is made: `Side` gives the floor leaves joined on a side (at most the room of `joined`), `Corner` gives the leaf at a corner when it and the two leaves at the sides of the corner are floor leaves, not more than `RUN_STEP` off in height. RED: 6 of the 10 tests failed on real numbers (the 4 that look for nothing passed on the shell). GREEN: 10 of 10, and the whole Core run 710 of 710; Convention 106 of 106. Two things that I found, written in 13.3: a leaf over a top is not cut by the box under it, so the leaves beside a box are cut only by the boxes that stand on the top; and a step of `0.25` between two tops has no run join (D3 keeps the place to stand at `0.25` in from the edge), so TASK-109 must have the test of that step as a climb.
 
 ### TASK-109
 
-Chapter 13, 13.3: the four ways over the joined leaves (run, climb, drop, jump) at the cost of the true distance in m; `CORNER` goes. The wrong rule of `RayClimbs` (the note of `TASK-103`) ends here: a climb is asked with `RayReaches`, and the test of the pieces that are put one on the other is turned. Written in detail when `TASK-108` is done. Not made here: the search.
+Chapter 13, 13.3: the four ways over the joined leaves (run, climb, drop, jump) at the cost of the true distance in m; `CORNER` goes. The wrong rule of `RayClimbs` (the note of `TASK-103`) ends here: a climb is asked with `RayReaches`, and the test of the pieces that are put one on the other is turned. Not made here: the search.
+
+Files: `Scripts/Core/LeafWays.cs` (new: `LeafStep`, `LeafWays`), `Scripts/Core/CellTree.cs` (`RayReaches`, `Fits`), `Scripts/Core/CellJoins.cs` (`FloorAt` made public), `Tests~/CoreTests/LeafWaysTests.cs` and `Tests~/CoreTests/CellTreeReachTests.cs` (new), and their lines in `CoreTests.csproj`.
+
++ `LeafWays(CellTree tree, CellJoins joins)`; `int Steps(int leaf, LeafStep[] steps, float[] costs)` (the arrays have the room `MOST_STEPS` of 128); `static float Far(...)` (`RUN_COST` times the straight distance). The numbers of 11.2 are the same, in m.
++ The climb, the drop and the jump are as written in 13.3. The drop is over the 4 sides only (the old code had it over the corners too).
++ Tests (22): the 8 runs on the flat floor (4 of `0.28`, 4 of `0.396`); no step for a leaf that is not a floor; `Far`; the climbs of 1, 2, 3 and `0.25` (costs `1.6`, `2.2667`, `2.9333`, `1.6`); no climb for two pieces one on the other, and none under a roof; the drop of 1 (cost `1.3`) and none of more than 3; the jump of 3 steps over a gap of 2 (cost `1.95`, length 3), none over a gap of 4, none with a wall in the gap; no garbage in 1000 calls; and `RayReaches` and `Fits` of the tree (7 tests).
+
+Step for TASK-109 (2026-12-16). `LeafWays` is made, with `LeafStep`, and `CellTree.RayReaches` and `CellTree.Fits`. The RED had 7 of the 22 tests failing on real numbers (and one wrong number of mine in a `Fits` test, mended); the GREEN gave 22 of 22 at once. The old `RayClimbs` is not used by the new code (it ends with the old code, TASK-114). The drop is over the 4 sides only: ask this on the PC in TASK-113.
 
 ### TASK-110
 

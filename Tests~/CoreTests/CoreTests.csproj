@@ -22,6 +22,8 @@
     <Compile Include="..\..\Scripts\Core\BoxSteps.cs" />
     <Compile Include="..\..\Scripts\Core\PanelCover.cs" />
     <Compile Include="..\..\Scripts\Core\CellTree.cs" />
+    <Compile Include="..\..\Scripts\Core\CellJoins.cs" />
+    <Compile Include="..\..\Scripts\Core\LeafWays.cs" />
     <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
     <Compile Include="..\..\Scripts\Core\ICellGoal.cs" />
     <Compile Include="..\..\Scripts\Core\CellWalk.cs" />
@@ -138,6 +140,9 @@
     <Compile Include="PanelCoverTests.cs" />
     <Compile Include="CellTreeTests.cs" />
     <Compile Include="CellTreeFloorTests.cs" />
+    <Compile Include="CellJoinsTests.cs" />
+    <Compile Include="CellTreeReachTests.cs" />
+    <Compile Include="LeafWaysTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />
     <Compile Include="DeskWorld.cs" />
