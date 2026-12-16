@@ -144,11 +144,16 @@ namespace Modio.Core {
 
         /// <summary>Starts a step from the place of the body, to the place to stand at in the cell of the step.</summary>
         public void Begin(CellStep step, float line_x, float line_z, float target_x, float target_z, float stand, float x, float y, float z, double time, bool go_on) {
-            _move = step.Move;
+            Begin(move: step.Move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: stand, x: x, y: y, z: z, time: time, go_on: go_on);
+        }
+
+        /// <summary>Starts a step of a kind of move (the step of a leaf has no cell), as the step of a cell does.</summary>
+        public void Begin(CellMove move, float line_x, float line_z, float target_x, float target_z, float stand, float x, float y, float z, double time, bool go_on) {
+            _move = move;
             _target_x = target_x;
             _target_z = target_z;
             _stand = stand;
-            _go_on = go_on && step.Move == CellMove.Run;
+            _go_on = go_on && move == CellMove.Run;
             start(x: x, y: y, z: z, time: time);
             _line_x = line_x;
             _line_z = line_z;

@@ -3120,6 +3120,11 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   when the middle of the leaf is in the cone and the line to it, in steps of
   `0.125` m, meets no other solid leaf. A solid leaf that is the end of the
   line is seen, so the face of a wall is seen.
++ **Made in TASK-111b-1.** The guide with Home known finds the floor leaf of the
+  body, and when the body is where no leaf is a floor, the floor leaf whose
+  place to stand at is the nearest within 1.5 m. The steps of a leaf are short and
+  the walk was made for 1 m, so runs that go straight are joined in one step. A jump
+  starts only from a leaf that has no floor ahead in its way, so it starts at the edge.
 + **The panels** (11.7.17) are the true faces of the leaves: a panel on the
   top of each seen floor leaf, and a panel on each side of a solid leaf
   that is joined to a seen floor leaf. A panel is a square of the leaf

@@ -319,6 +319,10 @@ namespace Modio.Core {
             int across = WAYS[way, 0];
             int ahead = WAYS[way, 1];
             bool corner = across != 0 && ahead != 0;
+            float reach_out = (_tree.Size(leaf: leaf) / 2f) + OUT;
+            if (_joins.FloorAt(x: from_x + (across * reach_out), z: from_z + (ahead * reach_out), feet: feet) != CellTree.NO_LEAF) {
+                return count;
+            }
             for (int step = 2; step <= JUMP_STEPS && count < steps.Length; step++) {
                 float on_x = from_x + (across * (step - 1));
                 float on_z = from_z + (ahead * (step - 1));

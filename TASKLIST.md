@@ -4281,6 +4281,12 @@ Step for TASK-110 (2026-12-16). `LeafSearch` is made over `LeafWays`. The RED ha
 
 Part A of `TASK-111` is made: `CellTree.LeavesIn` and `CellTree.Parent`, `LeafSeen` and `LeafEye` (new files `LeafSeen.cs` and `LeafEye.cs`), and 21 tests in `CellTreeLeavesInTests`, `LeafSeenTests` and `LeafEyeTests`. Core 767 of 767. The task stays open for part B, the guide.
 
+### Step for TASK-111b-1 (2026-12-16)
+
+Part B of `TASK-111` is made in parts. Part B-1 is made: `LeafGuide` with Home known (`Scripts/Core/LeafGuide.cs`), and `CellWalk.Begin(CellMove ...)` so the walk needs no cell step. The guide finds the floor leaf of the body (the nearest floor leaf within 1.5 m when the body is where no leaf is a floor), plans with `LeafSearch`, joins runs that go straight (the places to stand at within 0.1 m of the line) into one step, and walks. `LeafWays` now jumps only from a leaf that has no floor ahead in the way of the jump, so a jump starts at the edge. Tests: `LeafGuideTests` (the three desk levels reach Home, `ReachedHome`, no way ends the guide, no garbage), Core 774 of 774. Still open for part B: the edges, the look round and the seen flags (B-2), and the mind, the habits, the tops and the trips (B-3).
+
+**Question for the master (found in B-1).** A leaf above a top is not cut by the box under it (13.1), so over the edge of a top that is not on a line of 1 m, a leaf of 1 m is over the edge and is not a floor: the band of the top that is within 0.5 m (up to 0.75 m) of such an edge has no floor leaf. Level 3, the platform at `y` 5 with its edge at `z` 22.5, shows it: the first floor leaf is at `z` 23.5. The guide goes round it today by looking for a floor leaf within 1.5 m. To make the band a floor, a leaf that rests on a top should be cut by the edges of that top.
+
 ### TASK-111
 
 Chapter 13, 13.5: the eye, the seen flags and the guide on the leaves. This task is made in two parts, and each part is one push.
