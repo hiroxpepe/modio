@@ -3242,7 +3242,7 @@ are the judge. The master took these as proposed on 2026-12-16:
 | 1 | Floor panels, over the real top, the mean | `0.11` to `0.12` | `0.00`, and the most `0.05` |
 | 2 | Floor panels, out past the box, the most | `0.451` | `0.00` |
 | 3 | Seen tops covered, the mean | `0.55` to `0.71` | `0.80` or more |
-| 4 | Seen sides covered, the mean | `0.60` to `0.65` | `0.80` or more |
+| 4 | Seen sides covered, the mean | `0.60` to `0.65` | Read only (changed on 2026-12-17: see 13.18, point 9) |
 | 5 | Tops with no panel | `1`, `1`, `5` | `0` |
 | 6 | The runs of each level that clear, in 3 | `3`, `2`, `3` | Not less than the base, in 3 runs |
 | 7 | The mean seconds of the clears | `25.4`, `27.3`, `35.0` | Not more than the base by `10` of 100 |
@@ -3387,3 +3387,4 @@ The master saw that a panel of 1 m was cut to 0.5 m in some places, because the 
 | 6 | The look | A square is set in by 0.05 of the size of its cell; it stands 0.02 m off the face (0.03 m when in view). The room is 4096 squares; when it is full the flag is set. |
 | 7 | Things that move | Not in this round. Moving boxes need the tree and the route search to be made again first; they are in TASK-120. Each side cell keeps the row of its box (`WallCells.Box`) so that a box that has moved can be cut again. |
 | 8 | The tests | `PanelsTests` (data made by the test, each under 100 ms) and `WallCellsTests.Box_OfACell_IsTheRowOfItsBox`. On the levels the cells are 1249, 1084 and 1049 and the room is enough. |
+| 9 | The reading of the sides | The mean cover of the sides is read for the whole face, so a face that is only partly seen cannot reach `0.80`; the squares are also set in by 0.05 of each cell, so even a face seen in full ends near `0.81`. On 2026-12-17 the reading was `0.68`, `0.65` and `0.67`, and the tops `0.80`, `0.80` and `0.73`. The master agreed that row 4 of 13.10 is read only, and that it is judged by the test that a seen cell always has a square (`PanelsTests`, with all seen on the three levels). |
