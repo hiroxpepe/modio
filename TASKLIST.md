@@ -4362,9 +4362,25 @@ Chapter 13, 13.5: the panels on the true faces of the leaves. It takes the place
 + The room. When `room` is full the squares that are left are not made, and `Full` says so (a flag), so that the Unity part can write it in the log.
 + Tests (`LeafPanelsTests`, worlds made in the test: a floor box and a block box; each under 100 ms): a seen floor leaf gives one top square with the corners at `0.05` in from the sides of the leaf and at the height of the top plus `0.02`; in view the height is plus `0.03` and `InView` is true; a leaf that is not seen gives none; a floor leaf of 0.5 m gives a margin of `0.025`; a block of 1 m that is next to a seen floor leaf, when both leaves are seen, gives one side square on the true face with the corners in `0.05` and off by `0.02` (the three numbers of each of the four corners are tested); a block of 2 m gives two squares one over the other; a wall leaf that is not seen gives none; a wall that is not a Climb (a gap of 3 m between, so there is no Climb step) gives none; `Build()` made twice gives the same `Count`; the room: a world with more squares than `room` gives `Count == room` and `Full`; no garbage in 200 calls of `Build()` after a warm-up.
 
+### Step for TASK-113a (2026-12-17)
+
+`LeafWorld` is made in `Scripts/Core/LeafWorld.cs`, with 10 tests in `LeafWorldTests`. It makes the true tree and the known tree over a range of roots that comes from the boxes, the guide over what is known, and the panels; `FeetNeeded` is `FeetLook` on the leaves; `View` makes the view and then the squares; `FullToTell` is true one time. The RED had 9 of 10 tests failing on real numbers (the test in the air passes with an empty class). Each test is under 0.1 second (the longest is 72 ms, the zero-garbage one; the rest are under 35 ms). The whole run of `Core` is 823 tests: 822 passed, and the old zero-garbage test `Find_WithFearAtTheTop_MakesNoGarbage` of `LeafSearch` failed in the full run and passed alone, as the old ones did before; its cause is not known. The 106 convention tests pass.
+
++ I decided this myself: `ROUND` is 2, `AIR` is 3, `POOL` is 65536 and `PANEL_ROOM` is 4096. These numbers are not measured on a level.
++ I decided this myself: `FeetNeeded` looks at the nine root cells round the body, at 0.1 m under the feet, and says true one time for each root cell (across, ahead and the whole m of the height under the feet), as `FeetLook` did.
++ I decided this myself: the test of many calls is on a short floor and has 20 calls, because it was 400 ms with a floor of 40 m and 100 calls.
++ Seen while making it: `LeafPanels.Build` goes over all the roots at each call, so on a floor of 40 m one call took about 3 ms. If `UnseenTint` calls it at each frame, the frame time (row 9 of 13.10) may show it on the PC. It is not changed in this task.
++ Not covered by a test: a world with no box (the range is then one root), a world that needs more nodes than `POOL`, and all of `Runtime`.
+
 ### TASK-113
 
-Chapter 13, 13.10: `CellWalkEdge` goes over to the cell tree; the log line for `Full`; the reading of chapter 12 and the runs of `docs/base_cell_version_2026-12-15.md` are made again on the PC and set against the aims of 13.10. Written in detail when `TASK-112` is done.
+Chapter 13, 13.10 and 13.12: `CellWalkEdge` goes over to the cell tree; the log line for `Full`; the reading of chapter 12 and the runs of `docs/base_cell_version_2026-12-15.md` are made again on the PC and set against the aims of 13.10. This task is made in two parts, and each part is one push.
+
+**Part A: the class that Runtime uses (TASK-113a).** `Scripts/Core/LeafWorld.cs` and `Tests~/CoreTests/LeafWorldTests.cs`, with a `Compile Include` for each in `Tests~/CoreTests/CoreTests.csproj`. The rules are the rows 1 to 6 of 13.12.
+
++ Tests (each under 0.1 second, each makes its own small world of one floor box): the parts are made and nothing is known at the start; the range of the trees holds the boxes; `FeetNeeded` is true on a floor where nothing is seen, false in the air, false after the floor under the feet has been looked at, and true only one time in a root cell; `View` makes the squares; `FullToTell` is true one time with a room of 1 square; 20 calls of `FeetNeeded`, `View` and `FullToTell` make no garbage (on a short floor, so that the test is under 0.1 second).
+
+**Part B: Runtime and the PC (TASK-113b).** Written in detail when part A is pushed. In short: `CellWalkEdge`, `UnseenTint` and `PanelAudit` over `LeafWorld` (row 7 of 13.12), the PC takes the push by a run ask, and the three levels are run three times each by the Unity asks and read against the nine rows of 13.10.
 
 ### TASK-114
 

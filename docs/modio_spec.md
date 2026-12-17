@@ -3262,3 +3262,19 @@ are the judge. The master took these as proposed on 2026-12-16:
 + Not changed here: the rules of the jump run (`TASK-094`), the dead end
   after a landing (`TASK-100`), and the number `half` of 11.7.17 (the
   spec says `0.3`, the code `0.45`). They are noted in the task list.
+
+### 13.12 The class that Runtime uses (TASK-113)
+
+The window of the game cannot be tried in the cloud, so what can be tried
+is put in `Core`, in one class, `LeafWorld` (`Scripts/Core/LeafWorld.cs`).
+`CellWalkEdge`, `UnseenTint` and `PanelAudit` call it and do little else.
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | Making | `LeafWorld(float[,] boxes, int panel_room = PANEL_ROOM)` makes the true tree and the known tree over one range of roots that comes from the boxes: on each line, from the whole m under the lowest low side to the whole m over the highest high side, with `ROUND` (2) roots more on each side across and ahead and under, and `AIR` (3) roots of air over the highest top. The range is not fixed to the old 64 by 32 by 96. It makes `LeafKnown`, `LeafGuide` (over what is known, with Home not known) and `LeafPanels`. Each tree has a pool of `POOL` (65536) nodes, and `PANEL_ROOM` is 4096 squares |
+| 2 | The parts | `Know`, `Guide` and `Panels` are public, get only |
+| 3 | The feet | `FeetNeeded(x, feet, z, grounded)` is `FeetLook` on the leaves. It is false in the air. On the floor it is true when the body is in another root cell (across, ahead, and the whole m of the height under the feet) than at the last true, and one of the nine root cells round the body, at 0.1 m under the feet, holds a leaf of the true tree that is not seen (`LeafKnown.IsUnseenAt`) |
+| 4 | The view | `View(eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, look_down)` makes the view (`LeafKnown.View`) and then the squares (`LeafPanels.Build`) |
+| 5 | The note | `FullToTell()` is true one time, the first time that `Panels.Full` is true, and false after that. `FULL_NOTE` is its line, and `Runtime` writes it with its mark |
+| 6 | No garbage | After the start, `FeetNeeded`, `View` and `FullToTell` make no garbage |
+| 7 | What `Runtime` does | `CellWalkEdge` makes a `LeafWorld` from the boxes of the scene, and gives the body to `Guide` as it gave it to `CellGuide`; `UnseenTint` draws the squares of `Panels` in the two colours that it has, and `PanelAudit` reads the squares for the rows 1 to 5 of 13.10. The old classes stay until `TASK-114` |
