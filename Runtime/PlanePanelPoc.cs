@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Modio.Core;
 using Modio.Core.World;
+using Vector3 = UnityEngine.Vector3;
 
 namespace Modio.Runtime {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
