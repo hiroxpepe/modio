@@ -19,7 +19,8 @@ namespace Modio.Runtime {
     /// (<see cref="PlaneCells"/>) and puts a thin square on every cell, for the one who plays the level to look at: green for a
     /// cell of 1 m, blue for 0.5 m and orange for 0.25 m. A small gap is left between the squares so that the cells can be seen.
     /// It reads the colliders and gives only squares: it changes no object of the scene and no file, and the NPC does not read it.
-    /// It puts itself in the editor and in a development build, and it needs no object in the scene.
+    /// It puts itself in the editor and in a development build, and it needs no object in the scene. It makes no squares when the scene has an
+    /// <see cref="UnseenTint"/>, so the yellow and pale yellow panels of what the NPC sees and remembers are not mixed with these colours.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public class PlanePanelPoc : MonoBehaviour {
@@ -85,6 +86,9 @@ namespace Modio.Runtime {
         // Makes the cells of the boxes of the scene and puts a square on each cell.
         void rebuild() {
             putBack();
+            if (FindFirstObjectByType<UnseenTint>() != null) {
+                return;
+            }
             var rows = new List<float[]>();
             foreach (Collider collider in FindObjectsByType<Collider>(FindObjectsSortMode.None)) {
                 string name = collider.gameObject.name;
