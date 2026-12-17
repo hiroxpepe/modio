@@ -32,6 +32,9 @@ namespace Modio.Runtime {
         /// <summary>How far over the top a square is put, and how far in from the edge of its cell.</summary>
         const float LIFT = 0.04f, INSET = 0.02f;
 
+        /// <summary>The place of the squares in the order of drawing: after the transparent boxes, so that no box paints over a square.</summary>
+        const int QUEUE = 3500;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -142,6 +145,7 @@ namespace Modio.Runtime {
             _mesh.SetTriangles(triangles, 0);
             _mesh.RecalculateBounds();
             _material = new Material(Shader.Find("Sprites/Default"));
+            _material.renderQueue = QUEUE;
             _panels.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _panels.AddComponent<MeshRenderer>().sharedMaterial = _material;
             Debug.Log(MARK + "boxes=" + rows.Count + " planes=" + cells.Planes + " cells=" + cells.Count + " (1.0:" + ones + " 0.5:" + halves + " 0.25:" + quarters + ") full=" + cells.Full);
