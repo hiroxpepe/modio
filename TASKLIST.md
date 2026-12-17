@@ -124,6 +124,7 @@ change in as a commit.
 + [ ] TASK-118 [PHASE-06]: Write the log of the moves of the NPC, to find why its turns are not smooth (13.17)
 + [ ] TASK-119 [PHASE-06]: Put the panels of the NPC on the laying cells, in the place of the cut by the leaves (13.18)
 + [ ] TASK-120 [PHASE-06]: Make the tree, the route and the panels work with boxes that move
++ [ ] TASK-121 [PHASE-06]: Cut the two parts that are over 400 lines, `Tree` and `Walk`, and write the limit in 13.13 (later)
 
 ## Detail
 
@@ -4472,3 +4473,11 @@ Result: the tests pass (875 of the core and 106 of the rules). On the PC (2026-1
 Spec: `docs/modio_spec.md` 13.18 (point 7). The master said that boxes, walls and floors that move will come (2026-12-17). Not started.
 
 To do: the tree and the route search must be made again for boxes that move; a box that moves is cut again from its row; the cells of a plane must be able to change when a box moves.
+
+### TASK-121
+
+Spec: `docs/modio_spec.md` 13.13. The master said to do this later (2026-12-17), after he agreed to the limit of 400 lines for one part. Not started.
+
+Why: 13.13 has a limit for the guide only (360 lines now, since `Guide` has 353). The other parts are over it with no rule: `Tree` has 542 lines, `Walk` has 402, `Ways` has 373 and `Search` has 366.
+
+To do: write the rule in 13.13 first (one part is 400 lines or less, 2026-12-17). Then cut `Tree` (542) and `Walk` (402) into parts with a plain noun for each, with the tests first. `Ways` (373) and `Search` (366) are under the limit and stay. The public form of each part stays the same. Run the core tests and the convention tests, and the three levels on the PC.
