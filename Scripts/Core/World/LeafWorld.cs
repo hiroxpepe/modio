@@ -88,7 +88,7 @@ namespace Modio.Core.World {
             _high_ahead = high_ahead;
             Know = new Known(truth: truth, known: known, world: boxes, low_up: low_up, high_up: high_up);
             Guide = new Guide(known: Know);
-            Panels = new Panels(know: Know, room: panel_room);
+            Panels = new Panels(know: Know, boxes: boxes, room: panel_room);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

@@ -3372,3 +3372,18 @@ The master saw the NPC turn in a rough way for no reason and gave a mark of zero
 | 3 | The line | `[Modio Move]`, the tag, then the time, the place, the heading, the change of the heading, the speed, the ground (1 or 0), the buttons (up, down, left, right, run, jump, joined with a plus, or none), the target (across and ahead), how far the target is and the degrees to turn to face it. Numbers have two digits after the point. |
 | 4 | Where | `MoveLog` in `Scripts/Core/Route` makes the text with no garbage; `CellWalkEdge.Update` calls it once for each frame and writes the lines to the console, in the editor and in a development build only. The target, the distance and the turn come from `Walk` through `Guide`. |
 | 5 | The tests | `MoveLogTests` (with data that the test makes, each under 100 ms) and one test each in `WalkTests` and `GuideTests`. |
+
+### 13.18 The panels of the NPC are put on the laying cells (2026-12-17)
+
+The master saw that a panel of 1 m was cut to 0.5 m in some places, because the leaf tree is cut on the lines of the world, 1 m apart, and not from the edge of the box. The cut of the panels by the leaves is dropped (it takes the place of the face rule of 13.5 and 13.12). The panels now use the cells of the laying trial: `PlaneCells` for the tops (13.14) and `WallCells` for the sides (13.15 and 13.16). Only boxes that do not move are in this round.
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The cells | Made once from the table of the boxes: a square on each cell of `PlaneCells` and of `WallCells`. Nothing is cut again after the start. |
+| 2 | A top | A top cell has a square when the leaf at the middle of the cell, 0.01 m over its top, is a floor and is seen. It is in view when that leaf is in view. |
+| 3 | A side | A side cell has a square when the leaf at the middle of the cell, 0.01 m inside the box, is seen. It is in view when that leaf is in view. All the seen sides get a square, because the master said that the sides can be climbed on the levels now. |
+| 4 | The limit | A side that cannot be climbed gets a square too. This is known and is left for the later work. |
+| 5 | The colour | As in 13.12: yellow where it is seen now, pale yellow where it is in the memory, nothing where it is not seen. The size never changes the colour. |
+| 6 | The look | A square is set in by 0.05 of the size of its cell; it stands 0.02 m off the face (0.03 m when in view). The room is 4096 squares; when it is full the flag is set. |
+| 7 | Things that move | Not in this round. Moving boxes need the tree and the route search to be made again first; they are in TASK-120. Each side cell keeps the row of its box (`WallCells.Box`) so that a box that has moved can be cut again. |
+| 8 | The tests | `PanelsTests` (data made by the test, each under 100 ms) and `WallCellsTests.Box_OfACell_IsTheRowOfItsBox`. On the levels the cells are 1249, 1084 and 1049 and the room is enough. |

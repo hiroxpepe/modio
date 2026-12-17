@@ -145,5 +145,21 @@ namespace Modio.Tests.Core {
             }
             return sum;
         }
+
+        [Test, Description("Each cell tells the row of the box that its face belongs to")]
+        public void Box_OfACell_IsTheRowOfItsBox() {
+            var boxes = new float[,] { { 0f, 0f, 2f, 4f, 1f, 4f }, { 8.5f, 0f, 0.5f, 1f, 1f, 1f } };
+            var walls = new WallCells(boxes: boxes);
+            int of_block = 0;
+            for (int cell = 0; cell < walls.Count; cell++) {
+                bool of_x = walls.Face(cell: cell) < 2;
+                float across = of_x ? walls.Place(cell: cell) : walls.Along(cell: cell);
+                Assert.That(walls.Box(cell: cell), Is.EqualTo(across > 7f ? 1 : 0));
+                if (walls.Box(cell: cell) == 1) {
+                    of_block++;
+                }
+            }
+            Assert.That(of_block, Is.EqualTo(4));
+        }
     }
 }

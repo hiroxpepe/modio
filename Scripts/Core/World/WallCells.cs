@@ -37,8 +37,8 @@ namespace Modio.Core.World {
         /// <summary>The low edge along the wall, the low edge up, the side and the place of the face of each cell.</summary>
         readonly float[] _along, _up, _size, _place;
 
-        /// <summary>The face of each cell.</summary>
-        readonly int[] _face;
+        /// <summary>The face of each cell, and the row of the box that it belongs to.</summary>
+        readonly int[] _face, _box;
 
         /// <summary>The low edges and the high edges of each box, across, up and ahead.</summary>
         readonly float[] _low_x, _high_x, _low_y, _high_y, _low_z, _high_z;
@@ -59,6 +59,7 @@ namespace Modio.Core.World {
             _size = new float[room];
             _place = new float[room];
             _face = new int[room];
+            _box = new int[room];
             int total = boxes.GetLength(0);
             _low_x = new float[total];
             _high_x = new float[total];
@@ -95,6 +96,9 @@ namespace Modio.Core.World {
 
         /// <summary>The face of a cell: 0 low x, 1 high x, 2 low z, 3 high z.</summary>
         public int Face(int cell) => _face[cell];
+
+        /// <summary>The row of the box that the face of the cell belongs to.</summary>
+        public int Box(int cell) => _box[cell];
 
         /// <summary>The low edge of a cell along the wall: z for the faces of x, x for the faces of z.</summary>
         public float Along(int cell) => _along[cell];
@@ -216,6 +220,7 @@ namespace Modio.Core.World {
                 return;
             }
             _face[_count] = face;
+            _box[_count] = box;
             _along[_count] = along;
             _up[_count] = up;
             _size[_count] = size;

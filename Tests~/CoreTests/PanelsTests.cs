@@ -7,7 +7,6 @@ using System;
 
 using NUnit.Framework;
 
-using Modio.Core;
 using Modio.Core.World;
 
 namespace Modio.Tests.Core {
@@ -15,7 +14,7 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The squares of the panels on the true faces of the leaves (docs/modio_spec.md 13.5; TASK-112).
+    /// The squares of the panels of the NPC, on the cells of the laying that it has seen (docs/modio_spec.md 13.18; TASK-119).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
@@ -34,14 +33,11 @@ namespace Modio.Tests.Core {
         /// <summary>A floor 4 m across, 1 m high and 4 m ahead.</summary>
         static readonly float[,] FLOOR = { { 0f, 0f, 2f, 4f, 1f, 4f } };
 
-        /// <summary>A floor that ends at 2.5 across, and a small box in the air over its end, so the cell from 2 to 3 is cut into leaves of 0.5.</summary>
+        /// <summary>A floor that ends at 2.5 across, and a small box in the air beyond its end, so the cell from 2 to 3 is cut into leaves of 0.5.</summary>
         static readonly float[,] CUT_FLOOR = { { 0.25f, 0f, 2f, 4.5f, 1f, 4f }, { 2.75f, 1.5f, 0.75f, 0.5f, 0.5f, 0.5f } };
 
         /// <summary>The floor and a block of 1 m on it, next to the cell from 0 to 1.</summary>
         static readonly float[,] BLOCK = { { 0f, 0f, 2f, 4f, 1f, 4f }, { 1.5f, 1f, 0.5f, 1f, 1f, 1f } };
-
-        /// <summary>The floor and a block of 2 m on it.</summary>
-        static readonly float[,] WALL = { { 0f, 0f, 2f, 4f, 1f, 4f }, { 1.5f, 1f, 0.5f, 1f, 2f, 1f } };
 
         /// <summary>The floor and a block of 2 m that is 3 m away from the cell from 0 to 1, so there is no climb to it.</summary>
         static readonly float[,] FAR = { { 0f, 0f, 2f, 4f, 1f, 4f }, { 5.5f, 0f, 0.5f, 1f, 2f, 1f } };
@@ -50,157 +46,168 @@ namespace Modio.Tests.Core {
         // The top squares
 
         [Test]
-        public void Build_ASeenFloorLeaf_GivesOneTopSquareInFromTheSides() {
+        public void Build_NothingSeen_GivesNoSquare() {
+            Known know = Make(boxes: FLOOR);
+            var panels = new Panels(know: know, boxes: FLOOR, room: 64);
+            panels.Build();
+            Assert.That(panels.Count, Is.EqualTo(0));
+            Assert.That(panels.Full, Is.False);
+        }
+
+        [Test]
+        public void Build_ASeenCell_GivesOneTopSquareInFromTheSides() {
             Known know = Make(boxes: FLOOR);
             int leaf = know.Truth.Find(x: 0.5f, y: 1.2f, z: 0.5f);
             Assert.That(know.Truth.Floor(leaf: leaf), Is.True);
             know.Seen.Mark(leaf: leaf);
-            var panels = new Panels(know: know, room: 64);
+            var panels = new Panels(know: know, boxes: FLOOR, room: 64);
             panels.Build();
             Assert.That(panels.Count, Is.EqualTo(1));
-            float[] box = Bounds(panels: panels, square: 0);
-            Assert.That(box, Is.EqualTo(new[] { 0.05f, 1.02f, 0.05f, 0.95f, 1.02f, 0.95f }).Within(NEAR));
+            Assert.That(Bounds(panels: panels, square: 0), Is.EqualTo(new[] { 0.05f, 1.02f, 0.05f, 0.95f, 1.02f, 0.95f }).Within(NEAR));
             Assert.That(panels.InView(square: 0), Is.False);
         }
 
         [Test]
-        public void Build_ALeafInView_GivesTheSquareHigherAndInView() {
+        public void Build_ACellInView_StandsOffMoreAndIsInView() {
             Known know = Make(boxes: FLOOR);
             int leaf = know.Truth.Find(x: 0.5f, y: 1.2f, z: 0.5f);
             know.Seen.Mark(leaf: leaf);
             know.Seen.MarkView(leaf: leaf);
-            var panels = new Panels(know: know, room: 64);
+            var panels = new Panels(know: know, boxes: FLOOR, room: 64);
             panels.Build();
             Assert.That(panels.Count, Is.EqualTo(1));
-            Assert.That(Bounds(panels: panels, square: 0)[1], Is.EqualTo(1.03f).Within(NEAR));
+            Assert.That(Bounds(panels: panels, square: 0), Is.EqualTo(new[] { 0.05f, 1.03f, 0.05f, 0.95f, 1.03f, 0.95f }).Within(NEAR));
             Assert.That(panels.InView(square: 0), Is.True);
         }
 
-        [Test]
-        public void Build_ALeafThatIsNotSeen_GivesNoSquare() {
-            Known know = Make(boxes: FLOOR);
-            var panels = new Panels(know: know, room: 64);
-            panels.Build();
-            Assert.That(panels.Count, Is.EqualTo(0));
-        }
-
-        [Test]
-        public void Build_AFloorLeafOfHalfAMetre_GivesTheMarginOfHalfAHundredth() {
+        [Test, Description("The cells are cut from the middle of the plane, so leaves cut finer by the tree do not make the squares smaller")]
+        public void Build_FloorCutByLeaves_StillGivesSquaresOfOneMetre() {
             Known know = Make(boxes: CUT_FLOOR);
-            int leaf = know.Truth.Find(x: 2.25f, y: 1.1f, z: 0.25f);
-            Assert.That(know.Truth.Size(leaf: leaf), Is.EqualTo(0.5f));
-            Assert.That(know.Truth.Floor(leaf: leaf), Is.True);
-            know.Seen.Mark(leaf: leaf);
-            var panels = new Panels(know: know, room: 64);
+            markEverything(know: know);
+            var cells = new PlaneCells(boxes: CUT_FLOOR);
+            int ones = 0;
+            for (int cell = 0; cell < cells.Count; cell++) {
+                if (cells.Size(cell: cell) > 0.99f) {
+                    ones++;
+                }
+            }
+            var panels = new Panels(know: know, boxes: CUT_FLOOR, room: 512);
             panels.Build();
-            float low_across = know.Truth.LowAcross(leaf: leaf), low_ahead = know.Truth.LowAhead(leaf: leaf);
-            Assert.That(panels.Count, Is.EqualTo(1));
-            Assert.That(Bounds(panels: panels, square: 0), Is.EqualTo(new[] { low_across + 0.025f, 1.02f, low_ahead + 0.025f, low_across + 0.475f, 1.02f, low_ahead + 0.475f }).Within(NEAR));
+            int squares = 0;
+            for (int square = 0; square < panels.Count; square++) {
+                float[] box = Bounds(panels: panels, square: square);
+                if (Math.Abs(box[1] - box[4]) < NEAR && Math.Abs((box[3] - box[0]) - 0.9f) < NEAR) {
+                    squares++;
+                }
+            }
+            Assert.That(ones, Is.GreaterThan(0));
+            Assert.That(squares, Is.EqualTo(ones));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The side squares
 
         [Test]
-        public void Build_ABlockOfOneMetre_WithTheLeavesSeen_GivesASquareOnTheTrueFace() {
+        public void Build_ASeenSide_GivesASquareOnTheFace() {
             Known know = Make(boxes: BLOCK);
-            markSeen(know: know, points: new[] { 0.5f, 1.2f, 0.5f, 1.5f, 1.5f, 0.5f, 1.5f, 2.2f, 0.5f });
-            var panels = new Panels(know: know, room: 64);
+            markEverything(know: know);
+            var panels = new Panels(know: know, boxes: BLOCK, room: 512);
             panels.Build();
-            Assert.That(panels.Count, Is.EqualTo(3));
-            int side = FindSide(panels: panels);
-            Assert.That(side, Is.GreaterThanOrEqualTo(0));
-            Assert.That(Bounds(panels: panels, square: side), Is.EqualTo(new[] { 0.98f, 1.05f, 0.05f, 0.98f, 1.95f, 0.95f }).Within(NEAR));
+            Assert.That(FindSide(panels: panels), Is.GreaterThanOrEqualTo(0));
         }
 
         [Test]
-        public void Build_ABlockOfTwoMetres_GivesTwoSquaresOneOverTheOther() {
-            Known know = Make(boxes: WALL);
-            markSeen(know: know, points: new[] { 0.5f, 1.2f, 0.5f, 1.5f, 1.5f, 0.5f, 1.5f, 2.5f, 0.5f, 1.5f, 3.2f, 0.5f });
-            var panels = new Panels(know: know, room: 64);
+        public void Build_OnlyTheTopSeen_GivesNoSideSquare() {
+            Known know = Make(boxes: BLOCK);
+            know.Seen.Mark(leaf: know.Truth.Find(x: 0.5f, y: 1.2f, z: 0.5f));
+            var panels = new Panels(know: know, boxes: BLOCK, room: 512);
             panels.Build();
-            int sides = 0;
+            Assert.That(panels.Count, Is.EqualTo(1));
+            Assert.That(FindSide(panels: panels), Is.EqualTo(-1));
+        }
+
+        [Test, Description("A seen side gets a square whether or not the NPC can climb it (13.18)")]
+        public void Build_ASeenSideThatCannotBeClimbed_GivesASquare() {
+            Known know = Make(boxes: FAR);
+            markEverything(know: know);
+            var panels = new Panels(know: know, boxes: FAR, room: 512);
+            panels.Build();
+            bool far_side = false;
             for (int square = 0; square < panels.Count; square++) {
                 float[] box = Bounds(panels: panels, square: square);
-                if (Math.Abs(box[0] - box[3]) < NEAR) {
-                    sides++;
-                    Assert.That(box[0], Is.EqualTo(0.98f).Within(NEAR));
+                if (box[0] > 4.9f && Math.Abs(box[1] - box[4]) > 0.1f) {
+                    far_side = true;
                 }
             }
-            Assert.That(sides, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void Build_AWallLeafThatIsNotSeen_GivesNoSideSquare() {
-            Known know = Make(boxes: BLOCK);
-            markSeen(know: know, points: new[] { 0.5f, 1.2f, 0.5f, 1.5f, 2.2f, 0.5f });
-            var panels = new Panels(know: know, room: 64);
-            panels.Build();
-            Assert.That(panels.Count, Is.EqualTo(2));
-            Assert.That(FindSide(panels: panels), Is.EqualTo(-1));
-        }
-
-        [Test]
-        public void Build_ABlockWithNoClimbToIt_GivesNoSideSquare() {
-            Known know = Make(boxes: FAR);
-            markSeen(know: know, points: new[] { 1.5f, 1.2f, 0.5f, 5.5f, 1.5f, 0.5f, 5.5f, 2.2f, 0.5f });
-            var panels = new Panels(know: know, room: 64);
-            panels.Build();
-            Assert.That(FindSide(panels: panels), Is.EqualTo(-1));
+            Assert.That(far_side, Is.True);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // The room and the garbage
+        // The whole
 
-        [Test]
-        public void Build_Twice_GivesTheSameSquares() {
-            Known know = Make(boxes: BLOCK);
-            markSeen(know: know, points: new[] { 0.5f, 1.2f, 0.5f, 1.5f, 1.5f, 0.5f, 1.5f, 2.2f, 0.5f });
-            var panels = new Panels(know: know, room: 64);
+        [Test, Description("When all is seen, there is a square for each cell of the tops and of the sides")]
+        public void Build_AllSeen_GivesASquareForEachCell() {
+            Known know = Make(boxes: FLOOR);
+            markEverything(know: know);
+            var panels = new Panels(know: know, boxes: FLOOR, room: 512);
             panels.Build();
-            int first = panels.Count;
-            panels.Build();
-            Assert.That(panels.Count, Is.EqualTo(first));
-            Assert.That(first, Is.GreaterThan(0));
+            Assert.That(panels.Count, Is.EqualTo(new PlaneCells(boxes: FLOOR).Count + new WallCells(boxes: FLOOR).Count));
         }
 
         [Test]
-        public void Build_WithNoRoomForAllTheSquares_FillsTheRoomAndSaysFull() {
-            Known know = Make(boxes: BLOCK);
-            markSeen(know: know, points: new[] { 0.5f, 1.2f, 0.5f, 1.5f, 1.5f, 0.5f, 1.5f, 2.2f, 0.5f });
-            var panels = new Panels(know: know, room: 2);
+        public void Build_WhenTheRoomIsUsed_IsFullAndKeepsTheRoom() {
+            Known know = Make(boxes: FLOOR);
+            markEverything(know: know);
+            var panels = new Panels(know: know, boxes: FLOOR, room: 2);
             panels.Build();
             Assert.That(panels.Count, Is.EqualTo(2));
             Assert.That(panels.Full, Is.True);
-            var roomy = new Panels(know: know, room: 64);
+            var roomy = new Panels(know: know, boxes: FLOOR, room: 512);
             roomy.Build();
             Assert.That(roomy.Full, Is.False);
         }
 
+        [TestCase(1), TestCase(2), TestCase(3)]
+        [Description("On the three levels, with all seen, the squares fit in the room of the panels of the world")]
+        public void Build_OnTheLevels_FitsInTheRoom(int number) {
+            float[,] boxes = DeskLevel.Of(number: number).Boxes;
+            Known know = Make(boxes: boxes);
+            markEverything(know: know);
+            var panels = new Panels(know: know, boxes: boxes, room: LeafWorld.PANEL_ROOM);
+            panels.Build();
+            Assert.That(panels.Count, Is.GreaterThan(100));
+            Assert.That(panels.Full, Is.False);
+        }
+
         [Test]
-        public void Build_ManyCalls_MakeNoGarbage() {
+        public void Build_ManyTimes_MakesNoGarbage() {
             Known know = Make(boxes: BLOCK);
-            markSeen(know: know, points: new[] { 0.5f, 1.2f, 0.5f, 1.5f, 1.5f, 0.5f, 1.5f, 2.2f, 0.5f });
-            var panels = new Panels(know: know, room: 64);
-            for (int warm = 0; warm < 20; warm++) {
-                panels.Build();
-            }
+            markEverything(know: know);
+            var panels = new Panels(know: know, boxes: BLOCK, room: 512);
+            panels.Build();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int call = 0; call < 200; call++) {
+            for (int n = 0; n < 1000; n++) {
                 panels.Build();
             }
-            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        /// <summary>Marks the true leaf at each point (three numbers a point) as seen.</summary>
-        static void markSeen(Known know, float[] points) {
-            for (int at = 0; at < points.Length; at += 3) {
-                int leaf = know.Truth.Find(x: points[at], y: points[at + 1], z: points[at + 2]);
-                Assert.That(leaf, Is.Not.EqualTo(Tree.NO_LEAF));
-                know.Seen.Mark(leaf: leaf);
+        /// <summary>Marks every leaf of the true tree as seen.</summary>
+        static void markEverything(Known know) {
+            Tree tree = know.Truth;
+            var scan = new int[Tree.LEAVES_IN_ROOT];
+            for (int across = tree.FirstAcross; across < tree.FirstAcross + tree.RootsAcross; across++) {
+                for (int up = tree.FirstUp; up < tree.FirstUp + tree.RootsUp; up++) {
+                    for (int ahead = tree.FirstAhead; ahead < tree.FirstAhead + tree.RootsAhead; ahead++) {
+                        int many = tree.LeavesIn(across: across, up: up, ahead: ahead, leaves: scan);
+                        for (int at = 0; at < many; at++) {
+                            know.Seen.Mark(leaf: scan[at]);
+                        }
+                    }
+                }
             }
         }
 

@@ -122,6 +122,8 @@ change in as a commit.
 + [x] TASK-116 [PHASE-06]: Cut the cells of the four sides of each box from the middle, and put panels on them (13.15)
 + [x] TASK-117 [PHASE-06]: Cut a side that is under 1 m by cells of 0.5 m, for the tops and for the sides (13.16)
 + [ ] TASK-118 [PHASE-06]: Write the log of the moves of the NPC, to find why its turns are not smooth (13.17)
++ [ ] TASK-119 [PHASE-06]: Put the panels of the NPC on the laying cells, in the place of the cut by the leaves (13.18)
++ [ ] TASK-120 [PHASE-06]: Make the tree, the route and the panels work with boxes that move
 
 ## Detail
 
@@ -4450,3 +4452,21 @@ Files: `Scripts/Core/Route/MoveLog.cs`, `Scripts/Core/Route/Walk.cs`, `Scripts/C
 **The code:** `MoveLog` as the spec says; `Walk` keeps `Far` and `Off` at each call; `Guide` gives the target, `TargetFar` and `TargetOff`; `CellWalkEdge` calls the log once for each frame.
 
 Result: the tests pass (869 of the core). Still to do on the PC: run Level_3 and read the lines to see where the heading jumps.
+
+### TASK-119
+
+Spec: `docs/modio_spec.md` 13.18. A panel of 1 m was cut to 0.5 m in some places because the leaf tree is cut on the lines of the world, 1 m apart. The master said to use the laying cut for the panels of the NPC (2026-12-17).
+
+Files: `Scripts/Core/World/Panels.cs`, `Scripts/Core/World/WallCells.cs`, `Scripts/Core/World/LeafWorld.cs`, and the tests `PanelsTests.cs` and `WallCellsTests.cs`.
+
+**Test first:** nothing seen makes no square; one seen top cell makes one square set in by 0.05 and 0.02 m over the top; a cell in view stands 0.03 m over it; a floor cut by leaves makes the same squares as the 1 m cells; a seen side makes a square on its face; a seen top alone makes no side square; all seen makes as many squares as there are plane cells and wall cells; a full room is told; the three levels fit; no garbage; `WallCells.Box` gives the row of the box of each cell.
+
+**The code:** `Panels` makes `PlaneCells` and `WallCells` once and builds the squares from them; `WallCells` keeps the row of the box of each cell.
+
+Result: the tests pass (872 of the core and 106 of the rules). Still to do on the PC: look at the three levels and judge them by 13.10.
+
+### TASK-120
+
+Spec: `docs/modio_spec.md` 13.18 (point 7). The master said that boxes, walls and floors that move will come (2026-12-17). Not started.
+
+To do: the tree and the route search must be made again for boxes that move; a box that moves is cut again from its row; the cells of a plane must be able to change when a box moves.
