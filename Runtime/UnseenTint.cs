@@ -35,6 +35,9 @@ namespace Modio.Runtime {
         /// <summary>The most marks that are drawn.</summary>
         const int MARKS_MOST = 6000;
 
+        /// <summary>The place of the marks in the order of drawing: after the transparent boxes (as in PlanePanelPoc), so that no box paints over a mark; the marks in view come last.</summary>
+        const int QUEUE_MARKS = 3500, QUEUE_VIEW = 3501;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -168,20 +171,21 @@ namespace Modio.Runtime {
                 into_triangles.Add(at); into_triangles.Add(at + 2); into_triangles.Add(at + 3);
             }
             if (_marks == null) {
-                _marks = makeMarks(name: "UnseenTintMarks", alpha: 0.18f, mesh: out _mesh, material: out _material);
+                _marks = makeMarks(name: "UnseenTintMarks", alpha: 0.18f, queue: QUEUE_MARKS, mesh: out _mesh, material: out _material);
             }
             if (_view_marks == null) {
-                _view_marks = makeMarks(name: "UnseenTintView", alpha: 0.5f, mesh: out _view_mesh, material: out _view_material);
+                _view_marks = makeMarks(name: "UnseenTintView", alpha: 0.5f, queue: QUEUE_VIEW, mesh: out _view_mesh, material: out _view_material);
             }
             fill(mesh: _mesh, vertices: vertices, triangles: triangles);
             fill(mesh: _view_mesh, vertices: view_vertices, triangles: view_triangles);
         }
 
         // Makes an object with a mesh and a material of the yellow, with the fourth number given.
-        static GameObject makeMarks(string name, float alpha, out Mesh mesh, out Material material) {
+        static GameObject makeMarks(string name, float alpha, int queue, out Mesh mesh, out Material material) {
             var marks = new GameObject(name);
             mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             material = new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.9f, 0.2f, alpha) };
+            material.renderQueue = queue;
             marks.AddComponent<MeshFilter>().sharedMesh = mesh;
             marks.AddComponent<MeshRenderer>().sharedMaterial = material;
             return marks;
