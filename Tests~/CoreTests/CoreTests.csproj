@@ -24,6 +24,8 @@
     <Compile Include="..\..\Scripts\Core\World\Tree.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Joins.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Ways.cs" />
+    <Compile Include="..\..\Scripts\Core\Route\Step.cs" />
+    <Compile Include="..\..\Scripts\Core\Route\WalkButtons.cs" />
     <Compile Include="..\..\Scripts\Core\Route\IGoal.cs" />
     <Compile Include="..\..\Scripts\Core\Route\IScore.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Search.cs" />

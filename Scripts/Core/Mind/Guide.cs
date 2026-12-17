@@ -38,7 +38,7 @@ namespace Modio.Core.Mind {
         readonly Joins _joins;
         readonly Search _search;
         readonly Walk _walk = new Walk();
-        readonly List<LeafStep> _way = new List<LeafStep>(WAY_ROOM);
+        readonly List<Step> _way = new List<Step>(WAY_ROOM);
         readonly Trail _trail;
         readonly MindUse _use;
         readonly Tops _tops;
@@ -249,13 +249,13 @@ namespace Modio.Core.Mind {
                 _trail.Note.Put(value: _way.Count);
                 _trail.Note.Write(letter: ' ');
             }
-            LeafStep step = _way[_at];
+            Step step = _way[_at];
             if (!_tree.Stand(leaf: leaf, x: out float line_x, z: out float line_z)) {
                 line_x = x;
                 line_z = z;
             }
             int last = Runs.Join(tree: _tree, way: _way, at: _at, from_x: line_x, from_z: line_z);
-            LeafStep end = _way[last];
+            Step end = _way[last];
             _tree.Stand(leaf: end.Leaf, x: out float target_x, z: out float target_z);
             bool go_on = Runs.GoesOn(tree: _tree, way: _way, last: last, from_x: line_x, from_z: line_z, to_x: target_x, to_z: target_z);
             _walk.Begin(move: step.Move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: _tree.LowUp(leaf: end.Leaf), x: x, y: y, z: z, time: time, go_on: go_on);
@@ -307,7 +307,7 @@ namespace Modio.Core.Mind {
             if (_use.GoalWay == 0 || _trips >= Modio.Core.GoalWay.MOST_TRIPS || _edges.PickEdge(leaf: leaf) != Edges.Pick.Edge) {
                 return;
             }
-            List<LeafStep> view_way = _trail.ViewWay;
+            List<Step> view_way = _trail.ViewWay;
             if (!_tree.Stand(leaf: _edges.SeekLeaf, x: out float edge_x, z: out float edge_z) || !_search.Find(leaf: leaf, goal_x: edge_x, goal_z: edge_z, way: view_way) || view_way.Count == 0) {
                 return;
             }

@@ -34,7 +34,7 @@ namespace Modio.Tests.Core {
         public void Find_OnAFlatFloor_GoesByTheTwoCornerWays() {
             var tree = FlatFloor();
             var search = SearchOf(tree: tree);
-            var way = new List<LeafStep>();
+            var way = new List<Step>();
             Assert.That(search.Find(leaf: tree.Find(x: 0.5f, y: 1.5f, z: 0.5f), goal_x: 2.5f, goal_z: 2.5f, way: way), Is.True);
             Assert.That(way.Count, Is.EqualTo(2));
             Assert.That(way[0].Leaf, Is.EqualTo(tree.Find(x: 1.5f, y: 1.5f, z: 1.5f)));
@@ -47,7 +47,7 @@ namespace Modio.Tests.Core {
         public void Find_WhenTheStartHoldsThePoint_IsTrueWithNoSteps() {
             var tree = FlatFloor();
             var search = SearchOf(tree: tree);
-            var way = new List<LeafStep> { new LeafStep(move: CellMove.Run, leaf: 0, length: 0f) };
+            var way = new List<Step> { new Step(move: CellMove.Run, leaf: 0, length: 0f) };
             Assert.That(search.Find(leaf: tree.Find(x: 1.5f, y: 1.5f, z: 1.5f), goal_x: 1.2f, goal_z: 1.7f, way: way), Is.True);
             Assert.That(way.Count, Is.EqualTo(0));
         }
@@ -56,7 +56,7 @@ namespace Modio.Tests.Core {
         public void Find_WhenThePointIsNearTheEdgeOfAFloorLeaf_StopsAtThatLeaf() {
             var tree = FlatFloor();
             var search = SearchOf(tree: tree);
-            var way = new List<LeafStep>();
+            var way = new List<Step>();
             Assert.That(search.Find(leaf: tree.Find(x: 0.5f, y: 1.5f, z: 0.5f), goal_x: 3.2f, goal_z: 0.5f, way: way), Is.True);
             Assert.That(way[way.Count - 1].Leaf, Is.EqualTo(tree.Find(x: 2.5f, y: 1.5f, z: 0.5f)));
         }
@@ -65,7 +65,7 @@ namespace Modio.Tests.Core {
         public void Find_OverAGapOfTwo_TakesTheJumpOfFourSteps() {
             var tree = GapWorld(gap_end: 5f, floor_end: 8f);
             var search = SearchOf(tree: tree);
-            var way = new List<LeafStep>();
+            var way = new List<Step>();
             Assert.That(search.Find(leaf: tree.Find(x: 2.5f, y: 1.5f, z: 1.5f), goal_x: 6.5f, goal_z: 1.5f, way: way), Is.True);
             Assert.That(way.Count, Is.EqualTo(1));
             Assert.That(way[0].Move, Is.EqualTo(CellMove.Jump));
@@ -77,7 +77,7 @@ namespace Modio.Tests.Core {
         public void Find_OverAGapOfTwo_JumpsThenRunsWhenTheGoalIsNotOnTheLanding() {
             var tree = GapWorld(gap_end: 5f, floor_end: 9f);
             var search = SearchOf(tree: tree);
-            var way = new List<LeafStep>();
+            var way = new List<Step>();
             Assert.That(search.Find(leaf: tree.Find(x: 2.5f, y: 1.5f, z: 1.5f), goal_x: 8.5f, goal_z: 1.5f, way: way), Is.True);
             Assert.That(way[0].Move, Is.EqualTo(CellMove.Jump));
             Assert.That(way[way.Count - 1].Move, Is.EqualTo(CellMove.Run));
@@ -88,7 +88,7 @@ namespace Modio.Tests.Core {
         public void Find_WhenNoWayIsThere_IsFalseAtTheLastGive() {
             var tree = GapWorld(gap_end: 9f, floor_end: 12f);
             var search = SearchOf(tree: tree);
-            var way = new List<LeafStep>();
+            var way = new List<Step>();
             Assert.That(search.Find(leaf: tree.Find(x: 2.5f, y: 1.5f, z: 1.5f), goal_x: 10.5f, goal_z: 1.5f, way: way), Is.False);
             Assert.That(search.Given, Is.EqualTo(Line.MOST_GIVE));
         }
@@ -114,7 +114,7 @@ namespace Modio.Tests.Core {
             var tree = FlatFloor();
             var search = SearchOf(tree: tree);
             search.Seed = 12345u;
-            var way = new List<LeafStep>();
+            var way = new List<Step>();
             Assert.That(search.Find(leaf: tree.Find(x: 0.5f, y: 1.5f, z: 0.5f), goal_x: 2.5f, goal_z: 2.5f, way: way), Is.True);
             Assert.That(way[way.Count - 1].Leaf, Is.EqualTo(tree.Find(x: 2.5f, y: 1.5f, z: 2.5f)));
         }
@@ -159,7 +159,7 @@ namespace Modio.Tests.Core {
             var tree = GapWorld(gap_end: 5f, floor_end: 8f);
             var search = SearchOf(tree: tree);
             int start = tree.Find(x: 2.5f, y: 1.5f, z: 1.5f);
-            var way = new List<LeafStep>();
+            var way = new List<Step>();
             var goal = new AtLeaves(first: tree.Find(x: 6.5f, y: 1.5f, z: 1.5f), second: -1);
             search.Find(leaf: start, goal_x: 6.5f, goal_z: 1.5f, way: way);
             search.Nearest(leaf: start, goal: goal, goal_leaf: out _);

@@ -59,7 +59,7 @@ namespace Modio.Core.Route {
         readonly float[] _length;
 
         /// <summary>The steps from the leaf that is looked at, and their costs.</summary>
-        readonly LeafStep[] _steps = new LeafStep[Ways.MOST_STEPS];
+        readonly Step[] _steps = new Step[Ways.MOST_STEPS];
 
         readonly float[] _costs = new float[Ways.MOST_STEPS];
 
@@ -109,7 +109,7 @@ namespace Modio.Core.Route {
         /// The way from the floor leaf to a floor leaf that holds the point (goal_x, goal_z), put in the list (cleared first;
         /// it may be null to ask only if there is one). True when there is a way, or when the start holds the point.
         /// </summary>
-        public bool Find(int leaf, float goal_x, float goal_z, List<LeafStep>? way) {
+        public bool Find(int leaf, float goal_x, float goal_z, List<Step>? way) {
             for (int give = 0; give <= Line.MOST_GIVE; give++) {
                 _give = give;
                 if (findAt(leaf: leaf, goal_x: goal_x, goal_z: goal_z, way: way)) {
@@ -153,7 +153,7 @@ namespace Modio.Core.Route {
         // private Methods [verb]
 
         // One search at the give that is in _give.
-        bool findAt(int leaf, float goal_x, float goal_z, List<LeafStep>? way) {
+        bool findAt(int leaf, float goal_x, float goal_z, List<Step>? way) {
             way?.Clear();
             if (!begin(start: leaf)) {
                 return false;
@@ -284,7 +284,7 @@ namespace Modio.Core.Route {
             int count = _ways.Steps(leaf: leaf, steps: _steps, costs: _costs);
             count = feel(count: count, leaf: leaf);
             for (int at = 0; at < count; at++) {
-                LeafStep step = _steps[at];
+                Step step = _steps[at];
                 int next = step.Leaf;
                 float total = now + _costs[at];
                 if (_round_of[next] == _round && _cost[next] <= total) {
@@ -300,10 +300,10 @@ namespace Modio.Core.Route {
         }
 
         // Puts in the list the steps from the start to the leaf, in order.
-        void collect(int leaf, List<LeafStep> way) {
+        void collect(int leaf, List<Step> way) {
             int at = leaf;
             while (_before[at] != NO_BEFORE) {
-                way.Add(new LeafStep(move: (CellMove)_move[at], leaf: at, length: _length[at]));
+                way.Add(new Step(move: (CellMove)_move[at], leaf: at, length: _length[at]));
                 at = _before[at];
             }
             way.Reverse();

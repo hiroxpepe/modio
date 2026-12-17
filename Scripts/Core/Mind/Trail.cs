@@ -70,7 +70,7 @@ namespace Modio.Core.Mind {
         public Note Note { get; } = new Note();
 
         /// <summary>A way that is tried and not taken (to an edge or to a top).</summary>
-        public List<LeafStep> ViewWay { get; } = new List<LeafStep>(WAY_ROOM);
+        public List<Step> ViewWay { get; } = new List<Step>(WAY_ROOM);
 
         /// <summary>True once Home is known.</summary>
         public bool HomeKnown { get; set; }

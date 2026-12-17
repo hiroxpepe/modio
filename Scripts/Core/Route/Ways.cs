@@ -9,35 +9,6 @@ namespace Modio.Core.Route {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // public Classes
 
-    /// <summary>One step over the leaves: its kind, the leaf it ends in, and how far a jump goes (TASK-109).</summary>
-    /// <author>h.adachi (STUDIO MeowToon)</author>
-    public readonly struct LeafStep {
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Constructor
-
-        /// <summary>Makes a step.</summary>
-        public LeafStep(CellMove move, int leaf, float length) {
-            Move = move;
-            Leaf = leaf;
-            Length = length;
-        }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // public Properties [noun, adjective]
-
-        /// <summary>The kind of the step.</summary>
-        public CellMove Move { get; }
-
-        /// <summary>The leaf it ends in.</summary>
-        public int Leaf { get; }
-
-        /// <summary>How far, in m, a jump goes from the place to stand at to the place to land at; 0 for the others.</summary>
-        public float Length { get; }
-    }
-
-    ///////////////////////////////////////////////////////////////////////////////////////////////////
-    // public Classes
-
     /// <summary>
     /// The steps that can be made from a floor leaf, and their costs (docs/modio_spec.md 13.3; TASK-109): the runs
     /// over the joins, the climbs, the drops and the jumps. No garbage after the start.
@@ -149,7 +120,7 @@ namespace Modio.Core.Route {
         /// The steps that can be made from the leaf and their costs, put in the two arrays (each with the room of MOST_STEPS)
         /// in the order of the ways, and how many there are. A leaf that is not a floor leaf has none.
         /// </summary>
-        public int Steps(int leaf, LeafStep[] steps, float[] costs) {
+        public int Steps(int leaf, Step[] steps, float[] costs) {
             if (!_tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z)) {
                 return 0;
             }
@@ -204,11 +175,11 @@ namespace Modio.Core.Route {
         // private Methods [verb]
 
         /// <summary>Puts a run to the leaf, at the cost of the distance between the places, and gives the new count.</summary>
-        int addRun(int target, float from_x, float from_z, float scale, LeafStep[] steps, float[] costs, int count) {
+        int addRun(int target, float from_x, float from_z, float scale, Step[] steps, float[] costs, int count) {
             if (!_tree.Stand(leaf: target, x: out float to_x, z: out float to_z)) {
                 return count;
             }
-            steps[count] = new LeafStep(move: CellMove.Run, leaf: target, length: 0f);
+            steps[count] = new Step(move: CellMove.Run, leaf: target, length: 0f);
             costs[count] = Far(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z) * scale;
             return count + 1;
         }
@@ -239,7 +210,7 @@ namespace Modio.Core.Route {
         }
 
         /// <summary>Puts the climb over the side, when there is one (13.3), and gives the new count.</summary>
-        int climb(int leaf, int side, LeafStep[] steps, float[] costs, int count) {
+        int climb(int leaf, int side, Step[] steps, float[] costs, int count) {
             if (count >= steps.Length) {
                 return count;
             }
@@ -265,13 +236,13 @@ namespace Modio.Core.Route {
                 }
             }
             float rise = top - feet;
-            steps[count] = new LeafStep(move: CellMove.Climb, leaf: target, length: 0f);
+            steps[count] = new Step(move: CellMove.Climb, leaf: target, length: 0f);
             costs[count] = rise <= CLIMB_FLAT + NEAR ? CLIMB_COST : CLIMB_COST + ((rise - CLIMB_FLAT) / CLIMB_SPEED);
             return count + 1;
         }
 
         /// <summary>Puts the drop over the side, when there is one (13.3), and gives the new count.</summary>
-        int drop(int leaf, int side, LeafStep[] steps, float[] costs, int count) {
+        int drop(int leaf, int side, Step[] steps, float[] costs, int count) {
             if (count >= steps.Length) {
                 return count;
             }
@@ -291,7 +262,7 @@ namespace Modio.Core.Route {
                     return count;
                 }
                 if (_tree.Floor(leaf: current)) {
-                    steps[count] = new LeafStep(move: CellMove.Drop, leaf: current, length: 0f);
+                    steps[count] = new Step(move: CellMove.Drop, leaf: current, length: 0f);
                     costs[count] = DROP_BASE + (DROP_PER * (feet - _tree.LowUp(leaf: current)));
                     return count + 1;
                 }
@@ -315,7 +286,7 @@ namespace Modio.Core.Route {
         }
 
         /// <summary>Puts the jumps over the way (a side or a corner), and gives the new count.</summary>
-        int jump(int leaf, int way, LeafStep[] steps, float[] costs, int count) {
+        int jump(int leaf, int way, Step[] steps, float[] costs, int count) {
             float feet = _tree.LowUp(leaf: leaf);
             _tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z);
             int across = WAYS[way, 0];
@@ -342,7 +313,7 @@ namespace Modio.Core.Route {
                 _tree.Stand(leaf: land, x: out float to_x, z: out float to_z);
                 float length = (float)System.Math.Sqrt(((to_x - from_x) * (to_x - from_x)) + ((to_z - from_z) * (to_z - from_z)));
                 if (reach(length: length - JUMP_RUN, rise: _tree.LowUp(leaf: land) - feet)) {
-                    steps[count] = new LeafStep(move: CellMove.Jump, leaf: land, length: length);
+                    steps[count] = new Step(move: CellMove.Jump, leaf: land, length: length);
                     costs[count] = JUMP_BASE + (JUMP_PER * step);
                     count++;
                 }

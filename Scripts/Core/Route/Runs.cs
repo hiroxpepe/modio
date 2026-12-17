@@ -32,7 +32,7 @@ namespace Modio.Core.Route {
         /// The last step that is joined to the step at the place at, in one run: a run is joined to the runs after it while the
         /// places to stand at of the leaves between are within STRAIGHT_ROOM of the straight line from the start to the far one.
         /// </summary>
-        public static int Join(Tree tree, List<LeafStep> way, int at, float from_x, float from_z) {
+        public static int Join(Tree tree, List<Step> way, int at, float from_x, float from_z) {
             int last = at;
             if (way[at].Move != CellMove.Run) {
                 return last;
@@ -60,7 +60,7 @@ namespace Modio.Core.Route {
         }
 
         /// <summary>True when the step after the last one joined goes on in the same line, so the run does not stop.</summary>
-        public static bool GoesOn(Tree tree, List<LeafStep> way, int last, float from_x, float from_z, float to_x, float to_z) {
+        public static bool GoesOn(Tree tree, List<Step> way, int last, float from_x, float from_z, float to_x, float to_z) {
             if (last + 1 >= way.Count || way[last].Move != CellMove.Run || way[last + 1].Move != CellMove.Run) {
                 return false;
             }

@@ -121,7 +121,7 @@ namespace Modio.Core.Mind {
         /// With a way to Home and the want to climb: the way to the nearest top takes the place of the way to Home. False when there is
         /// no top that can be climbed to.
         /// </summary>
-        public bool Trip(int leaf, List<LeafStep> way) {
+        public bool Trip(int leaf, List<Step> way) {
             if (!Find(leaf: leaf, goal: out int top)) {
                 return false;
             }

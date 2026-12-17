@@ -3288,12 +3288,12 @@ the other projects of the family, and no class has the name of its own namespace
 
 | No. | Namespace | Classes | Work |
 | --- | --- | --- | --- |
-| 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `Known`, `Seen`, `Marks`, `Eye`, `Panels` | The world cut in leaves, what is seen and what is known |
-| 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Search`, `Walk`, `Runs`, `IGoal`, `IScore` | The ways from leaf to leaf, the search and the buttons of a walk |
+| 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `WallCells`, `Known`, `Seen`, `Marks`, `Eye`, `Panels` | The world cut in leaves, what is seen and what is known |
+| 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Step`, `Search`, `Walk`, `WalkButtons`, `Runs`, `MoveLog`, `IGoal`, `IScore` | The ways from leaf to leaf, the search and the buttons of a walk |
 | 3 | `Modio.Core.Mind` | `Guide`, `Trail`, `Edges`, `EdgeNotes`, `Tops`, `MindUse`, `Note`, `Turns` | The guide and the parts of it |
 
 The old names that are gone: `LeafGuide`, `LeafEye`, `LeafSeen`, `LeafMarks`, `LeafKnown`,
-`LeafPanels`, `LeafWays`, `LeafSearch`, `CellTree`, `CellJoins`, `CellWalk`, `ILeafGoal`
+`LeafPanels`, `LeafWays`, `LeafSearch`, `LeafStep`, `CellTree`, `CellJoins`, `CellWalk`, `ILeafGoal`
 and `ILeafScore`. `LeafWorld` and `PlaneCells` keep their names until the master says
 which of the two bases is the one to keep (the leaves cut from the world, or the planes cut
 from the boxes). The property `Known.Known` is now `Known.Map`.
@@ -3312,7 +3312,7 @@ The guide was one class of 967 lines. It is now cut in parts, and its public for
 | 8 | `Runs` and `Turns` | Plain sums: the runs that join in one step, and the turn of an angle |
 
 `Joins.NearFloor` is the leaf of the body when the body is in no floor leaf. No part of the guide is
-more than 330 lines now.
+more than 360 lines now (`Guide` is 353, `Edges` is 330); to cut `Guide` to 330 would gain 23 lines and move many tests (2026-12-17). `LeafStep` is now `Step`, and each of `Step` and `WalkButtons` has its own file.
 
 ### 13.14 The trial cells of the planes, from the middle (2026-12-17)
 

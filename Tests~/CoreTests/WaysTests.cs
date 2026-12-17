@@ -35,7 +35,7 @@ namespace Modio.Tests.Core {
         public void Steps_OnAFlatFloor_HasARunToEachOfTheEightWays() {
             var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f } }, across: 3, up: 2, ahead: 3);
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
-            var steps = new LeafStep[Ways.MOST_STEPS];
+            var steps = new Step[Ways.MOST_STEPS];
             var costs = new float[Ways.MOST_STEPS];
             int count = ways.Steps(leaf: tree.Find(x: 1.5f, y: 1.5f, z: 1.5f), steps: steps, costs: costs);
             Assert.That(count, Is.EqualTo(8));
@@ -56,7 +56,7 @@ namespace Modio.Tests.Core {
         public void Steps_OfALeafThatIsNotAFloor_HasNone() {
             var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f } }, across: 3, up: 2, ahead: 3);
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
-            Assert.That(ways.Steps(leaf: tree.Find(x: 1.5f, y: 0.5f, z: 1.5f), steps: new LeafStep[Ways.MOST_STEPS], costs: new float[Ways.MOST_STEPS]), Is.EqualTo(0));
+            Assert.That(ways.Steps(leaf: tree.Find(x: 1.5f, y: 0.5f, z: 1.5f), steps: new Step[Ways.MOST_STEPS], costs: new float[Ways.MOST_STEPS]), Is.EqualTo(0));
         }
 
         [Test]
@@ -115,7 +115,7 @@ namespace Modio.Tests.Core {
         public void Steps_AtTheEdgeOfAHigherFloor_HasADropOfCostOnePointThree() {
             var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 2f, 3f }, { 4.5f, 0f, 1.5f, 3f, 1f, 3f } }, across: 6, up: 4, ahead: 3);
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
-            var steps = new LeafStep[Ways.MOST_STEPS];
+            var steps = new Step[Ways.MOST_STEPS];
             var costs = new float[Ways.MOST_STEPS];
             int count = ways.Steps(leaf: tree.Find(x: 2.5f, y: 2.5f, z: 1.5f), steps: steps, costs: costs);
             int drops = 0;
@@ -133,7 +133,7 @@ namespace Modio.Tests.Core {
         public void Steps_AtTheEdgeOfAFloorOverAFallOfMoreThanThree_HasNoDrop() {
             var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 5f, 3f }, { 4.5f, 0f, 1.5f, 3f, 1f, 3f } }, across: 6, up: 6, ahead: 3);
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
-            var steps = new LeafStep[Ways.MOST_STEPS];
+            var steps = new Step[Ways.MOST_STEPS];
             var costs = new float[Ways.MOST_STEPS];
             int count = ways.Steps(leaf: tree.Find(x: 2.5f, y: 5.5f, z: 1.5f), steps: steps, costs: costs);
             for (int n = 0; n < count; n++) {
@@ -174,7 +174,7 @@ namespace Modio.Tests.Core {
         public void Steps_AfterTheStart_MakesNoGarbage() {
             var tree = GapWorld(gap_end: 5f, floor_end: 8f);
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
-            var steps = new LeafStep[Ways.MOST_STEPS];
+            var steps = new Step[Ways.MOST_STEPS];
             var costs = new float[Ways.MOST_STEPS];
             int leaf = tree.Find(x: 2.5f, y: 1.5f, z: 1.5f);
             ways.Steps(leaf: leaf, steps: steps, costs: costs);
@@ -208,7 +208,7 @@ namespace Modio.Tests.Core {
         /// <summary>The leaf that the climb from the leaf at (2.5, 1.5, 1.5) ends in, or NO_LEAF; gives its cost.</summary>
         static int climb(Tree tree, out float cost) {
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
-            var steps = new LeafStep[Ways.MOST_STEPS];
+            var steps = new Step[Ways.MOST_STEPS];
             var costs = new float[Ways.MOST_STEPS];
             int count = ways.Steps(leaf: tree.Find(x: 2.5f, y: 1.5f, z: 1.5f), steps: steps, costs: costs);
             for (int n = 0; n < count; n++) {
@@ -224,7 +224,7 @@ namespace Modio.Tests.Core {
         /// <summary>True when the leaf at (2.5, 1.5, 1.5) has a jump to the leaf; gives its cost and length.</summary>
         static bool jump(Tree tree, int land, out float cost, out float length) {
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
-            var steps = new LeafStep[Ways.MOST_STEPS];
+            var steps = new Step[Ways.MOST_STEPS];
             var costs = new float[Ways.MOST_STEPS];
             int count = ways.Steps(leaf: tree.Find(x: 2.5f, y: 1.5f, z: 1.5f), steps: steps, costs: costs);
             for (int n = 0; n < count; n++) {
