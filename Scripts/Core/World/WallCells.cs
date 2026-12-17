@@ -116,9 +116,14 @@ namespace Modio.Core.World {
             return (float)(Math.Round(value * 4.0) / 4.0);
         }
 
-        // The whole metres of a length.
-        static int wholeOf(float length) {
-            return (int)Math.Floor(length + 0.001f);
+        // The side of the big cells (13.16): 1 m when both lengths have a whole metre, and 0.5 m when one of them is under 1 m.
+        static float bigOf(float first, float second) {
+            return first > 1f - 0.001f && second > 1f - 0.001f ? 1f : 0.5f;
+        }
+
+        // The number of big cells that a length holds.
+        static int wholeOf(float length, float big) {
+            return (int)Math.Floor(length / big + 0.001f);
         }
 
         // The part of the rest of a side that is put at the low end: half of it, taken down to a step of 0.25.
@@ -137,13 +142,14 @@ namespace Modio.Core.World {
             float high_along = of_x ? _high_z[box] : _high_x[box];
             float low_up = _low_y[box];
             float high_up = _high_y[box];
-            int whole_along = wholeOf(length: high_along - low_along);
-            int whole_up = wholeOf(length: high_up - low_up);
-            float start_along = low_along + lowRest(rest: high_along - low_along - whole_along);
-            float start_up = low_up + lowRest(rest: high_up - low_up - whole_up);
+            float big = bigOf(first: high_along - low_along, second: high_up - low_up);
+            int whole_along = wholeOf(length: high_along - low_along, big: big);
+            int whole_up = wholeOf(length: high_up - low_up, big: big);
+            float start_along = low_along + lowRest(rest: high_along - low_along - whole_along * big);
+            float start_up = low_up + lowRest(rest: high_up - low_up - whole_up * big);
             for (int i = 0; i < whole_along; i++) {
                 for (int k = 0; k < whole_up; k++) {
-                    cutCell(box: box, face: face, along: start_along + i, up: start_up + k, size: 1f);
+                    cutCell(box: box, face: face, along: start_along + i * big, up: start_up + k * big, size: big);
                 }
             }
             int units_along = (int)Math.Round((high_along - low_along) / STEP);
@@ -152,7 +158,7 @@ namespace Modio.Core.World {
                 for (int k = 0; k < units_up; k++) {
                     float at_along = low_along + i * STEP;
                     float at_up = low_up + k * STEP;
-                    if (at_along > start_along - OUT && at_along < start_along + whole_along - OUT && at_up > start_up - OUT && at_up < start_up + whole_up - OUT) {
+                    if (at_along > start_along - OUT && at_along < start_along + whole_along * big - OUT && at_up > start_up - OUT && at_up < start_up + whole_up * big - OUT) {
                         continue;
                     }
                     cutCell(box: box, face: face, along: at_along, up: at_up, size: STEP);

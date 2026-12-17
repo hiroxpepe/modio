@@ -132,9 +132,14 @@ namespace Modio.Core.World {
             return (float)(Math.Round(value * 4.0) / 4.0);
         }
 
-        // The whole metres of a length.
-        static int wholeOf(float length) {
-            return (int)Math.Floor(length + 0.001f);
+        // The side of the big cells (13.16): 1 m when both lengths have a whole metre, and 0.5 m when one of them is under 1 m.
+        static float bigOf(float first, float second) {
+            return first > 1f - 0.001f && second > 1f - 0.001f ? 1f : 0.5f;
+        }
+
+        // The number of big cells that a length holds.
+        static int wholeOf(float length, float big) {
+            return (int)Math.Floor(length / big + 0.001f);
         }
 
         // The part of the rest of a side that is put at the low end: half of it, taken down to a step of 0.25.
@@ -177,13 +182,14 @@ namespace Modio.Core.World {
                 high_z = Math.Max(high_z, _high_z[i]);
             }
             int plane = _planes++;
-            int whole_x = wholeOf(length: high_x - low_x);
-            int whole_z = wholeOf(length: high_z - low_z);
-            float start_x = low_x + lowRest(rest: high_x - low_x - whole_x);
-            float start_z = low_z + lowRest(rest: high_z - low_z - whole_z);
+            float big = bigOf(first: high_x - low_x, second: high_z - low_z);
+            int whole_x = wholeOf(length: high_x - low_x, big: big);
+            int whole_z = wholeOf(length: high_z - low_z, big: big);
+            float start_x = low_x + lowRest(rest: high_x - low_x - whole_x * big);
+            float start_z = low_z + lowRest(rest: high_z - low_z - whole_z * big);
             for (int i = 0; i < whole_x; i++) {
                 for (int k = 0; k < whole_z; k++) {
-                    cutCell(x: start_x + i, z: start_z + k, size: 1f, head: head, plane: plane);
+                    cutCell(x: start_x + i * big, z: start_z + k * big, size: big, head: head, plane: plane);
                 }
             }
             int units_x = (int)Math.Round((high_x - low_x) / STEP);
@@ -192,7 +198,7 @@ namespace Modio.Core.World {
                 for (int k = 0; k < units_z; k++) {
                     float x = low_x + i * STEP;
                     float z = low_z + k * STEP;
-                    if (x > start_x - SNAP && x < start_x + whole_x - SNAP && z > start_z - SNAP && z < start_z + whole_z - SNAP) {
+                    if (x > start_x - SNAP && x < start_x + whole_x * big - SNAP && z > start_z - SNAP && z < start_z + whole_z * big - SNAP) {
                         continue;
                     }
                     cutCell(x: x, z: z, size: STEP, head: head, plane: plane);

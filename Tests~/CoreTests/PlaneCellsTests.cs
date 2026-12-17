@@ -85,10 +85,25 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void New_AFloorOfHalfSquare_MakesFourOfQuarter() {
+        public void New_AFloorOfHalfSquare_MakesOneOfHalf() {
             var cells = new PlaneCells(boxes: new float[,] { { 0.25f, 0f, 0.25f, 0.5f, 0.5f, 0.5f } });
-            Assert.That(cells.Count, Is.EqualTo(4));
-            Assert.That(count(cells: cells, size: 0.25f), Is.EqualTo(4));
+            Assert.That(cells.Count, Is.EqualTo(1));
+            Assert.That(count(cells: cells, size: 0.5f), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void New_AFloorOfThreeQuartersSquare_MakesOneOfHalfAndFiveOfQuarter() {
+            var cells = new PlaneCells(boxes: new float[,] { { 0.375f, 0f, 0.375f, 0.75f, 0.5f, 0.75f } });
+            Assert.That(cells.Count, Is.EqualTo(6));
+            Assert.That(count(cells: cells, size: 0.5f), Is.EqualTo(1));
+            Assert.That(count(cells: cells, size: 0.25f), Is.EqualTo(5));
+        }
+
+        [Test]
+        public void New_AThinFloorOfFiveByHalf_MakesTenOfHalf() {
+            var cells = new PlaneCells(boxes: new float[,] { { 2.5f, 0f, 0.25f, 5f, 0.5f, 0.5f } });
+            Assert.That(cells.Count, Is.EqualTo(10));
+            Assert.That(count(cells: cells, size: 0.5f), Is.EqualTo(10));
         }
 
         [Test]

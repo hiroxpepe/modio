@@ -3327,7 +3327,7 @@ are cut in the same way. This is the plane base of 13.13 (the planes cut from th
 | 1 | The middle | A plane is the tops that touch at one height (as before). A box that stands alone is a plane of one box, so its middle is its own middle. Floors that touch are one plane, and the middle is the middle of the whole plane. |
 | 2 | The cut of a side | The length L of a side is on the steps of 0.25 m. The whole m are cells of 1 m, and the rest (L less the whole m) is split at the two ends. The low end gets half of the rest, taken down to a step of 0.25 m, and the high end gets what is left. |
 | 3 | The rest | Rest 0: no strip. Rest 0.5 m: 0.25 m at each end. Rest 0.25 m: none at the low end and 0.25 m at the high end. Rest 0.75 m: 0.25 m at the low end and 0.5 m at the high end. An odd quarter goes to the high end. In the 150 sides of Level_1, Level_2 and Level_3 the rest is only 0 or 0.5 m, so every box is the same on the two sides. |
-| 4 | The strips | A strip at an end is cut to squares of 0.25 m only. A block of 2.5 m square is four cells of 1 m and 36 cells of 0.25 m. A block of 0.5 m square is four cells of 0.25 m. |
+| 4 | The strips | A strip at an end is cut to squares of 0.25 m only. A block of 2.5 m square is four cells of 1 m and 36 cells of 0.25 m. A block of 0.5 m square is four cells of 0.25 m (changed by 13.16: it is one cell of 0.5 m). |
 | 5 | The holes | As before: a box that stands on a plane is a hole in it, and a cell that is in part in a hole is cut in four, down to 0.25 m. |
 | 6 | The seams | Floors that touch at one height are one plane, so there is no ring between them. The ring is at the edge of the plane only. |
 | 7 | Not changed | The planes, the snap of 0.05 m, the step of 0.25 m, the room of 8192 cells and the sign that the room was full. The colour of a panel by the size of its cell is as in `PlanePanelPoc`. |
@@ -3348,3 +3348,15 @@ The panels of 13.14 are on the tops only. The master said on 2026-12-17 that the
 | 6 | The drawing | `PlanePanelPoc` puts a square on each cell, `0.04` out from the face, with the same colours and the same order of drawing as the tops (1 m green, 0.5 m blue, 0.25 m orange). |
 | 7 | The tests | No real editor. The data is made by the test, and each test is under 100 ms. Reading a cell makes no garbage. |
 | 8 | What is not decided | Which faces are wanted (all, or the climbed ones only), and whether walls in one line are joined. This is a trial for the eyes of the master. |
+
+### 13.16 A side that is under 1 m is cut by 0.5 m (2026-12-17)
+
+The master saw that the side of a low floor (0.5 m high) was cut in two rows of 0.25 m, and asked why it was not 0.5 m. By the rule of 13.14 only the whole m are cells of 1 m and the rest is cut to 0.25 m, so a side that has no whole m was all rest. The master said OK on 2026-12-17 to a change for the tops and for the sides.
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | When | The big cell is 1 m when both lengths of the plane (or of the face) are 1 m or more. When one of them is under 1 m, the big cell is 0.5 m. |
+| 2 | The cut | As 13.14 with the big cell: the number of big cells that a length holds is the length divided by the big cell, taken down; the rest is split at the two ends (low end half, taken down to a step of 0.25 m, the high end gets what is left); what is at the ends is cut to squares of 0.25 m. |
+| 3 | The results | A floor of 0.5 m square is one cell of 0.5 m. A floor of 0.75 m square is one cell of 0.5 m and five of 0.25 m. A floor of 5 m by 0.5 m is 10 cells of 0.5 m. The side of a floor of 2.5 m by 0.5 m high is five cells of 0.5 m. |
+| 4 | Not changed | A plane or a face with both lengths of 1 m or more: a block of 2.5 m square is still 4 cells of 1 m and 36 of 0.25 m. The holes cut a cell in four as before. |
+| 5 | The tests | In `PlaneCellsTests` and `WallCellsTests`, with data that the test makes, each under 100 ms. |

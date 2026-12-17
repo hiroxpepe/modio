@@ -30,10 +30,11 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void New_AFloorOfTwoAndAHalfByHalf_MakesTwentyCellsOfAQuarterOnEachFace() {
+        public void New_AFloorOfTwoAndAHalfByHalf_MakesFiveCellsOfHalfOnEachFace() {
             var cells = new WallCells(boxes: new float[,] { { 1.25f, 0f, 1.25f, 2.5f, 0.5f, 2.5f } });
             for (int face = 0; face < 4; face++) {
-                Assert.That(count(cells: cells, face: face, size: 0.25f), Is.EqualTo(20));
+                Assert.That(count(cells: cells, face: face, size: 0.5f), Is.EqualTo(5));
+                Assert.That(count(cells: cells, face: face, size: 0.25f), Is.EqualTo(0));
                 Assert.That(count(cells: cells, face: face, size: 1f), Is.EqualTo(0));
             }
         }
@@ -63,7 +64,7 @@ namespace Modio.Tests.Core {
         [Test]
         public void New_ABlockAgainstTheSideOfAFloor_TakesItsPartOutOfTheFloor() {
             var cells = new WallCells(boxes: new float[,] { { 2.5f, 0f, 2.5f, 5f, 0.5f, 5f }, { 5.5f, 0f, 2.5f, 1f, 1f, 1f } });
-            Assert.That(count(cells: cells, face: 1, size: 0.25f, place: 5f), Is.EqualTo(32));
+            Assert.That(count(cells: cells, face: 1, size: 0.5f, place: 5f), Is.EqualTo(8));
         }
 
         [Test]

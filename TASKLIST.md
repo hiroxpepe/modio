@@ -120,6 +120,7 @@ change in as a commit.
 + [ ] TASK-114 [PHASE-06]: End the old cell code and its tests (D7 of 13.9)
 + [ ] TASK-115 [PHASE-06]: Cut the cells of the planes from the middle of each plane, with a ring of 0.25 m at the edge (13.14)
 + [ ] TASK-116 [PHASE-06]: Cut the cells of the four sides of each box from the middle, and put panels on them (13.15)
++ [ ] TASK-117 [PHASE-06]: Cut a side that is under 1 m by cells of 0.5 m, for the tops and for the sides (13.16)
 
 ## Detail
 
@@ -4424,3 +4425,15 @@ Files: `Scripts/Core/World/WallCells.cs` (new), `Tests~/CoreTests/WallCellsTests
 **The code:** each face is cut as in 13.14, in the length and the height, and a point 0.05 m out from the face that is in another box is a hole (a cut in four down to 0.25 m). `PlanePanelPoc` puts a square on each cell, 0.04 m out from the face.
 
 Result: not yet. The look on the PC (Level_1) is to be done by the master.
+
+### TASK-117
+
+Spec: `docs/modio_spec.md` 13.16. The master asked (2026-12-17) why the side of a floor 0.5 m high was cut by 0.25 m and not by 0.5 m, and said OK to cut by 0.5 m where a side is under 1 m.
+
+Files: `Scripts/Core/World/PlaneCells.cs`, `Scripts/Core/World/WallCells.cs`, and the tests `PlaneCellsTests.cs` and `WallCellsTests.cs`.
+
+**Test first:** a floor of 0.5 m square makes one cell of 0.5 m; a floor of 0.75 m square makes one of 0.5 m and five of 0.25 m; a floor of 5 m by 0.5 m makes 10 cells of 0.5 m; the side of a floor of 2.5 m by 0.5 m high makes five of 0.5 m on each face; the part of that side next to a block takes eight cells of 0.5 m. These were red before the change (5 failed).
+
+**The code:** `bigOf` gives 1 m or 0.5 m, and `wholeOf` counts the big cells of a length; the cut of the plane and of the face uses them.
+
+Result: the tests pass (855 of the core). The look on the PC (Level_1) is to be done by the master.
