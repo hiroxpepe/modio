@@ -118,6 +118,7 @@ change in as a commit.
 + [x] TASK-112 [PHASE-06]: Put the panels on the true faces of the leaves, in the place of TASK-104 (13.5)
 + [ ] TASK-113 [PHASE-06]: Switch CellWalkEdge to the cell tree and judge it by 13.10 on the PC
 + [ ] TASK-114 [PHASE-06]: End the old cell code and its tests (D7 of 13.9)
++ [ ] TASK-115 [PHASE-06]: Cut the cells of the planes from the middle of each plane, with a ring of 0.25 m at the edge (13.14)
 
 ## Detail
 
@@ -4398,3 +4399,15 @@ Chapter 13, 13.10 and 13.12: `CellWalkEdge` goes over to the cell tree; the log 
 ### TASK-114
 
 Chapter 13, D7 of 13.9: the old cell code (`CellMap`, `CellWay`, `CellSearch`, `CellGuide`, `CellEye`, `SeenCells` and the tests of them that the new cells take the place of) is ended after `TASK-113` is judged. Written in detail when `TASK-113` is done.
+
+### TASK-115
+
+Spec: `docs/modio_spec.md` 13.14. The master looked at the panels in Level_1 and said (2026-12-17) that a block must be cut from its middle, and that the floors must be cut in the same way. A block of 2.5 m square must be four cells of 1 m with a ring of 0.25 m round them. Before, `PlaneCells` cut a plane from its low corner, and the rest was left at one edge as cells of 0.5 m.
+
+Files: `Scripts/Core/World/PlaneCells.cs` and the tests in `Tests~/CoreTests/PlaneCellsTests.cs`.
+
+**The code:** in `cutPlane`, each side is split into a strip at the low end, the whole m and a strip at the high end (13.14 rows 2 and 3). The squares of 1 m by 1 m go to `cutCell` as before (a hole cuts them in four). The strips are cut to squares of 0.25 m.
+
+**Test first** (`PlaneCellsTests`, under 0.1 second, with data that the test makes): a floor of 2.5 by 1 makes 2 cells of 1 m and 8 of 0.25 m, with the small cells at x 0 and 2.25. A floor of 2.5 square makes 4 and 36. A floor of 0.5 square makes 4 of 0.25 m. A floor of 3.25 puts the odd quarter at the high end, and a floor of 1.75 puts 0.25 m at the low end and 0.5 m at the high end. Reading the cells makes no garbage.
+
+Result: the tests pass (844 of the core and 106 of the checks); the new tests were red before the change (5 failed). One test of the old guide, `Next_WhenItTurns_MakesNoGarbage`, failed in the first run of all and passed in the next run and alone. It does not use `PlaneCells`. The real panels are to be looked at on the PC (Level_1: the block of the picture of the screen must be four cells of 1 m with a ring of 0.25 m), and the index line stays open until then.

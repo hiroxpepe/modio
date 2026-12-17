@@ -3313,3 +3313,23 @@ The guide was one class of 967 lines. It is now cut in parts, and its public for
 
 `Joins.NearFloor` is the leaf of the body when the body is in no floor leaf. No part of the guide is
 more than 330 lines now.
+
+### 13.14 The trial cells of the planes, from the middle (2026-12-17)
+
+The panels that the master plays on (`PlanePanelPoc`, a trial that the NPC does not read) are made by `PlaneCells`. It
+cut a plane from its low corner, so the rest was left at one edge: a block of 2.5 m got cells of 1 m, 1 m and 0.5 m on a
+side. The master said on 2026-12-17 that the cut must be from the middle. A block of 2.5 m square is four cells of 1 m,
+in the form of a field with its cross at the middle of the block, and a ring of cells of 0.25 m round them. The floors
+are cut in the same way. This is the plane base of 13.13 (the planes cut from the boxes), and it is to be judged on the PC.
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The middle | A plane is the tops that touch at one height (as before). A box that stands alone is a plane of one box, so its middle is its own middle. Floors that touch are one plane, and the middle is the middle of the whole plane. |
+| 2 | The cut of a side | The length L of a side is on the steps of 0.25 m. The whole m are cells of 1 m, and the rest (L less the whole m) is split at the two ends. The low end gets half of the rest, taken down to a step of 0.25 m, and the high end gets what is left. |
+| 3 | The rest | Rest 0: no strip. Rest 0.5 m: 0.25 m at each end. Rest 0.25 m: none at the low end and 0.25 m at the high end. Rest 0.75 m: 0.25 m at the low end and 0.5 m at the high end. An odd quarter goes to the high end. In the 150 sides of Level_1, Level_2 and Level_3 the rest is only 0 or 0.5 m, so every box is the same on the two sides. |
+| 4 | The strips | A strip at an end is cut to squares of 0.25 m only. A block of 2.5 m square is four cells of 1 m and 36 cells of 0.25 m. A block of 0.5 m square is four cells of 0.25 m. |
+| 5 | The holes | As before: a box that stands on a plane is a hole in it, and a cell that is in part in a hole is cut in four, down to 0.25 m. |
+| 6 | The seams | Floors that touch at one height are one plane, so there is no ring between them. The ring is at the edge of the plane only. |
+| 7 | Not changed | The planes, the snap of 0.05 m, the step of 0.25 m, the room of 8192 cells and the sign that the room was full. The colour of a panel by the size of its cell is as in `PlanePanelPoc`. |
+| 8 | The tests | No real editor. The data is made by the test, and each test is under 100 ms. Reading a cell makes no garbage. |
+| 9 | What is not decided | Which base is kept (13.13), and whether a ring of 0.25 m on a block is wanted for the NPC. This is a trial for the eyes of the master. |

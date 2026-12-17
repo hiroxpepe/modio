@@ -11,8 +11,8 @@ namespace Modio.Core.World {
 
     /// <summary>
     /// The cells of the planes of a world of boxes, for a trial (not in the spec yet): the tops that touch at the same height are
-    /// one plane, a box that stands on a plane is a hole in it, and a plane is cut into squares of 1 m from its own corner, with
-    /// the squares cut to 0.5 m and 0.25 m where the edge of the plane or of a hole goes through them. The cells are made once,
+    /// one plane, a box that stands on a plane is a hole in it, and a plane is cut into squares of 1 m from its middle (13.14), with
+    /// a ring of 0.25 m at its edge, and the squares cut to 0.5 m and 0.25 m where the edge of a hole goes through them. The cells are made once,
     /// in the constructor; nothing is made after that.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
@@ -132,6 +132,16 @@ namespace Modio.Core.World {
             return (float)(Math.Round(value * 4.0) / 4.0);
         }
 
+        // The whole metres of a length.
+        static int wholeOf(float length) {
+            return (int)Math.Floor(length + 0.001f);
+        }
+
+        // The part of the rest of a side that is put at the low end: half of it, taken down to a step of 0.25.
+        static float lowRest(float rest) {
+            return (float)(Math.Floor(rest / 2f / STEP + 0.001f) * STEP);
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
@@ -153,7 +163,8 @@ namespace Modio.Core.World {
             return (gap_x <= SNAP && over_z > SNAP) || (gap_z <= SNAP && over_x > SNAP);
         }
 
-        // Cuts the plane that has the box as its head into cells from its own low corner.
+        // Cuts the plane that has the box as its head into cells from its middle (13.14): the whole metres of each side are cells
+        // of 1 m, the rest of the side is split at the two ends, and what is at the ends is cut to squares of 0.25 m.
         void cutPlane(int head) {
             float low_x = float.MaxValue, low_z = float.MaxValue, high_x = float.MinValue, high_z = float.MinValue;
             for (int i = 0; i < _head.Length; i++) {
@@ -166,11 +177,25 @@ namespace Modio.Core.World {
                 high_z = Math.Max(high_z, _high_z[i]);
             }
             int plane = _planes++;
-            int across = (int)Math.Ceiling(high_x - low_x - 0.001);
-            int ahead = (int)Math.Ceiling(high_z - low_z - 0.001);
-            for (int i = 0; i < across; i++) {
-                for (int k = 0; k < ahead; k++) {
-                    cutCell(x: low_x + i, z: low_z + k, size: 1f, head: head, plane: plane);
+            int whole_x = wholeOf(length: high_x - low_x);
+            int whole_z = wholeOf(length: high_z - low_z);
+            float start_x = low_x + lowRest(rest: high_x - low_x - whole_x);
+            float start_z = low_z + lowRest(rest: high_z - low_z - whole_z);
+            for (int i = 0; i < whole_x; i++) {
+                for (int k = 0; k < whole_z; k++) {
+                    cutCell(x: start_x + i, z: start_z + k, size: 1f, head: head, plane: plane);
+                }
+            }
+            int units_x = (int)Math.Round((high_x - low_x) / STEP);
+            int units_z = (int)Math.Round((high_z - low_z) / STEP);
+            for (int i = 0; i < units_x; i++) {
+                for (int k = 0; k < units_z; k++) {
+                    float x = low_x + i * STEP;
+                    float z = low_z + k * STEP;
+                    if (x > start_x - SNAP && x < start_x + whole_x - SNAP && z > start_z - SNAP && z < start_z + whole_z - SNAP) {
+                        continue;
+                    }
+                    cutCell(x: x, z: z, size: STEP, head: head, plane: plane);
                 }
             }
         }
