@@ -138,6 +138,31 @@ namespace Modio.Runtime {
                 triangles.Add(start + 2);
                 triangles.Add(start + 3);
             }
+            var walls = new WallCells(boxes: table);
+            for (int cell = 0; cell < walls.Count; cell++) {
+                float size = walls.Size(cell: cell);
+                float along = walls.Along(cell: cell) + INSET;
+                float up = walls.Up(cell: cell) + INSET;
+                float side = size - 2f * INSET;
+                int face = walls.Face(cell: cell);
+                float place = walls.Place(cell: cell) + (face % 2 == 0 ? -LIFT : LIFT);
+                Color color = size > 0.99f ? new Color(0.25f, 0.85f, 0.35f, 0.55f) : (size > 0.49f ? new Color(0.25f, 0.55f, 1f, 0.6f) : new Color(1f, 0.55f, 0.1f, 0.65f));
+                int start = vertices.Count;
+                bool of_x = face < 2;
+                vertices.Add(of_x ? new Vector3(place, up, along) : new Vector3(along, up, place));
+                vertices.Add(of_x ? new Vector3(place, up + side, along) : new Vector3(along, up + side, place));
+                vertices.Add(of_x ? new Vector3(place, up + side, along + side) : new Vector3(along + side, up + side, place));
+                vertices.Add(of_x ? new Vector3(place, up, along + side) : new Vector3(along + side, up, place));
+                for (int corner = 0; corner < 4; corner++) {
+                    colors.Add(color);
+                }
+                triangles.Add(start);
+                triangles.Add(start + 1);
+                triangles.Add(start + 2);
+                triangles.Add(start);
+                triangles.Add(start + 2);
+                triangles.Add(start + 3);
+            }
             _panels = new GameObject("PlanePanelPocSquares");
             _mesh = new Mesh { name = "PlanePanelPocSquares", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             _mesh.SetVertices(vertices);
@@ -148,7 +173,7 @@ namespace Modio.Runtime {
             _material.renderQueue = QUEUE;
             _panels.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _panels.AddComponent<MeshRenderer>().sharedMaterial = _material;
-            Debug.Log(MARK + "boxes=" + rows.Count + " planes=" + cells.Planes + " cells=" + cells.Count + " (1.0:" + ones + " 0.5:" + halves + " 0.25:" + quarters + ") full=" + cells.Full);
+            Debug.Log(MARK + "boxes=" + rows.Count + " planes=" + cells.Planes + " cells=" + cells.Count + " (1.0:" + ones + " 0.5:" + halves + " 0.25:" + quarters + ") full=" + cells.Full + " walls=" + walls.Count + " wall_full=" + walls.Full);
         }
 
         // Takes the squares away.

@@ -33,6 +33,7 @@
     <Compile Include="..\..\Scripts\Core\World\Panels.cs" />
     <Compile Include="..\..\Scripts\Core\World\LeafWorld.cs" />
     <Compile Include="..\..\Scripts\Core\World\PlaneCells.cs" />
+    <Compile Include="..\..\Scripts\Core\World\WallCells.cs" />
     <Compile Include="..\..\Scripts\Core\World\Known.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Guide.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Runs.cs" />
@@ -172,6 +173,7 @@
     <Compile Include="PanelsTests.cs" />
     <Compile Include="LeafWorldTests.cs" />
     <Compile Include="PlaneCellsTests.cs" />
+    <Compile Include="WallCellsTests.cs" />
     <Compile Include="GuideTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />

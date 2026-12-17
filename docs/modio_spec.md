@@ -3333,3 +3333,18 @@ are cut in the same way. This is the plane base of 13.13 (the planes cut from th
 | 7 | Not changed | The planes, the snap of 0.05 m, the step of 0.25 m, the room of 8192 cells and the sign that the room was full. The colour of a panel by the size of its cell is as in `PlanePanelPoc`. |
 | 8 | The tests | No real editor. The data is made by the test, and each test is under 100 ms. Reading a cell makes no garbage. |
 | 9 | What is not decided | Which base is kept (13.13), and whether a ring of 0.25 m on a block is wanted for the NPC. This is a trial for the eyes of the master. |
+
+### 13.15 The trial cells of the sides of the boxes (2026-12-17)
+
+The panels of 13.14 are on the tops only. The master said on 2026-12-17 that the sides are to have panels too. The sides are cut by `WallCells`, a trial like `PlaneCells` that the NPC does not read. The master decided on 2026-12-17: the four sides of every box (`Ground*` and `Block*`) for a start, and the sides that can be climbed are chosen later (the climb height is not yet in the spec as 2 m).
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The faces | Each box has four side faces: low x, high x, low z and high z. A face is flat: it has a length along the wall and a height from the bottom of the box to the top. Each box is cut by itself; two walls in one line are not joined (a trial). |
+| 2 | The cut | As 13.14, in two lengths: the length and the height of the face are on steps of 0.25 m. The whole m of each are cells of 1 m, and the rest is split at the two ends (low end half, taken down to a step; the high end gets what is left). What is at the ends is cut to squares of 0.25 m only. |
+| 3 | The holes | A point of a face is hidden when the point just outside the face (0.05 m out from it) is in another box. A square that is in part hidden is cut in four, down to 0.25 m, and a square that is all hidden is left out. So the part of a wall that stands on the floor or against a block has no panel. |
+| 4 | The place of a cell | A cell has the face (0 low x, 1 high x, 2 low z, 3 high z), the low edge along the wall (z for the faces of x, x for the faces of z), the low edge up, the side, and the place of the face (x or z). |
+| 5 | The room | 8192 cells, and the sign that the room was full, as in `PlaneCells`. |
+| 6 | The drawing | `PlanePanelPoc` puts a square on each cell, `0.04` out from the face, with the same colours and the same order of drawing as the tops (1 m green, 0.5 m blue, 0.25 m orange). |
+| 7 | The tests | No real editor. The data is made by the test, and each test is under 100 ms. Reading a cell makes no garbage. |
+| 8 | What is not decided | Which faces are wanted (all, or the climbed ones only), and whether walls in one line are joined. This is a trial for the eyes of the master. |

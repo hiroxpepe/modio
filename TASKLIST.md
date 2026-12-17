@@ -119,6 +119,7 @@ change in as a commit.
 + [ ] TASK-113 [PHASE-06]: Switch CellWalkEdge to the cell tree and judge it by 13.10 on the PC
 + [ ] TASK-114 [PHASE-06]: End the old cell code and its tests (D7 of 13.9)
 + [ ] TASK-115 [PHASE-06]: Cut the cells of the planes from the middle of each plane, with a ring of 0.25 m at the edge (13.14)
++ [ ] TASK-116 [PHASE-06]: Cut the cells of the four sides of each box from the middle, and put panels on them (13.15)
 
 ## Detail
 
@@ -4411,3 +4412,15 @@ Files: `Scripts/Core/World/PlaneCells.cs` and the tests in `Tests~/CoreTests/Pla
 **Test first** (`PlaneCellsTests`, under 0.1 second, with data that the test makes): a floor of 2.5 by 1 makes 2 cells of 1 m and 8 of 0.25 m, with the small cells at x 0 and 2.25. A floor of 2.5 square makes 4 and 36. A floor of 0.5 square makes 4 of 0.25 m. A floor of 3.25 puts the odd quarter at the high end, and a floor of 1.75 puts 0.25 m at the low end and 0.5 m at the high end. Reading the cells makes no garbage.
 
 Result: the tests pass (844 of the core and 106 of the checks); the new tests were red before the change (5 failed). One test of the old guide, `Next_WhenItTurns_MakesNoGarbage`, failed in the first run of all and passed in the next run and alone. It does not use `PlaneCells`. The real panels are to be looked at on the PC (Level_1: the block of the picture of the screen must be four cells of 1 m with a ring of 0.25 m), and the index line stays open until then.
+
+### TASK-116
+
+Spec: `docs/modio_spec.md` 13.15. The master said (2026-12-17) that the sides of the boxes are to have panels too, and chose the four sides of every box for a start (the climbed sides are chosen later).
+
+Files: `Scripts/Core/World/WallCells.cs` (new), `Tests~/CoreTests/WallCellsTests.cs` (new), `Runtime/PlanePanelPoc.cs` (the squares on the sides).
+
+**Test first** (`WallCellsTests`, under 0.1 second, with data that the test makes): a block of 1 m alone makes 4 cells of 1 m, one on each face. A floor of 2.5 by 0.5 by 2.5 makes 20 cells of 0.25 m on each face. A block of 2.5 m square and 1 m high makes 2 cells of 1 m and 8 of 0.25 m on each face. A block that stands against the side of a floor takes its part out of the face of the floor, and the lower half of the face of the block that is against the floor is gone (2 cells of 0.5 m are left). Reading the cells makes no garbage, and a small room sets the sign that it was full.
+
+**The code:** each face is cut as in 13.14, in the length and the height, and a point 0.05 m out from the face that is in another box is a hole (a cut in four down to 0.25 m). `PlanePanelPoc` puts a square on each cell, 0.04 m out from the face.
+
+Result: not yet. The look on the PC (Level_1) is to be done by the master.
