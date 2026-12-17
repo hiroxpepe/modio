@@ -52,6 +52,19 @@ namespace Modio.Tests.Core {
             Assert.That(met, Is.True, "ended at (" + body.X + ", " + body.Y + ", " + body.Z + ")\n" + notes);
         }
 
+        [Test, Description("While a step is walked, the guide tells its target, how far it is and the turn to face it")]
+        public void Target_WhileWalking_IsTheTargetOfTheWalk() {
+            DeskLevel level = DeskLevel.Of(number: 1);
+            float[,] boxes = level.Boxes;
+            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
+            var guide = new Guide(tree: DeskTree(boxes: boxes), home_x: level.HomeX, home_z: level.HomeZ);
+            guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0);
+            float to_x = guide.TargetX - body.X, to_z = guide.TargetZ - body.Z;
+            Assert.That(guide.TargetFar, Is.GreaterThan(0.1f));
+            Assert.That(guide.TargetFar, Is.EqualTo((float)Math.Sqrt((to_x * to_x) + (to_z * to_z))).Within(0.001f));
+            Assert.That(Math.Abs(guide.TargetOff), Is.LessThanOrEqualTo(180f));
+        }
+
         [Test]
         public void ReachedHome_AfterTheWalkToHome_IsTrueAndTheGuideEnds() {
             DeskLevel level = DeskLevel.Of(number: 1);

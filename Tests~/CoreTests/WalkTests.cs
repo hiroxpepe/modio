@@ -27,6 +27,16 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Run
 
+        [Test, Description("After a call, the walk tells how far the target is and how many degrees to turn to face it")]
+        public void Next_Run_GivesFarAndOff() {
+            Walk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: false);
+            walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 90f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
+            Assert.That(walk.Far, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(walk.Off, Is.EqualTo(-90f).Within(0.001f));
+            Assert.That(walk.TargetX, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(walk.TargetZ, Is.EqualTo(1.5f).Within(0.001f));
+        }
+
         [Test, Description("Not facing the target, a run first comes to rest, then turns")]
         public void Next_RunNotFacing_StopsThenTurns() {
             Walk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: false);

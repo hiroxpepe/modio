@@ -121,6 +121,7 @@ change in as a commit.
 + [x] TASK-115 [PHASE-06]: Cut the cells of the planes from the middle of each plane, with a ring of 0.25 m at the edge (13.14)
 + [x] TASK-116 [PHASE-06]: Cut the cells of the four sides of each box from the middle, and put panels on them (13.15)
 + [x] TASK-117 [PHASE-06]: Cut a side that is under 1 m by cells of 0.5 m, for the tops and for the sides (13.16)
++ [ ] TASK-118 [PHASE-06]: Write the log of the moves of the NPC, to find why its turns are not smooth (13.17)
 
 ## Detail
 
@@ -4437,3 +4438,15 @@ Files: `Scripts/Core/World/PlaneCells.cs`, `Scripts/Core/World/WallCells.cs`, an
 **The code:** `bigOf` gives 1 m or 0.5 m, and `wholeOf` counts the big cells of a length; the cut of the plane and of the face uses them.
 
 Result: the tests pass (855 of the core). The master looked at Level_1 on the PC on 2026-12-17 and said the laying of the panels is good (tops and sides).
+
+### TASK-118
+
+Spec: `docs/modio_spec.md` 13.17. The master saw that the NPC does not turn in a smooth way and asked for its moves to be written to the log first (2026-12-17).
+
+Files: `Scripts/Core/Route/MoveLog.cs`, `Scripts/Core/Route/Walk.cs`, `Scripts/Core/Mind/Guide.cs`, `Runtime/CellWalkEdge.cs`, and the tests `MoveLogTests.cs`, `WalkTests.cs` and `GuideTests.cs`.
+
+**Test first:** the first four frames make no line and frame 5 makes a tick; a line holds every number; a turn of 20 degrees makes the frames before it, the turn and three frames after it; 19.9 degrees is not a turn; the change goes the short way round zero; a frame made as a tick is not made again; a second turn starts the three frames again; many frames make no garbage. The walk tells how far the target is and the turn to face it, and the guide gives them.
+
+**The code:** `MoveLog` as the spec says; `Walk` keeps `Far` and `Off` at each call; `Guide` gives the target, `TargetFar` and `TargetOff`; `CellWalkEdge` calls the log once for each frame.
+
+Result: the tests pass (869 of the core). Still to do on the PC: run Level_3 and read the lines to see where the heading jumps.

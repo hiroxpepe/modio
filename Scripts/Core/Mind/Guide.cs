@@ -94,6 +94,18 @@ namespace Modio.Core.Mind {
             set => _edges.LookHalfYaw = value;
         }
 
+        /// <summary>The target of the step now, across (docs/modio_spec.md 13.17).</summary>
+        public float TargetX => _walk.TargetX;
+
+        /// <summary>The target of the step now, ahead.</summary>
+        public float TargetZ => _walk.TargetZ;
+
+        /// <summary>How far the body was from that target at the last call of Next (m).</summary>
+        public float TargetFar => _walk.Far;
+
+        /// <summary>How many degrees the body must turn to face that target at the last call of Next.</summary>
+        public float TargetOff => _walk.Off;
+
         /// <summary>True when the guide has ended: at Home, or with no way.</summary>
         public bool Ended { get; private set; }
 

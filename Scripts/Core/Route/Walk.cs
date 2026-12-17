@@ -139,6 +139,18 @@ namespace Modio.Core.Route {
         /// <summary>True when the step did not end in its time.</summary>
         public bool Failed { get; private set; }
 
+        /// <summary>The target of the step, across and ahead.</summary>
+        public float TargetX => _target_x;
+
+        /// <summary>The target of the step, ahead.</summary>
+        public float TargetZ => _target_z;
+
+        /// <summary>How far the body was from the target at the last call of Next (m).</summary>
+        public float Far { get; private set; }
+
+        /// <summary>How many degrees the body must turn to face the target at the last call of Next, from -180 to 180.</summary>
+        public float Off { get; private set; }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -183,6 +195,8 @@ namespace Modio.Core.Route {
             float far = (float)System.Math.Sqrt((to_x * to_x) + (to_z * to_z));
             bool past = ((_target_x - _line_x) * to_x) + ((_target_z - _line_z) * to_z) <= 0f;
             float turn = far > 0.01f ? turnOf(from: heading, to: (float)(System.Math.Atan2(to_x, to_z) * 180.0 / System.Math.PI)) : 0f;
+            Far = far;
+            Off = turn;
             if (_phase == Phase.Rest) {
                 if (speed < REST_SPEED && grounded) {
                     arrive(x: x, y: y, z: z);

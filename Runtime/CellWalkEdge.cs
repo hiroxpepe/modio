@@ -52,6 +52,9 @@ namespace Modio.Runtime {
         /// <summary>The guide of the world.</summary>
         Guide? _guide;
 
+        /// <summary>The log of the moves of the body (docs/modio_spec.md 13.17; TASK-118).</summary>
+        readonly MoveLog _moves = new MoveLog();
+
         /// <summary>The sight of the body, for the numbers of the eye.</summary>
         Sight? _sight;
 
@@ -182,6 +185,10 @@ namespace Modio.Runtime {
             WalkButtons buttons = _guide.Next(x: place.x, y: place.y, z: place.z, heading: transform.eulerAngles.y, speed: new Vector2(speed.x, speed.z).magnitude, speed_up: speed.y, grounded: grounded, time: Time.time);
             if (_guide.NoteLength > 0) {
                 log(text: MARK + _guide.Note + " at " + place.ToString("F2") + " speed=" + new Vector2(speed.x, speed.z).magnitude.ToString("F2"));
+            }
+            _moves.Next(time: Time.time, x: place.x, y: place.y, z: place.z, heading: transform.eulerAngles.y, speed: new Vector2(speed.x, speed.z).magnitude, grounded: grounded, buttons: buttons, goal_x: _guide.TargetX, goal_z: _guide.TargetZ, far: _guide.TargetFar, off: _guide.TargetOff);
+            if (_moves.Length > 0) {
+                log(text: _moves.ToString());
             }
             if (_guide.Ended && !_told) {
                 _told = true;

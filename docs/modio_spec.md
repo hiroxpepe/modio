@@ -3360,3 +3360,15 @@ The master saw that the side of a low floor (0.5 m high) was cut in two rows of 
 | 3 | The results | A floor of 0.5 m square is one cell of 0.5 m. A floor of 0.75 m square is one cell of 0.5 m and five of 0.25 m. A floor of 5 m by 0.5 m is 10 cells of 0.5 m. The side of a floor of 2.5 m by 0.5 m high is five cells of 0.5 m. |
 | 4 | Not changed | A plane or a face with both lengths of 1 m or more: a block of 2.5 m square is still 4 cells of 1 m and 36 of 0.25 m. The holes cut a cell in four as before. |
 | 5 | The tests | In `PlaneCellsTests` and `WallCellsTests`, with data that the test makes, each under 100 ms. |
+
+### 13.17 The log of the moves of the NPC (2026-12-17)
+
+The master saw the NPC turn in a rough way for no reason and gave a mark of zero to its way of moving. The cause cannot be read from the notes of today, which say only that a step is done. This log writes what the body and its buttons do, so that the cause can be read.
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | When | One line for every 5 frames (a tick). |
+| 2 | A turn | When the heading changes by 20 degrees or more in one frame (the short way round), the frames before it that are not made yet (3 at most), that frame (turn), and the 3 frames after it (after) are made as lines. A turn inside those 3 frames makes a turn line and the 3 frames start again. |
+| 3 | The line | `[Modio Move]`, the tag, then the time, the place, the heading, the change of the heading, the speed, the ground (1 or 0), the buttons (up, down, left, right, run, jump, joined with a plus, or none), the target (across and ahead), how far the target is and the degrees to turn to face it. Numbers have two digits after the point. |
+| 4 | Where | `MoveLog` in `Scripts/Core/Route` makes the text with no garbage; `CellWalkEdge.Update` calls it once for each frame and writes the lines to the console, in the editor and in a development build only. The target, the distance and the turn come from `Walk` through `Guide`. |
+| 5 | The tests | `MoveLogTests` (with data that the test makes, each under 100 ms) and one test each in `WalkTests` and `GuideTests`. |
