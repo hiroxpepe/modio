@@ -179,6 +179,17 @@ namespace Modio.Tests.Core {
             Assert.That(panels.Full, Is.False);
         }
 
+        [TestCase(1), TestCase(2), TestCase(3)]
+        [Description("On the three levels, with all seen, a cell of 0.5 m and of 0.25 m at the edge of a top gets a square like the cells of 1 m")]
+        public void Build_OnTheLevels_AllSeen_GivesASquareForEachCell(int number) {
+            float[,] boxes = DeskLevel.Of(number: number).Boxes;
+            Known know = Make(boxes: boxes);
+            markEverything(know: know);
+            var panels = new Panels(know: know, boxes: boxes, room: LeafWorld.PANEL_ROOM);
+            panels.Build();
+            Assert.That(panels.Count, Is.EqualTo(new PlaneCells(boxes: boxes).Count + new WallCells(boxes: boxes).Count));
+        }
+
         [Test]
         public void Build_ManyTimes_MakesNoGarbage() {
             Known know = Make(boxes: BLOCK);

@@ -4463,7 +4463,9 @@ Files: `Scripts/Core/World/Panels.cs`, `Scripts/Core/World/WallCells.cs`, `Scrip
 
 **The code:** `Panels` makes `PlaneCells` and `WallCells` once and builds the squares from them; `WallCells` keeps the row of the box of each cell.
 
-Result: the tests pass (872 of the core and 106 of the rules). Still to do on the PC: look at the three levels and judge them by 13.10.
+Step (2026-12-17): the master saw that the cells of 0.5 m and 0.25 m did not light. The cause was the rule "the leaf is a floor", which the leaf of an edge strip never meets (the body cannot stand within 0.25 m of an edge). Test first: with all seen on the three levels, there is a square for each cell (it gave 756 of 1249, 764 of 1084 and 850 of 1049). The code: a top cell needs a leaf that is not solid and is seen.
+
+Result: the tests pass (875 of the core and 106 of the rules). Still to do on the PC: look at the three levels and judge them by 13.10.
 
 ### TASK-120
 

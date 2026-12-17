@@ -3380,7 +3380,7 @@ The master saw that a panel of 1 m was cut to 0.5 m in some places, because the 
 | No. | Point | Rule |
 | --- | --- | --- |
 | 1 | The cells | Made once from the table of the boxes: a square on each cell of `PlaneCells` and of `WallCells`. Nothing is cut again after the start. |
-| 2 | A top | A top cell has a square when the leaf at the middle of the cell, 0.01 m over its top, is a floor and is seen. It is in view when that leaf is in view. |
+| 2 | A top | A top cell has a square when the leaf at the middle of the cell, 0.01 m over its top, is open air (not solid) and is seen. It need not be a place to stand on: the body cannot stand within 0.25 m of an edge, and a rule of "a floor" kept the cells of 0.5 m and 0.25 m at the edge from ever getting a square (the master saw it on 2026-12-17; on the three levels 493, 320 and 199 top cells were hidden). It is in view when that leaf is in view. |
 | 3 | A side | A side cell has a square when the leaf at the middle of the cell, 0.01 m inside the box, is seen. It is in view when that leaf is in view. All the seen sides get a square, because the master said that the sides can be climbed on the levels now. |
 | 4 | The limit | A side that cannot be climbed gets a square too. This is known and is left for the later work. |
 | 5 | The colour | As in 13.12: yellow where it is seen now, pale yellow where it is in the memory, nothing where it is not seen. The size never changes the colour. |

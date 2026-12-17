@@ -100,13 +100,13 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
-        // Makes the square on the top of a cell, when the leaf over its middle is a floor and is seen.
+        // Makes the square on the top of a cell, when the leaf over its middle is open air and is seen (it need not be a place to stand on).
         void top(int cell) {
             Tree tree = _know.Truth;
             float size = _planes.Size(cell: cell);
             float height = _planes.Top(cell: cell);
             int leaf = tree.Find(x: _planes.X(cell: cell) + (size / 2f), y: height + LOOK, z: _planes.Z(cell: cell) + (size / 2f));
-            if (leaf == Tree.NO_LEAF || !tree.Floor(leaf: leaf) || !_know.Seen.IsSeen(leaf: leaf)) {
+            if (leaf == Tree.NO_LEAF || tree.Solid(leaf: leaf) || !_know.Seen.IsSeen(leaf: leaf)) {
                 return;
             }
             bool in_view = _know.Seen.IsInView(leaf: leaf);
