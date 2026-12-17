@@ -3290,7 +3290,7 @@ the other projects of the family, and no class has the name of its own namespace
 | --- | --- | --- | --- |
 | 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `Known`, `Seen`, `Marks`, `Eye`, `Panels` | The world cut in leaves, what is seen and what is known |
 | 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Search`, `Walk`, `Runs`, `IGoal`, `IScore` | The ways from leaf to leaf, the search and the buttons of a walk |
-| 3 | `Modio.Core.Mind` | `Guide`, `Trail`, `Edges`, `Tops`, `MindUse`, `Note`, `Turns` | The guide and the parts of it |
+| 3 | `Modio.Core.Mind` | `Guide`, `Trail`, `Edges`, `EdgeNotes`, `Tops`, `MindUse`, `Note`, `Turns` | The guide and the parts of it |
 
 The old names that are gone: `LeafGuide`, `LeafEye`, `LeafSeen`, `LeafMarks`, `LeafKnown`,
 `LeafPanels`, `LeafWays`, `LeafSearch`, `CellTree`, `CellJoins`, `CellWalk`, `ILeafGoal`
@@ -3305,10 +3305,11 @@ The guide was one class of 967 lines. It is now cut in parts, and its public for
 | 1 | `Guide` | The call of each frame: the leaf of the body, the way, the buttons |
 | 2 | `Trail` | What the guide holds as one: the done, looked round, stood in and blocked leaves, the note, Home and the heading |
 | 3 | `Edges` | The edge that is gone to, the look round and the turns of it (rule G) |
-| 4 | `Tops` | The top that is climbed to (rule H) |
-| 5 | `MindUse` | What the mind gives each call: the three ways of the habit and the want of the top |
-| 6 | `Note` | The note of the last call, made with no garbage |
-| 7 | `Runs` and `Turns` | Plain sums: the runs that join in one step, and the turn of an angle |
+| 4 | `EdgeNotes` | What is written in the note about the edges: the counts at the end and the points round a leaf |
+| 5 | `Tops` | The top that is climbed to (rule H) |
+| 6 | `MindUse` | What the mind gives each call: the three ways of the habit and the want of the top |
+| 7 | `Note` | The note of the last call, made with no garbage |
+| 8 | `Runs` and `Turns` | Plain sums: the runs that join in one step, and the turn of an angle |
 
-`Joins.NearFloor` is the leaf of the body when the body is in no floor leaf. The size of `Edges` is
-more than the size that was meant (300 lines); it can be cut more when the base is chosen.
+`Joins.NearFloor` is the leaf of the body when the body is in no floor leaf. No part of the guide is
+more than 330 lines now.

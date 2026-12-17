@@ -37,6 +37,7 @@
     <Compile Include="..\..\Scripts\Core\Mind\Guide.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Runs.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Edges.cs" />
+    <Compile Include="..\..\Scripts\Core\Mind\EdgeNotes.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Tops.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\MindUse.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Turns.cs" />
