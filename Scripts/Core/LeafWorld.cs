@@ -37,11 +37,20 @@ namespace Modio.Core {
         /// <summary>The line that is written when the room of the panels is used.</summary>
         public const string FULL_NOTE = "panels full";
 
+        /// <summary>The line that is written when the eye looks down at the feet.</summary>
+        public const string FEET_NOTE = "feet_not_seen";
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
         /// <summary>The root cell of the last true of FeetNeeded.</summary>
         int _i, _j, _k;
+
+        /// <summary>The range of roots of the trees.</summary>
+        readonly int _low_across, _high_across, _low_up, _high_up, _low_ahead, _high_ahead;
+
+        /// <summary>The leaves of a root cell, for SeesBounds.</summary>
+        readonly int[] _scan = new int[CellTree.LEAVES_IN_ROOT];
 
         bool _has, _told;
 
@@ -69,6 +78,12 @@ namespace Modio.Core {
             int low_ahead = (int)System.Math.Floor(box_low_ahead) - ROUND, high_ahead = (int)System.Math.Ceiling(box_high_ahead) + ROUND;
             var truth = new CellTree(boxes: boxes, low_across: low_across, high_across: high_across, low_up: low_up, high_up: high_up, low_ahead: low_ahead, high_ahead: high_ahead, most_nodes: POOL);
             var known = new CellTree(boxes: new float[0, 6], low_across: low_across, high_across: high_across, low_up: low_up, high_up: high_up, low_ahead: low_ahead, high_ahead: high_ahead, most_nodes: POOL);
+            _low_across = low_across;
+            _high_across = high_across;
+            _low_up = low_up;
+            _high_up = high_up;
+            _low_ahead = low_ahead;
+            _high_ahead = high_ahead;
             Know = new LeafKnown(truth: truth, known: known, world: boxes, low_up: low_up, high_up: high_up);
             Guide = new LeafGuide(known: Know);
             Panels = new LeafPanels(know: Know, room: panel_room);
@@ -119,6 +134,29 @@ namespace Modio.Core {
         public void View(float eye_x, float eye_y, float eye_z, float heading_degrees, float reach, float half_yaw, float half_pitch, bool look_down = false) {
             Know.View(eye_x: eye_x, eye_y: eye_y, eye_z: eye_z, heading_degrees: heading_degrees, reach: reach, half_yaw: half_yaw, half_pitch: half_pitch, look_down: look_down);
             Panels.Build();
+        }
+
+        /// <summary>True when a leaf that is seen is in a root cell in the box or within 0.5 m of it.</summary>
+        public bool SeesBounds(float min_x, float min_y, float min_z, float max_x, float max_y, float max_z) {
+            int first_across = System.Math.Max((int)System.Math.Floor(min_x - 0.5f), _low_across);
+            int last_across = System.Math.Min((int)System.Math.Floor(max_x + 0.5f), _high_across - 1);
+            int first_up = System.Math.Max((int)System.Math.Floor(min_y - 0.5f), _low_up);
+            int last_up = System.Math.Min((int)System.Math.Floor(max_y + 0.5f), _high_up - 1);
+            int first_ahead = System.Math.Max((int)System.Math.Floor(min_z - 0.5f), _low_ahead);
+            int last_ahead = System.Math.Min((int)System.Math.Floor(max_z + 0.5f), _high_ahead - 1);
+            for (int across = first_across; across <= last_across; across++) {
+                for (int up = first_up; up <= last_up; up++) {
+                    for (int ahead = first_ahead; ahead <= last_ahead; ahead++) {
+                        int count = Know.Truth.LeavesIn(across: across, up: up, ahead: ahead, leaves: _scan);
+                        for (int at = 0; at < count; at++) {
+                            if (Know.Seen.IsSeen(leaf: _scan[at])) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
         }
 
         /// <summary>True one time, the first time that the room of the panels is used.</summary>

@@ -4368,9 +4368,18 @@ Chapter 13, 13.5: the panels on the true faces of the leaves. It takes the place
 
 + I decided this myself: `ROUND` is 2, `AIR` is 3, `POOL` is 65536 and `PANEL_ROOM` is 4096. These numbers are not measured on a level.
 + I decided this myself: `FeetNeeded` looks at the nine root cells round the body, at 0.1 m under the feet, and says true one time for each root cell (across, ahead and the whole m of the height under the feet), as `FeetLook` did.
-+ I decided this myself: the test of many calls is on a short floor and has 20 calls, because it was 400 ms with a floor of 40 m and 100 calls.
++ I decided this myself: the test of many calls is on a short floor and has 10 calls (after 3 calls to warm up), because it was 400 ms with a floor of 40 m and 100 calls, and 118 ms with 20 calls and `SeesBounds`.
 + Seen while making it: `LeafPanels.Build` goes over all the roots at each call, so on a floor of 40 m one call took about 3 ms. If `UnseenTint` calls it at each frame, the frame time (row 9 of 13.10) may show it on the PC. It is not changed in this task.
 + Not covered by a test: a world with no box (the range is then one root), a world that needs more nodes than `POOL`, and all of `Runtime`.
+
+### Step for TASK-113b-1 (2026-12-17)
+
+Push 1 of part B is made. In `Core`: `LeafWorld.SeesBounds` (true when a leaf that is seen is in a root cell in the box or within 0.5 m of it; the loops are cut to the range of the trees; no garbage) and the constant `FEET_NOTE`, with 4 new tests in `LeafWorldTests` (14 in all). The RED had the test of a floor that was looked at failing on the real value (the three tests of false pass with an empty method). In `Runtime`: `CellWalkEdge` makes a `LeafWorld` from the boxes of the scene and uses `Know.Look`, `Know.SeesColumn`, `FeetNeeded`, `Guide.Next` and `Guide.SeeHome`; `SeenMap` is now `World`; `RefreshView` calls `World.View` and writes `FULL_NOTE` one time. `UnseenTint` paints grey by `SeesBounds` and fills its two `Mesh` objects from `Panels`, with the same names and 4 points for each square, so `PanelAudit` is not changed. The whole run of `Core` is 827 tests and passes (in the first full run one old zero-garbage test, `Solid_AndFloor_ManyCalls_MakeNoGarbage`, failed; alone it passes twice, and the next full run is green; it is of the same kind as the ones that sometimes fail, and its cause is not known). The 106 convention tests pass. The longest of the new tests is 60 ms (118 ms in the run right after a build).
+
++ I decided this myself: the grey of a thing is by `SeesBounds` with the 0.5 m round the box that `anySeen` had, so a thing is grey only when no leaf that is seen is near it.
++ I decided this myself: the number of squares that `UnseenTint` draws is cut at `MARKS_MOST` (6000) for each of the two `Mesh` objects, as before; `PANEL_ROOM` is 4096, so the cut is not reached.
++ Not covered by a test, and not tried at all: `CellWalkEdge` and `UnseenTint` (they are `Runtime`; the first look is the compile on the PC). The comment of `PanelAudit` that says "in the rows of CellMap" is left, and goes with `TASK-114`.
++ Push 2 is next: the PC takes this push, Unity reads it again, the compile errors are read and mended, and the nine rows of 13.10 are read.
 
 ### TASK-113
 
@@ -4378,9 +4387,13 @@ Chapter 13, 13.10 and 13.12: `CellWalkEdge` goes over to the cell tree; the log 
 
 **Part A: the class that Runtime uses (TASK-113a).** `Scripts/Core/LeafWorld.cs` and `Tests~/CoreTests/LeafWorldTests.cs`, with a `Compile Include` for each in `Tests~/CoreTests/CoreTests.csproj`. The rules are the rows 1 to 6 of 13.12.
 
-+ Tests (each under 0.1 second, each makes its own small world of one floor box): the parts are made and nothing is known at the start; the range of the trees holds the boxes; `FeetNeeded` is true on a floor where nothing is seen, false in the air, false after the floor under the feet has been looked at, and true only one time in a root cell; `View` makes the squares; `FullToTell` is true one time with a room of 1 square; 20 calls of `FeetNeeded`, `View` and `FullToTell` make no garbage (on a short floor, so that the test is under 0.1 second).
++ Tests (each under 0.1 second, each makes its own small world of one floor box): the parts are made and nothing is known at the start; the range of the trees holds the boxes; `FeetNeeded` is true on a floor where nothing is seen, false in the air, false after the floor under the feet has been looked at, and true only one time in a root cell; `View` makes the squares; `FullToTell` is true one time with a room of 1 square; 10 calls of `FeetNeeded`, `View`, `FullToTell` and `SeesBounds` make no garbage (on a short floor, so that the test is under 0.1 second).
 
-**Part B: Runtime and the PC (TASK-113b).** Written in detail when part A is pushed. In short: `CellWalkEdge`, `UnseenTint` and `PanelAudit` over `LeafWorld` (row 7 of 13.12), the PC takes the push by a run ask, and the three levels are run three times each by the Unity asks and read against the nine rows of 13.10.
+**Part B: Runtime and the PC (TASK-113b).** Made in two pushes.
+
++ Push 1, with the rows 7 and 8 of 13.12. In `Core`: `LeafWorld.SeesBounds` and its tests in `LeafWorldTests` (false before any look; true for the floor that was looked at; false for a place far from what was seen; false outside the range; no garbage in the test of many calls). In `Runtime`: `CellWalkEdge` makes a `LeafWorld` from the boxes of the scene (the same table as now) and uses `Know.Look`, `Know.SeesColumn`, `FeetNeeded`, `Guide.Next` and `Guide.SeeHome`; `SeenMap` becomes `World`; `RefreshView` calls `World.View`; the line of `FULL_NOTE` is written once with the mark of the other lines of that class (`MARK`) when `FullToTell` is true. `UnseenTint` paints grey by `SeesBounds`, and fills its two `Mesh` objects from `Panels` (4 points for each square, in view or not by `InView`), with the same names, so `PanelAudit` is not changed. `Runtime` is not tried in the cloud: the convention tests are the check, and the compile is read on the PC.
++ Push 2, on the PC: the push is taken by a run ask (Yes), Unity reads it again, and the compile errors are read; each error is mended and pushed. Then each of the three levels is run three times by the Unity asks, and the panels, the clears, the seconds, the routes and the frame time are read against the nine rows of 13.10. The result is written in this task as a table, and what is off the aims is written with its numbers.
++ Not changed: `PanelAudit` (it reads the `Mesh` objects), `CellMap` and the other old classes (they stay until `TASK-114`).
 
 ### TASK-114
 

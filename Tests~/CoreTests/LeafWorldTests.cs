@@ -112,17 +112,47 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // What is seen in a box
+
+        [Test]
+        public void SeesBounds_BeforeAnyLook_IsFalse() {
+            var world = new LeafWorld(boxes: FLOOR);
+            Assert.That(world.SeesBounds(min_x: -3f, min_y: 0f, min_z: 0f, max_x: 3f, max_y: 1f, max_z: 40f), Is.False);
+        }
+
+        [Test]
+        public void SeesBounds_OfTheFloorThatWasLookedAt_IsTrue() {
+            var world = new LeafWorld(boxes: FLOOR);
+            world.Know.Look(eye_x: 0.5f, eye_y: 2.6f, eye_z: 5.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f, look_down: true);
+            Assert.That(world.SeesBounds(min_x: -3f, min_y: 0f, min_z: 0f, max_x: 3f, max_y: 1f, max_z: 40f), Is.True);
+        }
+
+        [Test]
+        public void SeesBounds_OfAPlaceFarFromWhatWasSeen_IsFalse() {
+            var world = new LeafWorld(boxes: FLOOR);
+            world.Know.Look(eye_x: 0.5f, eye_y: 2.6f, eye_z: 5.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f, look_down: true);
+            Assert.That(world.SeesBounds(min_x: -3f, min_y: 0f, min_z: 30f, max_x: 3f, max_y: 1f, max_z: 31f), Is.False);
+        }
+
+        [Test]
+        public void SeesBounds_OutsideTheRange_IsFalse() {
+            var world = new LeafWorld(boxes: FLOOR);
+            world.Know.Look(eye_x: 0.5f, eye_y: 2.6f, eye_z: 5.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f, look_down: true);
+            Assert.That(world.SeesBounds(min_x: 30f, min_y: 0f, min_z: 0f, max_x: 31f, max_y: 1f, max_z: 5f), Is.False);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // No garbage
 
         [Test]
         public void FeetNeededAndViewAndFullToTell_ManyCalls_MakeNoGarbage() {
             var world = new LeafWorld(boxes: SHORT);
             world.Know.Look(eye_x: 0.5f, eye_y: 2.6f, eye_z: 5.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f, look_down: true);
-            for (int warm = 0; warm < 5; warm++) {
+            for (int warm = 0; warm < 3; warm++) {
                 call(world: world, at: warm);
             }
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int at = 0; at < 20; at++) {
+            for (int at = 0; at < 10; at++) {
                 call(world: world, at: at);
             }
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
@@ -135,6 +165,7 @@ namespace Modio.Tests.Core {
             world.FeetNeeded(x: 0.5f + (at % 3), feet: 1f, z: 5.5f, grounded: true);
             world.View(eye_x: 0.5f, eye_y: 2.6f, eye_z: 5.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f, look_down: true);
             world.FullToTell();
+            world.SeesBounds(min_x: -3f, min_y: 0f, min_z: 0f, max_x: 3f, max_y: 1f, max_z: 10f);
         }
     }
 }

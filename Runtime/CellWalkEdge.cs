@@ -18,8 +18,8 @@ namespace Modio.Runtime {
 
     /// <summary>
     /// Takes the body over the cells of 1 m to Home (TASK-059, TASK-064, TASK-077, §11.6, §11.7). Put it on the Human.
-    /// It reads the ground and the blocks of the scene once and gives them to a CellEye only; the map and
-    /// the CellGuide know a box when the eye has seen it, and Home when it is in sight. Each frame it gives
+    /// It reads the ground and the blocks of the scene once and gives them to a LeafWorld only; the guide
+    /// knows a box when the eye has seen it, and Home when it is in sight. Each frame it gives
     /// the body's place and speed to the guide and its buttons to every InputMapper of the scene through a ButtonSet.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
@@ -43,17 +43,11 @@ namespace Modio.Runtime {
         /// <summary>The buttons given to the InputMappers.</summary>
         readonly ButtonSet _set = new ButtonSet();
 
-        /// <summary>The guide over the cells.</summary>
-        CellGuide? _guide;
+        /// <summary>The cell world over the leaves: the trees, the guide and the panels (docs/modio_spec.md 13.12; TASK-113).</summary>
+        LeafWorld? _world;
 
-        /// <summary>The map of the cells; it holds only what the eye has given (TASK-077).</summary>
-        CellMap? _map;
-
-        /// <summary>The eye over the cells.</summary>
-        CellEye? _eye;
-
-        // Tells when the eye must look down at the feet (TASK-093).
-        readonly FeetLook _feet = new FeetLook();
+        /// <summary>The guide of the world.</summary>
+        LeafGuide? _guide;
 
         /// <summary>The sight of the body, for the numbers of the eye.</summary>
         Sight? _sight;
@@ -91,8 +85,8 @@ namespace Modio.Runtime {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
-        /// <summary>The map of the cells, for the view of what is not seen (UnseenTint). Null before the start.</summary>
-        public CellMap? SeenMap => _map;
+        /// <summary>The cell world, for the view of what is not seen (UnseenTint). Null before the start.</summary>
+        public LeafWorld? World => _world;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
@@ -102,11 +96,14 @@ namespace Modio.Runtime {
         /// view only: the guide never reads the set, and nothing in the frame of the body calls it.
         /// </summary>
         public void RefreshView() {
-            if (_eye == null || _sight == null || _map == null || _guide == null) {
+            if (_world == null || _sight == null || _guide == null) {
                 return;
             }
             Vector3 place = transform.position;
-            _eye.View(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: _view_down);
+            _world.View(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: _view_down);
+            if (_world.FullToTell()) {
+                log(text: MARK + LeafWorld.FULL_NOTE);
+            }
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -150,9 +147,8 @@ namespace Modio.Runtime {
             if (home != null) {
                 _home = home.transform.position;
             }
-            _map = new CellMap(low_across: -32, high_across: 32, low_up: -16, high_up: 16, low_ahead: -16, high_ahead: 80);
-            _eye = new CellEye(map: _map, world: table);
-            _guide = new CellGuide(map: _map);
+            _world = new LeafWorld(boxes: table);
+            _guide = _world.Guide;
             _guide.Mind = SharedMind.Begin(clock: System.DateTime.UtcNow.Ticks);
         }
 
@@ -164,18 +160,18 @@ namespace Modio.Runtime {
             Vector3 place = transform.position;
             Vector3 speed = _body != null ? _body.linearVelocity : Vector3.zero;
             bool grounded = _contact != null && _contact.State.Standing != 0;
-            if (_eye != null && _sight != null && _map != null) {
-                bool look_down = _feet.Needed(map: _map, x: place.x, feet: place.y - CellGuide.FEET, z: place.z, grounded: grounded);
+            if (_world != null && _sight != null) {
+                bool look_down = _world.FeetNeeded(x: place.x, feet: place.y - LeafGuide.FEET, z: place.z, grounded: grounded);
                 _view_down = look_down;
                 if (look_down) {
-                    log(text: MARK + FeetLook.REASON + " at " + place.ToString("F2"));
+                    log(text: MARK + LeafWorld.FEET_NOTE + " at " + place.ToString("F2"));
                 }
-                _eye.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: look_down);
-                if (_eye.BoxCount != _logged) {
-                    _logged = _eye.BoxCount;
+                _world.Know.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: look_down);
+                if (_world.Know.BoxCount != _logged) {
+                    _logged = _world.Know.BoxCount;
                     log(text: MARK + "known boxes=" + _logged);
                 }
-                if (!_guide.HomeKnown && _has_home && _eye.SeesColumn(x: _home.x, z: _home.z)) {
+                if (!_guide.HomeKnown && _has_home && _world.Know.SeesColumn(x: _home.x, z: _home.z)) {
                     _guide.SeeHome(home_x: _home.x, home_z: _home.z);
                     log(text: MARK + "home seen at " + place.ToString("F2"));
                 }

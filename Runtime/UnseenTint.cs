@@ -34,12 +34,6 @@ namespace Modio.Runtime {
         /// <summary>The most marks that are drawn.</summary>
         const int MARKS_MOST = 6000;
 
-        /// <summary>How far above the top of a cell a mark is put, and the side of a mark.</summary>
-        const float MARK_LIFT = 0.02f, VIEW_LIFT = 0.03f, MARK_SIDE = 0.9f;
-
-        /// <summary>How far in from the top and the bottom of a wall cell a panel on its side is drawn (11.7.17, row 9).</summary>
-        const float FACE_MARGIN = 0.05f;
-
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -56,12 +50,6 @@ namespace Modio.Runtime {
         readonly List<int> _triangles = new List<int>();
         readonly List<Vector3> _view_vertices = new List<Vector3>();
         readonly List<int> _view_triangles = new List<int>();
-
-        /// <summary>The 12 numbers of the corners of one panel on the side face of a wall (11.7.17).</summary>
-        readonly float[] _corners = new float[12];
-
-        /// <summary>The four straight ways (across, ahead) from a cell to the next one.</summary>
-        static readonly int[] STEP_I = { 0, 1, 0, -1 }, STEP_J = { 1, 0, -1, 0 };
 
         /// <summary>The colour that is put on a renderer.</summary>
         MaterialPropertyBlock? _block;
@@ -96,8 +84,8 @@ namespace Modio.Runtime {
         }
 
         void Update() {
-            CellMap? map = _edge != null ? _edge.SeenMap : null;
-            if (map == null) {
+            LeafWorld? world = _edge != null ? _edge.World : null;
+            if (world == null) {
                 return;
             }
             _frame++;
@@ -107,7 +95,8 @@ namespace Modio.Runtime {
                     if (renderer == null) {
                         continue;
                     }
-                    bool seen = anySeen(map: map, bounds: renderer.bounds);
+                    Bounds bounds = renderer.bounds;
+                    bool seen = world.SeesBounds(min_x: bounds.min.x, min_y: bounds.min.y, min_z: bounds.min.z, max_x: bounds.max.x, max_y: bounds.max.y, max_z: bounds.max.z);
                     if (!seen && !_grey[n]) {
                         paint(renderer: renderer, grey: true);
                         _grey[n] = true;
@@ -121,7 +110,7 @@ namespace Modio.Runtime {
                 if (_edge != null) {
                     _edge.RefreshView();
                 }
-                buildMarks(map: map);
+                buildMarks(panels: world.Panels);
             }
         }
 
@@ -135,26 +124,6 @@ namespace Modio.Runtime {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
-
-        // True when a cell in or next to the bounds is marked as seen in the map.
-        static bool anySeen(CellMap map, Bounds bounds) {
-            int low_i = Mathf.Max(Mathf.FloorToInt(bounds.min.x - 0.5f), map.LowAcross);
-            int high_i = Mathf.Min(Mathf.FloorToInt(bounds.max.x + 0.5f), map.HighAcross);
-            int low_k = Mathf.Max(Mathf.FloorToInt(bounds.min.y - 0.5f), map.LowUp);
-            int high_k = Mathf.Min(Mathf.FloorToInt(bounds.max.y + 0.5f), map.HighUp);
-            int low_j = Mathf.Max(Mathf.FloorToInt(bounds.min.z - 0.5f), map.LowAhead);
-            int high_j = Mathf.Min(Mathf.FloorToInt(bounds.max.z + 0.5f), map.HighAhead);
-            for (int i = low_i; i <= high_i; i++) {
-                for (int k = low_k; k <= high_k; k++) {
-                    for (int j = low_j; j <= high_j; j++) {
-                        if (map.IsSeen(i: i, k: k, j: j)) {
-                            return true;
-                        }
-                    }
-                }
-            }
-            return false;
-        }
 
         // Gives the grey to one renderer with a property block, or takes it off.
         void paint(Renderer renderer, bool grey) {
@@ -171,8 +140,8 @@ namespace Modio.Runtime {
             renderer.SetPropertyBlock(_block);
         }
 
-        // Builds two meshes with a thin square over each seen cell that can be stood on: the cells in view now in one, and the other seen cells in the other.
-        void buildMarks(CellMap map) {
+        // Builds two meshes with the squares of the panels (docs/modio_spec.md 13.12): the squares in view now in one, and the other squares in the other.
+        void buildMarks(LeafPanels panels) {
             List<Vector3> vertices = _vertices;
             List<int> triangles = _triangles;
             List<Vector3> view_vertices = _view_vertices;
@@ -181,60 +150,21 @@ namespace Modio.Runtime {
             triangles.Clear();
             view_vertices.Clear();
             view_triangles.Clear();
-            float half = MARK_SIDE / 2f;
-            for (int i = map.LowAcross; i <= map.HighAcross; i++) {
-                for (int k = map.LowUp; k <= map.HighUp; k++) {
-                    for (int j = map.LowAhead; j <= map.HighAhead; j++) {
-                        if (!map.IsSeen(i: i, k: k, j: j)) {
-                            continue;
-                        }
-                        float? stand = map.StandHeight(i: i, k: k, j: j);
-                        if (stand == null) {
-                            continue;
-                        }
-                        bool in_view = map.IsInView(i: i, k: k, j: j);
-                        List<Vector3> into = in_view ? view_vertices : vertices;
-                        List<int> into_triangles = in_view ? view_triangles : triangles;
-                        if (into.Count >= MARKS_MOST * 4) {
-                            continue;
-                        }
-                        int at = into.Count;
-                        float y = stand.Value + (in_view ? VIEW_LIFT : MARK_LIFT);
-                        into.Add(new Vector3(i + 0.5f - half, y, j + 0.5f - half));
-                        into.Add(new Vector3(i + 0.5f - half, y, j + 0.5f + half));
-                        into.Add(new Vector3(i + 0.5f + half, y, j + 0.5f + half));
-                        into.Add(new Vector3(i + 0.5f + half, y, j + 0.5f - half));
-                        into_triangles.Add(at); into_triangles.Add(at + 1); into_triangles.Add(at + 2);
-                        into_triangles.Add(at); into_triangles.Add(at + 2); into_triangles.Add(at + 3);
-                        for (int way = 0; way < 4; way++) {
-                            int next_i = i + STEP_I[way], next_j = j + STEP_J[way];
-                            if (!CellWay.Climbs(map: map, i: i, k: k, j: j, next_i: next_i, next_j: next_j, height: stand.Value, top_k: out int top_k, rise: out float rise)) {
-                                continue;
-                            }
-                            for (int wall = k; wall < top_k; wall++) {
-                                if (!map.IsSeen(i: next_i, k: wall, j: next_j)) {
-                                    continue;
-                                }
-                                bool wall_in_view = map.IsInView(i: next_i, k: wall, j: next_j);
-                                List<Vector3> face_into = wall_in_view ? view_vertices : vertices;
-                                List<int> face_triangles = wall_in_view ? view_triangles : triangles;
-                                if (face_into.Count >= MARKS_MOST * 4) {
-                                    continue;
-                                }
-                                if (!map.Face(i: next_i, k: wall, j: next_j, from_i: i, from_j: j, half: half, margin: FACE_MARGIN, plane: out float plane, low_along: out float low_along, high_along: out float high_along, low_up: out float low_up, high_up: out float high_up)) {
-                                    continue;
-                                }
-                                WallFace.Corners(i: next_i, j: next_j, from_i: i, from_j: j, plane: plane, low_along: low_along, high_along: high_along, low_up: low_up, high_up: high_up, lift: wall_in_view ? VIEW_LIFT : MARK_LIFT, corners: _corners);
-                                int face_at = face_into.Count;
-                                for (int corner = 0; corner < 12; corner += 3) {
-                                    face_into.Add(new Vector3(_corners[corner], _corners[corner + 1], _corners[corner + 2]));
-                                }
-                                face_triangles.Add(face_at); face_triangles.Add(face_at + 1); face_triangles.Add(face_at + 2);
-                                face_triangles.Add(face_at); face_triangles.Add(face_at + 2); face_triangles.Add(face_at + 3);
-                            }
-                        }
-                    }
+            float[] corners = panels.Corners;
+            for (int square = 0; square < panels.Count; square++) {
+                bool in_view = panels.InView(square: square);
+                List<Vector3> into = in_view ? view_vertices : vertices;
+                List<int> into_triangles = in_view ? view_triangles : triangles;
+                if (into.Count >= MARKS_MOST * 4) {
+                    continue;
                 }
+                int at = into.Count;
+                int first = square * LeafPanels.NUMBERS;
+                for (int corner = 0; corner < LeafPanels.NUMBERS; corner += 3) {
+                    into.Add(new Vector3(corners[first + corner], corners[first + corner + 1], corners[first + corner + 2]));
+                }
+                into_triangles.Add(at); into_triangles.Add(at + 1); into_triangles.Add(at + 2);
+                into_triangles.Add(at); into_triangles.Add(at + 2); into_triangles.Add(at + 3);
             }
             if (_marks == null) {
                 _marks = makeMarks(name: "UnseenTintMarks", alpha: 0.18f, mesh: out _mesh, material: out _material);
