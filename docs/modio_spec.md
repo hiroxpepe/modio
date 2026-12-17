@@ -2478,7 +2478,7 @@ here, in this order, and each is written in the list of tasks.
 | 5 | Home | Home is known only after it has been seen (11.7.5) | `Scripts/Core/CellGuide.cs` |
 | 6 | The edge of the known | When Home is not seen, the way goes to the nearest cell that touches a cell not yet seen (11.7.5) | `Scripts/Core/Edge.cs` |
 | 7 | Looking around | When nothing in view gives a way, the body turns to look, by the rules of 11.7.6 | `Scripts/Core/Look.cs` |
-| 8 | The way and the walk | `CellWay`, `CellWalk` and `JumpFlight` stay as they are (§11.3, §11.4) | `Scripts/Core` |
+| 8 | The way and the walk | `CellWay`, `Walk` and `JumpFlight` stay as they are (§11.3, §11.4) | `Scripts/Core` |
 | 9 | The buttons | The set of buttons goes to the `InputMapper` of the body that holds the part, and to no other (`TASK-066`) | `Runtime/CellWalkEdge.cs` |
 | 10 | Start | At Home, and beaten: press Start (`StartPress.Due`, as in germio.json). At Title and Ending a part of the scene reads the same rule table (`TASK-076`) | `Scripts/Core/StartPress.cs` |
 
@@ -3027,7 +3027,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   other are on one plane and have a part in common that is more than
   nothing. A leaf of 1 m may be joined to as many as 4 leaves of `0.5`
   or 16 leaves of `0.25` on one side.
-+ The joins of a side are found from the leaf alone (TASK-108, `CellJoins`).
++ The joins of a side are found from the leaf alone (TASK-108, `Joins`).
   The side is read at the pitch of `0.25`; at each place of the pitch, a
   point `0.125` out of the side is asked of the tree, at three heights over
   the feet of the leaf (`-0.125`, `+0.125`, `+0.375`). The leaf found is
@@ -3041,7 +3041,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   place to stand at keeps `0.25` in from the edge (D3) and so the first
   leaf over the higher top is not a floor leaf; that step is a climb, and
   TASK-109 has the test of it.
-+ The ways over the leaves are made by `LeafWays` (TASK-109), from a floor leaf, at the cost of the place to stand at
++ The ways over the leaves are made by `Ways` (TASK-109), from a floor leaf, at the cost of the place to stand at
   of one leaf to the place of the next, in m, times `RUN_COST` (`0.28`). The run is a join (above). The climb is over
   a side: the leaf out of the side at the feet is solid, and the first floor leaf over the wall, asked at `0.125`,
   `0.375`, `0.625`, `0.875` and `1.125` into it, is the end. It is a climb only when `RayReaches` is true for the place
@@ -3096,7 +3096,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   `0.5` and the low corner is moved by `0.5` in each way where the bit of
   `c` is set; for `node` 9 to 72 the size is `0.25` and the corner is moved
   by `0.5` for the bits of `c` and by `0.25` for the bits of `d`.
-+ Made in TASK-110 (`LeafSearch`): the arrays of the search have one place for each leaf number (`CellTree.LeafRoom`, the roots
++ Made in TASK-110 (`Search`): the arrays of the search have one place for each leaf number (`Tree.LeafRoom`, the roots
   times 73), not one for each node of the pool, so no table of leaf numbers is needed; a level much larger than the desk levels
   may need such a table, and that is to be asked when it is met. The goal of `Find` is a point: a floor leaf holds it when the
   point is in the leaf, or out of it by not more than `0.25` (`GOAL_MARGIN`, how far in from the edge the place to stand at is), as a point on
@@ -3155,7 +3155,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   of the real box that gave the leaf (the cuts are on the faces of the
   boxes). The shift of the side panels, in the pictures of
   2026-12-15, is ended by this and not by a number.
-+ **Made in TASK-112.** `LeafPanels` gives the squares as numbers: the top
++ **Made in TASK-112.** `Panels` gives the squares as numbers: the top
   square of each seen floor leaf and the side squares of the seen solid
   leaves next to the side that a Climb step goes up. `Count`, `Corners`,
   `Full` and `InView` are what the Unity part reads in TASK-113.
@@ -3266,16 +3266,49 @@ are the judge. The master took these as proposed on 2026-12-16:
 ### 13.12 The class that Runtime uses (TASK-113)
 
 The window of the game cannot be tried in the cloud, so what can be tried
-is put in `Core`, in one class, `LeafWorld` (`Scripts/Core/LeafWorld.cs`).
+is put in `Core`, in one class, `LeafWorld` (`Scripts/Core/World/LeafWorld.cs`).
 `CellWalkEdge`, `UnseenTint` and `PanelAudit` call it and do little else.
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | Making | `LeafWorld(float[,] boxes, int panel_room = PANEL_ROOM)` makes the true tree and the known tree over one range of roots that comes from the boxes: on each line, from the whole m under the lowest low side to the whole m over the highest high side, with `ROUND` (2) roots more on each side across and ahead and under, and `AIR` (3) roots of air over the highest top. The range is not fixed to the old 64 by 32 by 96. It makes `LeafKnown`, `LeafGuide` (over what is known, with Home not known) and `LeafPanels`. Each tree has a pool of `POOL` (65536) nodes, and `PANEL_ROOM` is 4096 squares |
+| 1 | Making | `LeafWorld(float[,] boxes, int panel_room = PANEL_ROOM)` makes the true tree and the known tree over one range of roots that comes from the boxes: on each line, from the whole m under the lowest low side to the whole m over the highest high side, with `ROUND` (2) roots more on each side across and ahead and under, and `AIR` (3) roots of air over the highest top. The range is not fixed to the old 64 by 32 by 96. It makes `Known`, `Guide` (over what is known, with Home not known) and `Panels`. Each tree has a pool of `POOL` (65536) nodes, and `PANEL_ROOM` is 4096 squares |
 | 2 | The parts | `Know`, `Guide` and `Panels` are public, get only |
-| 3 | The feet | `FeetNeeded(x, feet, z, grounded)` is `FeetLook` on the leaves. It is false in the air. On the floor it is true when the body is in another root cell (across, ahead, and the whole m of the height under the feet) than at the last true, and one of the nine root cells round the body, at 0.1 m under the feet, holds a leaf of the true tree that is not seen (`LeafKnown.IsUnseenAt`) |
-| 4 | The view | `View(eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, look_down)` makes the view (`LeafKnown.View`) and then the squares (`LeafPanels.Build`) |
+| 3 | The feet | `FeetNeeded(x, feet, z, grounded)` is `FeetLook` on the leaves. It is false in the air. On the floor it is true when the body is in another root cell (across, ahead, and the whole m of the height under the feet) than at the last true, and one of the nine root cells round the body, at 0.1 m under the feet, holds a leaf of the true tree that is not seen (`Known.IsUnseenAt`) |
+| 4 | The view | `View(eye_x, eye_y, eye_z, heading_degrees, reach, half_yaw, half_pitch, look_down)` makes the view (`Known.View`) and then the squares (`Panels.Build`) |
 | 5 | The note | `FullToTell()` is true one time, the first time that `Panels.Full` is true, and false after that. `FULL_NOTE` is its line, and `Runtime` writes it with its mark |
 | 6 | No garbage | After the start, `FeetNeeded`, `View` and `FullToTell` make no garbage |
 | 7 | The grey | `SeesBounds(min_x, min_y, min_z, max_x, max_y, max_z)` is the `anySeen` of `UnseenTint` on the leaves: true when a leaf that is seen is in a root cell in the box or next to it (0.5 m round it). A root that is not in the range has no leaf. It makes no garbage |
 | 8 | What `Runtime` does | `CellWalkEdge` makes a `LeafWorld` from the boxes of the scene, and gives the body to `Guide` as it gave it to `CellGuide`; `UnseenTint` paints a thing grey when `SeesBounds` is false for it, and draws the squares of `Panels` in the two `Mesh` objects that it has, with the same names and 4 points for each square, so `PanelAudit` reads them as it did and is not changed. The old classes stay until `TASK-114` |
+
+### 13.13 The names and the places on disk (2026-12-17)
+
+The classes of the leaf world are in three places, and each place is a namespace
+(the namespace is the place on disk, as the check of the repo needs). The names are short nouns, as in
+the other projects of the family, and no class has the name of its own namespace.
+
+| No. | Namespace | Classes | Work |
+| --- | --- | --- | --- |
+| 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `Known`, `Seen`, `Marks`, `Eye`, `Panels` | The world cut in leaves, what is seen and what is known |
+| 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Search`, `Walk`, `Runs`, `IGoal`, `IScore` | The ways from leaf to leaf, the search and the buttons of a walk |
+| 3 | `Modio.Core.Mind` | `Guide`, `Trail`, `Edges`, `Tops`, `MindUse`, `Note`, `Turns` | The guide and the parts of it |
+
+The old names that are gone: `LeafGuide`, `LeafEye`, `LeafSeen`, `LeafMarks`, `LeafKnown`,
+`LeafPanels`, `LeafWays`, `LeafSearch`, `CellTree`, `CellJoins`, `CellWalk`, `ILeafGoal`
+and `ILeafScore`. `LeafWorld` and `PlaneCells` keep their names until the master says
+which of the two bases is the one to keep (the leaves cut from the world, or the planes cut
+from the boxes). The property `Known.Known` is now `Known.Map`.
+
+The guide was one class of 967 lines. It is now cut in parts, and its public form is the same:
+
+| No. | Part | Work |
+| --- | --- | --- |
+| 1 | `Guide` | The call of each frame: the leaf of the body, the way, the buttons |
+| 2 | `Trail` | What the guide holds as one: the done, looked round, stood in and blocked leaves, the note, Home and the heading |
+| 3 | `Edges` | The edge that is gone to, the look round and the turns of it (rule G) |
+| 4 | `Tops` | The top that is climbed to (rule H) |
+| 5 | `MindUse` | What the mind gives each call: the three ways of the habit and the want of the top |
+| 6 | `Note` | The note of the last call, made with no garbage |
+| 7 | `Runs` and `Turns` | Plain sums: the runs that join in one step, and the turn of an angle |
+
+`Joins.NearFloor` is the leaf of the body when the body is in no floor leaf. The size of `Edges` is
+more than the size that was meant (300 lines); it can be cut more when the base is chosen.

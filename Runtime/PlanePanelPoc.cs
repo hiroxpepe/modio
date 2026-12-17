@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Modio.Core;
+using Modio.Core.World;
 
 namespace Modio.Runtime {
     ///////////////////////////////////////////////////////////////////////////////////////////////////

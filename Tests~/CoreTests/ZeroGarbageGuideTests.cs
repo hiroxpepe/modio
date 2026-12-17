@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 
 using Modio.Core;
+using Modio.Core.Route;
 
 namespace Modio.Tests.Core {
     ///////////////////////////////////////////////////////////////////////////////////////////////////

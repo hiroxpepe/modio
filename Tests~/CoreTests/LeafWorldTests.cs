@@ -8,6 +8,7 @@ using System;
 using NUnit.Framework;
 
 using Modio.Core;
+using Modio.Core.World;
 
 namespace Modio.Tests.Core {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -44,10 +45,10 @@ namespace Modio.Tests.Core {
         public void New_MakesTheRangeFromTheBoxes() {
             var world = new LeafWorld(boxes: FLOOR);
             Assert.That(world.Know.Truth.Solid(leaf: world.Know.Truth.Find(x: 0.5f, y: 0.5f, z: 39.5f)), Is.True);
-            Assert.That(world.Know.Truth.Find(x: 0.5f, y: 3.5f, z: 5.5f), Is.Not.EqualTo(CellTree.NO_LEAF));
-            Assert.That(world.Know.Truth.Find(x: 0.5f, y: 0.5f, z: 41.5f), Is.Not.EqualTo(CellTree.NO_LEAF));
-            Assert.That(world.Know.Truth.Find(x: 20f, y: 0.5f, z: 5.5f), Is.EqualTo(CellTree.NO_LEAF));
-            Assert.That(world.Know.Truth.Find(x: 0.5f, y: 9.5f, z: 5.5f), Is.EqualTo(CellTree.NO_LEAF));
+            Assert.That(world.Know.Truth.Find(x: 0.5f, y: 3.5f, z: 5.5f), Is.Not.EqualTo(Tree.NO_LEAF));
+            Assert.That(world.Know.Truth.Find(x: 0.5f, y: 0.5f, z: 41.5f), Is.Not.EqualTo(Tree.NO_LEAF));
+            Assert.That(world.Know.Truth.Find(x: 20f, y: 0.5f, z: 5.5f), Is.EqualTo(Tree.NO_LEAF));
+            Assert.That(world.Know.Truth.Find(x: 0.5f, y: 9.5f, z: 5.5f), Is.EqualTo(Tree.NO_LEAF));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

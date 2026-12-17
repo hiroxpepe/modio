@@ -7,6 +7,7 @@ using System;
 using NUnit.Framework;
 
 using Modio.Core;
+using Modio.Core.Route;
 
 namespace Modio.Tests.Core {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -23,15 +24,15 @@ namespace Modio.Tests.Core {
         // private static Methods [verb]
 
         // A walk begun from the middle of the cell (0, 0, 0), to the cell (0, k, j).
-        static CellWalk begin(CellMove move, int k, int j, float stand, int cells) {
-            var walk = new CellWalk();
+        static Walk begin(CellMove move, int k, int j, float stand, int cells) {
+            var walk = new Walk();
             walk.Begin(step: new CellStep(move: move, i: 0, k: k, j: j, cells: cells), line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: j + 0.5f, stand: stand, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: false);
             return walk;
         }
 
         // A jump of 3 cells that comes down on the ground at the z, and then is at rest.
-        static CellWalk jumpEndingAt(float z) {
-            CellWalk walk = begin(move: CellMove.Jump, k: 0, j: 3, stand: 0f, cells: 3);
+        static Walk jumpEndingAt(float z) {
+            Walk walk = begin(move: CellMove.Jump, k: 0, j: 3, stand: 0f, cells: 3);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.7f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.1);
             walk.Next(x: 0.5f, y: 0.055f, z: z, heading: 0f, speed: 3f, speed_up: 0f, grounded: true, time: 0.5);
@@ -40,8 +41,8 @@ namespace Modio.Tests.Core {
         }
 
         // A drop to the floor 1.0 down that ends at rest with the body at the y.
-        static CellWalk dropEndingAt(float y) {
-            CellWalk walk = begin(move: CellMove.Drop, k: -1, j: 1, stand: -1f, cells: 0);
+        static Walk dropEndingAt(float y) {
+            Walk walk = begin(move: CellMove.Drop, k: -1, j: 1, stand: -1f, cells: 0);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             walk.Next(x: 0.5f, y: 0f, z: 1.1f, heading: 0f, speed: 2f, speed_up: -0.5f, grounded: true, time: 0.5);
             walk.Next(x: 0.5f, y: y, z: 1.1f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 1.0);
@@ -49,8 +50,8 @@ namespace Modio.Tests.Core {
         }
 
         // A run of one cell that is let go near the target and ends at rest at the z.
-        static CellWalk runEndingAt(float z) {
-            CellWalk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0);
+        static Walk runEndingAt(float z) {
+            Walk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             walk.Next(x: 0.5f, y: 0.055f, z: 1.4f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3);
             walk.Next(x: 0.5f, y: 0.055f, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.4);
@@ -62,49 +63,49 @@ namespace Modio.Tests.Core {
 
         [Test, Description("A jump that comes down at the target is done")]
         public void Next_JumpAtRestAtTheTarget_IsDone() {
-            CellWalk walk = jumpEndingAt(z: 3.45f);
+            Walk walk = jumpEndingAt(z: 3.45f);
             Assert.That(walk.Done, Is.True);
             Assert.That(walk.Failed, Is.False);
         }
 
         [Test, Description("A jump that comes down 1.6 short has failed")]
         public void Next_JumpAtRestShort_HasFailed() {
-            CellWalk walk = jumpEndingAt(z: 1.9f);
+            Walk walk = jumpEndingAt(z: 1.9f);
             Assert.That(walk.Failed, Is.True);
             Assert.That(walk.Done, Is.False);
         }
 
         [Test, Description("A drop that ends at the height of the floor is done")]
         public void Next_DropAtTheFloor_IsDone() {
-            CellWalk walk = dropEndingAt(y: -0.945f);
+            Walk walk = dropEndingAt(y: -0.945f);
             Assert.That(walk.Done, Is.True);
             Assert.That(walk.Failed, Is.False);
         }
 
         [Test, Description("A drop that ends with the feet 0.5 over the floor has failed")]
         public void Next_DropHalfWayDown_HasFailed() {
-            CellWalk walk = dropEndingAt(y: -0.445f);
+            Walk walk = dropEndingAt(y: -0.445f);
             Assert.That(walk.Failed, Is.True);
             Assert.That(walk.Done, Is.False);
         }
 
         [Test, Description("A run that ends at rest at the target is done")]
         public void Next_RunAtRestAtTheTarget_IsDone() {
-            CellWalk walk = runEndingAt(z: 1.45f);
+            Walk walk = runEndingAt(z: 1.45f);
             Assert.That(walk.Done, Is.True);
             Assert.That(walk.Failed, Is.False);
         }
 
         [Test, Description("A run that slides 0.8 past the target and ends at rest has failed")]
         public void Next_RunAtRestFarPast_HasFailed() {
-            CellWalk walk = runEndingAt(z: 2.3f);
+            Walk walk = runEndingAt(z: 2.3f);
             Assert.That(walk.Failed, Is.True);
             Assert.That(walk.Done, Is.False);
         }
 
         [Test, Description("The check at rest makes no garbage")]
         public void Next_AtRest_MakesNoGarbage() {
-            CellWalk walk = jumpEndingAt(z: 3.45f);
+            Walk walk = jumpEndingAt(z: 3.45f);
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int n = 0; n < 1000; n++) {
                 walk.Begin(step: new CellStep(move: CellMove.Jump, i: 0, k: 0, j: 3, cells: 3), line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: 3.5f, stand: 0f, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: false);

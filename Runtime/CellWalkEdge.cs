@@ -10,6 +10,9 @@ using Germio;
 using Germio.Core;
 using Germio.Systems;
 using Modio.Core;
+using Modio.Core.Mind;
+using Modio.Core.Route;
+using Modio.Core.World;
 using Vector3 = UnityEngine.Vector3;
 
 namespace Modio.Runtime {
@@ -47,7 +50,7 @@ namespace Modio.Runtime {
         LeafWorld? _world;
 
         /// <summary>The guide of the world.</summary>
-        LeafGuide? _guide;
+        Guide? _guide;
 
         /// <summary>The sight of the body, for the numbers of the eye.</summary>
         Sight? _sight;
@@ -161,7 +164,7 @@ namespace Modio.Runtime {
             Vector3 speed = _body != null ? _body.linearVelocity : Vector3.zero;
             bool grounded = _contact != null && _contact.State.Standing != 0;
             if (_world != null && _sight != null) {
-                bool look_down = _world.FeetNeeded(x: place.x, feet: place.y - LeafGuide.FEET, z: place.z, grounded: grounded);
+                bool look_down = _world.FeetNeeded(x: place.x, feet: place.y - Guide.FEET, z: place.z, grounded: grounded);
                 _view_down = look_down;
                 if (look_down) {
                     log(text: MARK + LeafWorld.FEET_NOTE + " at " + place.ToString("F2"));

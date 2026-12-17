@@ -4,6 +4,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using Modio.Core.Route;
 
 namespace Modio.Core {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -52,7 +53,7 @@ namespace Modio.Core {
         readonly CellMap _map;
 
         /// <summary>The walk of the step now.</summary>
-        readonly CellWalk _walk = new CellWalk();
+        readonly Walk _walk = new Walk();
 
         /// <summary>The cell of Home.</summary>
         int _goal_i, _goal_j;

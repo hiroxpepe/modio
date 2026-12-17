@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Modio.Core;
+using Modio.Core.World;
 using Vector3 = UnityEngine.Vector3;
 
 namespace Modio.Runtime {
@@ -141,7 +142,7 @@ namespace Modio.Runtime {
         }
 
         // Builds two meshes with the squares of the panels (docs/modio_spec.md 13.12): the squares in view now in one, and the other squares in the other.
-        void buildMarks(LeafPanels panels) {
+        void buildMarks(Panels panels) {
             List<Vector3> vertices = _vertices;
             List<int> triangles = _triangles;
             List<Vector3> view_vertices = _view_vertices;
@@ -159,8 +160,8 @@ namespace Modio.Runtime {
                     continue;
                 }
                 int at = into.Count;
-                int first = square * LeafPanels.NUMBERS;
-                for (int corner = 0; corner < LeafPanels.NUMBERS; corner += 3) {
+                int first = square * Panels.NUMBERS;
+                for (int corner = 0; corner < Panels.NUMBERS; corner += 3) {
                     into.Add(new Vector3(corners[first + corner], corners[first + corner + 1], corners[first + corner + 2]));
                 }
                 into_triangles.Add(at); into_triangles.Add(at + 1); into_triangles.Add(at + 2);
