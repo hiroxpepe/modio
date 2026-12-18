@@ -3536,28 +3536,33 @@ The log of the real run of `Level_3` (2026-12-19, `docs/npc_log_spec.md` 14 and 
 
 #### The rule of the room after a landing
 
+The first form of this rule took the jump out of the search when the room was short. The desk showed that `Level_2` and `Level_3` then lost the way to Home (7 of the guide tests failed), and the master said that the jump is not to be forbidden: only a jump that clearly has too little room is to be less likely, and the NPC is not to be a body that never fails. So the rule is a cost, not a test that shuts the jump out.
+
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | The room | The room of a landing is the way, from the place to stand at in the landing leaf, in the bearing of the jump (from the place to stand at in the leaf of the jump to the place to stand at in the landing leaf), over floor leaves of the height of the landing, to the last floor leaf of that line, and to the edge of it. The body goes off when its middle is off the edge, so the room is measured to the edge itself |
-| 2 | The test | A jump step is put in the search only when the room is at least `STOP_WAY` of the speed at the landing, and `EDGE_ROOM` more. The speed at the landing is `HIGH_SPEED` (row 3 of the table above) |
-| 3 | The values | The slowing `STOP_SLOW` is 4.8 m/s a second (row 4), the margin `EDGE_ROOM` is 0.1 m. They are named constants in one place, `Ways`, with the log of this section as the source |
-| 4 | Where | In `Ways.jump`, after the landing leaf is taken and the reach is true, as one more test. A new method of `Ways` gives the room (a walk along the line in steps of 0.25 m with `Joins.FloorAt`). No new class |
-| 5 | What it costs | The jumps to a top with a room of less than 2.6 m in the way of the jump are no longer in the search. The master wants the jump there to be wrong, but a body that can no more cross a gap to a small box is wrong too, so this is measured before it is kept (row 8) |
-| 6 | The brake | The body may be slowed by `Down` after a landing, which would make the room smaller. It is not known how much `Down` slows the body (it is used only at the start, `W04`). A run on the PC is to measure it: a `Down` of 0.2 s after a landing, and the speed read in the log. Until then the room does not count the brake |
-| 7 | Zero garbage | No list and no new memory: the walk along the line uses floats only. A test reads the bytes of 100 calls |
-| 8 | The check on the desk | The seeds 0 to 40 on the three levels (123 runs) reach Home in 119 runs now. After the rule the number of runs that reach Home is written down, and so is the list of jumps that are lost. When the number is under 119, the rule 6 and a slower landing are looked at before the rule is kept. The rule is not kept on a guess |
-| 9 | The check on the PC | `Level_3`, 3 runs, with the log: no fall at the landing of a jump (a record with the event 1 whose `W22` is in the 2 s before it) |
+| 1 | The room | The room of a landing is the way, from the place to stand at in the landing leaf, in the bearing of the jump (from the place to stand at in the leaf of the jump to the place to stand at in the landing leaf), over floor leaves of the height of the landing, to the edge of the last one (a walk of 0.25 m steps, 8 m at the most, with the last step cut in two 10 times). The body goes off when its middle is off the edge, so the room is measured to the edge itself |
+| 2 | The room that is needed | `StopWay(HIGH_SPEED)` plus `EDGE_ROOM`: 2.50 m plus 0.1 m. The speed at the landing is `HIGH_SPEED` (row 3 above) |
+| 3 | The cost | The cost of a jump is its own cost plus `RiskCost(room)`. `RiskCost` is `FALL_COST` times the part of the needed room that is short: 0 when the room is the needed room or more, `FALL_COST` when there is no room. `FALL_COST` is 10 seconds: a fall sends the body to the start, and the two falls were 9.6 and 14.6 seconds into a run |
+| 4 | The values | `STOP_SLOW` 4.8 m/s a second (row 4), `EDGE_ROOM` 0.1 m, `FALL_COST` 10 s: named constants of `Ways`, with this section as the source |
+| 5 | What it does | A landing with 1.5 m of room costs 4.2 s more; with 2.5 m, 0.39 s more; with the needed room, nothing. A jump is still in the search for every landing, so a way that has only that jump is taken, and the body may still fall. The search takes a jump with room and a run after it, in place of a long jump to a leaf near the edge, when the cost of the run is less than the risk |
+| 6 | Where | In `Ways.jump`: the cost of the step. No test that takes a jump out. A new method `Room` and a static `StopWay` and `RiskCost`. No new class |
+| 7 | The brake | The body may be slowed by `Down` after a landing, which would make the room smaller. It is not known how much `Down` slows the body (it is used only at the start, `W04`). A run on the PC is to measure it: a `Down` of 0.2 s after a landing, and the speed read in the log. Until then the cost does not count the brake |
+| 8 | Zero garbage | No list and no new memory: the walk along the line uses floats only. A test reads the bytes of 100 calls |
+| 9 | The check on the desk | The guide tests of the levels 1 to 3 (every edge way, and the habit) still reach Home: they did not when the jump was taken out (7 failed) |
+| 10 | The check on the PC | `Level_3`, 3 runs, with the log: no fall at the landing of a jump (a record with the event 1 whose `W22` is in the 2 s before it) is the aim. A fall may still come; it is read in the log |
 
 #### The tests of the room after a landing
 
 | No. | Case | Expected |
 | --- | --- | --- |
-| 1 | A top of 5 m with a jump to 1 m from the edge in the way of the jump | The room is 1 m and the jump is not in the search |
-| 2 | The same top, a jump to the middle (3 m of room) | The jump is in the search |
-| 3 | A room of exactly the way and the margin | The jump is in the search; 0.01 m less, it is not |
-| 4 | A landing on a top that goes on as floor leaves of the same height beyond the leaf | The room goes on to the last leaf of the line |
-| 5 | A line with a step down in it | The room ends at the step |
-| 6 | A bearing that is across, ahead, and at a corner (45 degrees) | The room is read in that bearing |
-| 7 | The levels of the desk (`DeskLevel`, 1 to 3) | The numbers of row 8 are written in the test as they are found |
-| 8 | 100 calls | 0 bytes of garbage |
-| 9 | Each new test | under 100 ms, with data made by the test |
+| 1 | `StopWay` of 4.9, of 3.3 and of 0 | 2.50 m, 1.13 m, 0 |
+| 2 | `RiskCost` with the needed room, and over it | 0 |
+| 3 | `RiskCost` with no room, with half the needed room, with 1.5 m, with a room under 0 | 10 s, 5 s, 4.23 s, 10 s |
+| 4 | A landing with room (3.5 m) | The jump costs its old cost, 1.95 |
+| 5 | A landing with 1.5 m of room | The jump is in the search, at 1.95 plus 4.23 |
+| 6 | A landing with 2.5 m of room | The jump costs 0.39 more |
+| 7 | A gap that has only a landing with no room | The jump is kept, at a cost over 6.95 |
+| 8 | A floor that goes on past the leaf, a step down, a corner (45 degrees) | The room is read to the last leaf, ends at the step, and is read in the bearing |
+| 9 | A gap with floor to 8 m, the goal 1.5 m on | The search takes a jump of 3 steps and a run, and not a jump of 4 steps |
+| 10 | 100 calls of `Room` | 0 bytes of garbage |
+| 11 | Each new test | under 100 ms, with data made by the test |

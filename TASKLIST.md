@@ -4531,4 +4531,8 @@ To do: the same run on the PC (`Level_2` and `Level_3`, three runs each) with th
 
 ### TASK-126
 
-Room to stop after a landing (`docs/modio_spec.md` 13.23). The spec is written on 2026-12-19 and not yet said to be settled by the master; no code is written. Two falls of `Level_3` were read in the log: the body landed from a jump at 4.8 m/s with 1.4 m of room and went off the edge. The steps: the spec confirmed; RED; the room and the test in `Ways.jump`; the check on the desk (the number of runs that reach Home, 119 now); the run of the brake on the PC; 3 runs of `Level_3` with the log.
+Room to stop after a landing (`docs/modio_spec.md` 13.23). The spec was settled by the master on 2026-12-19 in the form of a cost (the first form, a test that took the jump out, lost the way to Home on `Level_2` and `Level_3`, and he turned it down: not to forbid the jump, and not to make the NPC one that never fails). Two falls of `Level_3` were read in the log: the body landed from a jump at 4.8 m/s with 1.4 m of room and went off the edge.
+
+Done on the desk: `Ways.Room`, `Ways.StopWay`, `Ways.RiskCost` (10 s a fall, by the part of the room that is short), and the cost of a jump in `Ways.jump`. 993 tests of the core pass.
+
+To do on the PC: 3 runs of `Level_3` and 3 of `Level_2` with the log, and the falls read at the landing of a jump; the run that measures `Down` after a landing (13.23 row 7).

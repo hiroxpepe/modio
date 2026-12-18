@@ -18,6 +18,12 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
+        /// <summary>The step of the walk along the line of a landing, the most way that is walked, and the rounds that cut the last step in two (docs/modio_spec.md 13.23).</summary>
+        const float ROOM_STEP = 0.25f, ROOM_MOST = 8f;
+
+        /// <summary>How many times the last step of the walk along the line is cut in two.</summary>
+        const int ROOM_ROUNDS = 10;
+
         /// <summary>How far out of a side the point that is asked is, and how high over the feet of a leaf the first point is asked.</summary>
         const float OUT = 0.125f, LEVEL = 0.125f;
 
@@ -69,6 +75,15 @@ namespace Modio.Core.Route {
         /// <summary>The low and the high speed of a run, in m for each second.</summary>
         public const float LOW_SPEED = 3.3f, HIGH_SPEED = 4.9f;
 
+        /// <summary>The slowing of the body on a floor with no button, in m for each second for each second (docs/modio_spec.md 13.23).</summary>
+        public const float STOP_SLOW = 4.8f;
+
+        /// <summary>The room that is kept over the way to stop, in m.</summary>
+        public const float EDGE_ROOM = 0.1f;
+
+        /// <summary>The cost of a fall, in seconds: a fall sends the body to the start (the falls of 2026-12-19 were 9.6 and 14.6 seconds into a run).</summary>
+        public const float FALL_COST = 10f;
+
         /// <summary>The time, in seconds, that the air time must have over the time of the jump.</summary>
         public const float AIR_ROOM = 0.05f;
 
@@ -108,6 +123,20 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
+        /// <summary>The way that the body goes with no button, from a speed, until it stops (docs/modio_spec.md 13.23).</summary>
+        public static float StopWay(float speed) {
+            return speed * speed / (2f * STOP_SLOW);
+        }
+
+        /// <summary>The cost that a landing with this room adds to a jump: the cost of a fall, by the part of the room that is short (docs/modio_spec.md 13.23).</summary>
+        public static float RiskCost(float room) {
+            float need = StopWay(speed: HIGH_SPEED) + EDGE_ROOM;
+            if (room >= need) {
+                return 0f;
+            }
+            return FALL_COST * (need - (room > 0f ? room : 0f)) / need;
+        }
+
         /// <summary>The least cost from a place to a goal place: a straight run. It keeps the search toward the goal.</summary>
         public static float Far(float from_x, float from_z, float to_x, float to_z) {
             return RUN_COST * Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
@@ -143,6 +172,40 @@ namespace Modio.Core.Route {
                 count = jump(leaf: leaf, way: way, steps: steps, costs: costs, count: count);
             }
             return count;
+        }
+
+        /// <summary>
+        /// The room of a landing: the way from the place to stand at in the landing leaf, in the bearing of the jump from the leaf
+        /// it is made from, over floor leaves of the height of the landing, to the edge (docs/modio_spec.md 13.23).
+        /// </summary>
+        public float Room(int from, int land) {
+            _tree.Stand(leaf: from, x: out float from_x, z: out float from_z);
+            _tree.Stand(leaf: land, x: out float land_x, z: out float land_z);
+            float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: land_x, to_z: land_z);
+            if (length < NEAR) {
+                return 0f;
+            }
+            float across = (land_x - from_x) / length;
+            float ahead = (land_z - from_z) / length;
+            float feet = _tree.LowUp(leaf: land);
+            float last = 0f;
+            float next = ROOM_STEP;
+            while (_joins.FloorAt(x: land_x + (across * next), z: land_z + (ahead * next), feet: feet) != Tree.NO_LEAF) {
+                last = next;
+                if (next >= ROOM_MOST) {
+                    return ROOM_MOST;
+                }
+                next += ROOM_STEP;
+            }
+            for (int round = 0; round < ROOM_ROUNDS; round++) {
+                float middle = (last + next) / 2f;
+                if (_joins.FloorAt(x: land_x + (across * middle), z: land_z + (ahead * middle), feet: feet) != Tree.NO_LEAF) {
+                    last = middle;
+                } else {
+                    next = middle;
+                }
+            }
+            return last;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -314,7 +377,7 @@ namespace Modio.Core.Route {
                 float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
                 if (reach(length: length - JUMP_RUN, rise: _tree.LowUp(leaf: land) - feet)) {
                     steps[count] = new Step(move: CellMove.Jump, leaf: land, length: length);
-                    costs[count] = JUMP_BASE + (JUMP_PER * step);
+                    costs[count] = JUMP_BASE + (JUMP_PER * step) + RiskCost(room: Room(from: leaf, land: land));
                     count++;
                 }
             }

@@ -146,7 +146,7 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Steps_OverAGapOfTwo_HasAJumpOfThreeSteps() {
-            var tree = GapWorld(gap_end: 5f, floor_end: 8f);
+            var tree = GapWorld(gap_end: 5f, floor_end: 9f);
             int land = tree.Find(x: 5.5f, y: 1.5f, z: 1.5f);
             Assert.That(jump(tree: tree, land: land, cost: out float cost, length: out float length), Is.True);
             Assert.That(cost, Is.EqualTo(1.95f).Within(TOLERANCE));
@@ -165,6 +165,115 @@ namespace Modio.Tests.Core {
         public void Steps_OverAGapWithAWallInIt_HasNoJump() {
             var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 6.5f, 0f, 1.5f, 3f, 1f, 3f }, { 4.5f, 1f, 1.5f, 1f, 2f, 1f } }, across: 8, up: 3, ahead: 3);
             Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out _, length: out _), Is.False);
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Steps: the room after a landing (docs/modio_spec.md 13.23)
+
+        [Test]
+        public void StopWay_IsTheSpeedSquaredOverTwiceTheSlowing() {
+            Assert.That(Ways.StopWay(speed: Ways.HIGH_SPEED), Is.EqualTo(2.50104f).Within(TOLERANCE));
+            Assert.That(Ways.StopWay(speed: Ways.LOW_SPEED), Is.EqualTo(1.13438f).Within(TOLERANCE));
+            Assert.That(Ways.StopWay(speed: 0f), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Room_OfALandingOneAndAHalfFromTheEdge_IsOneAndAHalf() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 7f);
+            Assert.That(room(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f)), Is.EqualTo(1.5f).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void RiskCost_WithRoomToStop_IsZero() {
+            float need = Ways.StopWay(speed: Ways.HIGH_SPEED) + Ways.EDGE_ROOM;
+            Assert.That(Ways.RiskCost(room: need), Is.EqualTo(0f));
+            Assert.That(Ways.RiskCost(room: need + 3f), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void RiskCost_ShortOfTheRoom_IsTheCostOfAFallByThePartThatIsShort() {
+            float need = Ways.StopWay(speed: Ways.HIGH_SPEED) + Ways.EDGE_ROOM;
+            Assert.That(Ways.RiskCost(room: 0f), Is.EqualTo(10f).Within(TOLERANCE));
+            Assert.That(Ways.RiskCost(room: need / 2f), Is.EqualTo(5f).Within(TOLERANCE));
+            Assert.That(Ways.RiskCost(room: 1.5f), Is.EqualTo(4.2338f).Within(TOLERANCE));
+            Assert.That(Ways.RiskCost(room: -1f), Is.EqualTo(10f).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Steps_LandingWithRoomToStop_CostsTheOldCost() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 9f);
+            Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
+            Assert.That(cost, Is.EqualTo(1.95f).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Steps_LandingOneAndAHalfFromTheEdge_HasTheJumpAtAHigherCost() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 7f);
+            Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
+            Assert.That(cost, Is.EqualTo(1.95f + 4.2338f).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Steps_RoomOfTwoAndAHalf_CostsALittleMore() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 8f);
+            Assert.That(room(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f)), Is.EqualTo(2.5f).Within(TOLERANCE));
+            Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
+            Assert.That(cost, Is.EqualTo(1.95f + 0.3885f).Within(0.003f));
+        }
+
+        [Test]
+        public void Steps_TheOnlyWayOverAGap_IsAJumpWithNoRoom_AndIsKept() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 6f);
+            Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
+            Assert.That(cost, Is.GreaterThan(1.95f + 5f));
+        }
+
+        [Test]
+        public void Room_OfAFloorThatGoesOn_GoesToTheLastLeaf() {
+            var tree = Make(
+                boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 6.5f, 0f, 1.5f, 3f, 1f, 3f }, { 9f, 0f, 1.5f, 2f, 1f, 3f } },
+                across: 10, up: 3, ahead: 3);
+            Assert.That(room(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f)), Is.EqualTo(4.5f).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Room_OfAFloorWithAStepDown_EndsAtTheStep() {
+            var tree = Make(
+                boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 6.5f, 0f, 1.5f, 3f, 2f, 3f }, { 9f, 0f, 1.5f, 2f, 0.5f, 3f } },
+                across: 10, up: 4, ahead: 3);
+            Assert.That(room(tree: tree, land: tree.Find(x: 5.5f, y: 2.5f, z: 1.5f)), Is.EqualTo(2.5f).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Room_OnACorner_IsReadInTheBearingOfTheJump() {
+            var tree = Make(
+                boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 7.5f, 0f, 7.5f, 5f, 1f, 5f } },
+                across: 10, up: 3, ahead: 10);
+            var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
+            float across = ways.Room(from: tree.Find(x: 2.5f, y: 1.5f, z: 2.5f), land: tree.Find(x: 5.5f, y: 1.5f, z: 5.5f));
+            Assert.That(across, Is.EqualTo(6.364f).Within(0.01f));
+        }
+
+        [Test]
+        public void Room_ShortBeforeTheEdge_DoesNotMoveTheLimit() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 8f);
+            float need = Ways.StopWay(speed: Ways.HIGH_SPEED) + Ways.EDGE_ROOM;
+            Assert.That(need, Is.EqualTo(2.60104f).Within(TOLERANCE));
+            Assert.That(room(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f)), Is.LessThan(need));
+        }
+
+        [Test]
+        public void Room_AfterTheStart_MakesNoGarbage() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 9f);
+            var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
+            int from = tree.Find(x: 2.5f, y: 1.5f, z: 1.5f);
+            int land = tree.Find(x: 5.5f, y: 1.5f, z: 1.5f);
+            ways.Room(from: from, land: land);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int call = 0; call < 100; call++) {
+                ways.Room(from: from, land: land);
+            }
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -219,6 +328,12 @@ namespace Modio.Tests.Core {
             }
             cost = 0f;
             return Tree.NO_LEAF;
+        }
+
+        /// <summary>The room of the landing in the leaf, for a jump from the leaf at (2.5, 1.5, 1.5).</summary>
+        static float room(Tree tree, int land) {
+            var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
+            return ways.Room(from: tree.Find(x: 2.5f, y: 1.5f, z: 1.5f), land: land);
         }
 
         /// <summary>True when the leaf at (2.5, 1.5, 1.5) has a jump to the leaf; gives its cost and length.</summary>

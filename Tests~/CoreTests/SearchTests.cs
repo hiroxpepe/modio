@@ -62,15 +62,17 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Find_OverAGapOfTwo_TakesTheJumpOfFourSteps() {
+        public void Find_OverAGapOfTwo_LandsWithRoomAndRunsTheRest() {
             var tree = GapWorld(gap_end: 5f, floor_end: 8f);
             var search = SearchOf(tree: tree);
             var way = new List<Step>();
             Assert.That(search.Find(leaf: tree.Find(x: 2.5f, y: 1.5f, z: 1.5f), goal_x: 6.5f, goal_z: 1.5f, way: way), Is.True);
-            Assert.That(way.Count, Is.EqualTo(1));
+            Assert.That(way.Count, Is.EqualTo(2));
             Assert.That(way[0].Move, Is.EqualTo(CellMove.Jump));
-            Assert.That(way[0].Leaf, Is.EqualTo(tree.Find(x: 6.5f, y: 1.5f, z: 1.5f)));
-            Assert.That(way[0].Length, Is.EqualTo(4f).Within(0.001f));
+            Assert.That(way[0].Leaf, Is.EqualTo(tree.Find(x: 5.5f, y: 1.5f, z: 1.5f)));
+            Assert.That(way[0].Length, Is.EqualTo(3f).Within(0.001f));
+            Assert.That(way[1].Move, Is.EqualTo(CellMove.Run));
+            Assert.That(way[1].Leaf, Is.EqualTo(tree.Find(x: 6.5f, y: 1.5f, z: 1.5f)));
         }
 
         [Test]
