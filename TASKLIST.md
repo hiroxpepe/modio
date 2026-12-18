@@ -4505,8 +4505,10 @@ To do: `Flat` in `Scripts/Core/World/Flat.cs` with `FlatTests` first; then `Runs
 
 ### TASK-124
 
-Spec: `docs/npc_log_spec.md`. Written on 2026-12-18 at the order of the master (a log that is exact, with no load, taken off at once, brought here in the answer of a `run` ask, and for every check from now on). The master has not said that it is settled, and no code is written.
+Spec: `docs/npc_log_spec.md`. Written on 2026-12-18 at the order of the master (a log that is exact, with no load, taken off at once, brought here in the answer of a `run` ask, and for every check from now on). The master said GO on 2026-12-18 (he was home), so the spec stands and steps 1 to 3 of section 12 are written.
 
 Why: the log of 2026-12-17 (13.17) writes one line for 5 frames and does not say why a button was given, so the stop with the run button held (0.6 seconds), the turn to the back at the start of `Level_2`, and the turn that is not smooth cannot be read to their cause.
 
-To do: the tests of section 9 first, then `MoveRecord` and the ring in `MoveLog`, the 25 codes in `Walk`, the call in `CellWalkEdge`, the file and the symbol `MODIO_MOVE_LOG`; then the first run on the PC (the time of a frame with and without the log, and the file in the answer).
+Done on the desk (all tests pass): `MoveRecord`, the ring and the text in `MoveLog` (13 tests), the 25 codes in `Walk` (`WalkWhyTests`, 28 cases), `Guide.Fill` (2 tests), and the call and the file in `CellWalkEdge` (it builds with and without the symbol `MODIO_MOVE_LOG`, and the ring is made only with the symbol).
+
+To do: how the symbol is set in the project (not decided; the master is to say), then the first run on the PC (the time of a frame with and without the log, and the file in the answer). The buttons of the look round that `Edges` gives have no code yet: that part needs a letter and a table of its own.

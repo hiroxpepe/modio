@@ -50,6 +50,7 @@
     <Compile Include="..\..\Scripts\Core\ICellGoal.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Walk.cs" />
     <Compile Include="..\..\Scripts\Core\Route\MoveLog.cs" />
+    <Compile Include="..\..\Scripts\Core\Route\MoveRecord.cs" />
     <Compile Include="..\..\Scripts\Core\JumpFlight.cs" />
     <Compile Include="..\..\Scripts\Core\PressOrder.cs" />
     <Compile Include="..\..\Scripts\Core\StartPress.cs" />
@@ -128,6 +129,7 @@
     <Compile Include="CellSearchTests.cs" />
     <Compile Include="ZeroGarbageGuideTests.cs" />
     <Compile Include="WalkTests.cs" />
+    <Compile Include="WalkWhyTests.cs" />
     <Compile Include="MoveLogTests.cs" />
     <Compile Include="JumpFlightTests.cs" />
     <Compile Include="DeskHuman.cs" />

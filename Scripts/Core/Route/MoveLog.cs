@@ -8,223 +8,253 @@ namespace Modio.Core.Route {
     // public Classes
 
     /// <summary>
-    /// The log of the moves of the body, to see why it turns in jerks (docs/modio_spec.md 13.17; TASK-118).
-    /// One line for every fifth frame; and, when the heading changes by 20 degrees or more in one frame, the three frames before it,
-    /// that frame, and the three frames after it. No Unity, and no garbage after the start.
+    /// The log of the NPCs: every frame of every watched NPC, as numbers in a ring that is made once (docs/npc_log_spec.md; TASK-124).
+    /// No goal is known here. The text is made only when it is asked for, never in the run. No Unity.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public sealed class MoveLog {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>The room of the text: seven lines of about 150 letters, so that it never grows.</summary>
-        const int ROOM = 2048;
-
-        /// <summary>The start of every line.</summary>
-        const string MARK = "[Modio Move] ";
-
-        /// <summary>The numbers kept for a frame: place (3), heading, change, speed, goal (2), far, off.</summary>
-        const int NUMBERS = 10;
+        /// <summary>The text between two records of a line.</summary>
+        const string JOIN = " ; ";
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>A line is made for every this many frames.</summary>
-        public const int EVERY = 5;
+        /// <summary>The symbol of the build that takes the log off (spec 8).</summary>
+        public const string SYMBOL = "MODIO_MOVE_LOG";
 
-        /// <summary>A change of the heading in one frame of this many degrees or more is a turn.</summary>
-        public const float TURN_LIMIT = 20f;
+        /// <summary>How many records the ring holds.</summary>
+        public const int RING = 12000;
 
-        /// <summary>How many frames before and after a turn are made as lines.</summary>
-        public const int AROUND = 3;
+        /// <summary>The most lines of the body of the file, so that the whole file is under 380 lines with the head and the end.</summary>
+        public const int BODY_LINES = 378;
+
+        /// <summary>How many NPCs may be watched at one time.</summary>
+        public const int WATCHED = 16;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        /// <summary>The text of the lines of the last frame.</summary>
-        readonly System.Text.StringBuilder _text = new System.Text.StringBuilder(ROOM);
+        /// <summary>The ring of records.</summary>
+        readonly MoveRecord[] _ring;
 
-        /// <summary>The times of the last frames and of this one, in a ring.</summary>
-        readonly double[] _times = new double[AROUND + 1];
+        /// <summary>The numbers of the NPCs that are watched, and their roles.</summary>
+        readonly int[] _watched_npc = new int[WATCHED], _watched_role = new int[WATCHED];
 
-        /// <summary>The numbers of those frames: NUMBERS for each.</summary>
-        readonly float[] _numbers = new float[(AROUND + 1) * NUMBERS];
+        /// <summary>How many NPCs are watched.</summary>
+        int _watched;
 
-        /// <summary>The buttons of those frames.</summary>
-        readonly WalkButtons[] _buttons = new WalkButtons[AROUND + 1];
+        /// <summary>The place in the ring for the next record.</summary>
+        int _next;
 
-        /// <summary>True for a frame that was on the ground.</summary>
-        readonly bool[] _grounded = new bool[AROUND + 1];
+        /// <summary>How many records the ring holds now.</summary>
+        int _count;
 
-        /// <summary>True for a place of the ring that holds a frame.</summary>
-        readonly bool[] _held = new bool[AROUND + 1];
+        /// <summary>How many records were taken since the start.</summary>
+        int _total;
 
-        /// <summary>True for a frame that was made as a line already.</summary>
-        readonly bool[] _made = new bool[AROUND + 1];
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Constructor
 
-        /// <summary>The place in the ring of this frame.</summary>
-        int _at;
+        /// <summary>Makes a log with a ring of the size of the spec.</summary>
+        public MoveLog() : this(size: RING) {
+        }
 
-        /// <summary>How many frames were taken.</summary>
-        int _frames;
-
-        /// <summary>How many frames after a turn are still to be made as lines.</summary>
-        int _after;
-
-        /// <summary>The heading of the last frame.</summary>
-        float _last_heading;
-
-        /// <summary>True when there was a last frame.</summary>
-        bool _have;
+        /// <summary>Makes a log with a ring of a size.</summary>
+        public MoveLog(int size) {
+            _ring = new MoveRecord[size < 1 ? 1 : size];
+        }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
-        /// <summary>How long the text of the lines of the last frame is.</summary>
-        public int Length => _text.Length;
+        /// <summary>How many records the ring holds now.</summary>
+        public int Count => _count;
+
+        /// <summary>How many records were taken since the start, with the ones that were lost.</summary>
+        public int Total => _total;
+
+        /// <summary>How many records the ring can hold.</summary>
+        public int Size => _ring.Length;
+
+        /// <summary>How many NPCs are watched.</summary>
+        public int Watching => _watched;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
-        /// <summary>Takes one frame: makes the lines of it, if there are any.</summary>
-        public void Next(double time, float x, float y, float z, float heading, float speed, bool grounded, WalkButtons buttons, float goal_x, float goal_z, float far, float off) {
-            _text.Clear();
-            float change = _have ? wrap(value: heading - _last_heading) : 0f;
-            _frames++;
-            _at = (_at + 1) % (AROUND + 1);
-            int to = _at * NUMBERS;
-            _times[_at] = time;
-            _numbers[to] = x;
-            _numbers[to + 1] = y;
-            _numbers[to + 2] = z;
-            _numbers[to + 3] = heading;
-            _numbers[to + 4] = change;
-            _numbers[to + 5] = speed;
-            _numbers[to + 6] = goal_x;
-            _numbers[to + 7] = goal_z;
-            _numbers[to + 8] = far;
-            _numbers[to + 9] = off;
-            _buttons[_at] = buttons;
-            _grounded[_at] = grounded;
-            _held[_at] = true;
-            _made[_at] = false;
-            if (System.Math.Abs(change) >= TURN_LIMIT) {
-                if (_after == 0) {
-                    putBefore();
-                }
-                put(at: _at, tag: "turn");
-                _after = AROUND;
-            } else if (_after > 0) {
-                put(at: _at, tag: "after");
-                _after--;
-            } else if (_frames % EVERY == 0) {
-                put(at: _at, tag: "tick");
+        /// <summary>Sets an NPC as watched, with its role. An NPC that is set twice stays once; the most that can be watched is <see cref="WATCHED"/>.</summary>
+        public void Watch(int npc, int role) {
+            if (Watched(npc: npc) || _watched >= WATCHED) {
+                return;
             }
-            _last_heading = heading;
-            _have = true;
+            _watched_npc[_watched] = npc;
+            _watched_role[_watched] = role;
+            _watched++;
         }
 
-        /// <summary>The text of the lines of the last frame, with a new line between them.</summary>
-        public override string ToString() {
-            return _text.ToString();
+        /// <summary>True when an NPC is watched.</summary>
+        public bool Watched(int npc) {
+            for (int at = 0; at < _watched; at++) {
+                if (_watched_npc[at] == npc) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Takes a record, if its NPC is watched. When the ring is full the oldest record is lost. No garbage.</summary>
+        public void Add(in MoveRecord record) {
+            if (!Watched(npc: record.Npc)) {
+                return;
+            }
+            _ring[_next] = record;
+            _next = (_next + 1) % _ring.Length;
+            if (_count < _ring.Length) {
+                _count++;
+            }
+            _total++;
+        }
+
+        /// <summary>
+        /// The call of the run: it takes a record as Add does. It is in the build only when the symbol <see cref="SYMBOL"/> is set;
+        /// with no symbol the call and its arguments are not in the code at all.
+        /// </summary>
+        [System.Diagnostics.Conditional(SYMBOL)]
+        public void Put(in MoveRecord record) {
+            Add(record: record);
+        }
+
+        /// <summary>The record at a place, the oldest first.</summary>
+        public MoveRecord At(int index) {
+            int start = _count < _ring.Length ? 0 : _next;
+            return _ring[(start + index) % _ring.Length];
+        }
+
+        /// <summary>Forgets the records. The watched NPCs stay.</summary>
+        public void Clear() {
+            _next = 0;
+            _count = 0;
+            _total = 0;
+        }
+
+        /// <summary>
+        /// The text of the file (spec 7): the head, the body with records joined by a semicolon, and the end. It makes garbage and is for the end of a run.
+        /// The caller says whether its build has the symbol of the log, for the head.
+        /// </summary>
+        public string ToText(bool symbol) {
+            int per = (_count + BODY_LINES - 1) / BODY_LINES;
+            if (per < 1) {
+                per = 1;
+            }
+            var text = new System.Text.StringBuilder(_count * 220 + 256);
+            text.Append("head records=").Append(_count).Append(" total=").Append(_total).Append(" ring=").Append(_ring.Length);
+            text.Append(" npcs=").Append(_watched).Append(" roles=");
+            for (int at = 0; at < _watched; at++) {
+                if (at > 0) {
+                    text.Append(',');
+                }
+                text.Append(_watched_role[at]);
+            }
+            text.Append(" symbol=").Append(symbol ? "on" : "off").Append('\n');
+            int lines = 0;
+            for (int index = 0; index < _count; index++) {
+                if (index % per == 0) {
+                    if (index > 0) {
+                        text.Append('\n');
+                    }
+                    lines++;
+                } else {
+                    text.Append(JOIN);
+                }
+                put(text: text, record: At(index: index));
+            }
+            if (_count > 0) {
+                text.Append('\n');
+            }
+            text.Append("end records ").Append(_count).Append(" lines ").Append(lines).Append('\n');
+            return text.ToString();
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        // The change from one heading to another, in degrees, the short way round: from -180 to 180.
-        static float wrap(float value) {
-            float change = value % 360f;
-            if (change > 180f) {
-                change -= 360f;
-            }
-            if (change < -180f) {
-                change += 360f;
-            }
-            return change;
+        // Puts one record: numbers and codes only.
+        static void put(System.Text.StringBuilder text, in MoveRecord record) {
+            text.Append('n').Append(record.Npc).Append(" f").Append(record.Frame).Append(" r").Append(record.Role);
+            text.Append(" dt"); number(text: text, value: record.Seconds, places: 4);
+            text.Append(" p"); number(text: text, value: record.X, places: 3); text.Append(','); number(text: text, value: record.Y, places: 3); text.Append(','); number(text: text, value: record.Z, places: 3);
+            text.Append(" h"); number(text: text, value: record.Heading, places: 3);
+            text.Append(" v"); number(text: text, value: record.Speed, places: 3);
+            text.Append(" u"); number(text: text, value: record.SpeedUp, places: 3);
+            text.Append(" g").Append(record.Ground);
+            text.Append(" b"); buttons(text: text, held: record.Given); text.Append('/'); buttons(text: text, held: record.Taken);
+            text.Append(' ').Append(record.Part == 0 ? '-' : record.Part).Append(record.Code < 10 ? "0" : "").Append(record.Code);
+            text.Append(" s").Append(record.State);
+            text.Append(" a"); number(text: text, value: record.Value, places: 3);
+            text.Append(" l"); number(text: text, value: record.Limit, places: 3);
+            text.Append(" k").Append(record.Kind).Append(" i").Append(record.StepAt).Append('/').Append(record.StepCount);
+            text.Append(" c"); number(text: text, value: record.Stopped, places: 3);
+            text.Append(" w"); number(text: text, value: record.Gone, places: 3);
+            text.Append(" t"); text.Append(record.NoTarget).Append(',');
+            number(text: text, value: record.TargetX, places: 3); text.Append(','); number(text: text, value: record.TargetZ, places: 3);
+            text.Append(" e").Append(record.Leaf);
+            text.Append(" d"); number(text: text, value: record.Far, places: 3);
+            text.Append(" o"); number(text: text, value: record.Turn, places: 3);
+            text.Append(" x").Append(record.Wish).Append(',');
+            number(text: text, value: record.WishFirst, places: 3); text.Append(','); number(text: text, value: record.WishSecond, places: 3);
         }
 
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private Methods [verb]
-
-        // Makes the frames before a turn that were not made yet, the oldest first.
-        void putBefore() {
-            for (int step = 1; step <= AROUND; step++) {
-                int at = (_at + step) % (AROUND + 1);
-                if (_held[at] && !_made[at]) {
-                    put(at: at, tag: "before");
-                }
-            }
-        }
-
-        // Makes the line of a frame.
-        void put(int at, string tag) {
-            int from = at * NUMBERS;
-            _made[at] = true;
-            if (_text.Length > 0) {
-                _text.Append('\n');
-            }
-            _text.Append(MARK).Append(tag);
-            _text.Append(" t="); putNumber(value: _times[at]);
-            _text.Append(" p=("); putNumber(value: _numbers[from]); _text.Append(','); putNumber(value: _numbers[from + 1]); _text.Append(','); putNumber(value: _numbers[from + 2]);
-            _text.Append(") h="); putNumber(value: _numbers[from + 3]);
-            _text.Append(" dh="); putNumber(value: _numbers[from + 4]);
-            _text.Append(" v="); putNumber(value: _numbers[from + 5]);
-            _text.Append(" g=").Append(_grounded[at] ? '1' : '0');
-            _text.Append(" b="); putButtons(buttons: _buttons[at]);
-            _text.Append(" goal=("); putNumber(value: _numbers[from + 6]); _text.Append(','); putNumber(value: _numbers[from + 7]);
-            _text.Append(") far="); putNumber(value: _numbers[from + 8]);
-            _text.Append(" off="); putNumber(value: _numbers[from + 9]);
-        }
-
-        // Puts a number with two digits after the point, with no string made.
-        void putNumber(double value) {
+        // Puts a number with a number of places after the point; a number that is not a number is put as nan.
+        static void number(System.Text.StringBuilder text, double value, int places) {
             if (double.IsNaN(value) || double.IsInfinity(value)) {
-                _text.Append("nan");
+                text.Append("nan");
                 return;
             }
-            long scaled = (long)System.Math.Round(System.Math.Abs(value) * 100.0);
+            double unit = 1.0;
+            for (int at = 0; at < places; at++) {
+                unit *= 10.0;
+            }
+            long scaled = (long)System.Math.Round(System.Math.Abs(value) * unit);
             if (value < 0.0 && scaled > 0) {
-                _text.Append('-');
+                text.Append('-');
             }
-            long whole = scaled / 100;
-            long place = 1;
-            while (whole / place >= 10) {
-                place *= 10;
-            }
+            long whole = scaled / (long)unit;
+            long part = scaled % (long)unit;
+            text.Append(whole).Append('.');
+            long place = (long)unit / 10;
             while (place > 0) {
-                _text.Append((char)('0' + (int)((whole / place) % 10)));
+                text.Append((char)('0' + (int)((part / place) % 10)));
                 place /= 10;
             }
-            _text.Append('.');
-            _text.Append((char)('0' + (int)((scaled / 10) % 10)));
-            _text.Append((char)('0' + (int)(scaled % 10)));
         }
 
         // Puts the names of the buttons that are held, joined with a plus, or none.
-        void putButtons(WalkButtons buttons) {
-            if (buttons == WalkButtons.None) {
-                _text.Append("none");
+        static void buttons(System.Text.StringBuilder text, WalkButtons held) {
+            if (held == WalkButtons.None) {
+                text.Append("none");
                 return;
             }
             bool first = true;
-            first = putButton(buttons: buttons, button: WalkButtons.Up, name: "up", first: first);
-            first = putButton(buttons: buttons, button: WalkButtons.Down, name: "down", first: first);
-            first = putButton(buttons: buttons, button: WalkButtons.Left, name: "left", first: first);
-            first = putButton(buttons: buttons, button: WalkButtons.Right, name: "right", first: first);
-            first = putButton(buttons: buttons, button: WalkButtons.Run, name: "run", first: first);
-            putButton(buttons: buttons, button: WalkButtons.Jump, name: "jump", first: first);
+            first = name(text: text, held: held, button: WalkButtons.Up, name: "up", first: first);
+            first = name(text: text, held: held, button: WalkButtons.Down, name: "down", first: first);
+            first = name(text: text, held: held, button: WalkButtons.Left, name: "left", first: first);
+            first = name(text: text, held: held, button: WalkButtons.Right, name: "right", first: first);
+            first = name(text: text, held: held, button: WalkButtons.Run, name: "run", first: first);
+            name(text: text, held: held, button: WalkButtons.Jump, name: "jump", first: first);
         }
 
         // Puts the name of a button if it is held; gives false when a name was put, or the old value of first.
-        bool putButton(WalkButtons buttons, WalkButtons button, string name, bool first) {
-            if ((buttons & button) == 0) {
+        static bool name(System.Text.StringBuilder text, WalkButtons held, WalkButtons button, string name, bool first) {
+            if ((held & button) == 0) {
                 return first;
             }
             if (!first) {
-                _text.Append('+');
+                text.Append('+');
             }
-            _text.Append(name);
+            text.Append(name);
             return false;
         }
     }

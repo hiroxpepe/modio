@@ -151,7 +151,7 @@ namespace Modio.Tests.Core {
         // private static Methods [verb]
 
         // A walk begun from the middle of the cell (0, 0, 0), to the cell (0, k, j).
-        static Walk begin(CellMove move, int k, int j, float stand, int cells, bool go_on) {
+        internal static Walk begin(CellMove move, int k, int j, float stand, int cells, bool go_on) {
             var walk = new Walk();
             walk.Begin(step: new CellStep(move: move, i: 0, k: k, j: j, cells: cells), line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: j + 0.5f, stand: stand, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: go_on);
             return walk;

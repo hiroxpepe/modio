@@ -144,6 +144,30 @@ namespace Modio.Core.Route {
         /// <summary>How many degrees the body must turn to face the target at the last call of Next, from -180 to 180.</summary>
         public float Off { get; private set; }
 
+        /// <summary>How many times Next was called: the log tells a frame that the walk gave buttons in from one that it did not.</summary>
+        public int Calls { get; private set; }
+
+        /// <summary>The kind of the step: 0 none, 1 run, 2 jump, 3 climb, 4 drop.</summary>
+        public int Kind { get; private set; }
+
+        /// <summary>The phase of the step as a number: 0 turn, 1 go, 2 back, 3 air, 4 rest.</summary>
+        public int State { get; private set; }
+
+        /// <summary>The seconds since the body last moved, at the last call of Next.</summary>
+        public float Stopped { get; private set; }
+
+        /// <summary>How far the body has gone from the start of the step, at the last call of Next (m).</summary>
+        public float Gone { get; private set; }
+
+        /// <summary>The code of the place that gave the buttons at the last call of Next: 1 to 25, the W codes of docs/npc_log_spec.md 5.</summary>
+        public int Why { get; private set; }
+
+        /// <summary>The value that was read at that place.</summary>
+        public float WhyValue { get; private set; }
+
+        /// <summary>The limit that the value was set against at that place.</summary>
+        public float WhyLimit { get; private set; }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -176,7 +200,10 @@ namespace Modio.Core.Route {
 
         /// <summary>The buttons for now. The left and the right button are never held with a move: a turn is made only at rest (13.19).</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
-            return alone(held: buttons(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time));
+            Calls++;
+            WalkButtons held = buttons(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
+            State = (int)_phase;
+            return alone(held: held);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -194,6 +221,16 @@ namespace Modio.Core.Route {
             return turn;
         }
 
+        // The number of a kind of move in the log: 1 run, 2 jump, 3 climb, 4 drop.
+        static int kindOf(CellMove move) {
+            switch (move) {
+                case CellMove.Run: return 1;
+                case CellMove.Jump: return 2;
+                case CellMove.Climb: return 3;
+                default: return 4;
+            }
+        }
+
         // The guard of 13.19: the left and the right button are let go when up, run or jump is held.
         static WalkButtons alone(WalkButtons held) {
             bool goes = (held & (WalkButtons.Up | WalkButtons.Run | WalkButtons.Jump)) != WalkButtons.None;
@@ -205,12 +242,16 @@ namespace Modio.Core.Route {
 
         // The buttons of a step, before the guard of a turn.
         WalkButtons buttons(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
+            moved(x: x, y: y, z: z, time: time);
+            Stopped = (float)(time - _mark_time);
+            float gone_x = x - _from_x, gone_z = z - _from_z;
+            Gone = (float)System.Math.Sqrt((gone_x * gone_x) + (gone_z * gone_z));
             if (Done || Failed) {
-                return WalkButtons.None;
+                return give(code: 1, held: WalkButtons.None, value: 0f, limit: 0f);
             }
             if (time - _begun > STEP_TIME) {
                 Failed = true;
-                return WalkButtons.None;
+                return give(code: 2, held: WalkButtons.None, value: (float)(time - _begun), limit: (float)STEP_TIME);
             }
             _heading = heading;
             float to_x = _target_x - x, to_z = _target_z - z;
@@ -223,11 +264,11 @@ namespace Modio.Core.Route {
                 if (speed < REST_SPEED && grounded) {
                     arrive(x: x, y: y, z: z);
                 }
-                return WalkButtons.None;
+                return give(code: 3, held: WalkButtons.None, value: speed, limit: REST_SPEED);
             }
             if (_phase == Phase.Back) {
                 if (time - _phase_time < BACK_TIME) {
-                    return WalkButtons.Down;
+                    return give(code: 4, held: WalkButtons.Down, value: (float)(time - _phase_time), limit: (float)BACK_TIME);
                 }
                 begin(phase: Phase.Go, time: time);
                 mark(x: x, y: y, z: z, time: time);
@@ -237,9 +278,9 @@ namespace Modio.Core.Route {
                 if (System.Math.Abs(turn) > room && !past) {
                     _turning = true;
                     if (speed > REST_SPEED) {
-                        return WalkButtons.None;
+                        return give(code: 5, held: WalkButtons.None, value: speed, limit: REST_SPEED);
                     }
-                    return turn > 0f ? WalkButtons.Right : WalkButtons.Left;
+                    return give(code: 6, held: turn > 0f ? WalkButtons.Right : WalkButtons.Left, value: turn, limit: room);
                 }
                 begin(phase: Phase.Go, time: time);
                 mark(x: x, y: y, z: z, time: time);
@@ -268,6 +309,7 @@ namespace Modio.Core.Route {
             _line_x = x;
             _line_z = z;
             _begun = time;
+            Kind = kindOf(move: _move);
             _turning = false;
             _let_go = false;
             Done = false;
@@ -290,12 +332,24 @@ namespace Modio.Core.Route {
             _mark_time = time;
         }
 
-        // True when the body has not moved for too long; the mark is kept new while it moves.
-        bool stopped(float x, float y, float z, double time) {
+        // Keeps the mark new while the body moves.
+        void moved(float x, float y, float z, double time) {
             if (System.Math.Abs(x - _mark_x) >= MOVED || System.Math.Abs(y - _mark_y) >= MOVED || System.Math.Abs(z - _mark_z) >= MOVED) {
                 mark(x: x, y: y, z: z, time: time);
             }
+        }
+
+        // True when the body has not moved for too long.
+        bool stopped(double time) {
             return time - _mark_time >= STOPPED_TIME;
+        }
+
+        // Keeps the reason of the buttons that are given (docs/npc_log_spec.md 5), and gives them.
+        WalkButtons give(int code, WalkButtons held, float value, float limit) {
+            Why = code;
+            WhyValue = value;
+            WhyLimit = limit;
+            return held;
         }
 
         // A run to the target.
@@ -306,7 +360,7 @@ namespace Modio.Core.Route {
                 float line = (float)System.Math.Sqrt((line_x * line_x) + (line_z * line_z));
                 if (line < 0.01f) {
                     Done = true;
-                    return WalkButtons.Run | WalkButtons.Up;
+                    return give(code: 7, held: WalkButtons.Run | WalkButtons.Up, value: line, limit: 0.01f);
                 }
                 float along = (((_target_x - x) * line_x) + ((_target_z - z) * line_z)) / line;
                 Done = along <= GO_ON_NEAR;
@@ -316,24 +370,24 @@ namespace Modio.Core.Route {
                     _go_on = false;
                     _turning = true;
                     begin(phase: Phase.Turn, time: time);
-                    return WalkButtons.None;
+                    return give(code: 8, held: WalkButtons.None, value: off_line, limit: RUN_OFF);
                 }
-                return WalkButtons.Run | WalkButtons.Up;
+                return give(code: 9, held: WalkButtons.Run | WalkButtons.Up, value: off_line, limit: RUN_OFF);
             }
             if (far <= STOP_NEAR || past) {
                 begin(phase: Phase.Rest, time: time);
-                return WalkButtons.None;
+                return give(code: 10, held: WalkButtons.None, value: far, limit: STOP_NEAR);
             }
             if (System.Math.Abs(turn) > RUN_OFF && far > TURN_NEAR) {
                 _turning = true;
                 begin(phase: Phase.Turn, time: time);
-                return WalkButtons.None;
+                return give(code: 11, held: WalkButtons.None, value: turn, limit: RUN_OFF);
             }
-            if (stopped(x: x, y: y, z: z, time: time)) {
+            if (stopped(time: time)) {
                 begin(phase: Phase.Back, time: time);
-                return WalkButtons.Down;
+                return give(code: 12, held: WalkButtons.Down, value: Stopped, limit: (float)STOPPED_TIME);
             }
-            return WalkButtons.Run | WalkButtons.Up;
+            return give(code: 13, held: WalkButtons.Run | WalkButtons.Up, value: far, limit: TURN_NEAR);
         }
 
         // A climb up the face ahead, by the odd way when the body is stopped.
@@ -341,61 +395,62 @@ namespace Modio.Core.Route {
             bool up = y - FEET >= _stand - CLIMB_ROOM;
             if (up && (far <= STOP_NEAR || past)) {
                 begin(phase: Phase.Rest, time: time);
-                return WalkButtons.None;
+                return give(code: 14, held: WalkButtons.None, value: far, limit: STOP_NEAR);
             }
-            if (stopped(x: x, y: y, z: z, time: time)) {
+            if (stopped(time: time)) {
                 begin(phase: Phase.Back, time: time);
-                return WalkButtons.Down;
+                return give(code: 15, held: WalkButtons.Down, value: Stopped, limit: (float)STOPPED_TIME);
             }
-            return WalkButtons.Run | WalkButtons.Up;
+            return give(code: 16, held: WalkButtons.Run | WalkButtons.Up, value: far, limit: STOP_NEAR);
         }
 
         // A drop off the edge ahead: a walk, then no button, so the body comes straight down.
         WalkButtons drop(float x, float y, float z, float speed_up, double time) {
+            float down = _from_y - y;
             if (_phase == Phase.Air) {
                 if (y <= _from_y - DROP_DONE && System.Math.Abs(speed_up) < 0.01f) {
                     arrive(x: x, y: y, z: z);
                 }
-                return WalkButtons.None;
+                return give(code: 17, held: WalkButtons.None, value: down, limit: DROP_DONE);
             }
             if (y <= _from_y - DROP_START) {
                 begin(phase: Phase.Air, time: time);
-                return WalkButtons.None;
+                return give(code: 18, held: WalkButtons.None, value: down, limit: DROP_START);
             }
-            return WalkButtons.Up;
+            return give(code: 19, held: WalkButtons.Up, value: down, limit: DROP_START);
         }
 
         // A jump: b is held till the body would come down at the target.
         WalkButtons jump(float x, float y, float z, float turn, float far, bool past, float speed, float speed_up, bool grounded, double time) {
             if (_phase != Phase.Air) {
-                float gone_x = x - _from_x, gone_z = z - _from_z;
-                float gone = (float)System.Math.Sqrt((gone_x * gone_x) + (gone_z * gone_z));
-                if (grounded && ((gone >= JUMP_RUN && speed >= JUMP_SPEED) || gone >= JUMP_LAST)) {
+                if (grounded && ((Gone >= JUMP_RUN && speed >= JUMP_SPEED) || Gone >= JUMP_LAST)) {
                     begin(phase: Phase.Air, time: time);
-                    return WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump;
+                    return give(code: 20, held: WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump, value: Gone, limit: JUMP_RUN);
                 }
-                return WalkButtons.Run | WalkButtons.Up;
+                return give(code: 21, held: WalkButtons.Run | WalkButtons.Up, value: Gone, limit: JUMP_RUN);
             }
             if (grounded && time - _phase_time >= JUMP_LAND) {
+                float landed = (float)(time - _phase_time);
                 begin(phase: Phase.Rest, time: time);
-                return WalkButtons.None;
+                return give(code: 22, held: WalkButtons.None, value: landed, limit: (float)JUMP_LAND);
             }
             float left = past ? -far : far;
             float over = (y - FEET) - _stand;
+            float lands = speed * (JumpFlight.TimeLeft(speed_up: speed_up, over: over, cut: true) + AIR_MORE);
             if (!_let_go) {
-                float lands = speed * (JumpFlight.TimeLeft(speed_up: speed_up, over: over, cut: true) + AIR_MORE);
                 if (lands >= left || (speed_up < 0f && time - _phase_time > 0.1)) {
                     _let_go = true;
                     _let_go_time = time;
                 }
             }
             if (!_let_go) {
-                return WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump;
+                return give(code: 23, held: WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump, value: lands, limit: left);
             }
-            if (time - _let_go_time > JumpFlight.CUT_LAG + 0.03 && speed * JumpFlight.TimeLeft(speed_up: speed_up, over: over, cut: false) > left + PAST_ROOM) {
-                return WalkButtons.Run;
+            float comes = speed * JumpFlight.TimeLeft(speed_up: speed_up, over: over, cut: false);
+            if (time - _let_go_time > JumpFlight.CUT_LAG + 0.03 && comes > left + PAST_ROOM) {
+                return give(code: 24, held: WalkButtons.Run, value: comes, limit: left + PAST_ROOM);
             }
-            return WalkButtons.Run | WalkButtons.Up;
+            return give(code: 25, held: WalkButtons.Run | WalkButtons.Up, value: comes, limit: left + PAST_ROOM);
         }
     }
 }

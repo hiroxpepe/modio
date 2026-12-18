@@ -54,6 +54,9 @@ namespace Modio.Core.Mind {
         CellMove _step_move;
         double _step_time;
 
+        /// <summary>How many calls of the walk there were when the last call of Next began.</summary>
+        int _calls_before;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
@@ -141,8 +144,33 @@ namespace Modio.Core.Mind {
             _have_way = false;
         }
 
+        /// <summary>
+        /// Puts what the last call of Next did into a record of the log (docs/npc_log_spec.md 3): the walk, the step and the target.
+        /// The code is 0 for a frame in which the walk gave no buttons. The wish is left as it is: this role has no table of wishes yet.
+        /// </summary>
+        public void Fill(ref MoveRecord record) {
+            bool gave = _walk.Calls != _calls_before;
+            record.Part = gave ? 'W' : '\0';
+            record.State = _walk.State;
+            record.Code = gave ? _walk.Why : 0;
+            record.Value = gave ? _walk.WhyValue : 0f;
+            record.Limit = gave ? _walk.WhyLimit : 0f;
+            record.Kind = _walking ? _walk.Kind : 0;
+            record.StepAt = _at;
+            record.StepCount = _way.Count;
+            record.Stopped = _walk.Stopped;
+            record.Gone = _walk.Gone;
+            record.NoTarget = _walking ? 0 : 1;
+            record.TargetX = _walking ? _walk.TargetX : 0f;
+            record.TargetZ = _walking ? _walk.TargetZ : 0f;
+            record.Leaf = _walking ? _want : 0;
+            record.Far = _walking ? _walk.Far : 0f;
+            record.Turn = _walking ? _walk.Off : 0f;
+        }
+
         /// <summary>The buttons to hold at this frame, from the state of the body.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
+            _calls_before = _walk.Calls;
             _trail.Note.Clear();
             _trail.Heading = heading;
             StubMind? mind = Mind;

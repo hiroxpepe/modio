@@ -4,6 +4,8 @@
 #nullable enable
 
 using System;
+using System.Linq;
+using System.Reflection;
 
 using NUnit.Framework;
 
@@ -14,177 +16,210 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The log of the moves of the body: a line for every fifth frame, and the frames around a turn of 20 degrees or more
-    /// (docs/modio_spec.md 13.17; TASK-118).
+    /// The log of the NPCs: a ring of records of the watched NPCs, and the text of the file (docs/npc_log_spec.md 9; TASK-124).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
     public class MoveLogTests {
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Tick
+        // Const [nouns]
 
-        [Test, Description("The first four frames make no line, and the fifth makes a tick line")]
-        public void Next_FiveFrames_TickOnTheFifth() {
+        /// <summary>The secret words of Webio: a line that holds one is taken out of the answer (docs/webio_bridge.md 21.3).</summary>
+        static readonly string[] SECRET_WORDS = { "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "Bearer", "token=" };
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Record
+
+        [Test, Description("A record comes out with every part of the spec in order, on the first line of the body")]
+        public void ToText_OneRecord_HasEveryPartInOrder() {
             var log = new MoveLog();
-            for (int n = 1; n <= 4; n++) {
-                frame(log: log, n: n, heading: 90f);
-                Assert.That(log.Length, Is.EqualTo(0));
-            }
-            frame(log: log, n: 5, heading: 90f);
-            Assert.That(tags(log: log), Is.EqualTo(new[] { "tick" }));
+            log.Watch(npc: 3, role: 2);
+            log.Add(record: full());
+            string[] lines = log.ToText(symbol: false).Split('\n');
+            Assert.That(lines[1], Is.EqualTo("n3 f1204 r2 dt0.0080 p1.000,2.000,3.000 h90.000 v1.500 u-0.250 g1 bup+run/up W06 s1 a2.500 l10.000 k1 i2/5 c0.200 w1.200 t0,1.000,2.000 e7 d1.500 o-5.000 x4,0.500,0.250"));
         }
 
-        [Test, Description("A tick line holds the time, place, heading, change, speed, ground, buttons and goal")]
-        public void Next_Tick_HoldsAllTheNumbers() {
+        [Test, Description("The head says how many records, the ring, the NPCs watched and their roles; the end says the records and the lines")]
+        public void ToText_HeadAndEnd_SayTheNumbers() {
             var log = new MoveLog();
-            for (int n = 1; n <= 4; n++) {
-                frame(log: log, n: n, heading: 90f);
-            }
-            log.Next(time: 1.5, x: 1f, y: 2f, z: 3f, heading: 90f, speed: 2.5f, grounded: true, buttons: WalkButtons.Up | WalkButtons.Run, goal_x: 4f, goal_z: 5f, far: 6.5f, off: -7.5f);
-            Assert.That(log.ToString(), Is.EqualTo("[Modio Move] tick t=1.50 p=(1.00,2.00,3.00) h=90.00 dh=0.00 v=2.50 g=1 b=up+run goal=(4.00,5.00) far=6.50 off=-7.50"));
+            log.Watch(npc: 3, role: 2);
+            log.Watch(npc: 5, role: 9);
+            log.Add(record: at(npc: 3, frame: 1));
+            log.Add(record: at(npc: 5, frame: 2));
+            string[] lines = log.ToText(symbol: false).Split('\n');
+            Assert.That(lines[0], Is.EqualTo("head records=2 total=2 ring=12000 npcs=2 roles=2,9 symbol=off"));
+            Assert.That(lines[lines.Length - 2], Is.EqualTo("end records 2 lines 2"));
+            Assert.That(lines[lines.Length - 1], Is.EqualTo(""));
         }
 
-        [Test, Description("A frame in the air with no buttons says g=0 and none")]
-        public void Next_InTheAirWithNoButtons_SaysGroundNoAndNone() {
-            var log = new MoveLog();
-            for (int n = 1; n <= 4; n++) {
-                frame(log: log, n: n, heading: 0f);
-            }
-            log.Next(time: 0.0, x: -1.234f, y: 0f, z: 0f, heading: 0f, speed: 0f, grounded: false, buttons: WalkButtons.None, goal_x: 0f, goal_z: 0f, far: 0f, off: 0f);
-            string text = log.ToString();
-            Assert.That(text, Does.Contain("p=(-1.23,0.00,0.00)"));
-            Assert.That(text, Does.Contain("g=0 b=none"));
+        [Test, Description("The head says the symbol is on when the caller says so")]
+        public void ToText_WithTheSymbol_SaysOn() {
+            Assert.That(new MoveLog().ToText(symbol: true), Does.StartWith("head records=0 total=0 ring=12000 npcs=0 roles= symbol=on\n"));
         }
 
-        [Test, Description("Every button is named in the order up, down, left, right, run, jump")]
-        public void Next_AllButtons_AreNamedInOrder() {
+        [Test, Description("A default record has no part, code 0 and no number in the target")]
+        public void ToText_NoReason_HasCodeZeroAndNoTarget() {
             var log = new MoveLog();
-            for (int n = 1; n <= 4; n++) {
-                frame(log: log, n: n, heading: 0f);
-            }
-            WalkButtons all = WalkButtons.Up | WalkButtons.Down | WalkButtons.Left | WalkButtons.Right | WalkButtons.Run | WalkButtons.Jump;
-            log.Next(time: 0.0, x: 0f, y: 0f, z: 0f, heading: 0f, speed: 0f, grounded: true, buttons: all, goal_x: 0f, goal_z: 0f, far: 0f, off: 0f);
-            Assert.That(log.ToString(), Does.Contain("b=up+down+left+right+run+jump"));
+            log.Watch(npc: 1, role: 1);
+            log.Add(record: new MoveRecord { Npc = 1, Role = 1, NoTarget = 1 });
+            string line = log.ToText(symbol: false).Split('\n')[1];
+            Assert.That(line, Does.Contain(" b" + "none/none -00 s0 "));
+            Assert.That(line, Does.Contain(" t1,0.000,0.000 e0 d0.000 o0.000 x0,0.000,0.000"));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Turn
+        // Watched
 
-        [Test, Description("A turn of 30 degrees in one frame makes the three frames before it, then the turn")]
-        public void Next_Turn_MakesTheFramesBeforeIt() {
+        [Test, Description("An NPC that is not watched makes no record")]
+        public void Add_NotWatched_MakesNoRecord() {
             var log = new MoveLog();
-            for (int n = 1; n <= 3; n++) {
-                frame(log: log, n: n, heading: 0f);
-            }
-            frame(log: log, n: 4, heading: 30f);
-            Assert.That(tags(log: log), Is.EqualTo(new[] { "before", "before", "before", "turn" }));
-            Assert.That(log.ToString(), Does.Contain("dh=30.00"));
+            log.Watch(npc: 1, role: 1);
+            log.Add(record: at(npc: 2, frame: 1));
+            Assert.That(log.Count, Is.EqualTo(0));
+            Assert.That(log.Total, Is.EqualTo(0));
         }
 
-        [Test, Description("The three frames after a turn make lines, and then the lines stop")]
-        public void Next_AfterATurn_ThreeFramesMakeLines() {
+        [Test, Description("An NPC set twice stays once, and the most that is watched is 16")]
+        public void Watch_Twice_AndTooMany_AreKept() {
             var log = new MoveLog();
-            for (int n = 1; n <= 3; n++) {
-                frame(log: log, n: n, heading: 0f);
+            log.Watch(npc: 1, role: 1);
+            log.Watch(npc: 1, role: 4);
+            Assert.That(log.Watching, Is.EqualTo(1));
+            for (int npc = 2; npc <= 20; npc++) {
+                log.Watch(npc: npc, role: 1);
             }
-            frame(log: log, n: 4, heading: 30f);
-            for (int n = 5; n <= 7; n++) {
-                frame(log: log, n: n, heading: 30f);
-                Assert.That(tags(log: log), Is.EqualTo(new[] { "after" }), "frame " + n);
-            }
-            frame(log: log, n: 8, heading: 30f);
-            Assert.That(log.Length, Is.EqualTo(0));
-        }
-
-        [Test, Description("A change of 19.9 degrees is not a turn")]
-        public void Next_SmallChange_IsNotATurn() {
-            var log = new MoveLog();
-            frame(log: log, n: 1, heading: 0f);
-            frame(log: log, n: 2, heading: 19.9f);
-            Assert.That(log.Length, Is.EqualTo(0));
-        }
-
-        [Test, Description("A change of 20 degrees is a turn")]
-        public void Next_TwentyDegrees_IsATurn() {
-            var log = new MoveLog();
-            frame(log: log, n: 1, heading: 0f);
-            frame(log: log, n: 2, heading: 20f);
-            Assert.That(tags(log: log), Is.EqualTo(new[] { "before", "turn" }));
-        }
-
-        [Test, Description("From 350 to 20 degrees is a change of 30 and is a turn; from 350 to 5 is 15 and is not")]
-        public void Next_AroundZero_TheChangeIsTheShortWay() {
-            var turn = new MoveLog();
-            frame(log: turn, n: 1, heading: 350f);
-            frame(log: turn, n: 2, heading: 20f);
-            Assert.That(turn.ToString(), Does.Contain("dh=30.00"));
-            var small = new MoveLog();
-            frame(log: small, n: 1, heading: 350f);
-            frame(log: small, n: 2, heading: 5f);
-            Assert.That(small.Length, Is.EqualTo(0));
-        }
-
-        [Test, Description("A frame already made as a tick is not made again as a frame before a turn")]
-        public void Next_TurnAfterATick_DoesNotMakeTheTickAgain() {
-            var log = new MoveLog();
-            for (int n = 1; n <= 5; n++) {
-                frame(log: log, n: n, heading: 0f);
-            }
-            frame(log: log, n: 6, heading: 30f);
-            Assert.That(tags(log: log), Is.EqualTo(new[] { "before", "before", "turn" }));
-        }
-
-        [Test, Description("A second turn in the three frames after a turn makes a turn line and the window starts again")]
-        public void Next_SecondTurnInTheWindow_StartsTheWindowAgain() {
-            var log = new MoveLog();
-            for (int n = 1; n <= 3; n++) {
-                frame(log: log, n: n, heading: 0f);
-            }
-            frame(log: log, n: 4, heading: 30f);
-            frame(log: log, n: 5, heading: 60f);
-            Assert.That(tags(log: log), Is.EqualTo(new[] { "turn" }));
-            for (int n = 6; n <= 8; n++) {
-                frame(log: log, n: n, heading: 60f);
-                Assert.That(tags(log: log), Is.EqualTo(new[] { "after" }), "frame " + n);
-            }
-            frame(log: log, n: 9, heading: 60f);
-            Assert.That(log.Length, Is.EqualTo(0));
+            Assert.That(log.Watching, Is.EqualTo(MoveLog.WATCHED));
+            Assert.That(log.Watched(npc: 16), Is.True);
+            Assert.That(log.Watched(npc: 17), Is.False);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Garbage
+        // Ring
 
-        [Test, Description("Many frames, with turns, make no garbage")]
-        public void Next_ManyFrames_MakeNoGarbage() {
+        [Test, Description("The ring keeps the last 12000 records of more than one watched NPC, each with its own number and role")]
+        public void Add_MoreThanTheRing_KeepsTheLastOnes() {
             var log = new MoveLog();
-            for (int n = 1; n <= 200; n++) {
-                frame(log: log, n: n, heading: n % 7 == 0 ? 40f : 0f);
+            log.Watch(npc: 1, role: 1);
+            log.Watch(npc: 2, role: 7);
+            for (int frame = 0; frame < 12500; frame++) {
+                MoveRecord record = at(npc: frame % 2 + 1, frame: frame);
+                record.Role = frame % 2 == 0 ? 1 : 7;
+                log.Add(record: record);
             }
+            Assert.That(log.Count, Is.EqualTo(12000));
+            Assert.That(log.Total, Is.EqualTo(12500));
+            Assert.That(log.At(index: 0).Frame, Is.EqualTo(500));
+            Assert.That(log.At(index: 11999).Frame, Is.EqualTo(12499));
+            Assert.That(log.At(index: 1).Npc, Is.EqualTo(2));
+            Assert.That(log.At(index: 1).Role, Is.EqualTo(7));
+        }
+
+        [Test, Description("Clear forgets the records and keeps the watched NPCs")]
+        public void Clear_ForgetsTheRecords() {
+            var log = new MoveLog();
+            log.Watch(npc: 1, role: 1);
+            log.Add(record: at(npc: 1, frame: 1));
+            log.Clear();
+            Assert.That(log.Count, Is.EqualTo(0));
+            Assert.That(log.Total, Is.EqualTo(0));
+            Assert.That(log.Watched(npc: 1), Is.True);
+        }
+
+        [Test, Description("The recording of 10000 frames takes no memory")]
+        public void Add_TenThousandFrames_MakeNoGarbage() {
+            var log = new MoveLog();
+            log.Watch(npc: 1, role: 1);
+            MoveRecord record = full();
+            record.Npc = 1;
+            log.Add(record: record);
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int n = 1; n <= 2000; n++) {
-                log.Next(time: n * 0.02, x: n * 0.1f, y: 0.055f, z: 2f, heading: (n % 7 == 0 ? 40f : 0f) + (n % 3), speed: 2f, grounded: n % 2 == 0, buttons: WalkButtons.Up | WalkButtons.Run, goal_x: 4f, goal_z: 5f, far: 1.5f, off: -3f);
-                int length = log.Length;
+            for (int frame = 0; frame < 10000; frame++) {
+                record.Frame = frame;
+                log.Add(record: record);
             }
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private static Methods [verb]
+        // The file
 
-        // One frame with the same numbers every time, but the heading.
-        static void frame(MoveLog log, int n, float heading) {
-            log.Next(time: n * 0.02, x: 0f, y: 0.055f, z: 0f, heading: heading, speed: 1f, grounded: true, buttons: WalkButtons.Up, goal_x: 1f, goal_z: 1f, far: 1f, off: 0f);
+        [Test, Description("A full ring comes out in 380 lines at most: the head first, the end last, no empty line and no secret word")]
+        public void ToText_FullRing_FitsTheLimitsOfWebio() {
+            var log = new MoveLog();
+            log.Watch(npc: 1, role: 1);
+            for (int frame = 0; frame < 12500; frame++) {
+                log.Add(record: at(npc: 1, frame: frame));
+            }
+            string text = log.ToText(symbol: false);
+            string[] lines = text.TrimEnd('\n').Split('\n');
+            Assert.That(lines.Length, Is.LessThanOrEqualTo(380));
+            Assert.That(lines[0], Does.StartWith("head records=12000 "));
+            Assert.That(lines[lines.Length - 1], Does.StartWith("end records 12000 lines "));
+            Assert.That(lines.Any(line => line.Length == 0), Is.False);
+            Assert.That(SECRET_WORDS.Any(word => text.Contains(word)), Is.False);
+            Assert.That(text.Length, Is.LessThan(4194304));
         }
 
-        // The tags of the lines of the last frame, in order: the word after "[Modio Move] ".
-        static string[] tags(MoveLog log) {
-            string[] lines = log.ToString().Split('\n');
-            var tags = new string[lines.Length];
-            for (int at = 0; at < lines.Length; at++) {
-                string rest = lines[at].Substring("[Modio Move] ".Length);
-                tags[at] = rest.Substring(0, rest.IndexOf(' '));
+        [Test, Description("The records are packed 26 to a line for 9500 (378 lines of body at most), and the number on the end line is the number of lines of the body")]
+        public void ToText_Records_ArePackedByTheLimit() {
+            var small = new MoveLog();
+            small.Watch(npc: 1, role: 1);
+            for (int frame = 0; frame < 9500; frame++) {
+                small.Add(record: at(npc: 1, frame: frame));
             }
-            return tags;
+            string[] lines = small.ToText(symbol: false).TrimEnd('\n').Split('\n');
+            Assert.That(lines[1].Split(new[] { " ; " }, StringSplitOptions.None).Length, Is.EqualTo(26));
+            Assert.That(lines[lines.Length - 1], Is.EqualTo("end records 9500 lines " + (lines.Length - 2)));
+            var tiny = new MoveLog();
+            tiny.Watch(npc: 1, role: 1);
+            for (int frame = 0; frame < 3; frame++) {
+                tiny.Add(record: at(npc: 1, frame: frame));
+            }
+            Assert.That(tiny.ToText(symbol: false).TrimEnd('\n').Split('\n').Length, Is.EqualTo(3 + 2));
+        }
+
+        [Test, Description("A log with no record has a head and an end")]
+        public void ToText_Empty_HasHeadAndEnd() {
+            string[] lines = new MoveLog().ToText(symbol: false).TrimEnd('\n').Split('\n');
+            Assert.That(lines.Length, Is.EqualTo(2));
+            Assert.That(lines[1], Is.EqualTo("end records 0 lines 0"));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Take off
+
+        [Test, Description("The call of the run is in the build only with the symbol: with no symbol it makes no record")]
+        public void Put_WithNoSymbol_MakesNoRecord() {
+            var log = new MoveLog();
+            log.Watch(npc: 1, role: 1);
+            log.Put(record: at(npc: 1, frame: 1));
+            Assert.That(log.Count, Is.EqualTo(0));
+        }
+
+        [Test, Description("The call of the run is marked to be left out of the build with no symbol")]
+        public void Put_IsConditionalOnTheSymbol() {
+            MethodInfo method = typeof(MoveLog).GetMethod(name: "Put")!;
+            var marks = method.GetCustomAttributes<System.Diagnostics.ConditionalAttribute>().ToArray();
+            Assert.That(marks.Length, Is.EqualTo(1));
+            Assert.That(marks[0].ConditionString, Is.EqualTo("MODIO_MOVE_LOG"));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        // A record with a value in every part.
+        static MoveRecord full() {
+            return new MoveRecord {
+                Npc = 3, Role = 2, Frame = 1204, Seconds = 0.008f, X = 1f, Y = 2f, Z = 3f, Heading = 90f, Speed = 1.5f, SpeedUp = -0.25f, Ground = 1,
+                Given = WalkButtons.Up | WalkButtons.Run, Taken = WalkButtons.Up, Part = 'W', State = 1, Code = 6, Value = 2.5f, Limit = 10f,
+                Kind = 1, StepAt = 2, StepCount = 5, Stopped = 0.2f, Gone = 1.2f, NoTarget = 0, TargetX = 1f, TargetZ = 2f, Leaf = 7, Far = 1.5f, Turn = -5f,
+                Wish = 4, WishFirst = 0.5f, WishSecond = 0.25f
+            };
+        }
+
+        // A record of an NPC at a frame, with no more.
+        static MoveRecord at(int npc, int frame) {
+            return new MoveRecord { Npc = npc, Frame = frame, Part = 'W', Code = 13, Given = WalkButtons.Up | WalkButtons.Run, Taken = WalkButtons.Up | WalkButtons.Run };
         }
     }
 }

@@ -40,6 +40,12 @@ namespace Modio.Runtime {
         /// <summary>The frames the Start button is held, so the game sees one press.</summary>
         const int START_HOLD = 6;
 
+        /// <summary>The number of the role of the NPC that seeks Home, in the log.</summary>
+        const int ROLE_HOME = 1;
+
+        /// <summary>The file of the log, under the folder of the project.</summary>
+        const string LOG_FILE = "Logs/modio_move.log";
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -52,8 +58,15 @@ namespace Modio.Runtime {
         /// <summary>The guide of the world.</summary>
         Guide? _guide;
 
-        /// <summary>The log of the moves of the body (docs/modio_spec.md 13.17; TASK-118).</summary>
-        readonly MoveLog _moves = new MoveLog();
+        /// <summary>
+        /// The log of the NPC (docs/npc_log_spec.md; TASK-124). It is made only in a build with the symbol MODIO_MOVE_LOG,
+        /// and stays null in the others, so that the ring is not in memory.
+        /// </summary>
+        MoveLog? _moves;
+
+        /// <summary>True to watch this NPC in the log (spec 13: how an NPC is set as watched is not decided; this is the first way).</summary>
+        [SerializeField]
+        bool _watched = true;
 
         /// <summary>The sight of the body, for the numbers of the eye.</summary>
         Sight? _sight;
@@ -125,6 +138,11 @@ namespace Modio.Runtime {
             if (_sight == null) {
                 _sight = gameObject.AddComponent<Sight>();
             }
+            startLog();
+        }
+
+        void OnDisable() {
+            writeLog();
         }
 
         void Start() {
@@ -186,13 +204,13 @@ namespace Modio.Runtime {
             if (_guide.NoteLength > 0) {
                 log(text: MARK + _guide.Note + " at " + place.ToString("F2") + " speed=" + new Vector2(speed.x, speed.z).magnitude.ToString("F2"));
             }
-            _moves.Next(time: Time.time, x: place.x, y: place.y, z: place.z, heading: transform.eulerAngles.y, speed: new Vector2(speed.x, speed.z).magnitude, grounded: grounded, buttons: buttons, goal_x: _guide.TargetX, goal_z: _guide.TargetZ, far: _guide.TargetFar, off: _guide.TargetOff);
-            if (_moves.Length > 0) {
-                log(text: _moves.ToString());
+            if (_moves != null) {
+                _moves.Put(record: recordOf(place: place, speed: speed, grounded: grounded, given: buttons));
             }
             if (_guide.Ended && !_told) {
                 _told = true;
                 log(text: MARK + "ended at " + place.ToString("F2"));
+                writeLog();
             }
             if (_game == null) {
                 GameObject? system = GameObject.Find(GAME_SYSTEM);
@@ -219,6 +237,57 @@ namespace Modio.Runtime {
         [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
         static void log(string text) {
             Debug.Log(text);
+        }
+
+        // The buttons that the body took: the state of the buttons set, as it was before this frame's Tick.
+        WalkButtons takenOf() {
+            WalkButtons taken = WalkButtons.None;
+            taken |= pressed(name: "up", button: WalkButtons.Up);
+            taken |= pressed(name: "down", button: WalkButtons.Down);
+            taken |= pressed(name: "left", button: WalkButtons.Left);
+            taken |= pressed(name: "right", button: WalkButtons.Right);
+            taken |= pressed(name: "y", button: WalkButtons.Run);
+            taken |= pressed(name: "b", button: WalkButtons.Jump);
+            return taken;
+        }
+
+        // The button, when it is held in the set; none when it is not.
+        WalkButtons pressed(string name, WalkButtons button) {
+            return _set.Of(index: ButtonSet.IndexOf(name: name)).isPressed ? button : WalkButtons.None;
+        }
+
+        // The record of this frame (docs/npc_log_spec.md 3): the body, the buttons, and what the guide did.
+        MoveRecord recordOf(Vector3 place, Vector3 speed, bool grounded, WalkButtons given) {
+            var record = new MoveRecord {
+                Npc = GetInstanceID(), Role = ROLE_HOME, Frame = Time.frameCount, Seconds = Time.deltaTime,
+                X = place.x, Y = place.y, Z = place.z, Heading = transform.eulerAngles.y,
+                Speed = new Vector2(speed.x, speed.z).magnitude, SpeedUp = speed.y, Ground = grounded ? 1 : 0,
+                Given = given, Taken = takenOf()
+            };
+            _guide!.Fill(record: ref record);
+            return record;
+        }
+
+        // Makes the log, when the NPC is watched. In a build with no symbol this call is not made.
+        [System.Diagnostics.Conditional(MoveLog.SYMBOL)]
+        void startLog() {
+            if (!_watched) {
+                return;
+            }
+            _moves = new MoveLog();
+            _moves.Watch(npc: GetInstanceID(), role: ROLE_HOME);
+        }
+
+        // Writes the text of the log to its file, and tells the console one line. In a build with no symbol this call is not made.
+        [System.Diagnostics.Conditional(MoveLog.SYMBOL)]
+        void writeLog() {
+            if (_moves == null || _moves.Count == 0) {
+                return;
+            }
+            string path = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath)!.FullName, LOG_FILE);
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            System.IO.File.WriteAllText(path, _moves.ToText(symbol: true));
+            log(text: MARK + "move log " + _moves.Count + " records in " + path);
         }
 
         static int heldOf(WalkButtons buttons) {

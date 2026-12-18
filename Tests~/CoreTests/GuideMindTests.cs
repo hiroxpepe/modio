@@ -172,6 +172,39 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The record of the log
+
+        [Test, Description("After a call in which the walk gave buttons, Fill tells the part, the code, the kind, the step and the target")]
+        public void Fill_WhenTheWalkGaveButtons_TellsTheStepAndTheTarget() {
+            Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
+            first(guide: guide);
+            var record = new MoveRecord();
+            guide.Fill(record: ref record);
+            Assert.That(record.Part, Is.EqualTo('W'));
+            Assert.That(record.Code, Is.InRange(1, 25));
+            Assert.That(record.Kind, Is.EqualTo(1));
+            Assert.That(record.StepCount, Is.GreaterThan(0));
+            Assert.That(record.NoTarget, Is.EqualTo(0));
+            Assert.That(record.TargetZ, Is.GreaterThan(2.5f));
+            Assert.That(record.Far, Is.GreaterThan(0f));
+        }
+
+        [Test, Description("After a call in the air the walk gave nothing: the part and the code are 0, there is no target and its numbers are 0")]
+        public void Fill_WhenTheWalkGaveNothing_HasNoReasonAndNoTarget() {
+            Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
+            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: false, time: 0.0);
+            var record = new MoveRecord { Part = 'W', Code = 9, Value = 1f, Limit = 1f, Kind = 1, NoTarget = 0, TargetX = 1f, TargetZ = 1f, Leaf = 3, Far = 1f, Turn = 1f };
+            guide.Fill(record: ref record);
+            Assert.That(record.Part, Is.EqualTo('\0'));
+            Assert.That(record.Code, Is.EqualTo(0));
+            Assert.That(record.Value + record.Limit, Is.EqualTo(0f));
+            Assert.That(record.Kind, Is.EqualTo(0));
+            Assert.That(record.NoTarget, Is.EqualTo(1));
+            Assert.That(record.TargetX + record.TargetZ + record.Far + record.Turn, Is.EqualTo(0f));
+            Assert.That(record.Leaf, Is.EqualTo(0));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // The notes
 
         [Test]

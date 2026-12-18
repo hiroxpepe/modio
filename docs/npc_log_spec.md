@@ -1,6 +1,6 @@
 # The log of the NPC (the full record of what an NPC does and why)
 
-> Made 2026-12-18. The master said that this log is to be written by itself, because it is to serve every check that is made from now on, and that a true NPC (an enemy, a person of a town) does not go to a goal: many NPCs of many roles are in one level at one time, and each acts by its own wish. So this log must not know any goal, and it must hold more than one NPC.
+> Made 2026-12-18; the master said GO the same day, and steps 1 to 3 of section 12 are written (see `TASKLIST.md` TASK-124). The master said that this log is to be written by itself, because it is to serve every check that is made from now on, and that a true NPC (an enemy, a person of a town) does not go to a goal: many NPCs of many roles are in one level at one time, and each acts by its own wish. So this log must not know any goal, and it must hold more than one NPC.
 
 ## 1. What it is for
 
@@ -86,8 +86,8 @@ The file is `Logs/modio_move.log` of the Unity project (a new file for each run)
 | No. | Point | Rule |
 | --- | --- | --- |
 | 1 | The head | The first line: the number of records, the size of the ring, the number of watched NPCs, the roles, and the symbol that was set. |
-| 2 | The body | Each line holds as many records as are needed to keep the file under 380 lines (25 records to a line for 9500 records, 32 for 12000), joined by ` ; `. A record starts with `npc` and the number of the frame. No empty line. A record has numbers and codes only, and no word of the list of secret words. |
-| 3 | The end | The last line is `end records <number> lines <number>`. |
+| 2 | The body | Each line holds as many records as are needed to keep the file under 380 lines (the records divided by 378, and one more if there is a rest: 26 to a line for 9500 records, 32 for 12000), joined by ` ; `. A record starts with `npc` and the number of the frame. No empty line. A record has numbers and codes only, and no word of the list of secret words. |
+| 3 | The end | The last line is `end records <number> lines <number>`; the number of lines is the lines of the body. |
 | 4 | Whole or not | The answer is read against the file: `output_lines` is the number on the last line plus 2; `output_taken_out` is 0; the last line `end ...` is in the text. If one of these does not hold, the log is not used and the cause is written first. |
 | 5 | The size | A full ring is about 3 MB of text, under 4194304 bytes. |
 | 6 | Not yet seen on the PC | The spec of Webio says the output file of `run` was not checked on the PC on 2026-12-11. The first run of this log checks a file of about 400 lines and the answer. |
@@ -129,4 +129,4 @@ The log is read first on the PC, to find the cause of the turn that is not smoot
 
 ## 13. Not decided
 
-How an NPC is set as watched (a flag in the scene, or a call from a tool). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.
+How an NPC is set as watched: the first way is a field of `CellWalkEdge` that is set in the scene (it is on at the start); a call from a tool may come later. How the symbol `MODIO_MOVE_LOG` is set in the project. The buttons that `Edges` gives for the look round have no code yet (they are not from `Walk`). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.
