@@ -22,6 +22,7 @@
     <Compile Include="..\..\Scripts\Core\BoxSteps.cs" />
     <Compile Include="..\..\Scripts\Core\PanelCover.cs" />
     <Compile Include="..\..\Scripts\Core\World\Tree.cs" />
+    <Compile Include="..\..\Scripts\Core\World\Flat.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Joins.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Ways.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Step.cs" />
@@ -129,6 +130,7 @@
     <Compile Include="CellSearchTests.cs" />
     <Compile Include="ZeroGarbageGuideTests.cs" />
     <Compile Include="WalkTests.cs" />
+    <Compile Include="FlatTests.cs" />
     <Compile Include="WalkWhyTests.cs" />
     <Compile Include="MoveLogTests.cs" />
     <Compile Include="JumpFlightTests.cs" />

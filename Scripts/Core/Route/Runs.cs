@@ -40,15 +40,15 @@ namespace Modio.Core.Route {
             while (last + 1 < way.Count && way[last + 1].Move == CellMove.Run) {
                 tree.Stand(leaf: way[last + 1].Leaf, x: out float far_x, z: out float far_z);
                 float line_x = far_x - from_x, line_z = far_z - from_z;
-                float length = (float)System.Math.Sqrt((line_x * line_x) + (line_z * line_z));
+                float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: far_x, to_z: far_z);
                 if (length < 0.0001f) {
                     break;
                 }
                 bool straight = true;
                 for (int between = at; between <= last && straight; between++) {
                     tree.Stand(leaf: way[between].Leaf, x: out float at_x, z: out float at_z);
-                    float along = (((at_x - from_x) * line_x) + ((at_z - from_z) * line_z)) / length;
-                    float side = (((at_x - from_x) * line_z) - ((at_z - from_z) * line_x)) / length;
+                    float along = Flat.Along(from_x: from_x, from_z: from_z, line_x: line_x, line_z: line_z, x: at_x, z: at_z);
+                    float side = Flat.Side(from_x: from_x, from_z: from_z, line_x: line_x, line_z: line_z, x: at_x, z: at_z);
                     straight = along > 0f && System.Math.Abs(side) <= STRAIGHT_ROOM;
                 }
                 if (!straight) {
@@ -65,15 +65,14 @@ namespace Modio.Core.Route {
                 return false;
             }
             tree.Stand(leaf: way[last + 1].Leaf, x: out float after_x, z: out float after_z);
-            float first_x = to_x - from_x, first_z = to_z - from_z;
-            float second_x = after_x - to_x, second_z = after_z - to_z;
-            float first = (float)System.Math.Sqrt((first_x * first_x) + (first_z * first_z));
-            float second = (float)System.Math.Sqrt((second_x * second_x) + (second_z * second_z));
+            float first = Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
+            float second = Flat.Distance(from_x: to_x, from_z: to_z, to_x: after_x, to_z: after_z);
             if (first < 0.0001f || second < 0.0001f) {
                 return false;
             }
-            float cross = ((first_x * second_z) - (first_z * second_x)) / (first * second);
-            float dot = ((first_x * second_x) + (first_z * second_z)) / (first * second);
+            float line_x = to_x - from_x, line_z = to_z - from_z;
+            float cross = Flat.Side(from_x: to_x, from_z: to_z, line_x: line_x, line_z: line_z, x: after_x, z: after_z) / second;
+            float dot = Flat.Along(from_x: to_x, from_z: to_z, line_x: line_x, line_z: line_z, x: after_x, z: after_z);
             return System.Math.Abs(cross) <= SAME_LINE && dot > 0f;
         }
     }

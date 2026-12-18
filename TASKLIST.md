@@ -4498,11 +4498,11 @@ Step (2026-12-18). With RUN_OFF at 10 degrees, 3 old cell guide tests fall off a
 
 ### TASK-123
 
-Spec: `docs/modio_spec.md` 13.20. Written on 2026-12-18 at the order of the master (the same sum is not to be written again at each change). The master has not said that it is settled, and no code is written.
+Spec: `docs/modio_spec.md` 13.20. Written on 2026-12-18 at the order of the master (the same sum is not to be written again at each change). The master said GO on 2026-12-18. Steps 1 and 2 of its order are done (`Flat`, `FlatTests` with 17 cases, and `Runs` calls `Flat`; all the tests pass).
 
 Why: the distance is written in 8 places, the direction in 3, the turn in 2, the line and the side in 3, and the work to come (a cost for a turn, a floor check on a straight line, no stop at a corner) needs all of them.
 
-To do: `Flat` in `Scripts/Core/World/Flat.cs` with `FlatTests` first; then `Runs`, `Walk`, `Ways` and `Edges` call it, `Turns.cs` goes, and a Convention test fails on `Math.Sqrt` and `Math.Atan2` in `Route` and `Mind`. An angle of exactly 180 or -180 keeps its sign (the master said that a turn that is always to the right is not wanted). No value and no order of steps changes.
+To do: `Walk`, `Ways` and `Edges` call `Flat`, `Turns.cs` goes, and a Convention test fails on `Math.Sqrt` and `Math.Atan2` in `Route` and `Mind`. An angle of exactly 180 or -180 keeps its sign (the master said that a turn that is always to the right is not wanted). No value and no order of steps changes.
 
 ### TASK-124
 
