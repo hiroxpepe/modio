@@ -18,8 +18,8 @@ namespace Modio.Core.Route {
         /// <summary>How far the place of the body is over its feet.</summary>
         const float FEET = 0.055f;
 
-        /// <summary>A turn over this, in degrees, is made at rest before a run.</summary>
-        const float SHARP = 30f;
+        /// <summary>A body that moves and is more than this off its way, in degrees, lets go and turns at rest (13.19).</summary>
+        const float RUN_OFF = 10f;
 
         /// <summary>The most a turn may be off, in degrees, to go on.</summary>
         const float TURN_ROOM = 2f;
@@ -174,8 +174,37 @@ namespace Modio.Core.Route {
             start(x: x, y: y, z: z, time: time);
         }
 
-        /// <summary>The buttons for now.</summary>
+        /// <summary>The buttons for now. The left and the right button are never held with a move: a turn is made only at rest (13.19).</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
+            return alone(held: buttons(x: x, y: y, z: z, heading: heading, speed: speed, speed_up: speed_up, grounded: grounded, time: time));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        // The turn from one way to another, in degrees, from -180 to 180.
+        static float turnOf(float from, float to) {
+            float turn = (to - from) % 360f;
+            if (turn > 180f) {
+                turn -= 360f;
+            }
+            if (turn < -180f) {
+                turn += 360f;
+            }
+            return turn;
+        }
+
+        // The guard of 13.19: the left and the right button are let go when up, run or jump is held.
+        static WalkButtons alone(WalkButtons held) {
+            bool goes = (held & (WalkButtons.Up | WalkButtons.Run | WalkButtons.Jump)) != WalkButtons.None;
+            return goes ? held & ~(WalkButtons.Left | WalkButtons.Right) : held;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private Methods [verb]
+
+        // The buttons of a step, before the guard of a turn.
+        WalkButtons buttons(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             if (Done || Failed) {
                 return WalkButtons.None;
             }
@@ -204,9 +233,8 @@ namespace Modio.Core.Route {
                 mark(x: x, y: y, z: z, time: time);
             }
             if (_phase == Phase.Turn) {
-                float room = _move == CellMove.Jump ? JUMP_TURN : TURN_ROOM;
-                bool at_rest = _move != CellMove.Run || _turning || System.Math.Abs(turn) > SHARP;
-                if (at_rest && System.Math.Abs(turn) > room && !past) {
+                float room = _move == CellMove.Jump ? JUMP_TURN : speed > REST_SPEED ? RUN_OFF : TURN_ROOM;
+                if (System.Math.Abs(turn) > room && !past) {
                     _turning = true;
                     if (speed > REST_SPEED) {
                         return WalkButtons.None;
@@ -223,35 +251,6 @@ namespace Modio.Core.Route {
                 default: return jump(x: x, y: y, z: z, turn: turn, far: far, past: past, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
             }
         }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private static Methods [verb]
-
-        // The turn from one way to another, in degrees, from -180 to 180.
-        static float turnOf(float from, float to) {
-            float turn = (to - from) % 360f;
-            if (turn > 180f) {
-                turn -= 360f;
-            }
-            if (turn < -180f) {
-                turn += 360f;
-            }
-            return turn;
-        }
-
-        // The buttons of a run, with the turn that keeps it to the target.
-        static WalkButtons turnTo(float turn) {
-            WalkButtons held = WalkButtons.Run | WalkButtons.Up;
-            if (turn > TURN_ROOM) {
-                held |= WalkButtons.Right;
-            } else if (turn < -TURN_ROOM) {
-                held |= WalkButtons.Left;
-            }
-            return held;
-        }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private Methods [verb]
 
         // Ends the step at rest: done at the target, failed anywhere else (11.2.1).
         void arrive(float x, float y, float z) {
@@ -312,13 +311,20 @@ namespace Modio.Core.Route {
                 float along = (((_target_x - x) * line_x) + ((_target_z - z) * line_z)) / line;
                 Done = along <= GO_ON_NEAR;
                 float on_x = _target_x + (line_x / line * LOOK_ON) - x, on_z = _target_z + (line_z / line * LOOK_ON) - z;
-                return turnTo(turn: turnOf(from: _heading, to: (float)(System.Math.Atan2(on_x, on_z) * 180.0 / System.Math.PI)));
+                float off_line = turnOf(from: _heading, to: (float)(System.Math.Atan2(on_x, on_z) * 180.0 / System.Math.PI));
+                if (!Done && System.Math.Abs(off_line) > RUN_OFF) {
+                    _go_on = false;
+                    _turning = true;
+                    begin(phase: Phase.Turn, time: time);
+                    return WalkButtons.None;
+                }
+                return WalkButtons.Run | WalkButtons.Up;
             }
             if (far <= STOP_NEAR || past) {
                 begin(phase: Phase.Rest, time: time);
                 return WalkButtons.None;
             }
-            if (System.Math.Abs(turn) > SHARP * 2f) {
+            if (System.Math.Abs(turn) > RUN_OFF && far > TURN_NEAR) {
                 _turning = true;
                 begin(phase: Phase.Turn, time: time);
                 return WalkButtons.None;
@@ -327,7 +333,7 @@ namespace Modio.Core.Route {
                 begin(phase: Phase.Back, time: time);
                 return WalkButtons.Down;
             }
-            return far > TURN_NEAR ? turnTo(turn: turn) : WalkButtons.Run | WalkButtons.Up;
+            return WalkButtons.Run | WalkButtons.Up;
         }
 
         // A climb up the face ahead, by the odd way when the body is stopped.
@@ -368,7 +374,7 @@ namespace Modio.Core.Route {
                     begin(phase: Phase.Air, time: time);
                     return WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump;
                 }
-                return turnTo(turn: turn);
+                return WalkButtons.Run | WalkButtons.Up;
             }
             if (grounded && time - _phase_time >= JUMP_LAND) {
                 begin(phase: Phase.Rest, time: time);

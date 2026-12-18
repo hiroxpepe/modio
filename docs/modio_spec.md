@@ -3389,3 +3389,19 @@ The master saw that a panel of 1 m was cut to 0.5 m in some places, because the 
 | 8 | The tests | `PanelsTests` (data made by the test, each under 100 ms) and `WallCellsTests.Box_OfACell_IsTheRowOfItsBox`. On the levels the cells are 1249, 1084 and 1049 and the room is enough. |
 | 9 | The reading of the sides | The mean cover of the sides is read for the whole face, so a face that is only partly seen cannot reach `0.80`; the squares are also set in by 0.05 of each cell, so even a face seen in full ends near `0.81`. On 2026-12-17 the reading was `0.68`, `0.65` and `0.67`, and the tops `0.80`, `0.80` and `0.73`. The master agreed that row 4 of 13.10 is read only, and that it is judged by the test that a seen cell always has a square (`PanelsTests`, with all seen on the three levels). |
 | 10 | The order of drawing | The boxes of the levels use the material code `Germio/ColorShadeOutLine`, which is in the queue for things that can be seen through, and it writes depth. The things in that queue are drawn from the far to the near by the middle of each object, and the marks are one big object with its middle at the middle of the level, so a box that is nearer to the camera than that middle is drawn after the marks and paints over them (the master saw the panels go when he came near, 2026-12-17). The two materials of the marks get a place in the queue after the boxes: 3500 for the marks and 3501 for the marks in view (as `PlanePanelPoc` has had). |
+
+### 13.19 The body turns only at rest (2026-12-18)
+
+The master said that a turn is made only when the body is at rest, and that this is to be held by the code (2026-12-18). This changes the rule of "Turning while moving" in 11.2: a body that moves is no more turned while it moves, up to `STEER_MOST`.
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The rule | The left button and the right button are never held with the up, run or jump button. A turn is made only with the speed under `REST_SPEED`. |
+| 2 | Where it is held | In one place: `Walk.Next` gives its buttons through a guard that takes the left and the right button away when one of up, run or jump is held. No other part may give a turn with a move. |
+| 3 | A turn at rest | A turn of more than `TURN_ROOM` (2 degrees) is made at rest, before a run, a jump or a step that goes on. The old limit `SHARP` (30 degrees) does not decide any more. |
+| 4 | During a run | The run is not turned. If the way to the target is more than `RUN_OFF` (10 degrees) off while the target is more than `TURN_NEAR` away, the body lets go, comes to rest, and turns (Phase.Turn). |
+| 5 | A step that goes on | The run to a place on the line is not turned. If the body is more than `RUN_OFF` off the line, it lets go and turns at rest, and the step is no more a step that goes on. |
+| 6 | A jump | The run before a jump is not turned. The body is turned to `JUMP_TURN` (1 degree) at rest before the jump. |
+| 7 | What is expected | The body stops at each turn. The log of 2026-12-17 (`TASK-118`) showed that 37% of the time (7.6 of 20.3 seconds) was already spent at rest to turn, with 22 turns, since the goals are 28 to 72 degrees off and go left and right in turn. The time at rest will not be less with this rule; the way to cut it is to put the goals of one direction in one (to be specified). |
+| 8 | The value of `RUN_OFF` | 10 degrees is taken, not read from the PC: a body that starts within 2 degrees and is not turned is 6 degrees off at 1 m from a target that was 3 m away. It is to be read in the three levels on the PC (the falls, the seconds and the clears). |
+| 9 | Tests | The left or the right button is never held with up, run or jump, for every heading from -180 to 180 degrees, for a run, a jump, a step that goes on, at rest and at speed. A run that is 15 degrees off, at speed, lets go. A run that is 5 degrees off, at speed, goes on, straight. |

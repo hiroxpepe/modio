@@ -98,6 +98,56 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Turn only at rest (13.19)
+
+        [Test, Description("A run that is 20 degrees off, at speed, lets go: it is not turned while it moves")]
+        public void Next_RunMovingOff_LetsGo() {
+            Walk walk = begin(move: CellMove.Run, k: 0, j: 3, stand: 0f, cells: 0, go_on: false);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 20f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(WalkButtons.None));
+        }
+
+        [Test, Description("The turn is then made at rest, with no up or run button")]
+        public void Next_RunOffAtRest_TurnsAlone() {
+            Walk walk = begin(move: CellMove.Run, k: 0, j: 3, stand: 0f, cells: 0, go_on: false);
+            walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 20f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 20f, speed: 0f, speed_up: 0f, grounded: true, time: 0.6), Is.EqualTo(WalkButtons.Left));
+        }
+
+        [Test, Description("A run that is 5 degrees off, at speed, goes on straight, with no turn")]
+        public void Next_RunMovingSmallDrift_GoesOnStraight() {
+            Walk walk = begin(move: CellMove.Run, k: 0, j: 3, stand: 0f, cells: 0, go_on: false);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 5f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(RUN));
+        }
+
+        [Test, Description("A step that goes on is not turned while it moves: it lets go when it is off the line")]
+        public void Next_RunGoingOnOff_LetsGo() {
+            Walk walk = begin(move: CellMove.Run, k: 0, j: 3, stand: 0f, cells: 0, go_on: true);
+            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 20f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(WalkButtons.None));
+        }
+
+        [Test, Description("For every heading, speed and kind of move, the left or the right button is never held with up, run or jump")]
+        public void Next_EveryHeadingAndSpeed_NeverTurnsWithAMove() {
+            CellMove[] moves = { CellMove.Run, CellMove.Jump, CellMove.Climb, CellMove.Drop };
+            WalkButtons turns = WalkButtons.Left | WalkButtons.Right;
+            WalkButtons goes = WalkButtons.Up | WalkButtons.Run | WalkButtons.Jump;
+            foreach (CellMove move in moves) {
+                foreach (bool go_on in new[] { false, true }) {
+                    for (float heading = -180f; heading <= 180f; heading += 15f) {
+                        foreach (float speed in new[] { 0f, 4f }) {
+                            Walk walk = begin(move: move, k: 0, j: 3, stand: 0f, cells: 0, go_on: go_on);
+                            for (int i = 0; i < 4; i++) {
+                                WalkButtons held = walk.Next(x: 0.5f, y: 0.055f, z: 0.5f + (i * 0.3f), heading: heading, speed: speed, speed_up: 0f, grounded: true, time: i * 0.1);
+                                bool both = (held & turns) != WalkButtons.None && (held & goes) != WalkButtons.None;
+                                Assert.That(both, Is.False, $"{move} go_on {go_on} heading {heading} speed {speed} call {i}: {held}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
         // A walk begun from the middle of the cell (0, 0, 0), to the cell (0, k, j).

@@ -125,6 +125,7 @@ change in as a commit.
 + [ ] TASK-119 [PHASE-06]: Put the panels of the NPC on the laying cells, in the place of the cut by the leaves (13.18)
 + [ ] TASK-120 [PHASE-06]: Make the tree, the route and the panels work with boxes that move
 + [ ] TASK-121 [PHASE-06]: Cut the two parts that are over 400 lines, `Tree` and `Walk`, and write the limit in 13.13 (later)
++ [ ] TASK-122 [PHASE-06]: Make the body turn only at rest, with a guard in the code (13.19)
 
 ## Detail
 
@@ -4481,3 +4482,13 @@ Spec: `docs/modio_spec.md` 13.13. The master said to do this later (2026-12-17),
 Why: 13.13 has a limit for the guide only (360 lines now, since `Guide` has 353). The other parts are over it with no rule: `Tree` has 542 lines, `Walk` has 402, `Ways` has 373 and `Search` has 366.
 
 To do: write the rule in 13.13 first (one part is 400 lines or less, 2026-12-17). Then cut `Tree` (542) and `Walk` (402) into parts with a plain noun for each, with the tests first. `Ways` (373) and `Search` (366) are under the limit and stay. The public form of each part stays the same. Run the core tests and the convention tests, and the three levels on the PC.
+
+### TASK-122
+
+Spec: `docs/modio_spec.md` 13.19. The master said that a turn is made only at rest, and that the code is to hold it (2026-12-18).
+
+Why: the log of the moves of 2026-12-17 (`TASK-118`) shows 22 turns at rest in 20 seconds, and the turn with a move up to 30 degrees was not the rule the master wants.
+
+To do: a guard in `Walk.Next` that never gives the left or the right button with up, run or jump; the turn at rest for every turn over `TURN_ROOM`; no turn in a run, in a step that goes on and before a jump; a run that is over `RUN_OFF` off lets go and turns. Then read the three levels on the PC. The cut of the goals of one direction in one is a later task (to be specified).
+
+Step (2026-12-18). With RUN_OFF at 10 degrees, 3 old cell guide tests fall off a box edge (two Level 1 cases of CellGuideTests and CellGuideHomeTests ReachedHome). The master said GO to set them off with Ignore until TASK-114 ends the old cell code. Core 877 passed 3 skipped, Convention 106 passed.
