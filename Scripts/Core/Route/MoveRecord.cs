@@ -14,6 +14,12 @@ namespace Modio.Core.Route {
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public struct MoveRecord {
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>The event of the frame in which a fall was counted.</summary>
+        public const int EVENT_FELL = 1;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
         /// <summary>The number of the NPC.</summary>
@@ -45,6 +51,21 @@ namespace Modio.Core.Route {
 
         /// <summary>The speed of the body up.</summary>
         public float SpeedUp { get; set; }
+
+        /// <summary>The speed of the body across (the speed up is <see cref="SpeedUp"/>).</summary>
+        public float SpeedAcross { get; set; }
+
+        /// <summary>The speed of the body ahead.</summary>
+        public float SpeedAhead { get; set; }
+
+        /// <summary>The id of the piece that the body stands on; 0 when none.</summary>
+        public int Standing { get; set; }
+
+        /// <summary>How many pieces the body is against.</summary>
+        public int Against { get; set; }
+
+        /// <summary>The event of the frame: 0 none, <see cref="EVENT_FELL"/> when a fall was counted in it.</summary>
+        public int Event { get; set; }
 
         /// <summary>1 when the body is on the ground, 0 when it is in the air.</summary>
         public int Ground { get; set; }

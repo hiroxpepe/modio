@@ -155,3 +155,12 @@ The log is read first on the PC, to find the cause of the turn that is not smoot
 ## 13. Not decided
 
 How an NPC is set as watched: the first way is a field of `CellWalkEdge` that is set in the scene (it is on at the start); a call from a tool may come later. The buttons that `Edges` gives for the look round have the codes `G05` and `G07` (5.1). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.
+
+## 14. The log of a whole play
+
+The master ordered on 2026-12-19: take the log for the whole play. Before this, the log was made again when `CellWalkEdge` was made again (after a fall, say), and its file was written over, so the run of `Level_3` kept 91 records of a fall at 12.4 seconds.
+
+1. One log for each play (`MoveLogs`): it is made at the first call, and every later life of the NPC goes on in it. It is forgotten at the start of the next play.
+2. The NPC has the same number in every life, so the 16 places for watched NPCs are not used up by the lives.
+3. The file is `Logs/modio_move_<date>_<time>.log` of the first call, written when the NPC is put out of use and when the guide ends; each write holds all the records, and another play has another file.
+4. New values in each record: `y` the speed across and ahead (the speed up is `u`), `z` the id of the piece stood on and how many pieces the body is against, `j` the event (1 when a fall was counted in that frame).

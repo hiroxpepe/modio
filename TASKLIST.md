@@ -4514,6 +4514,8 @@ Done on the desk (all tests pass): `MoveRecord`, the ring and the text in `MoveL
 
 The symbol is set by `Runtime/csc.rsp` (the master chose it). Done on the PC on 2026-12-18: the first run of `Level_2` (3301 records, 369 lines in the answer, no line taken out). To do: the time of a frame with the log off, to put beside 9.0 ms with it on. The buttons of the look round that `Edges` gives, and every place where `Guide.Next` returns with no button, get the codes `G01` to `G10` (`docs/npc_log_spec.md` 5.1, specified 2026-12-19 after the first run of `Level_2` with the cost of a turn: the body stood still from 3.3 s to 46.9 s and the log did not say why). The code is written (2026-12-19, step 5): the tests cover `G01`, `G02`, `G03`, `G04`, `G06` and `G10`, the rule of no empty part, and 0 bytes of garbage; `G05`, `G07`, `G08` and `G09` are read first in the log of the PC (step 6).
 
+The log of a whole play (`docs/npc_log_spec.md` 14; the master said GO zeroGC on 2026-12-19, after the log of `Level_3` kept only 91 records of a fall at 12.4 seconds): `MoveLogs` keeps one log from the start of the play, the NPC has one number in every life, the file has the time in its name, and each record has the speed across and ahead, the piece stood on, the pieces against, and a mark for a fall. The tests are `MoveLogsTests` (5) and the line of `MoveLogTests`; the build is made with and without the symbol. To do on the PC: a run of `Level_3` that falls, and the file read to its end.
+
 ### TASK-125
 
 Spec: `docs/modio_spec.md` 13.22. Written on 2026-12-18 after the first real run with the log of TASK-124. The master said GO for the spec, and that the work is to make no garbage. The code was written on 2026-12-19 (the master said "all the recommended, in one go").

@@ -43,8 +43,11 @@ namespace Modio.Runtime {
         /// <summary>The number of the role of the NPC that seeks Home, in the log.</summary>
         const int ROLE_HOME = 1;
 
-        /// <summary>The file of the log, under the folder of the project.</summary>
-        const string LOG_FILE = "Logs/modio_move.log";
+        /// <summary>The number of the NPC in the log: the same in every life, so that the log of the play goes on when the NPC is made again.</summary>
+        const int NPC_HOME = 1;
+
+        /// <summary>The folder of the logs, under the folder of the project.</summary>
+        const string LOG_FOLDER = "Logs";
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
@@ -101,6 +104,9 @@ namespace Modio.Runtime {
         /// <summary>True when the last look of the eye was with the look down, for the debug view (§11.7.15).</summary>
         bool _view_down;
 
+        /// <summary>How many falls of the run the log has seen. It is static, so that a new life does not forget it.</summary>
+        static int _falls_seen;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
@@ -127,6 +133,13 @@ namespace Modio.Runtime {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // update Methods
+
+        // The start of a play: the log of the play before is forgotten (also when the domain is not loaded again).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void beginPlay() {
+            MoveLogs.Forget();
+            _falls_seen = 0;
+        }
 
         void Awake() {
             _contact = GetComponent<ContactEdge>();
@@ -259,13 +272,28 @@ namespace Modio.Runtime {
         // The record of this frame (docs/npc_log_spec.md 3): the body, the buttons, and what the guide did.
         MoveRecord recordOf(Vector3 place, Vector3 speed, bool grounded, WalkButtons given) {
             var record = new MoveRecord {
-                Npc = GetInstanceID(), Role = ROLE_HOME, Frame = Time.frameCount, Seconds = Time.deltaTime,
+                Npc = NPC_HOME, Role = ROLE_HOME, Frame = Time.frameCount, Seconds = Time.deltaTime,
                 X = place.x, Y = place.y, Z = place.z, Heading = transform.eulerAngles.y,
                 Speed = new Vector2(speed.x, speed.z).magnitude, SpeedUp = speed.y, Ground = grounded ? 1 : 0,
+                SpeedAcross = speed.x, SpeedAhead = speed.z,
+                Standing = _contact != null ? _contact.State.Standing : 0, Against = _contact != null ? _contact.State.AgainstCount : 0,
+                Event = fellNow() ? MoveRecord.EVENT_FELL : 0,
                 Given = given, Taken = takenOf()
             };
             _guide!.Fill(record: ref record);
             return record;
+        }
+
+        // True once for each fall that the run counted.
+        static bool fellNow() {
+            if (RunMark.Falls < _falls_seen) {
+                _falls_seen = RunMark.Falls;
+            }
+            if (RunMark.Falls <= _falls_seen) {
+                return false;
+            }
+            _falls_seen = RunMark.Falls;
+            return true;
         }
 
         // Makes the log, when the NPC is watched. In a build with no symbol this call is not made.
@@ -274,8 +302,8 @@ namespace Modio.Runtime {
             if (!_watched) {
                 return;
             }
-            _moves = new MoveLog();
-            _moves.Watch(npc: GetInstanceID(), role: ROLE_HOME);
+            _moves = MoveLogs.Take(clock: System.DateTime.UtcNow.Ticks);
+            _moves.Watch(npc: NPC_HOME, role: ROLE_HOME);
         }
 
         // Writes the text of the log to its file, and tells the console one line. In a build with no symbol this call is not made.
@@ -284,7 +312,7 @@ namespace Modio.Runtime {
             if (_moves == null || _moves.Count == 0) {
                 return;
             }
-            string path = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath)!.FullName, LOG_FILE);
+            string path = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath)!.FullName, LOG_FOLDER, MoveLogs.FileName);
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
             System.IO.File.WriteAllText(path, _moves.ToText(symbol: true));
             log(text: MARK + "move log " + _moves.Count + " records in " + path);

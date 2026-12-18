@@ -205,6 +205,9 @@ namespace Modio.Core.Route {
             text.Append(" o"); number(text: text, value: record.Turn, places: 3);
             text.Append(" x").Append(record.Wish).Append(',');
             number(text: text, value: record.WishFirst, places: 3); text.Append(','); number(text: text, value: record.WishSecond, places: 3);
+            text.Append(" y"); number(text: text, value: record.SpeedAcross, places: 3); text.Append(','); number(text: text, value: record.SpeedAhead, places: 3);
+            text.Append(" z").Append(record.Standing).Append(',').Append(record.Against);
+            text.Append(" j").Append(record.Event);
         }
 
         // Puts a number with a number of places after the point; a number that is not a number is put as nan.
