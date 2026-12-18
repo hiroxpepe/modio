@@ -301,7 +301,7 @@ namespace Modio.Runtime {
             if (_world != null && _feet_joins != null) {
                 int leaf = _feet_joins.NearFloor(x: place.x, feet: feet, z: place.z);
                 record.KnownBoxes = _world.Know.BoxCount;
-                record.FeetLeaf = leaf == Tree.NO_LEAF ? -1 : leaf;
+                record.FeetLeaf = leaf == Modio.Core.World.Tree.NO_LEAF ? -1 : leaf;
                 record.FeetSeen = _world.Know.Seen.IsSeen(leaf: _world.Know.Truth.Find(x: place.x, y: feet - FEET_UNDER, z: place.z)) ? 1 : 0;
             }
             _guide!.Fill(record: ref record);
