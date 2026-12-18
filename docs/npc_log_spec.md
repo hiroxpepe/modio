@@ -71,6 +71,29 @@ The codes of `Walk` (the letter `W`; each is one place where `Walk` gives button
 | 24 | `W24` | a jump: the jump button is let go, run only (too far) | the place the body lands | the way left plus `PAST_ROOM` |
 | 25 | `W25` | a jump: the jump button is let go, run and up | the place the body lands | the way left plus `PAST_ROOM` |
 
+### 5.1 The codes of the guide (the letter `G`)
+
+> Added 2026-12-19, the master said GO. Why: in the first run of `Level_2` with the cost of a turn (2026-12-19) the body stood still from 3.3 s to 46.9 s: `Walk` gave nothing (state 4), the wish stayed 2, and no new way was made. The log did not say why, because `Guide.Next` has places where it returns with no button and no code. So that no frame is left with no reason, each of them gets a code.
+
+The rule: each call of `Guide.Next` ends at exactly one place. If the walk gave buttons in the call, the record is `W` with the code of `Walk`, as now. If not, the record is `G` with the code of the place where `Next` returned, so that `Part` is never empty while the NPC is watched. `Guide` keeps the last code in a field (no new class, no garbage), and `Guide.Fill` writes it. The codes (each is one place where `Guide.Next` returns):
+
+| No. | Code | Place | Buttons | `a` | `b` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `G01` | the guide has ended already (`Ended`) | none | 0 | 0 |
+| 2 | `G02` | the touch of Home is done: the guide ends at home | none | 0 | 0 |
+| 3 | `G03` | the body is not on the ground, and no step is walked | none | 0 | 0 |
+| 4 | `G04` | no floor leaf near the feet (`Joins.NearFloor` gives none) | none | the height of the feet | 0 |
+| 5 | `G05` | the look round of `Edges.Turn` (aim on) | left or right | 0 | 0 |
+| 6 | `G06` | no way: the guide ends (`endNoWay`) | none | 0 | 0 |
+| 7 | `G07` | the look round of `Edges.SeekEdge` | left or right | 0 | 0 |
+| 8 | `G08` | no edge to go to: it waits (the note says it once) | none | 0 | 0 |
+| 9 | `G09` | no way to the edge leaf: the leaf is blocked | none | the number of the edge leaf | 0 |
+| 10 | `G10` | the body is at the edge leaf already: the way has no step, the leaf is done | none | the number of the edge leaf | 0 |
+
+Not codes of the guide: a call in which `Walk` gives the buttons (a new way that begins a step, the touch of Home, and a step that goes on) is `W`, as now. The old part `Fill` gave for a call in the air (no part, no code) becomes `G03`.
+
+The tests: one case for each code (10 cases), the rule that a call never ends with no part while the NPC is watched, and 100 calls after the first make 0 bytes of garbage. The test of `Fill` for a call in the air changes to part `G`, code 3.
+
 ## 6. How it is kept
 
 | No. | Point | Rule |
@@ -126,7 +149,9 @@ The log is read first on the PC, to find the cause of the turn that is not smoot
 | 2 | The codes in `Walk` (25 places) and the tests of the codes. | the tests pass |
 | 3 | The call in `CellWalkEdge`, the file, the symbol. | the build is made with and without the symbol |
 | 4 | The first run on the PC: the time of a frame with and without the log, and the file in the answer. | the numbers are written in section 6, row 3, and in section 7, row 6 |
+| 5 | The codes of the guide (5.1): the tests (RED), the field and the codes in `Guide.Next`, and `Fill` (GREEN). | the tests pass, and the build is made with and without the symbol |
+| 6 | The same run of `Level_2` on the PC, and the file: the reason of the stop is read from the `G` codes. | the reason is written in the task list |
 
 ## 13. Not decided
 
-How an NPC is set as watched: the first way is a field of `CellWalkEdge` that is set in the scene (it is on at the start); a call from a tool may come later. The buttons that `Edges` gives for the look round have no code yet (they are not from `Walk`). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.
+How an NPC is set as watched: the first way is a field of `CellWalkEdge` that is set in the scene (it is on at the start); a call from a tool may come later. The buttons that `Edges` gives for the look round have the codes `G05` and `G07` (5.1). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.

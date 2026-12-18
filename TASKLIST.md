@@ -4512,7 +4512,7 @@ Why: the log of 2026-12-17 (13.17) writes one line for 5 frames and does not say
 
 Done on the desk (all tests pass): `MoveRecord`, the ring and the text in `MoveLog` (13 tests), the 25 codes in `Walk` (`WalkWhyTests`, 28 cases), `Guide.Fill` (2 tests), and the call and the file in `CellWalkEdge` (it builds with and without the symbol `MODIO_MOVE_LOG`, and the ring is made only with the symbol).
 
-The symbol is set by `Runtime/csc.rsp` (the master chose it). Done on the PC on 2026-12-18: the first run of `Level_2` (3301 records, 369 lines in the answer, no line taken out). To do: the time of a frame with the log off, to put beside 9.0 ms with it on. The buttons of the look round that `Edges` gives have no code yet: that part needs a letter and a table of its own.
+The symbol is set by `Runtime/csc.rsp` (the master chose it). Done on the PC on 2026-12-18: the first run of `Level_2` (3301 records, 369 lines in the answer, no line taken out). To do: the time of a frame with the log off, to put beside 9.0 ms with it on. The buttons of the look round that `Edges` gives, and every place where `Guide.Next` returns with no button, get the codes `G01` to `G10` (`docs/npc_log_spec.md` 5.1, specified 2026-12-19 after the first run of `Level_2` with the cost of a turn: the body stood still from 3.3 s to 46.9 s and the log did not say why). The code is the next work (step 5 of section 12 of the log spec).
 
 ### TASK-125
 
