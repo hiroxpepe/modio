@@ -28,6 +28,9 @@ namespace Modio.Core.Mind {
         /// <summary>The wish codes of a way that is planned (13.22 step 3): the way to Home, to an edge, the trip to an edge, to a top, and no way.</summary>
         const int WISH_HOME = 1, WISH_EDGE = 2, WISH_TRIP = 3, WISH_TOP = 4, WISH_NONE = 5;
 
+        /// <summary>The codes of the places where Next returns with no step walked (docs/npc_log_spec.md 5.1, the letter G).</summary>
+        const int WHY_ENDED = 1, WHY_AT_HOME = 2, WHY_IN_AIR = 3, WHY_NO_FLOOR = 4, WHY_LOOK = 5, WHY_NO_WAY = 6, WHY_LOOK_EDGE = 7, WHY_NO_EDGE = 8, WHY_EDGE_BLOCKED = 9, WHY_AT_EDGE = 10;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -64,6 +67,11 @@ namespace Modio.Core.Mind {
         int _wish;
 
         float _wish_first, _wish_second;
+
+        /// <summary>The code of the place where the last call of Next returned (0 when the walk gave the buttons or there was no call), and its value.</summary>
+        int _why;
+
+        float _why_value;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -158,11 +166,12 @@ namespace Modio.Core.Mind {
         /// </summary>
         public void Fill(ref MoveRecord record) {
             bool gave = _walk.Calls != _calls_before;
-            record.Part = gave ? 'W' : '\0';
+            bool guided = _why != 0;
+            record.Part = guided ? 'G' : gave ? 'W' : '\0';
             record.State = _walk.State;
-            record.Code = gave ? _walk.Why : 0;
-            record.Value = gave ? _walk.WhyValue : 0f;
-            record.Limit = gave ? _walk.WhyLimit : 0f;
+            record.Code = guided ? _why : gave ? _walk.Why : 0;
+            record.Value = guided ? _why_value : gave ? _walk.WhyValue : 0f;
+            record.Limit = !guided && gave ? _walk.WhyLimit : 0f;
             record.Kind = _walking ? _walk.Kind : 0;
             record.StepAt = _at;
             record.StepCount = _way.Count;
@@ -182,6 +191,8 @@ namespace Modio.Core.Mind {
         /// <summary>The buttons to hold at this frame, from the state of the body.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             _calls_before = _walk.Calls;
+            _why = 0;
+            _why_value = 0f;
             _trail.Note.Clear();
             _trail.Heading = heading;
             _search.Heading = heading;
@@ -190,7 +201,7 @@ namespace Modio.Core.Mind {
                 useMind(mind: mind, time: time);
             }
             if (Ended) {
-                return WalkButtons.None;
+                return because(code: WHY_ENDED, value: 0f, held: WalkButtons.None);
             }
             WalkButtons held = WalkButtons.None;
             if (_walking) {
@@ -213,20 +224,20 @@ namespace Modio.Core.Mind {
                     Ended = true;
                     ReachedHome = !_walk.Failed;
                     _trail.Note.Write(text: "ended at home");
-                    return WalkButtons.None;
+                    return because(code: WHY_AT_HOME, value: 0f, held: WalkButtons.None);
                 }
             }
             if (!grounded) {
-                return held;
+                return because(code: WHY_IN_AIR, value: 0f, held: held);
             }
             int leaf = _joins.NearFloor(x: x, feet: y - FEET, z: z);
             if (leaf == Tree.NO_LEAF) {
-                return held;
+                return because(code: WHY_NO_FLOOR, value: y - FEET, held: held);
             }
             _trail.Stood.Set(leaf: leaf);
             Edges.Aim aim = _edges.Turn(leaf: leaf, heading: heading, held: out WalkButtons turned);
             if (aim == Edges.Aim.On) {
-                return turned;
+                return because(code: WHY_LOOK, value: 0f, held: turned);
             }
             if (aim == Edges.Aim.Done) {
                 _have_way = false;
@@ -262,7 +273,7 @@ namespace Modio.Core.Mind {
                 }
                 if (to_edge) {
                     if (_edges.SeekEdge(leaf: leaf, heading: heading, held: out WalkButtons turn, edge: out bool edge)) {
-                        return turn;
+                        return because(code: WHY_LOOK_EDGE, value: 0f, held: turn);
                     }
                     if (!edge) {
                         if (_trail.HomeKnown) {
@@ -272,7 +283,7 @@ namespace Modio.Core.Mind {
                             _waited = true;
                             _trail.Note.Write(text: "no edge to go to");
                         }
-                        return WalkButtons.None;
+                        return because(code: WHY_NO_EDGE, value: 0f, held: WalkButtons.None);
                     }
                     _tree.Stand(leaf: _edges.SeekLeaf, x: out goal_x, z: out goal_z);
                     if (!_search.Find(leaf: leaf, goal_x: goal_x, goal_z: goal_z, way: _way)) {
@@ -280,7 +291,7 @@ namespace Modio.Core.Mind {
                         wishOf(code: WISH_NONE, cost: 0f);
                         _trail.Note.Write(text: "no way to the edge leaf ");
                         _trail.Note.Put(value: _edges.SeekLeaf);
-                        return WalkButtons.None;
+                        return because(code: WHY_EDGE_BLOCKED, value: _edges.SeekLeaf, held: WalkButtons.None);
                     }
                     wishOf(code: _tops.Picked ? WISH_TOP : WISH_EDGE, cost: _search.WayCost);
                     _tops.PutTop();
@@ -291,7 +302,7 @@ namespace Modio.Core.Mind {
                 if (_way.Count == 0 && to_edge) {
                     _trail.Done.Set(leaf: _edges.SeekLeaf);
                     _have_way = false;
-                    return WalkButtons.None;
+                    return because(code: WHY_AT_EDGE, value: _edges.SeekLeaf, held: WalkButtons.None);
                 }
                 if (_way.Count == 0) {
                     _touching = true;
@@ -385,6 +396,13 @@ namespace Modio.Core.Mind {
             _trail.Note.Write(text: "trip; ");
         }
 
+        /// <summary>Keeps the code of the place where Next returns (docs/npc_log_spec.md 5.1), and gives the buttons held back.</summary>
+        WalkButtons because(int code, float value, WalkButtons held) {
+            _why = code;
+            _why_value = value;
+            return held;
+        }
+
         /// <summary>The wish of the way that is planned now (13.22 step 3): the code, the steps in the way and its cost in seconds.</summary>
         void wishOf(int code, float cost) {
             _wish = code;
@@ -399,7 +417,7 @@ namespace Modio.Core.Mind {
             _trail.Note.Write(text: "no way from leaf ");
             _trail.Note.Put(value: leaf);
             _edges.PutEnd();
-            return WalkButtons.None;
+            return because(code: WHY_NO_WAY, value: 0f, held: WalkButtons.None);
         }
 
         /// <summary>

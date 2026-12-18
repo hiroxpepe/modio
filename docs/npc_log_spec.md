@@ -75,7 +75,7 @@ The codes of `Walk` (the letter `W`; each is one place where `Walk` gives button
 
 > Added 2026-12-19, the master said GO. Why: in the first run of `Level_2` with the cost of a turn (2026-12-19) the body stood still from 3.3 s to 46.9 s: `Walk` gave nothing (state 4), the wish stayed 2, and no new way was made. The log did not say why, because `Guide.Next` has places where it returns with no button and no code. So that no frame is left with no reason, each of them gets a code.
 
-The rule: each call of `Guide.Next` ends at exactly one place. If the walk gave buttons in the call, the record is `W` with the code of `Walk`, as now. If not, the record is `G` with the code of the place where `Next` returned, so that `Part` is never empty while the NPC is watched. `Guide` keeps the last code in a field (no new class, no garbage), and `Guide.Fill` writes it. The codes (each is one place where `Guide.Next` returns):
+The rule: each call of `Guide.Next` ends at exactly one place. If it ends at one of the places of the table, the record is `G` with the code of that place (even when `Walk` was called earlier in the same call, for example to end a step: the guide then went on and returned with no button, and that is the reason to read). If it ends with the buttons of `Walk` (a step that goes on, a new step, the touch of Home), the record is `W` with the code of `Walk`, as now. So `Part` is never empty while the NPC is watched. `Guide` keeps the last code in a field (no new class, no garbage), and `Guide.Fill` writes it. The codes (each is one place where `Guide.Next` returns):
 
 | No. | Code | Place | Buttons | `a` | `b` |
 | --- | --- | --- | --- | --- | --- |
@@ -90,9 +90,9 @@ The rule: each call of `Guide.Next` ends at exactly one place. If the walk gave 
 | 9 | `G09` | no way to the edge leaf: the leaf is blocked | none | the number of the edge leaf | 0 |
 | 10 | `G10` | the body is at the edge leaf already: the way has no step, the leaf is done | none | the number of the edge leaf | 0 |
 
-Not codes of the guide: a call in which `Walk` gives the buttons (a new way that begins a step, the touch of Home, and a step that goes on) is `W`, as now. The old part `Fill` gave for a call in the air (no part, no code) becomes `G03`.
+Not codes of the guide: a call that ends with the buttons of `Walk` (a new way that begins a step, the touch of Home, and a step that goes on) is `W`, as now. The old part `Fill` gave for a call in the air (no part, no code) becomes `G03`.
 
-The tests: one case for each code (10 cases), the rule that a call never ends with no part while the NPC is watched, and 100 calls after the first make 0 bytes of garbage. The test of `Fill` for a call in the air changes to part `G`, code 3.
+The tests (written 2026-12-19): `G01`, `G02`, `G03`, `G04`, `G06` and `G10` each have a case; the rule that a call never ends with no part is tested on the first 120 frames of a desk level; 100 calls after the first make 0 bytes of garbage. `G05`, `G07`, `G08` and `G09` have no case on the desk: no scene that the tests can make reaches them (a floor always has an edge in view, and the desk levels know Home at once), so they are first read in a log from the PC. The test of `Fill` for a call in the air is changed to part `G`, code 3.
 
 ## 6. How it is kept
 
