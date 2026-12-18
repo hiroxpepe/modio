@@ -22,21 +22,23 @@ State on 2026-12-17. Rows 1 to 10 are as of 2026-12-13 unless they say otherwise
 | 12 | Next move | The marks of the NPC stand on the laying cells and stay over the faces of a box when the camera is near (`TASK-119`, seen on the PC on 2026-12-17). Next is the walk of the NPC (`TASK-113`): 9 runs gave 1, 2 and 1 clears, the falls are walks off the edge of a box, and the turns are not smooth (the log of `TASK-118`). Then the boxes that move (`TASK-120`), then `TASK-114` (end the old cell code). The positions of the boxes in the three scenes are set right through the tools of Unity (only positions) when the master is at the PC |
 | 13 | The PC | The modio on the PC is at `78d77f1` (2026-12-17) and Unity has read it with no error in the console. The eye of the leaf world takes 1 to 3 s a level in the tests; its cost in Unity is to be judged in `TASK-113` |
 | 14 | For the master to decide | 13.1: a floor leaf over a top whose edge is not on a line of 1 m has no floor leaf in the band 0.5 to 0.75 m from the edge (level 3, the platform at height 5). The guide works round it by a search for a floor leaf within 1.5 m. The root fix changes 13.1 and many tests (`TASKLIST.md`, "Question for the master"). Not decided. The trip of Goal way 2 and the Edge ways 1 to 4 on levels 2 and 3 are now covered by tests (2026-12-18), and they pass. |
-| 15 | First on the PC (2026-12-18) | The list is in "The first things on the PC" below. Do it in that order the moment the master is home. |
-| 16 | The aim now (2026-12-18) | The master said: first make the NPC that goes to its goal by itself complete. The roles and the wishes of many NPCs (enemies, people of a town) are the next phase, not this one. The order: the full log (`TASK-124`, `docs/npc_log_spec.md`); the flat sums in one part (`TASK-123`, 13.20); on the PC, read the causes with the log (the turn to the back, no climb, the stop with the run button held, the 37% at rest); then mend each cause with a spec of its own. `TASK-121` is closed (turned down). The spec of each of `TASK-123` and `TASK-124` is written and not yet said to be settled; no code is written for them. |
+| 15 | The end of 2026-12-19 | The PC modio is at `c2390ef` and Unity has read it with no error; the editor is open and stopped. The log is now one file for the whole play, `Logs/modio_move_<date>_<time>.log`, with a `boxes` line in the head and, in each record, the speed across and ahead (`y`), the box stood on (`z`), the fall mark (`j`), the box under the body with its four edges (`q`, `m`) and what the NPC knows (`K`, `L`). The name of the file is in the console line `move log N records in ...` of each run |
+| 16 | The aim now (2026-12-19) | The NPC that goes to its goal by itself, complete. Two falls of `Level_3` were read with the full log: the body landed from a jump at 4.8 m/s on a top, with 1.4 m of room in the way of the jump, and had `W03` (no button) to the edge. The plan of a jump never asks for room to stop after the landing (`Ways.reach` looks at the time in the air only). The stop of `Level_2` (`G04` for 44 s) is the landing on a box with no floor leaf (13.1). Neither is made right; no code for them is written |
 
-## The first things on the PC
+## Tomorrow (2026-12-20), in this order
 
-Set on 2026-12-18 by the master. The PC modio is at `78d77f1`; the remote is at `392a746` (the turn only at rest, 13.19).
+Set on 2026-12-19 by the master ("tomorrow"). One thing at a time; the spec first, then his GO, then the code.
 
-| No. | Step | What to read |
+| No. | Task | What to do |
 | --- | --- | --- |
-| 1 | Pull ask to the PC (`make-run opinio 60 'cd ..\modio & git fetch origin & git reset --hard origin/master & git log -1 & git status -sb'`), then the build group ask (`editor.open` first when Unity is shut) | the log shows `392a746`; no error in the console |
-| 2 | One run of `Level_2` with the MoveLog | At the start the NPC turns round to the back and goes back. Read the first 2 seconds: the target, the heading and the buttons. Guesses, not checked: the first target lies behind; or the body is stopped and `Phase.Back` (`Down`) works |
-| 3 | The same run: the blocks that are not climbed | Did a climb step come into the way (`Ways.climb`)? When it did, did `Walk` end it as stopped and go back? When it did not, which of the tests there (the top over, `RayReaches`, a solid roof, the cost 1.6) failed |
-| 4 | 3 levels, 3 runs each | the share of the time at rest to turn (was 37%), the falls, the clears (was 1/2/1; base 3/2/3) |
-| 5 | Judge by 13.10 (`TASK-113`) | falls at the edge of a box; the turns (`TASK-118`) |
-| 6 | Check `TASK-103` with the code | `TASKLIST.md` says the top of a climb is still to be taken away, and the code in `Ways.cs` shows no top: find which is right |
+| 1 | The room after a landing | Write the spec: a jump step is in the search only when the top has room after the landing point, in the way of the jump, for the stop from the speed of the landing. Get the stop distance from the logs of the PC first (speed against way after a landing; one sample says about 1.9 m from 4.9 m/s, not checked). Then GO, RED, code |
+| 2 | The jump to a box with no floor leaf | The stop of `Level_2` (run 3, `G04` for 43.85 s at (1.24, 1.05, 4.19)): the box at (1.25, 0, 4) of size 1 has no floor leaf on its top, because its place is not on a line of 1 m. This is 13.1, the question for the master (row 14) |
+| 3 | Runs after the changes | 3 runs of `Level_2` and 3 of `Level_3` in the panel mode (`/Human` with `CellWalkEdge`, `UnseenTint`, `PanelAudit`), with the falls read from the log. So far: rest turn 24% and 32% on `Level_2` (was 47%), 35% on `Level_3` (was 37%); no turn of 130 degrees or more |
+| 4 | The time of a frame with the log off | Not measured (`TASK-124` step 4); with the log on it is 9 to 13 ms. The log of 12000 records is near the 4 MB limit of the file: look at it when the records grow |
+| 5 | The time in the log | The sum of the frame times of the log of `Level_3` is 24.7 s and the run says 37.6 s; the frames of 0.333 s are the guess for the lost time (not checked) |
+| 6 | After the changes | Write the numbers in `TASKLIST.md` (`TASK-124`, `TASK-125`) and in 13.22; this file again at the end of the day |
+
+Notes: the first run of a group ask after a play start may lose the link to Unity (`Cannot connect ... 7800`) while the run goes on; send a status ask, then an ask that waits for `RunMark.Ended`. The master has not said what the words "search panel" mean; the panel mode above is the one he accepted.
 
 ## What is settled
 
