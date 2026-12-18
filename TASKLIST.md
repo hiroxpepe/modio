@@ -129,6 +129,7 @@ change in as a commit.
 + [x] TASK-123 [PHASE-06]: Put the flat sums (distance, direction, turn, off the line) in one part, `Flat` (13.20)
 + [ ] TASK-124 [PHASE-06]: Write the full log of an NPC frame by frame, with the reason of each button (`docs/npc_log_spec.md`)
 + [ ] TASK-125 [PHASE-06]: Put the cost of a turn in the search, so that the body turns less at rest (13.22)
++ [ ] TASK-126 [PHASE-06]: Ask for room to stop after a landing before a jump is put in the search (13.23)
 
 ## Detail
 
@@ -4527,3 +4528,7 @@ Done on the desk: `Search` has the states (a leaf and a part of 45 degrees), `Se
 Why: in `Level_2` the body spent 14.09 of 29.7 seconds (47%) at rest to turn, and 6.3 seconds in 5 turns of 130 degrees or more. The search does not know that a turn costs time.
 
 To do: the same run on the PC (`Level_2` and `Level_3`, three runs each) with the numbers beside the old ones: 14.09 s (47%) at rest to turn and 5 turns of 130 degrees or more (6.3 s).
+
+### TASK-126
+
+Room to stop after a landing (`docs/modio_spec.md` 13.23). The spec is written on 2026-12-19 and not yet said to be settled by the master; no code is written. Two falls of `Level_3` were read in the log: the body landed from a jump at 4.8 m/s with 1.4 m of room and went off the edge. The steps: the spec confirmed; RED; the room and the test in `Ways.jump`; the check on the desk (the number of runs that reach Home, 119 now); the run of the brake on the PC; 3 runs of `Level_3` with the log.

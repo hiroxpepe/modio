@@ -3521,3 +3521,43 @@ The log of the real run of `Level_2` (2026-12-18, 29.7 seconds, 3301 frames, `do
 | 8 | The levels of the desk (`DeskLevel`, 1 to 3) with every edge way | the body still gets to Home as in the tests that pass today |
 | 9 | 100 searches after the first | 0 bytes of garbage |
 | 10 | Each new test | under 100 ms, with data made by the test |
+
+### 13.23 Room to stop after a landing (2026-12-19)
+
+The log of the real run of `Level_3` (2026-12-19, `docs/npc_log_spec.md` 14 and 15) shows two falls with one cause. The master said that to jump there is the mistake: the plan of a jump does not ask whether the body can stop after it.
+
+| No. | What was read | Number |
+| --- | --- | --- |
+| 1 | The fall at 14.57 s (the second fall) | The body was over the top of the box -21330 at 12.98 s, at 4.77 m/s, 1.38 m from the edge in the way of its speed. It had no button (`W03`) and went off the edge at 13.47 s at 1.80 m/s. The first fall (9.55 s) was the same jump, the same code, and the same edge |
+| 2 | What the plan asks | `Ways.reach` asks only whether the jump is in the air for the time that a speed of 3.3 to 4.9 m/s needs. It does not ask what is after the landing |
+| 3 | The speed at the landing | The jump holds `Run` and `Up` up to the landing (codes 20 to 25 of `Walk`), so the speed at the landing is the speed of a run, `HIGH_SPEED` (4.9 m/s) |
+| 4 | The slowing on the floor | With no button: 4.27 to 2.13 m/s in 1.29 m and 0.45 s, and 4.24 to 1.79 m/s in 1.34 m and 0.50 s: about 4.8 m/s a second less each second (two cases only). The body has no drag (`Rigidbody` drag 0) and the collider has no material, so the rub of the floor is all: 0.6 times 9.81, at most 5.9 |
+| 5 | The way to stop | From the speed `v` the way is `v * v / (2 * 4.8)`: 1.1 m from 3.3 m/s and 2.5 m from 4.9 m/s. The frame by frame numbers of the log (about 10) are noise and are not used |
+
+#### The rule of the room after a landing
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The room | The room of a landing is the way, from the place to stand at in the landing leaf, in the bearing of the jump (from the place to stand at in the leaf of the jump to the place to stand at in the landing leaf), over floor leaves of the height of the landing, to the last floor leaf of that line, and to the edge of it. The body goes off when its middle is off the edge, so the room is measured to the edge itself |
+| 2 | The test | A jump step is put in the search only when the room is at least `STOP_WAY` of the speed at the landing, and `EDGE_ROOM` more. The speed at the landing is `HIGH_SPEED` (row 3 of the table above) |
+| 3 | The values | The slowing `STOP_SLOW` is 4.8 m/s a second (row 4), the margin `EDGE_ROOM` is 0.1 m. They are named constants in one place, `Ways`, with the log of this section as the source |
+| 4 | Where | In `Ways.jump`, after the landing leaf is taken and the reach is true, as one more test. A new method of `Ways` gives the room (a walk along the line in steps of 0.25 m with `Joins.FloorAt`). No new class |
+| 5 | What it costs | The jumps to a top with a room of less than 2.6 m in the way of the jump are no longer in the search. The master wants the jump there to be wrong, but a body that can no more cross a gap to a small box is wrong too, so this is measured before it is kept (row 8) |
+| 6 | The brake | The body may be slowed by `Down` after a landing, which would make the room smaller. It is not known how much `Down` slows the body (it is used only at the start, `W04`). A run on the PC is to measure it: a `Down` of 0.2 s after a landing, and the speed read in the log. Until then the room does not count the brake |
+| 7 | Zero garbage | No list and no new memory: the walk along the line uses floats only. A test reads the bytes of 100 calls |
+| 8 | The check on the desk | The seeds 0 to 40 on the three levels (123 runs) reach Home in 119 runs now. After the rule the number of runs that reach Home is written down, and so is the list of jumps that are lost. When the number is under 119, the rule 6 and a slower landing are looked at before the rule is kept. The rule is not kept on a guess |
+| 9 | The check on the PC | `Level_3`, 3 runs, with the log: no fall at the landing of a jump (a record with the event 1 whose `W22` is in the 2 s before it) |
+
+#### The tests of the room after a landing
+
+| No. | Case | Expected |
+| --- | --- | --- |
+| 1 | A top of 5 m with a jump to 1 m from the edge in the way of the jump | The room is 1 m and the jump is not in the search |
+| 2 | The same top, a jump to the middle (3 m of room) | The jump is in the search |
+| 3 | A room of exactly the way and the margin | The jump is in the search; 0.01 m less, it is not |
+| 4 | A landing on a top that goes on as floor leaves of the same height beyond the leaf | The room goes on to the last leaf of the line |
+| 5 | A line with a step down in it | The room ends at the step |
+| 6 | A bearing that is across, ahead, and at a corner (45 degrees) | The room is read in that bearing |
+| 7 | The levels of the desk (`DeskLevel`, 1 to 3) | The numbers of row 8 are written in the test as they are found |
+| 8 | 100 calls | 0 bytes of garbage |
+| 9 | Each new test | under 100 ms, with data made by the test |
