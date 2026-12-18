@@ -124,8 +124,10 @@ change in as a commit.
 + [ ] TASK-118 [PHASE-06]: Write the log of the moves of the NPC, to find why its turns are not smooth (13.17)
 + [ ] TASK-119 [PHASE-06]: Put the panels of the NPC on the laying cells, in the place of the cut by the leaves (13.18)
 + [ ] TASK-120 [PHASE-06]: Make the tree, the route and the panels work with boxes that move
-+ [ ] TASK-121 [PHASE-06]: Cut the two parts that are over 400 lines, `Tree` and `Walk`, and write the limit in 13.13 (later)
++ [x] TASK-121 [PHASE-06]: Cut the two parts that are over 400 lines, `Tree` and `Walk`, and write the limit in 13.13 (closed: turned down by the master, 2026-12-18)
 + [ ] TASK-122 [PHASE-06]: Make the body turn only at rest, with a guard in the code (13.19)
++ [ ] TASK-123 [PHASE-06]: Put the flat sums (distance, direction, turn, off the line) in one part, `Flat` (13.20)
++ [ ] TASK-124 [PHASE-06]: Write the full log of an NPC frame by frame, with the reason of each button (`docs/npc_log_spec.md`)
 
 ## Detail
 
@@ -4477,7 +4479,7 @@ To do: the tree and the route search must be made again for boxes that move; a b
 
 ### TASK-121
 
-Spec: `docs/modio_spec.md` 13.13. The master said to do this later (2026-12-17), after he agreed to the limit of 400 lines for one part. Not started.
+Spec: `docs/modio_spec.md` 13.13. The master said to do this later (2026-12-17), after he agreed to the limit of 400 lines for one part. Not started. Closed on 2026-12-18: the master turned it down, so the limit of 400 lines is not a rule and nothing is cut.
 
 Why: 13.13 has a limit for the guide only (360 lines now, since `Guide` has 353). The other parts are over it with no rule: `Tree` has 542 lines, `Walk` has 402, `Ways` has 373 and `Search` has 366.
 
@@ -4492,3 +4494,19 @@ Why: the log of the moves of 2026-12-17 (`TASK-118`) shows 22 turns at rest in 2
 To do: a guard in `Walk.Next` that never gives the left or the right button with up, run or jump; the turn at rest for every turn over `TURN_ROOM`; no turn in a run, in a step that goes on and before a jump; a run that is over `RUN_OFF` off lets go and turns. Then read the three levels on the PC. The cut of the goals of one direction in one is a later task (to be specified).
 
 Step (2026-12-18). With RUN_OFF at 10 degrees, 3 old cell guide tests fall off a box edge (two Level 1 cases of CellGuideTests and CellGuideHomeTests ReachedHome). The master said GO to set them off with Ignore until TASK-114 ends the old cell code. Core 877 passed 3 skipped, Convention 106 passed.
+
+### TASK-123
+
+Spec: `docs/modio_spec.md` 13.20. Written on 2026-12-18 at the order of the master (the same sum is not to be written again at each change). The master has not said that it is settled, and no code is written.
+
+Why: the distance is written in 8 places, the direction in 3, the turn in 2, the line and the side in 3, and the work to come (a cost for a turn, a floor check on a straight line, no stop at a corner) needs all of them.
+
+To do: `Flat` in `Scripts/Core/World/Flat.cs` with `FlatTests` first; then `Runs`, `Walk`, `Ways` and `Edges` call it, `Turns.cs` goes, and a Convention test fails on `Math.Sqrt` and `Math.Atan2` in `Route` and `Mind`. An angle of exactly 180 or -180 keeps its sign (the master said that a turn that is always to the right is not wanted). No value and no order of steps changes.
+
+### TASK-124
+
+Spec: `docs/npc_log_spec.md`. Written on 2026-12-18 at the order of the master (a log that is exact, with no load, taken off at once, brought here in the answer of a `run` ask, and for every check from now on). The master has not said that it is settled, and no code is written.
+
+Why: the log of 2026-12-17 (13.17) writes one line for 5 frames and does not say why a button was given, so the stop with the run button held (0.6 seconds), the turn to the back at the start of `Level_2`, and the turn that is not smooth cannot be read to their cause.
+
+To do: the tests of section 9 first, then `MoveRecord` and the ring in `MoveLog`, the 25 codes in `Walk`, the call in `CellWalkEdge`, the file and the symbol `MODIO_MOVE_LOG`; then the first run on the PC (the time of a frame with and without the log, and the file in the answer).

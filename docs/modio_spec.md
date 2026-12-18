@@ -3405,3 +3405,62 @@ The master said that a turn is made only when the body is at rest, and that this
 | 7 | What is expected | The body stops at each turn. The log of 2026-12-17 (`TASK-118`) showed that 37% of the time (7.6 of 20.3 seconds) was already spent at rest to turn, with 22 turns, since the goals are 28 to 72 degrees off and go left and right in turn. The time at rest will not be less with this rule; the way to cut it is to put the goals of one direction in one (to be specified). |
 | 8 | The value of `RUN_OFF` | 10 degrees is taken, not read from the PC: a body that starts within 2 degrees and is not turned is 6 degrees off at 1 m from a target that was 3 m away. It is to be read in the three levels on the PC (the falls, the seconds and the clears). |
 | 9 | Tests | The left or the right button is never held with up, run or jump, for every heading from -180 to 180 degrees, for a run, a jump, a step that goes on, at rest and at speed. A run that is 15 degrees off, at speed, lets go. A run that is 5 degrees off, at speed, goes on, straight. |
+
+### 13.20 One home for the flat sums (2026-12-18)
+
+The master said that the same sum is not to be written again at each change, and that the cause is to be mended, not the sign (2026-12-18). The code was read for this. The sums of the flat ground (across and ahead) are written out again and again, with no shared part.
+
+| No. | Sum | Where it is written now | Times |
+| --- | --- | --- | --- |
+| 1 | The distance between two places on the ground (`Math.Sqrt` of the two sides) | `Runs.cs` 43, 70, 71; `Walk.cs` 217, 306, 372; `Ways.cs` 113, 314 | 8 |
+| 2 | The direction from a place to another, in degrees (`Math.Atan2`) | `Walk.cs` 219, 314; `Turns.Bearing` (the part that is made for it) | 3 |
+| 3 | The turn from one direction to another, from -180 to 180 | `Walk.turnOf`; `Turns.Wrap` | 2 |
+| 4 | How far a place is from a line, and how far along it | `Runs.Join` (the line and the side); `Runs.GoesOn` (the cross); `Walk.run` (the line and the way on it) | 3 |
+
+`Turns` (in `Mind`) has the sums 2 and 3 already, and `Walk` does not use it. The work that is to come (a cost for a turn in the search, a floor check on a straight line, no stop at a corner) needs all four sums, so without a shared part the places would go up from 16 to about 20.
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The part | A new static class `Flat` in `Scripts/Core/World/Flat.cs` (namespace `Modio.Core.World`). Only `float` values in and out, no garbage, no state. It is the only place in `Route` and `Mind` where the four sums are written. |
+| 2 | `Flat.Distance` | `Distance(from_x, from_z, to_x, to_z)`: the length of the line, 0 or more. The sum is done in `double` and then made `float`, as it is now. |
+| 3 | `Flat.Bearing` | `Bearing(from_x, from_z, to_x, to_z)`: degrees, 0 is ahead (along `z`), 90 is to the right (along `x`), as in `Turns.Bearing`. For two places that are the same it is 0. |
+| 4 | `Flat.Wrap` | `Wrap(angle)`: an angle brought to the range from -180 to 180, for any size of angle (720 gives 0). An angle of exactly 180 or exactly -180 keeps its sign, so the turn never has one fixed side: the way round is the way that the sign of the angle says. |
+| 5 | `Flat.Turn` | `Turn(from, to)`: `Wrap(to - from)`, the turn that the body makes from the direction `from` to the direction `to`. |
+| 6 | `Flat.Along` and `Flat.Side` | `Along(from_x, from_z, line_x, line_z, x, z)` is how far the place is along the line `from` to `from + line`, and `Side(...)` is how far it is off the line, to the right as over 0. Both are in m. For a line of no length (under 0.0001) both give 0. |
+| 7 | The one change in meaning | `Walk.turnOf` keeps the sign of an angle of exactly 180 or -180, and `Turns.Wrap` gave 180 for both. `Flat` takes the way of `Walk` (the body is the one that turns, and it keeps the way it has now). The only code that changes is that of `Edges.cs`, and only for an angle of exactly -180, which a float does not often give. The master said (2026-12-18) that a turn that is always to the right is not wanted. |
+| 8 | What is not moved | `Eye.cs` (the sums with the height, three sides) stays as it is. `Ways.Far` stays (it is the cost of a run and it calls `Flat.Distance`). The old `Cell*` code stays till `TASK-114`. |
+| 9 | What is taken away | `Turns.cs` is taken away. Its three users in `Edges.cs` call `Flat`. |
+| 10 | No change of the walk | No value, no limit and no order of steps is changed. The tests of the 877 that pass now are to pass in each step with no change, except those of `Turns`, which move to `FlatTests`. |
+| 11 | The rule that keeps it so | A Convention test reads the files of `Scripts/Core/Route` and `Scripts/Core/Mind` and fails on `Math.Sqrt` and `Math.Atan2`. Then a new sum of this kind can only be put in `Flat`, and that is a place where it is seen. |
+
+The cases for each sum (the tests are written from this table, with data made by the test, each under 100 ms):
+
+| No. | Case | Expected |
+| --- | --- | --- |
+| 1 | `Distance` from (0,0) to (3,4), and from (3,4) to (0,0) | 5 and 5 |
+| 2 | `Distance` of two places that are the same | 0 |
+| 3 | `Bearing` ahead, to the right, behind, to the left | 0, 90, 180, -90 |
+| 4 | `Bearing` of two places that are the same | 0 |
+| 5 | `Wrap` of 180, -180, 181, -181, 360, 720, 540, -540 | 180, -180, -179, 179, 0, 0, 180, -180 |
+| 6 | `Turn` from 170 to -170, and from -170 to 170 | 20 and -20 (the short way round) |
+| 7 | `Turn` from 0 to 180, and from 0 to -180 | 180 and -180 (the sign is kept; row 7 above) |
+| 8 | `Along` and `Side` of a place on the line, to the right of it, to the left of it, behind the start | along as the length, side 0; side over 0; side under 0; along under 0 |
+| 9 | `Along` and `Side` of a line of no length | 0 and 0 |
+| 10 | No garbage | 1000 calls of each part take 0 bytes of memory |
+| 11 | The Convention test | fails on a file of `Route` or `Mind` with `Math.Sqrt` or `Math.Atan2` (tested on a text made by the test) and passes on the code after the work |
+
+The order of the work (each step is pushed when the tests pass, and none needs the PC, because no behaviour changes):
+
+| No. | Step | Done when |
+| --- | --- | --- |
+| 1 | `Flat` and `FlatTests` (RED, then GREEN). `Flat` is not used yet. | the new tests pass |
+| 2 | `Runs.cs` calls `Flat` (the sums 1 and 4). | all the tests that passed pass |
+| 3 | `Walk.cs` calls `Flat` (the sums 1, 2, 3 and 4). | all pass; `Walk` is shorter |
+| 4 | `Ways.cs` calls `Flat` (the sum 1). | all pass |
+| 5 | `Turns.cs` is taken away and `Edges.cs` calls `Flat`; the Convention test of row 11 is added. | all pass; the Convention test passes |
+
+Not in this round, and each needs a spec of its own before any work: a cost for a turn in `Search`; a floor check on the straight line in `Runs.Join`, with a wider room than `STRAIGHT_ROOM` (0.1 m); a corner that is taken with no stop. The value of each is not set, and the first two are to be read against a log from the PC.
+
+### 13.21 The full log of the moves (2026-12-18)
+
+The log of 13.17 is taken in the own spec `docs/npc_log_spec.md` (the master said on 2026-12-18 that it is to be written by itself, for every check from now on, and that it is to hold many NPCs of many roles with no goal in it). That spec takes the place of rows 1 and 2 of 13.17; the rest of 13.17 stays until the work of that spec is done.

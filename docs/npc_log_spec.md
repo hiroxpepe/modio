@@ -1,0 +1,132 @@
+# The log of the NPC (the full record of what an NPC does and why)
+
+> Made 2026-12-18. The master said that this log is to be written by itself, because it is to serve every check that is made from now on, and that a true NPC (an enemy, a person of a town) does not go to a goal: many NPCs of many roles are in one level at one time, and each acts by its own wish. So this log must not know any goal, and it must hold more than one NPC.
+
+## 1. What it is for
+
+The NPC is code, so what it does and why it does it can be known in full. The log writes that, frame by frame, with no guess. It is a tool for checks, not a part of the game: it can be taken off at once (section 8) and the game is the same.
+
+The older log (`docs/modio_spec.md` 13.17, `MoveLog`) writes one line for 5 frames, has no number of the frame, no state of `Walk`, and does not say why a button was given. The log of 2026-12-17 showed the body still for 0.6 seconds with the run button held (far 0.67, speed 0), and the line could not say which rule held it. This log takes the place of it (the work is in 12).
+
+## 2. The ground it stands on
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | Many NPCs | A level may have many NPCs at one time, of different roles (an enemy, a person of the town, the NPC that seeks `Home` that the checks use now). The log holds the frames of each NPC with its own number (`npc`) and its role number (`role`). |
+| 2 | No goal | The log has no field called goal or `Home`. What an NPC wants is its own: it gives an wish (section 4), and the log keeps it as it is given. |
+| 3 | Watched NPCs | Only an NPC that is set as watched is recorded. A level may have many NPCs and the check watches the one or two that it is about. An NPC that is not watched costs nothing but one test of a flag. |
+| 4 | The parts that give buttons | Each part that gives buttons (`Walk` now, and the parts of other roles later) has a letter and a table of codes of its own (section 5). The log does not know the codes; it keeps the number. |
+
+## 3. The record of one frame
+
+One frame of one watched NPC is one value type of numbers only (no text, no reference, no string):
+
+| No. | Part | Content |
+| --- | --- | --- |
+| 1 | The time | The number of the frame, `dt`, and the `npc` and `role` numbers. |
+| 2 | The body | The place (3 numbers), the heading, the speed and the speed up, each with 3 places after the point; the ground (1 or 0). |
+| 3 | The buttons | The buttons that the NPC gave, and the buttons that the body took (the words of 13.17: up, down, left, right, run, jump). |
+| 4 | The part that gave them | The letter of the part (`W` for `Walk`), the state of that part as a number, the code of the place that gave the buttons, and the two numbers `a` and `b` (the value that was read and the limit that it was set against; 0 and 0 when there is none). |
+| 5 | The move | The kind of the step (`Run`, `Jump`, `Climb`, `Drop`, or none), the number of the step, the number of steps in the way, and the clock of the part that tells a stop (the seconds since the body last moved) and the way gone from the start of the step. |
+| 6 | The place it is going to | The target (across and ahead), its leaf number, how far it is and the degrees to turn to it. When there is no target the part says so with a flag, and the numbers are 0. |
+| 7 | The wish | The wish of the NPC (section 4): a number, and the two numbers `a` and `b` that go with it. |
+
+## 4. The wish
+
+The wish is what the NPC wants now, such as to seek a place, to follow a person, to keep away, to stand and wait. It is not the log's: each role has its own table of wishes, in its own spec, and puts a number and two values into the record. The log keeps them and does not read them. A role that has no table yet gives wish 0.
+
+The role of the NPC that the checks use now (it seeks `Home`) has the wishes in the spec of `Guide` and gives them from its notes (`way`, `trip`, `top`, `no way`, `done`, `failed`). The notes stay as lines of their own with the number of the frame, so that a change of the way can be read on the line of its frame.
+
+## 5. The codes of the parts
+
+A code is a letter for the part and a number. The place in the code that gives the buttons sets the code and the two numbers when it gives them (`Walk` keeps the last code in `Why`, `WhyValue` and `WhyLimit`, read-only, with no new class and no garbage). A new part has a new letter and a table made in its own spec; no code of one part is used by another.
+
+The codes of `Walk` (the letter `W`; each is one place where `Walk` gives buttons):
+
+| No. | Code | Place | `a` | `b` |
+| --- | --- | --- | --- | --- |
+| 1 | `W01` | the step is done or has failed: no button | 0 | 0 |
+| 2 | `W02` | the step has taken over `STEP_TIME`: it fails | time of the step | `STEP_TIME` |
+| 3 | `W03` | at `Rest`: no button, till the speed is under `REST_SPEED` | speed | `REST_SPEED` |
+| 4 | `W04` | at `Back`: `Down` for `BACK_TIME` | time at `Back` | `BACK_TIME` |
+| 5 | `W05` | at `Turn`: no button, while the body still moves | speed | `REST_SPEED` |
+| 6 | `W06` | at `Turn`: left or right | the turn | the room of the turn (`TURN_ROOM`, `RUN_OFF` or `JUMP_TURN`) |
+| 7 | `W07` | a run that goes on, with a line of no length: done | line length | 0.01 |
+| 8 | `W08` | a run that goes on, off the line: let go and turn | degrees off the line | `RUN_OFF` |
+| 9 | `W09` | a run that goes on: run | degrees off the line | `RUN_OFF` |
+| 10 | `W10` | a run: the target is reached or passed, so rest | far | `STOP_NEAR` |
+| 11 | `W11` | a run: off the way to the target, so let go and turn | the turn | `RUN_OFF` |
+| 12 | `W12` | a run: stopped, so go back | time since the body moved | `STOPPED_TIME` |
+| 13 | `W13` | a run: run | far | `TURN_NEAR` |
+| 14 | `W14` | a climb: on top and at the target, so rest | far | `STOP_NEAR` |
+| 15 | `W15` | a climb: stopped, so go back | time since the body moved | `STOPPED_TIME` |
+| 16 | `W16` | a climb: run and up | far | `STOP_NEAR` |
+| 17 | `W17` | a drop in the air: no button | rise gone down | `DROP_DONE` |
+| 18 | `W18` | a drop: the body has gone down, so it is in the air | rise gone down | `DROP_START` |
+| 19 | `W19` | a drop: up (a walk to the edge) | rise gone down | `DROP_START` |
+| 20 | `W20` | a jump: the run-up is made, so jump | way gone | `JUMP_RUN` |
+| 21 | `W21` | a jump: the run-up | way gone | `JUMP_RUN` |
+| 22 | `W22` | a jump: landed, so rest | time in the air | `JUMP_LAND` |
+| 23 | `W23` | a jump: the jump button is held | the place the body lands (way) | the way left |
+| 24 | `W24` | a jump: the jump button is let go, run only (too far) | the place the body lands | the way left plus `PAST_ROOM` |
+| 25 | `W25` | a jump: the jump button is let go, run and up | the place the body lands | the way left plus `PAST_ROOM` |
+
+## 6. How it is kept
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | Numbers only in the run | During the run each frame of a watched NPC is written into a ring of memory that is made once at the start (12000 records, about 3 MB). No text is made, no string is touched, no call goes to the console or to a file. When the ring is full the first records are lost. |
+| 2 | The text is made at the end | At the end of a run (clear, fall or over), when the component is turned off, and on a call from a tool, the text is made once and written to the file of section 7. Nothing goes to the console, except one line that says where the file is. |
+| 3 | The load | One write of about 40 numbers for each frame of each watched NPC. Not measured yet: the first run on the PC reads the time of a frame with the log on and with it off, and the result is written here. About 125 frames a second for one NPC; the ring of 12000 holds about 96 seconds of one watched NPC, or about 48 seconds of two. |
+
+## 7. The file, and how it comes here
+
+The file is `Logs/modio_move.log` of the Unity project (a new file for each run), read by a `run` ask of Webio (`docs/webio_bridge.md` 21): `type C:\Users\hiroxpepe\Projects\stemic\game\Logs\modio_move.log`. The answer holds the output as `files/output.log` and it comes back with the answer. The limits of 21.3 and 21.4 (the last 400 lines at most; a line is kept whole however long it is; an empty line is not kept; a line with a secret word is taken out; at most 4194304 bytes are read) make the shape of the file:
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The head | The first line: the number of records, the size of the ring, the number of watched NPCs, the roles, and the symbol that was set. |
+| 2 | The body | Each line holds as many records as are needed to keep the file under 380 lines (25 records to a line for 9500 records, 32 for 12000), joined by ` ; `. A record starts with `npc` and the number of the frame. No empty line. A record has numbers and codes only, and no word of the list of secret words. |
+| 3 | The end | The last line is `end records <number> lines <number>`. |
+| 4 | Whole or not | The answer is read against the file: `output_lines` is the number on the last line plus 2; `output_taken_out` is 0; the last line `end ...` is in the text. If one of these does not hold, the log is not used and the cause is written first. |
+| 5 | The size | A full ring is about 3 MB of text, under 4194304 bytes. |
+| 6 | Not yet seen on the PC | The spec of Webio says the output file of `run` was not checked on the PC on 2026-12-11. The first run of this log checks a file of about 400 lines and the answer. |
+
+## 8. To take it off
+
+One compile symbol `MODIO_MOVE_LOG`. The call that records a frame has `[Conditional("MODIO_MOVE_LOG")]`, so with the symbol not set the call, its arguments and the ring are not in the build at all: no cost and no code. The log is in the files `MoveLog.cs` and `MoveRecord.cs` and in one line in `CellWalkEdge.Update` (the call) and one in `OnDisable` (the writing out). To drop it for good, those two files and the two lines are all that goes. The symbol is put off by taking it out of the list of symbols of the project.
+
+## 9. The tests
+
+`MoveLogTests` (data made by the test, each under 100 ms):
+
+1. A frame that is recorded comes out as a record with every part of section 3 in order.
+2. A full ring comes out as 380 lines at most, with the head first, the line `end` last, no empty line and no word of the list of secret words.
+3. The ring keeps the last 12000 records, with more than one watched NPC (each with its own `npc` and `role`).
+4. An NPC that is not watched makes no record.
+5. A frame with no reason has code 0 and a target with a flag of none has 0 in its numbers.
+6. The recording of 10000 frames takes 0 bytes of memory (read with `GC.GetAllocatedBytesForCurrentThread`).
+7. With the symbol not set the call is not in the code (a test of the build with the symbol not set).
+
+`WalkTests`: for each code of `Walk`, one body and one target that give it, and the code and the two numbers are read; no code is given twice for two different rules.
+
+## 10. What the log cannot show
+
+What the game does with the buttons inside its own frame (it is seen only by the buttons taken and the change of the place), and why a role chose its wish (it is seen by the wish and the notes of the role, if the role gives them).
+
+## 11. The first uses
+
+The log is read first on the PC, to find the cause of the turn that is not smooth (`TASK-118`), of the stop with the run button held, and of the turn to the back at the start of a level (`HANDOFF.md`, "The first things on the PC").
+
+## 12. The work
+
+| No. | Step | Done when |
+| --- | --- | --- |
+| 1 | The tests of section 9 (RED), then `MoveRecord` and the ring in `MoveLog` (GREEN). | the tests pass |
+| 2 | The codes in `Walk` (25 places) and the tests of the codes. | the tests pass |
+| 3 | The call in `CellWalkEdge`, the file, the symbol. | the build is made with and without the symbol |
+| 4 | The first run on the PC: the time of a frame with and without the log, and the file in the answer. | the numbers are written in section 6, row 3, and in section 7, row 6 |
+
+## 13. Not decided
+
+How an NPC is set as watched (a flag in the scene, or a call from a tool). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.
