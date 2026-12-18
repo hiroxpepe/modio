@@ -259,6 +259,27 @@ namespace Modio.Tests.Convention {
         }
 
         [Test]
+        public void Catches_MathSqrtAsAFlatSum()
+        {
+            var code = "class Mock { float F(float a) { return (float)System.Math.Sqrt(a); } }";
+            Assert.That(ConventionRules.find_flat_sum_violations(code, "mock.cs"), Is.Not.Empty);
+        }
+
+        [Test]
+        public void Catches_MathAtan2AsAFlatSum()
+        {
+            var code = "using System;\nclass Mock { double F(float a) { return Math.Atan2(a, a); } }";
+            Assert.That(ConventionRules.find_flat_sum_violations(code, "mock.cs"), Is.Not.Empty);
+        }
+
+        [Test]
+        public void Passes_MathAbsAndTheFlatPart()
+        {
+            var code = "class Mock { float F(float a) { return System.Math.Abs(a) + Flat.Distance(0f, 0f, a, a); } }";
+            Assert.That(ConventionRules.find_flat_sum_violations(code, "mock.cs"), Is.Empty);
+        }
+
+        [Test]
         public void Catches_BlankLineAfterBlockScopedNamespace()
         {
             var code = "namespace Germio.Core {\n\n    class Mock {}\n}";

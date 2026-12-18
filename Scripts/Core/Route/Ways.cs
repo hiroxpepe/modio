@@ -110,7 +110,7 @@ namespace Modio.Core.Route {
 
         /// <summary>The least cost from a place to a goal place: a straight run. It keeps the search toward the goal.</summary>
         public static float Far(float from_x, float from_z, float to_x, float to_z) {
-            return RUN_COST * (float)System.Math.Sqrt(((to_x - from_x) * (to_x - from_x)) + ((to_z - from_z) * (to_z - from_z)));
+            return RUN_COST * Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -311,7 +311,7 @@ namespace Modio.Core.Route {
                     continue;
                 }
                 _tree.Stand(leaf: land, x: out float to_x, z: out float to_z);
-                float length = (float)System.Math.Sqrt(((to_x - from_x) * (to_x - from_x)) + ((to_z - from_z) * (to_z - from_z)));
+                float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
                 if (reach(length: length - JUMP_RUN, rise: _tree.LowUp(leaf: land) - feet)) {
                     steps[count] = new Step(move: CellMove.Jump, leaf: land, length: length);
                     costs[count] = JUMP_BASE + (JUMP_PER * step);

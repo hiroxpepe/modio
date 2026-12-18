@@ -44,7 +44,6 @@
     <Compile Include="..\..\Scripts\Core\Mind\EdgeNotes.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Tops.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\MindUse.cs" />
-    <Compile Include="..\..\Scripts\Core\Mind\Turns.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Trail.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Note.cs" />
     <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
@@ -172,6 +171,7 @@
     <Compile Include="TreeReachTests.cs" />
     <Compile Include="WaysTests.cs" />
     <Compile Include="SearchTests.cs" />
+    <Compile Include="SearchTurnTests.cs" />
     <Compile Include="TreeLeavesInTests.cs" />
     <Compile Include="SeenTests.cs" />
     <Compile Include="EyeTests.cs" />

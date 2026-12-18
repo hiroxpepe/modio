@@ -722,6 +722,22 @@ namespace Modio.Tests.Convention {
             return found;
         }
 
+        // The flat sums (distance, bearing, turn, line and side) are written once, in Flat (docs/modio_spec.md 13.20). A call of
+        // Math.Sqrt or Math.Atan2 in a file that is checked is a sum written again.
+        internal static List<string> find_flat_sum_violations(string code, string label)
+        {
+            var found = new List<string>();
+            var tree = CSharpSyntaxTree.ParseText(code);
+            foreach (var call in tree.GetCompilationUnitRoot().DescendantNodes().OfType<InvocationExpressionSyntax>()) {
+                var name = call.Expression.ToString();
+                if (name.EndsWith("Math.Sqrt") || name.EndsWith("Math.Atan2")) {
+                    var at = tree.GetLineSpan(call.Span).StartLinePosition.Line + 1;
+                    found.Add($"{label}:{at}: {name} is a flat sum written again, use Flat");
+                }
+            }
+            return found;
+        }
+
         // The line right after the namespace declaration — whether the
         // block-scoped "namespace X {" or the file-scoped "namespace X;" form —
         // is never blank. Whatever comes first, usually a section-header

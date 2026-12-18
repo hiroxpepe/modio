@@ -20,9 +20,6 @@ namespace Modio.Core.Route {
         /// <summary>How far the place of the body is over its feet.</summary>
         const float FEET = 0.055f;
 
-        /// <summary>A body that moves and is more than this off its way, in degrees, lets go and turns at rest (13.19).</summary>
-        const float RUN_OFF = 10f;
-
         /// <summary>The most a turn may be off, in degrees, to go on.</summary>
         const float TURN_ROOM = 2f;
 
@@ -82,6 +79,15 @@ namespace Modio.Core.Route {
 
         /// <summary>How near the height to stand at, the feet of a step must end to be done (11.2.1).</summary>
         const float ARRIVE_UP = 0.3f;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>A body that moves and is more than this off its way, in degrees, lets go and turns at rest (13.19). A turn of this or less is made while running.</summary>
+        public const float RUN_OFF = 10f;
+
+        /// <summary>How fast the body turns at rest, in degrees a second (11.5 row 1).</summary>
+        public const float TURN_SPEED = 120f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields

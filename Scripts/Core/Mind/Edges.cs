@@ -144,7 +144,7 @@ namespace Modio.Core.Mind {
             if (_aim is null) {
                 return Aim.None;
             }
-            float diff = Turns.Wrap(angle: _aim.Value - heading);
+            float diff = Flat.Wrap(angle: _aim.Value - heading);
             _turn_calls++;
             bool found = _turn_calls % TURN_LOOK == 0 && wayInView(leaf: leaf);
             if (System.Math.Abs(diff) > AIM_ROOM && !found) {
@@ -192,7 +192,7 @@ namespace Modio.Core.Mind {
             Look.Cover(heading_degrees: heading, half_yaw: LookHalfYaw);
             float? toward = null;
             if (_first_turn && _use.LookWay == 3 && _trail.HomeKnown && _tree.Stand(leaf: leaf, x: out float place_x, z: out float place_z)) {
-                toward = Turns.Bearing(from_x: place_x, from_z: place_z, to_x: _trail.HomeX, to_z: _trail.HomeZ);
+                toward = Flat.Bearing(from_x: place_x, from_z: place_z, to_x: _trail.HomeX, to_z: _trail.HomeZ);
             } else if (_first_turn && _use.LookWay == 2) {
                 toward = heading + 180f;
             }
@@ -279,7 +279,7 @@ namespace Modio.Core.Mind {
                     return (across * across) + (ahead * ahead);
                 }
                 if (_way == 3) {
-                    return System.Math.Abs(Turns.Wrap(angle: Turns.Bearing(from_x: _from_x, from_z: _from_z, to_x: place_x, to_z: place_z) - trail.Heading));
+                    return System.Math.Abs(Flat.Wrap(angle: Flat.Bearing(from_x: _from_x, from_z: _from_z, to_x: place_x, to_z: place_z) - trail.Heading));
                 }
                 Known? know = trail.Known;
                 if (know is null) {

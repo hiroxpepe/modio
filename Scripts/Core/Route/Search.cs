@@ -12,7 +12,8 @@ namespace Modio.Core.Route {
 
     /// <summary>
     /// The search over the floor leaves (docs/modio_spec.md 13.4; TASK-110): the way of least cost, the nearest leaf and the
-    /// goal leaf with the least score. It is made once for a tree and makes no garbage once it has been run before.
+    /// goal leaf with the least score. A turn costs time (docs/modio_spec.md 13.22), so a state is a leaf and the part of 45 degrees
+    /// that the step into it points to. It is made once for a tree and makes no garbage once it has been run before.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public sealed class Search {
@@ -25,8 +26,17 @@ namespace Modio.Core.Route {
         /// <summary>The cost under which two costs are taken as the same.</summary>
         const float SAME = 0.0001f;
 
-        /// <summary>The leaf before the start of a search.</summary>
+        /// <summary>The state before the start of a search.</summary>
         const int NO_BEFORE = -1;
+
+        /// <summary>How many parts of the circle a state has (13.22 rule 4).</summary>
+        const int PARTS = 8;
+
+        /// <summary>The size of a part of the circle, in degrees.</summary>
+        const float PART_SIZE = 45f;
+
+        /// <summary>A step shorter than this, across and ahead, has no bearing: it keeps the one before.</summary>
+        const float NO_LENGTH = 0.0001f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
@@ -43,30 +53,33 @@ namespace Modio.Core.Route {
         readonly Tree _tree;
         readonly Ways _ways;
 
-        /// <summary>The cost to each leaf number, and the search in which it was set (a leaf not set in this search is not reached).</summary>
+        /// <summary>The cost to each state (the leaf number times the parts, and the part).</summary>
         readonly float[] _cost;
 
-        /// <summary>The search in which the cost of each leaf was set.</summary>
+        /// <summary>The search in which the cost of each state was set (a state not set in this search is not reached).</summary>
         readonly int[] _round_of;
 
-        /// <summary>The leaf before each leaf on its best way.</summary>
+        /// <summary>The state before each state on its best way.</summary>
         readonly int[] _before;
 
-        /// <summary>The kind of the step that came into each leaf.</summary>
+        /// <summary>The kind of the step that came into each state.</summary>
         readonly byte[] _move;
 
-        /// <summary>How far the jump that came into each leaf went.</summary>
+        /// <summary>How far the jump that came into each state went.</summary>
         readonly float[] _length;
+
+        /// <summary>The exact bearing of the step that came into each state, in degrees; at the start the heading of the body, which may be not a number.</summary>
+        readonly float[] _bearing;
 
         /// <summary>The steps from the leaf that is looked at, and their costs.</summary>
         readonly Step[] _steps = new Step[Ways.MOST_STEPS];
 
         readonly float[] _costs = new float[Ways.MOST_STEPS];
 
-        /// <summary>The heap of the leaves to look at: the costs and the leaves.</summary>
+        /// <summary>The heap of the states to look at: the costs and the states.</summary>
         float[] _heap_cost = new float[HEAP_ROOM];
 
-        int[] _heap_leaf = new int[HEAP_ROOM];
+        int[] _heap_state = new int[HEAP_ROOM];
         int _heap_count;
 
         /// <summary>The number of the search now.</summary>
@@ -82,12 +95,13 @@ namespace Modio.Core.Route {
         public Search(Tree tree, Ways ways) {
             _tree = tree;
             _ways = ways;
-            int room = tree.LeafRoom;
+            int room = tree.LeafRoom * PARTS;
             _cost = new float[room];
             _round_of = new int[room];
             _before = new int[room];
             _move = new byte[room];
             _length = new float[room];
+            _bearing = new float[room];
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -102,6 +116,21 @@ namespace Modio.Core.Route {
         /// <summary>The give of the last call (0 when no give was needed).</summary>
         public int Given { get; private set; }
 
+        /// <summary>The cost, in seconds, of the way to the goal that the last call found, with its turns (0 when there was none).</summary>
+        public float WayCost { get; private set; }
+
+        /// <summary>The heading of the body in degrees (13.22 rule 3); a value that is not a number means no turn into the first step.</summary>
+        public float Heading { get; set; } = float.NaN;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public static Methods [verb]
+
+        /// <summary>The cost, in seconds, of a turn of this many degrees (13.22 rule 1): 0 up to Walk.RUN_OFF, over it the degrees by the turn speed.</summary>
+        public static float Turn(float degrees) {
+            float size = System.Math.Abs(degrees);
+            return size > Walk.RUN_OFF ? size / Walk.TURN_SPEED : 0f;
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -110,6 +139,7 @@ namespace Modio.Core.Route {
         /// it may be null to ask only if there is one). True when there is a way, or when the start holds the point.
         /// </summary>
         public bool Find(int leaf, float goal_x, float goal_z, List<Step>? way) {
+            WayCost = 0f;
             for (int give = 0; give <= Line.MOST_GIVE; give++) {
                 _give = give;
                 if (findAt(leaf: leaf, goal_x: goal_x, goal_z: goal_z, way: way)) {
@@ -124,6 +154,7 @@ namespace Modio.Core.Route {
         /// <summary>The goal leaf with the least score, and the least cost on a tie; false when there is none.</summary>
         public bool Best(int leaf, IGoal goal, IScore score, out int goal_leaf) {
             goal_leaf = Tree.NO_LEAF;
+            WayCost = 0f;
             for (int give = 0; give <= Line.MOST_GIVE; give++) {
                 _give = give;
                 if (bestAt(leaf: leaf, goal: goal, score: score, goal_leaf: out goal_leaf)) {
@@ -138,6 +169,7 @@ namespace Modio.Core.Route {
         /// <summary>The nearest leaf, by cost, for which the goal says true; false when there is none.</summary>
         public bool Nearest(int leaf, IGoal goal, out int goal_leaf) {
             goal_leaf = Tree.NO_LEAF;
+            WayCost = 0f;
             for (int give = 0; give <= Line.MOST_GIVE; give++) {
                 _give = give;
                 if (nearestAt(leaf: leaf, goal: goal, goal_leaf: out goal_leaf)) {
@@ -150,6 +182,18 @@ namespace Modio.Core.Route {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        // The part of the circle, from 0 to 7, that a bearing in degrees is in: the parts are centred on 0, 45, 90 and so on.
+        static int partOf(float bearing) {
+            float turns = Flat.Wrap(angle: bearing);
+            if (turns < 0f) {
+                turns += 360f;
+            }
+            return (int)((turns + (PART_SIZE / 2f)) / PART_SIZE) % PARTS;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
         // One search at the give that is in _give.
@@ -158,20 +202,23 @@ namespace Modio.Core.Route {
             if (!begin(start: leaf)) {
                 return false;
             }
-            push(cost: farFrom(leaf: leaf, goal_x: goal_x, goal_z: goal_z), leaf: leaf);
+            int first = stateOfStart(leaf: leaf);
+            push(cost: farFrom(leaf: leaf, goal_x: goal_x, goal_z: goal_z), state: first);
             while (_heap_count > 0) {
-                float key = pop(leaf: out int current);
+                float key = pop(state: out int current);
                 float now = _cost[current];
-                if (key > now + farFrom(leaf: current, goal_x: goal_x, goal_z: goal_z) + SAME) {
+                int here = current / PARTS;
+                if (key > now + farFrom(leaf: here, goal_x: goal_x, goal_z: goal_z) + SAME) {
                     continue;
                 }
-                if (holds(leaf: current, goal_x: goal_x, goal_z: goal_z)) {
+                if (holds(leaf: here, goal_x: goal_x, goal_z: goal_z)) {
                     if (way != null) {
-                        collect(leaf: current, way: way);
+                        collect(state: current, way: way);
                     }
+                    WayCost = now;
                     return true;
                 }
-                spread(leaf: current, now: now, goal_x: goal_x, goal_z: goal_z, use_goal: true);
+                spread(state: current, now: now, goal_x: goal_x, goal_z: goal_z, use_goal: true);
             }
             return false;
         }
@@ -182,18 +229,19 @@ namespace Modio.Core.Route {
             if (!begin(start: leaf)) {
                 return false;
             }
-            push(cost: 0f, leaf: leaf);
+            push(cost: 0f, state: stateOfStart(leaf: leaf));
             while (_heap_count > 0) {
-                float key = pop(leaf: out int current);
+                float key = pop(state: out int current);
                 float now = _cost[current];
                 if (key > now + SAME) {
                     continue;
                 }
-                if (goal.IsGoal(leaf: current)) {
-                    goal_leaf = current;
+                if (goal.IsGoal(leaf: current / PARTS)) {
+                    goal_leaf = current / PARTS;
+                    WayCost = now;
                     return true;
                 }
-                spread(leaf: current, now: now, goal_x: 0f, goal_z: 0f, use_goal: false);
+                spread(state: current, now: now, goal_x: 0f, goal_z: 0f, use_goal: false);
             }
             return false;
         }
@@ -206,22 +254,24 @@ namespace Modio.Core.Route {
             }
             bool found = false;
             double least = 0.0;
-            push(cost: 0f, leaf: leaf);
+            push(cost: 0f, state: stateOfStart(leaf: leaf));
             while (_heap_count > 0) {
-                float key = pop(leaf: out int current);
+                float key = pop(state: out int current);
                 float now = _cost[current];
                 if (key > now + SAME) {
                     continue;
                 }
-                if (goal.IsGoal(leaf: current)) {
-                    double mark = score.Of(leaf: current, cost: now);
+                int here = current / PARTS;
+                if (goal.IsGoal(leaf: here)) {
+                    double mark = score.Of(leaf: here, cost: now);
                     if (!found || mark < least - SAME) {
                         found = true;
                         least = mark;
-                        goal_leaf = current;
+                        goal_leaf = here;
+                        WayCost = now;
                     }
                 }
-                spread(leaf: current, now: now, goal_x: 0f, goal_z: 0f, use_goal: false);
+                spread(state: current, now: now, goal_x: 0f, goal_z: 0f, use_goal: false);
             }
             return found;
         }
@@ -237,10 +287,18 @@ namespace Modio.Core.Route {
                 _round = 1;
             }
             _heap_count = 0;
-            _cost[start] = 0f;
-            _round_of[start] = _round;
-            _before[start] = NO_BEFORE;
             return true;
+        }
+
+        // The state of the start leaf, with the cost 0: its part is the part of the heading of the body (0 when there is none).
+        int stateOfStart(int leaf) {
+            float heading = Heading;
+            int state = (leaf * PARTS) + (float.IsNaN(heading) ? 0 : partOf(bearing: heading));
+            _cost[state] = 0f;
+            _round_of[state] = _round;
+            _before[state] = NO_BEFORE;
+            _bearing[state] = heading;
+            return state;
         }
 
         // The straight cost from the place of a leaf to the goal point.
@@ -279,44 +337,57 @@ namespace Modio.Core.Route {
             return kept;
         }
 
-        // Looks at the steps from a leaf, and puts in the heap each leaf that is reached by a lower cost.
-        void spread(int leaf, float now, float goal_x, float goal_z, bool use_goal) {
+        // Looks at the steps from a state, and puts in the heap each state that is reached by a lower cost. A turn over Walk.RUN_OFF
+        // into a step is paid for (13.22): the bearing of the step is read from the place to stand at in both leaves, and a step with
+        // no length keeps the bearing before it.
+        void spread(int state, float now, float goal_x, float goal_z, bool use_goal) {
+            int leaf = state / PARTS;
             int count = _ways.Steps(leaf: leaf, steps: _steps, costs: _costs);
             count = feel(count: count, leaf: leaf);
+            _tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z);
+            float held = _bearing[state];
             for (int at = 0; at < count; at++) {
                 Step step = _steps[at];
                 int next = step.Leaf;
-                float total = now + _costs[at];
-                if (_round_of[next] == _round && _cost[next] <= total) {
+                _tree.Stand(leaf: next, x: out float to_x, z: out float to_z);
+                float bearing = held;
+                if (Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z) >= NO_LENGTH) {
+                    bearing = Flat.Bearing(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
+                }
+                float turn = float.IsNaN(held) || float.IsNaN(bearing) ? 0f : Turn(degrees: Flat.Turn(from: held, to: bearing));
+                float total = now + _costs[at] + turn;
+                int next_state = (next * PARTS) + (float.IsNaN(bearing) ? 0 : partOf(bearing: bearing));
+                if (_round_of[next_state] == _round && _cost[next_state] <= total) {
                     continue;
                 }
-                _cost[next] = total;
-                _round_of[next] = _round;
-                _before[next] = leaf;
-                _move[next] = (byte)step.Move;
-                _length[next] = step.Length;
-                push(cost: use_goal ? total + farFrom(leaf: next, goal_x: goal_x, goal_z: goal_z) : total, leaf: next);
+                _cost[next_state] = total;
+                _round_of[next_state] = _round;
+                _before[next_state] = state;
+                _move[next_state] = (byte)step.Move;
+                _length[next_state] = step.Length;
+                _bearing[next_state] = bearing;
+                push(cost: use_goal ? total + farFrom(leaf: next, goal_x: goal_x, goal_z: goal_z) : total, state: next_state);
             }
         }
 
-        // Puts in the list the steps from the start to the leaf, in order.
-        void collect(int leaf, List<Step> way) {
-            int at = leaf;
+        // Puts in the list the steps from the start to the state, in order.
+        void collect(int state, List<Step> way) {
+            int at = state;
             while (_before[at] != NO_BEFORE) {
-                way.Add(new Step(move: (CellMove)_move[at], leaf: at, length: _length[at]));
+                way.Add(new Step(move: (CellMove)_move[at], leaf: at / PARTS, length: _length[at]));
                 at = _before[at];
             }
             way.Reverse();
         }
 
-        // Puts a leaf in the heap, with its cost.
-        void push(float cost, int leaf) {
+        // Puts a state in the heap, with its cost.
+        void push(float cost, int state) {
             if (_heap_count == _heap_cost.Length) {
                 System.Array.Resize(array: ref _heap_cost, newSize: _heap_cost.Length * 2);
-                System.Array.Resize(array: ref _heap_leaf, newSize: _heap_leaf.Length * 2);
+                System.Array.Resize(array: ref _heap_state, newSize: _heap_state.Length * 2);
             }
             _heap_cost[_heap_count] = cost;
-            _heap_leaf[_heap_count] = leaf;
+            _heap_state[_heap_count] = state;
             _heap_count++;
             int at = _heap_count - 1;
             while (at > 0) {
@@ -329,13 +400,13 @@ namespace Modio.Core.Route {
             }
         }
 
-        // Takes out the leaf of the least cost, and gives its cost.
-        float pop(out int leaf) {
+        // Takes out the state of the least cost, and gives its cost.
+        float pop(out int state) {
             float first = _heap_cost[0];
-            leaf = _heap_leaf[0];
+            state = _heap_state[0];
             int last = _heap_count - 1;
             _heap_cost[0] = _heap_cost[last];
-            _heap_leaf[0] = _heap_leaf[last];
+            _heap_state[0] = _heap_state[last];
             _heap_count--;
             int at = 0;
             while (true) {
@@ -360,7 +431,7 @@ namespace Modio.Core.Route {
         // Swaps two places of the heap.
         void exchange(int first, int second) {
             (_heap_cost[first], _heap_cost[second]) = (_heap_cost[second], _heap_cost[first]);
-            (_heap_leaf[first], _heap_leaf[second]) = (_heap_leaf[second], _heap_leaf[first]);
+            (_heap_state[first], _heap_state[second]) = (_heap_state[second], _heap_state[first]);
         }
     }
 }

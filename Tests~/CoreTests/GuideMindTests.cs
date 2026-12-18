@@ -189,6 +189,75 @@ namespace Modio.Tests.Core {
             Assert.That(record.Far, Is.GreaterThan(0f));
         }
 
+        [Test, Description("13.22 step 3: the wish is 1 for the way to Home, with the steps in the way and its cost")]
+        public void Fill_WithTheWayToHome_GivesWishOneWithTheStepsAndTheCost() {
+            Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
+            first(guide: guide);
+            var record = new MoveRecord();
+            guide.Fill(record: ref record);
+            Assert.That(record.Wish, Is.EqualTo(1));
+            Assert.That(record.WishFirst, Is.EqualTo(record.StepCount));
+            Assert.That(record.WishSecond, Is.GreaterThan(0f));
+        }
+
+        [Test, Description("13.22 rule 3: Next gives the heading of the body to the search, so a body facing away from Home has a way that costs more")]
+        public void Fill_FacingAwayFromHome_GivesACostThatIsHigherByTheTurn() {
+            var faced = new MoveRecord();
+            var away = new MoveRecord();
+            Guide ahead = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
+            ahead.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            ahead.Fill(record: ref faced);
+            Guide behind = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
+            behind.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 180f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            behind.Fill(record: ref away);
+            Assert.That(faced.Wish, Is.EqualTo(1));
+            Assert.That(away.Wish, Is.EqualTo(1));
+            Assert.That(away.WishSecond - faced.WishSecond, Is.EqualTo(1.5f).Within(0.01f));
+        }
+
+        [Test, Description("13.22 step 3: the wish is 3 for the trip to an edge")]
+        public void Fill_WithTheTripToAnEdge_GivesWishThree() {
+            Guide guide = firstOver(boxes: TWO_GAPS, way: 2);
+            var record = new MoveRecord();
+            guide.Fill(record: ref record);
+            Assert.That(guide.Note, Does.Contain("trip;"), guide.Note);
+            Assert.That(record.Wish, Is.EqualTo(3));
+            Assert.That(record.WishFirst, Is.GreaterThan(0f));
+            Assert.That(record.WishSecond, Is.GreaterThan(0f));
+        }
+
+        [Test, Description("13.22 step 3: the wish is 4 for the way to a top")]
+        public void Fill_WithTheWayToATop_GivesWishFour() {
+            Guide guide = Build(boxes: BLOCK, mind: wanting(), home_known: true);
+            first(guide: guide);
+            var record = new MoveRecord();
+            guide.Fill(record: ref record);
+            Assert.That(guide.Note, Does.Contain("top;"), guide.Note);
+            Assert.That(record.Wish, Is.EqualTo(4));
+            Assert.That(record.WishSecond, Is.GreaterThan(0f));
+        }
+
+        [Test, Description("13.22 step 3: the wish is 5 with no steps and no cost when there is no way")]
+        public void Fill_WithNoWay_GivesWishFive() {
+            var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
+            var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
+            var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
+            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            var record = new MoveRecord();
+            guide.Fill(record: ref record);
+            Assert.That(record.Wish, Is.EqualTo(5));
+            Assert.That(record.WishFirst + record.WishSecond, Is.EqualTo(0f));
+        }
+
+        [Test, Description("13.22 step 3: before any way is planned the wish is 0")]
+        public void Fill_BeforeAnyWay_GivesWishZero() {
+            Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
+            var record = new MoveRecord { Wish = 7, WishFirst = 1f, WishSecond = 1f };
+            guide.Fill(record: ref record);
+            Assert.That(record.Wish, Is.EqualTo(0));
+            Assert.That(record.WishFirst + record.WishSecond, Is.EqualTo(0f));
+        }
+
         [Test, Description("After a call in the air the walk gave nothing: the part and the code are 0, there is no target and its numbers are 0")]
         public void Fill_WhenTheWalkGaveNothing_HasNoReasonAndNoTarget() {
             Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);

@@ -25,6 +25,9 @@ namespace Modio.Core.Mind {
         /// <summary>The room of a way.</summary>
         const int WAY_ROOM = 512;
 
+        /// <summary>The wish codes of a way that is planned (13.22 step 3): the way to Home, to an edge, the trip to an edge, to a top, and no way.</summary>
+        const int WISH_HOME = 1, WISH_EDGE = 2, WISH_TRIP = 3, WISH_TOP = 4, WISH_NONE = 5;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -56,6 +59,11 @@ namespace Modio.Core.Mind {
 
         /// <summary>How many calls of the walk there were when the last call of Next began.</summary>
         int _calls_before;
+
+        /// <summary>The wish of the way planned last: the code, the steps in the way and its cost in seconds.</summary>
+        int _wish;
+
+        float _wish_first, _wish_second;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -146,7 +154,7 @@ namespace Modio.Core.Mind {
 
         /// <summary>
         /// Puts what the last call of Next did into a record of the log (docs/npc_log_spec.md 3): the walk, the step and the target.
-        /// The code is 0 for a frame in which the walk gave no buttons. The wish is left as it is: this role has no table of wishes yet.
+        /// The code is 0 for a frame in which the walk gave no buttons. The wish is the one of the way that was planned last (13.22 step 3).
         /// </summary>
         public void Fill(ref MoveRecord record) {
             bool gave = _walk.Calls != _calls_before;
@@ -166,6 +174,9 @@ namespace Modio.Core.Mind {
             record.Leaf = _walking ? _want : 0;
             record.Far = _walking ? _walk.Far : 0f;
             record.Turn = _walking ? _walk.Off : 0f;
+            record.Wish = _wish;
+            record.WishFirst = _wish_first;
+            record.WishSecond = _wish_second;
         }
 
         /// <summary>The buttons to hold at this frame, from the state of the body.</summary>
@@ -173,6 +184,7 @@ namespace Modio.Core.Mind {
             _calls_before = _walk.Calls;
             _trail.Note.Clear();
             _trail.Heading = heading;
+            _search.Heading = heading;
             StubMind? mind = Mind;
             if (mind is not null) {
                 useMind(mind: mind, time: time);
@@ -225,9 +237,23 @@ namespace Modio.Core.Mind {
                 float goal_x = _trail.HomeX, goal_z = _trail.HomeZ;
                 if (!to_edge) {
                     if (_search.Find(leaf: leaf, goal_x: _trail.HomeX, goal_z: _trail.HomeZ, way: _way)) {
-                        if (_trail.Known is not null && !(_tops.Wants && _tops.Trip(leaf: leaf, way: _way))) {
-                            tripToEdge(leaf: leaf);
+                        int wish = WISH_HOME;
+                        float home_cost = _search.WayCost;
+                        float cost = home_cost;
+                        if (_trail.Known is not null) {
+                            if (_tops.Wants && _tops.Trip(leaf: leaf, way: _way)) {
+                                wish = WISH_TOP;
+                                cost = _search.WayCost;
+                            } else {
+                                int trips = _trips;
+                                tripToEdge(leaf: leaf);
+                                if (_trips != trips) {
+                                    wish = WISH_TRIP;
+                                    cost = _search.WayCost;
+                                }
+                            }
                         }
+                        wishOf(code: wish, cost: cost);
                     } else if (_trail.Known is not null) {
                         to_edge = true;
                     } else {
@@ -251,10 +277,12 @@ namespace Modio.Core.Mind {
                     _tree.Stand(leaf: _edges.SeekLeaf, x: out goal_x, z: out goal_z);
                     if (!_search.Find(leaf: leaf, goal_x: goal_x, goal_z: goal_z, way: _way)) {
                         _trail.Blocked.Set(leaf: _edges.SeekLeaf);
+                        wishOf(code: WISH_NONE, cost: 0f);
                         _trail.Note.Write(text: "no way to the edge leaf ");
                         _trail.Note.Put(value: _edges.SeekLeaf);
                         return WalkButtons.None;
                     }
+                    wishOf(code: _tops.Picked ? WISH_TOP : WISH_EDGE, cost: _search.WayCost);
                     _tops.PutTop();
                 }
                 _waited = false;
@@ -357,9 +385,17 @@ namespace Modio.Core.Mind {
             _trail.Note.Write(text: "trip; ");
         }
 
+        /// <summary>The wish of the way that is planned now (13.22 step 3): the code, the steps in the way and its cost in seconds.</summary>
+        void wishOf(int code, float cost) {
+            _wish = code;
+            _wish_first = code == WISH_NONE ? 0f : _way.Count;
+            _wish_second = cost;
+        }
+
         /// <summary>The guide ends with no way: the note says so and holds the counts, so that the cause can be read.</summary>
         WalkButtons endNoWay(int leaf) {
             Ended = true;
+            wishOf(code: WISH_NONE, cost: 0f);
             _trail.Note.Write(text: "no way from leaf ");
             _trail.Note.Put(value: leaf);
             _edges.PutEnd();

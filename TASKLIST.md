@@ -126,7 +126,7 @@ change in as a commit.
 + [ ] TASK-120 [PHASE-06]: Make the tree, the route and the panels work with boxes that move
 + [x] TASK-121 [PHASE-06]: Cut the two parts that are over 400 lines, `Tree` and `Walk`, and write the limit in 13.13 (closed: turned down by the master, 2026-12-18)
 + [ ] TASK-122 [PHASE-06]: Make the body turn only at rest, with a guard in the code (13.19)
-+ [ ] TASK-123 [PHASE-06]: Put the flat sums (distance, direction, turn, off the line) in one part, `Flat` (13.20)
++ [x] TASK-123 [PHASE-06]: Put the flat sums (distance, direction, turn, off the line) in one part, `Flat` (13.20)
 + [ ] TASK-124 [PHASE-06]: Write the full log of an NPC frame by frame, with the reason of each button (`docs/npc_log_spec.md`)
 + [ ] TASK-125 [PHASE-06]: Put the cost of a turn in the search, so that the body turns less at rest (13.22)
 
@@ -4498,11 +4498,11 @@ Step (2026-12-18). With RUN_OFF at 10 degrees, 3 old cell guide tests fall off a
 
 ### TASK-123
 
-Spec: `docs/modio_spec.md` 13.20. Written on 2026-12-18 at the order of the master (the same sum is not to be written again at each change). The master said GO on 2026-12-18. Steps 1 and 2 of its order are done (`Flat`, `FlatTests` with 17 cases, and `Runs` calls `Flat`; all the tests pass).
+Spec: `docs/modio_spec.md` 13.20. Written on 2026-12-18 at the order of the master (the same sum is not to be written again at each change). The master said GO on 2026-12-18. All the steps of its order are done on 2026-12-19 (`Flat` with 17 cases, then `Runs`, `Walk`, `Ways` and `Edges` call `Flat`; `Turns.cs` is gone; a Convention test, `FlatSumConventionTests`, fails on `Math.Sqrt` and `Math.Atan2` in `Route` and `Mind`; all the tests pass).
 
 Why: the distance is written in 8 places, the direction in 3, the turn in 2, the line and the side in 3, and the work to come (a cost for a turn, a floor check on a straight line, no stop at a corner) needs all of them.
 
-To do: `Walk`, `Ways` and `Edges` call `Flat`, `Turns.cs` goes, and a Convention test fails on `Math.Sqrt` and `Math.Atan2` in `Route` and `Mind`. An angle of exactly 180 or -180 keeps its sign (the master said that a turn that is always to the right is not wanted). No value and no order of steps changes.
+Done. An angle of exactly 180 or -180 keeps its sign (the master said that a turn that is always to the right is not wanted). No value and no order of steps changes.
 
 ### TASK-124
 
@@ -4516,8 +4516,10 @@ The symbol is set by `Runtime/csc.rsp` (the master chose it). Done on the PC on 
 
 ### TASK-125
 
-Spec: `docs/modio_spec.md` 13.22. Written on 2026-12-18 after the first real run with the log of TASK-124. The master said GO for the spec, and that the work is to make no garbage. No code is written for it.
+Spec: `docs/modio_spec.md` 13.22. Written on 2026-12-18 after the first real run with the log of TASK-124. The master said GO for the spec, and that the work is to make no garbage. The code was written on 2026-12-19 (the master said "all the recommended, in one go").
+
+Done on the desk: `Search` has the states (a leaf and a part of 45 degrees), `Search.Heading`, `Search.Turn` (the cost of a turn, with `Walk.RUN_OFF` and `Walk.TURN_SPEED` made public) and `Search.WayCost` (the cost of the way found); `Guide.Next` gives the heading to the search; `Guide.Fill` gives the wish (1 to 5, the steps and the cost). `SearchTurnTests` has 18 cases and `GuideMindTests` 6 more; the old tests pass with no change, and the tests of the garbage read 0 bytes.
 
 Why: in `Level_2` the body spent 14.09 of 29.7 seconds (47%) at rest to turn, and 6.3 seconds in 5 turns of 130 degrees or more. The search does not know that a turn costs time.
 
-To do, in this order: `Flat` (TASK-123, steps 1 and 2), the tests of 13.22 (RED), `Search` with the states and `Search.Heading`, the wish of `Guide.Fill`, then the same run on the PC with the numbers beside the old ones.
+To do: the same run on the PC (`Level_2` and `Level_3`, three runs each) with the numbers beside the old ones: 14.09 s (47%) at rest to turn and 5 turns of 130 degrees or more (6.3 s).
