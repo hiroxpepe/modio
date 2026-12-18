@@ -3,6 +3,8 @@
 
 #nullable enable
 
+using Modio.Core.World;
+
 namespace Modio.Core.Route {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // public Classes
@@ -209,18 +211,6 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        // The turn from one way to another, in degrees, from -180 to 180.
-        static float turnOf(float from, float to) {
-            float turn = (to - from) % 360f;
-            if (turn > 180f) {
-                turn -= 360f;
-            }
-            if (turn < -180f) {
-                turn += 360f;
-            }
-            return turn;
-        }
-
         // The number of a kind of move in the log: 1 run, 2 jump, 3 climb, 4 drop.
         static int kindOf(CellMove move) {
             switch (move) {
@@ -244,8 +234,7 @@ namespace Modio.Core.Route {
         WalkButtons buttons(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             moved(x: x, y: y, z: z, time: time);
             Stopped = (float)(time - _mark_time);
-            float gone_x = x - _from_x, gone_z = z - _from_z;
-            Gone = (float)System.Math.Sqrt((gone_x * gone_x) + (gone_z * gone_z));
+            Gone = Flat.Distance(from_x: _from_x, from_z: _from_z, to_x: x, to_z: z);
             if (Done || Failed) {
                 return give(code: 1, held: WalkButtons.None, value: 0f, limit: 0f);
             }
@@ -255,9 +244,9 @@ namespace Modio.Core.Route {
             }
             _heading = heading;
             float to_x = _target_x - x, to_z = _target_z - z;
-            float far = (float)System.Math.Sqrt((to_x * to_x) + (to_z * to_z));
+            float far = Flat.Distance(from_x: x, from_z: z, to_x: _target_x, to_z: _target_z);
             bool past = ((_target_x - _line_x) * to_x) + ((_target_z - _line_z) * to_z) <= 0f;
-            float turn = far > 0.01f ? turnOf(from: heading, to: (float)(System.Math.Atan2(to_x, to_z) * 180.0 / System.Math.PI)) : 0f;
+            float turn = far > 0.01f ? Flat.Turn(from: heading, to: Flat.Bearing(from_x: x, from_z: z, to_x: _target_x, to_z: _target_z)) : 0f;
             Far = far;
             Off = turn;
             if (_phase == Phase.Rest) {
@@ -357,15 +346,15 @@ namespace Modio.Core.Route {
             if (_go_on) {
                 // The body keeps to the line of the step: it turns to a place past the target, on that line.
                 float line_x = _target_x - _line_x, line_z = _target_z - _line_z;
-                float line = (float)System.Math.Sqrt((line_x * line_x) + (line_z * line_z));
+                float line = Flat.Distance(from_x: _line_x, from_z: _line_z, to_x: _target_x, to_z: _target_z);
                 if (line < 0.01f) {
                     Done = true;
                     return give(code: 7, held: WalkButtons.Run | WalkButtons.Up, value: line, limit: 0.01f);
                 }
-                float along = (((_target_x - x) * line_x) + ((_target_z - z) * line_z)) / line;
+                float along = Flat.Along(from_x: x, from_z: z, line_x: line_x, line_z: line_z, x: _target_x, z: _target_z);
                 Done = along <= GO_ON_NEAR;
-                float on_x = _target_x + (line_x / line * LOOK_ON) - x, on_z = _target_z + (line_z / line * LOOK_ON) - z;
-                float off_line = turnOf(from: _heading, to: (float)(System.Math.Atan2(on_x, on_z) * 180.0 / System.Math.PI));
+                float on_x = _target_x + (line_x / line * LOOK_ON), on_z = _target_z + (line_z / line * LOOK_ON);
+                float off_line = Flat.Turn(from: _heading, to: Flat.Bearing(from_x: x, from_z: z, to_x: on_x, to_z: on_z));
                 if (!Done && System.Math.Abs(off_line) > RUN_OFF) {
                     _go_on = false;
                     _turning = true;

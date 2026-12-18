@@ -3,6 +3,7 @@
 
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -70,6 +71,20 @@ namespace Modio.Tests.Core {
             Assert.That(WalkTests.begin(move: CellMove.Jump, k: 0, j: 1, stand: 0f, cells: 1, go_on: false).Kind, Is.EqualTo(2));
             Assert.That(WalkTests.begin(move: CellMove.Climb, k: 1, j: 1, stand: 1f, cells: 0, go_on: false).Kind, Is.EqualTo(3));
             Assert.That(WalkTests.begin(move: CellMove.Drop, k: -1, j: 1, stand: -1f, cells: 0, go_on: false).Kind, Is.EqualTo(4));
+        }
+
+        [Test, Description("Two thousand calls of every kind of step take no memory")]
+        public void Next_ManyCalls_MakeNoGarbage() {
+            CellMove[] moves = { CellMove.Run, CellMove.Jump, CellMove.Climb, CellMove.Drop };
+            foreach (CellMove move in moves) {
+                Walk walk = WalkTests.begin(move: move, k: move == CellMove.Climb ? 1 : 0, j: 3, stand: 0f, cells: 3, go_on: move == CellMove.Run);
+                walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 3f, speed_up: 0f, grounded: true, time: 0.01);
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int n = 0; n < 2000; n++) {
+                    walk.Next(x: 0.5f + (n % 5 * 0.01f), y: 0.055f + (n % 3 * 0.1f), z: 0.5f + (n * 0.001f), heading: n % 360, speed: n % 4, speed_up: (n % 7) - 3, grounded: n % 2 == 0, time: 0.02 + (n * 0.002));
+                }
+                Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L), move.ToString());
+            }
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
