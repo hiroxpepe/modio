@@ -3464,3 +3464,60 @@ Not in this round, and each needs a spec of its own before any work: a cost for 
 ### 13.21 The full log of the moves (2026-12-18)
 
 The log of 13.17 is taken in the own spec `docs/npc_log_spec.md` (the master said on 2026-12-18 that it is to be written by itself, for every check from now on, and that it is to hold many NPCs of many roles with no goal in it). That spec takes the place of rows 1 and 2 of 13.17; the rest of 13.17 stays until the work of that spec is done.
+
+### 13.22 The cost of a turn in the search (2026-12-18)
+
+The log of the real run of `Level_2` (2026-12-18, 29.7 seconds, 3301 frames, `docs/npc_log_spec.md`) shows where the time goes. The master said "GO, zeroGC": the part is to be specified now, and it is to make no garbage.
+
+| No. | What was read | Number |
+| --- | --- | --- |
+| 1 | Time at rest to turn (`W06`) | 14.09 s of 29.7 s: 47%, in 33 turns (Level_3 on 2026-12-17: 37%). |
+| 2 | Turns of 130 degrees or more | 5 turns, 6.3 s: 21% of the run (173, 172, 175, 137 and 106 degrees). |
+| 3 | Time of a turn | 172 degrees in 1.43 s: 1 second for 120 degrees, as in 11.5 row 1. |
+| 4 | Cost of running 1 m | `Ways.RUN_COST` is 0.28: a run of 1 m is 0.28 of a second at about 3.6 m/s (the mean speed read in the log of the run was 3.96 m/s). The costs of the search are seconds. |
+| 5 | What the search does not know | The cost of a way is the length of its steps only. A way with turns and a way with none, of the same length, cost the same, and the way is made from the middles of the leaves, which are not on a line. So a turn is paid for in the real run and not in the search. |
+
+#### The rule
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The cost | A turn of more than `RUN_OFF` (10 degrees, 13.19) between a step and the step before it (or the heading of the body, for the first step) costs the degrees divided by `TURN_SPEED` (120 degrees a second), in seconds. A turn of `RUN_OFF` or less costs 0: it is made while running. 180 degrees costs 1.5. |
+| 2 | Where it is added | In `Search.spread`: the cost of a step is its own cost plus the cost of the turn into it. `Find`, `Best` and `Nearest` all use it, so the choice of the goal (the nearest edge, the best edge, the top) also feels the turn: a goal behind the body costs more than a goal ahead of it. |
+| 3 | The start | `Search.Heading` (degrees, a property like `Doors` and `Seed`) is the heading of the body. `Guide.Next` sets it once for each call. When it is not a number (the value at the start), the first step costs no turn: the search is as it is today. |
+| 4 | The state | A state is a leaf and the part of 45 degrees (8 parts) that the step into it points to. A leaf can so be reached from two sides with two costs, and the cheaper one on each side is kept. The turn is read from the exact bearing of the step that came in, stored for each state (a float), so that a bearing of 20 degrees and one of 40 degrees in one part are not taken as the same. |
+| 5 | The bearing of a step | From the place to stand at in the leaf the step leaves to the place to stand at in the leaf it enters, by `Flat.Bearing` (13.20). A step with no length across and ahead (a climb or a drop straight) keeps the bearing before it, so it costs no turn. |
+| 6 | The doors | The cost of a turn is not changed by the doors or the seed in this round: the doors are about fear and fatigue, and no number says how they change a turn. |
+| 7 | The guess | The straight cost to the goal (`farFrom`) stays the same, and it is still never over the real cost, since a turn costs 0 or more. |
+| 8 | Zero garbage | All the memory is made in the constructor, one place for each state (the leaf room times 8) for the cost, the round, the leaf before, the part before, the move, the length and the bearing. No list, no string, no box. A test reads the bytes taken by 100 searches after the first one with `GC.GetAllocatedBytesForCurrentThread`: 0. |
+| 9 | What is not in this round | The joins of `Runs.Join` (a floor check with a wider room than 0.1 m); a corner taken with no stop; the targets that are very near after a landing (rows 4 and 5 of the table below). Each needs its own spec. |
+
+#### The turns that are not of the search
+
+| No. | Turn in the log | What is known | What is not known |
+| --- | --- | --- | --- |
+| 1 | 173 and 172 degrees at 5.89 s and 11.91 s | A way ended (step 11 of 11), and the new way began with a run of 3 to 4 m to a place behind the body. | Why that goal was taken. The rule 2 above makes a goal behind cost 1.5 s more, which may or may not change the choice: it is read on the PC. |
+| 2 | 137 and 175 degrees at 21.1 s and 22.4 s | After a jump the body turned for a target 0.7 m away, and then for another 0.64 m away: 2.6 s for 0.6 m. | Which way and which goal gave these targets. The log has no field for it yet (step 3 of the order). |
+
+#### The order of the work
+
+| No. | Step | Done when |
+| --- | --- | --- |
+| 1 | `Flat` and its tests (13.20, steps 1 and 2 of its order: `Flat`, then `Runs`), since the rule 5 uses `Flat.Bearing`. | the tests pass |
+| 2 | The tests of the next section (RED), then `Search` with the states and `Search.Heading` (GREEN). | all the tests pass, the old ones with no change |
+| 3 | `Guide.Next` sets `Search.Heading`; `Guide.Fill` gives the wish (a number and two values) for the way chosen: 1 way to Home, 2 way to an edge, 3 trip to an edge, 4 way to a top, 5 no way; the values are the steps in the way and its cost. | the tests pass |
+| 4 | The run on the PC: `Level_2` and `Level_3`, three runs each, read from the log: the time at rest to turn, the turns of 130 degrees or more, the falls and the clears. Before: 14.09 s (47%) and 5 turns (6.3 s) in `Level_2`. | the numbers are put in the task list, with the old ones beside them |
+
+#### The tests
+
+| No. | Test | Expected |
+| --- | --- | --- |
+| 1 | No heading (not a number) on every floor of the tests of `Search` | the same ways and the same costs as before (all the old tests pass with no change) |
+| 2 | A straight way between two walls, the body facing along it | the cost is the length cost only: no turn |
+| 3 | A way of 2 turns of 90 degrees and a way of 1 turn of 90 degrees, the same length | the way of 1 turn is taken, and its cost is the length cost plus 0.75 |
+| 4 | A way of 12 m with a turn of 9 degrees, and a way of 12.1 m with no turn | the first is taken: 9 degrees costs 0 |
+| 5 | The same body with the goal ahead at 5 m and the goal behind at 4.5 m, heading to the first (`Nearest`) | the goal ahead is taken; with no heading the one behind is taken, as today |
+| 6 | The body facing away from the only way | the first step costs 1.5 more than with the body facing it, at 180 degrees, and -180 and 180 cost the same |
+| 7 | A leaf reached from two sides | the cheaper of the two costs on each side is kept, and the way read back is the way that was counted |
+| 8 | The levels of the desk (`DeskLevel`, 1 to 3) with every edge way | the body still gets to Home as in the tests that pass today |
+| 9 | 100 searches after the first | 0 bytes of garbage |
+| 10 | Each new test | under 100 ms, with data made by the test |

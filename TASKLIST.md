@@ -128,6 +128,7 @@ change in as a commit.
 + [ ] TASK-122 [PHASE-06]: Make the body turn only at rest, with a guard in the code (13.19)
 + [ ] TASK-123 [PHASE-06]: Put the flat sums (distance, direction, turn, off the line) in one part, `Flat` (13.20)
 + [ ] TASK-124 [PHASE-06]: Write the full log of an NPC frame by frame, with the reason of each button (`docs/npc_log_spec.md`)
++ [ ] TASK-125 [PHASE-06]: Put the cost of a turn in the search, so that the body turns less at rest (13.22)
 
 ## Detail
 
@@ -4511,4 +4512,12 @@ Why: the log of 2026-12-17 (13.17) writes one line for 5 frames and does not say
 
 Done on the desk (all tests pass): `MoveRecord`, the ring and the text in `MoveLog` (13 tests), the 25 codes in `Walk` (`WalkWhyTests`, 28 cases), `Guide.Fill` (2 tests), and the call and the file in `CellWalkEdge` (it builds with and without the symbol `MODIO_MOVE_LOG`, and the ring is made only with the symbol).
 
-The symbol is set by `Runtime/csc.rsp` (the master chose it). To do: the first run on the PC (the time of a frame with and without the log, and the file in the answer). The buttons of the look round that `Edges` gives have no code yet: that part needs a letter and a table of its own.
+The symbol is set by `Runtime/csc.rsp` (the master chose it). Done on the PC on 2026-12-18: the first run of `Level_2` (3301 records, 369 lines in the answer, no line taken out). To do: the time of a frame with the log off, to put beside 9.0 ms with it on. The buttons of the look round that `Edges` gives have no code yet: that part needs a letter and a table of its own.
+
+### TASK-125
+
+Spec: `docs/modio_spec.md` 13.22. Written on 2026-12-18 after the first real run with the log of TASK-124. The master said GO for the spec, and that the work is to make no garbage. No code is written for it.
+
+Why: in `Level_2` the body spent 14.09 of 29.7 seconds (47%) at rest to turn, and 6.3 seconds in 5 turns of 130 degrees or more. The search does not know that a turn costs time.
+
+To do, in this order: `Flat` (TASK-123, steps 1 and 2), the tests of 13.22 (RED), `Search` with the states and `Search.Heading`, the wish of `Guide.Fill`, then the same run on the PC with the numbers beside the old ones.
