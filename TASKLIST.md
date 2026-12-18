@@ -4516,6 +4516,8 @@ The symbol is set by `Runtime/csc.rsp` (the master chose it). Done on the PC on 
 
 The log of a whole play (`docs/npc_log_spec.md` 14; the master said GO zeroGC on 2026-12-19, after the log of `Level_3` kept only 91 records of a fall at 12.4 seconds): `MoveLogs` keeps one log from the start of the play, the NPC has one number in every life, the file has the time in its name, and each record has the speed across and ahead, the piece stood on, the pieces against, and a mark for a fall. The tests are `MoveLogsTests` (5) and the line of `MoveLogTests`; the build is made with and without the symbol. To do on the PC: a run of `Level_3` that falls, and the file read to its end.
 
+The place of the body to the level (`docs/npc_log_spec.md` 15; GO zeroGC on 2026-12-19 after the fall of `Level_3` at 9.55 seconds, which the log could not tie to a box): `MoveWorld` gives the box under the body, the four edges and the way to the edge; the head of the file lists every box with its id; each record has the known boxes and the floor leaf near the feet. The tests are `MoveWorldTests` (8) and the line of `MoveLogTests`. The fall itself was read from the log of 2026-12-19: the body landed from a jump with a speed of 4.9 on a top and went off its edge 1.4 on, with `W03` (no button) the whole time.
+
 ### TASK-125
 
 Spec: `docs/modio_spec.md` 13.22. Written on 2026-12-18 after the first real run with the log of TASK-124. The master said GO for the spec, and that the work is to make no garbage. The code was written on 2026-12-19 (the master said "all the recommended, in one go").

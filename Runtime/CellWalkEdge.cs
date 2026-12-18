@@ -46,6 +46,9 @@ namespace Modio.Runtime {
         /// <summary>The number of the NPC in the log: the same in every life, so that the log of the play goes on when the NPC is made again.</summary>
         const int NPC_HOME = 1;
 
+        /// <summary>How far under the feet the leaf is that the log tells as seen or not.</summary>
+        const float FEET_UNDER = 0.1f;
+
         /// <summary>The folder of the logs, under the folder of the project.</summary>
         const string LOG_FOLDER = "Logs";
 
@@ -104,6 +107,12 @@ namespace Modio.Runtime {
         /// <summary>True when the last look of the eye was with the look down, for the debug view (§11.7.15).</summary>
         bool _view_down;
 
+        /// <summary>The boxes of the level with their ids, for the place of the body to the box under it in the log.</summary>
+        MoveWorld? _under;
+
+        /// <summary>The joins over the known tree, to tell which floor leaf is near the feet in the log.</summary>
+        Joins? _feet_joins;
+
         /// <summary>How many falls of the run the log has seen. It is static, so that a new life does not forget it.</summary>
         static int _falls_seen;
 
@@ -160,6 +169,7 @@ namespace Modio.Runtime {
 
         void Start() {
             var boxes = new List<float[]>();
+            var ids = new List<int>();
             foreach (Collider collider in FindObjectsByType<Collider>(FindObjectsSortMode.None)) {
                 string name = collider.gameObject.name;
                 if (collider.isTrigger || !(name.StartsWith("Ground") || name.StartsWith("Block"))) {
@@ -168,6 +178,7 @@ namespace Modio.Runtime {
                 Vector3 low = collider.bounds.min;
                 Vector3 high = collider.bounds.max;
                 boxes.Add(new[] { (low.x + high.x) / 2f, low.y, (low.z + high.z) / 2f, high.x - low.x, high.y - low.y, high.z - low.z });
+                ids.Add(collider.gameObject.GetInstanceID());
             }
             var table = new float[boxes.Count, 6];
             for (int n = 0; n < boxes.Count; n++) {
@@ -187,6 +198,11 @@ namespace Modio.Runtime {
             _world = new LeafWorld(boxes: table);
             _guide = _world.Guide;
             _guide.Mind = SharedMind.Begin(clock: System.DateTime.UtcNow.Ticks);
+            _feet_joins = new Joins(tree: _world.Know.Map);
+            _under = new MoveWorld(boxes: table, ids: ids.ToArray());
+            if (_moves != null) {
+                _moves.World = _under;
+            }
         }
 
         void Update() {
@@ -280,6 +296,14 @@ namespace Modio.Runtime {
                 Event = fellNow() ? MoveRecord.EVENT_FELL : 0,
                 Given = given, Taken = takenOf()
             };
+            float feet = place.y - Guide.FEET;
+            _under?.Fill(record: ref record, standing: record.Standing, x: place.x, feet: feet, z: place.z, across_speed: speed.x, ahead_speed: speed.z);
+            if (_world != null && _feet_joins != null) {
+                int leaf = _feet_joins.NearFloor(x: place.x, feet: feet, z: place.z);
+                record.KnownBoxes = _world.Know.BoxCount;
+                record.FeetLeaf = leaf == Tree.NO_LEAF ? -1 : leaf;
+                record.FeetSeen = _world.Know.Seen.IsSeen(leaf: _world.Know.Truth.Find(x: place.x, y: feet - FEET_UNDER, z: place.z)) ? 1 : 0;
+            }
             _guide!.Fill(record: ref record);
             return record;
         }

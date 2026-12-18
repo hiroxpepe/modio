@@ -82,6 +82,9 @@ namespace Modio.Core.Route {
         /// <summary>How many NPCs are watched.</summary>
         public int Watching => _watched;
 
+        /// <summary>The boxes of the level, put in the head of the file; null when none.</summary>
+        public MoveWorld? World { get; set; }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -145,7 +148,9 @@ namespace Modio.Core.Route {
         /// The caller says whether its build has the symbol of the log, for the head.
         /// </summary>
         public string ToText(bool symbol) {
-            int per = (_count + BODY_LINES - 1) / BODY_LINES;
+            bool boxes = World != null && World.Count > 0;
+            int room = boxes ? BODY_LINES - 1 : BODY_LINES;
+            int per = (_count + room - 1) / room;
             if (per < 1) {
                 per = 1;
             }
@@ -159,6 +164,19 @@ namespace Modio.Core.Route {
                 text.Append(_watched_role[at]);
             }
             text.Append(" symbol=").Append(symbol ? "on" : "off").Append('\n');
+            if (boxes) {
+                text.Append("boxes ").Append(World!.Count);
+                for (int at = 0; at < World.Count; at++) {
+                    text.Append(JOIN).Append(World.IDAt(index: at)).Append(':');
+                    for (int part = 0; part < 6; part++) {
+                        if (part > 0) {
+                            text.Append(',');
+                        }
+                        number(text: text, value: World.NumberAt(index: at, part: part), places: 3);
+                    }
+                }
+                text.Append('\n');
+            }
             int lines = 0;
             for (int index = 0; index < _count; index++) {
                 if (index % per == 0) {
@@ -208,6 +226,11 @@ namespace Modio.Core.Route {
             text.Append(" y"); number(text: text, value: record.SpeedAcross, places: 3); text.Append(','); number(text: text, value: record.SpeedAhead, places: 3);
             text.Append(" z").Append(record.Standing).Append(',').Append(record.Against);
             text.Append(" j").Append(record.Event);
+            text.Append(" q").Append(record.UnderID).Append(','); number(text: text, value: record.UnderGap, places: 3);
+            text.Append(" m"); number(text: text, value: record.EdgeLowAcross, places: 3); text.Append(','); number(text: text, value: record.EdgeHighAcross, places: 3); text.Append(',');
+            number(text: text, value: record.EdgeLowAhead, places: 3); text.Append(','); number(text: text, value: record.EdgeHighAhead, places: 3); text.Append(','); number(text: text, value: record.EdgeAlong, places: 3);
+            text.Append(" K").Append(record.KnownBoxes);
+            text.Append(" L").Append(record.FeetLeaf).Append(',').Append(record.FeetSeen);
         }
 
         // Puts a number with a number of places after the point; a number that is not a number is put as nan.

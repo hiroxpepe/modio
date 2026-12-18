@@ -64,6 +64,36 @@ namespace Modio.Core.Route {
         /// <summary>How many pieces the body is against.</summary>
         public int Against { get; set; }
 
+        /// <summary>The id of the box under the body (the one it stands on, or the one below it in the air); 0 when none.</summary>
+        public int UnderID { get; set; }
+
+        /// <summary>How far the feet are over the top of that box.</summary>
+        public float UnderGap { get; set; }
+
+        /// <summary>How far the body is from the low edge of the top of that box, across (a number under 0 is off the box).</summary>
+        public float EdgeLowAcross { get; set; }
+
+        /// <summary>The same for the high edge, across.</summary>
+        public float EdgeHighAcross { get; set; }
+
+        /// <summary>The same for the low edge, ahead.</summary>
+        public float EdgeLowAhead { get; set; }
+
+        /// <summary>The same for the high edge, ahead.</summary>
+        public float EdgeHighAhead { get; set; }
+
+        /// <summary>How far the body goes on the top of that box in the way of its speed before the edge; -1 when it does not move.</summary>
+        public float EdgeAlong { get; set; }
+
+        /// <summary>How many boxes the NPC knows.</summary>
+        public int KnownBoxes { get; set; }
+
+        /// <summary>The leaf number of the floor near the feet in what is known; -1 when there is none.</summary>
+        public int FeetLeaf { get; set; }
+
+        /// <summary>1 when the leaf under the feet is seen, 0 when it is not.</summary>
+        public int FeetSeen { get; set; }
+
         /// <summary>The event of the frame: 0 none, <see cref="EVENT_FELL"/> when a fall was counted in it.</summary>
         public int Event { get; set; }
 

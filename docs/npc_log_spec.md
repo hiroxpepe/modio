@@ -164,3 +164,13 @@ The master ordered on 2026-12-19: take the log for the whole play. Before this, 
 2. The NPC has the same number in every life, so the 16 places for watched NPCs are not used up by the lives.
 3. The file is `Logs/modio_move_<date>_<time>.log` of the first call, written when the NPC is put out of use and when the guide ends; each write holds all the records, and another play has another file.
 4. New values in each record: `y` the speed across and ahead (the speed up is `u`), `z` the id of the piece stood on and how many pieces the body is against, `j` the event (1 when a fall was counted in that frame).
+
+## 15. The place of the body to the level
+
+The master asked on 2026-12-19: is the place of the body to the objects of the level in the log? It was not (only the id of the piece stood on). The fall of `Level_3` at 9.55 seconds could be read only as the body going off a top that the log did not describe.
+
+1. The head of the file has a second line, `boxes`, with the count and every box of the level as `id:x,y,z,sx,sy,sz` (the base and the size, the same as the boxes of `Start`), joined by ` ; `. The `id` is the id of the piece, the same as `z` of a record. The body of the file has one line less for it.
+2. Each record has the box under the body: the box stood on (by its id), or in the air the box with the highest top not over the feet, within 0.3. `q` is its id and how far the feet are over its top. `m` is the distance of the body to its four edges (low across, high across, low ahead, high ahead; a number under 0 is off the top) and then the way that the body goes on the top in the way of its speed before the edge (-1 when it does not move, 0 when it is off the top).
+3. `K` is how many boxes the NPC knows, and `L` is the floor leaf near the feet in what is known (-1 when there is none) and 1 or 0 for whether the leaf under the feet is seen.
+4. The distance to stop is not in the record: it is the speed squared over twice the slowing, and the slowing is not known to the log. It is read from the speeds of the frames.
+5. The code is in `MoveWorld` (no Unity, no garbage in `Fill`), with the tests of `MoveWorldTests` and of `MoveLogTests`.
