@@ -22,6 +22,20 @@ State on 2026-12-17. Rows 1 to 10 are as of 2026-12-13 unless they say otherwise
 | 12 | Next move | The marks of the NPC stand on the laying cells and stay over the faces of a box when the camera is near (`TASK-119`, seen on the PC on 2026-12-17). Next is the walk of the NPC (`TASK-113`): 9 runs gave 1, 2 and 1 clears, the falls are walks off the edge of a box, and the turns are not smooth (the log of `TASK-118`). Then the boxes that move (`TASK-120`), then `TASK-114` (end the old cell code). The positions of the boxes in the three scenes are set right through the tools of Unity (only positions) when the master is at the PC |
 | 13 | The PC | The modio on the PC is at `78d77f1` (2026-12-17) and Unity has read it with no error in the console. The eye of the leaf world takes 1 to 3 s a level in the tests; its cost in Unity is to be judged in `TASK-113` |
 | 14 | For the master to decide | 13.1: a floor leaf over a top whose edge is not on a line of 1 m has no floor leaf in the band 0.5 to 0.75 m from the edge (level 3, the platform at height 5). The guide works round it by a search for a floor leaf within 1.5 m. The root fix changes 13.1 and many tests (`TASKLIST.md`, "Question for the master"). Not decided. Also not covered by a test: the trip of Goal way 2, and Edge ways 1 to 4 on levels 2 and 3 |
+| 15 | First on the PC (2026-12-18) | The list is in "The first things on the PC" below. Do it in that order the moment the master is home. |
+
+## The first things on the PC
+
+Set on 2026-12-18 by the master. The PC modio is at `78d77f1`; the remote is at `392a746` (the turn only at rest, 13.19).
+
+| No. | Step | What to read |
+| --- | --- | --- |
+| 1 | Pull ask to the PC (`make-run opinio 60 'cd ..\modio & git fetch origin & git reset --hard origin/master & git log -1 & git status -sb'`), then the build group ask (`editor.open` first when Unity is shut) | the log shows `392a746`; no error in the console |
+| 2 | One run of `Level_2` with the MoveLog | At the start the NPC turns round to the back and goes back. Read the first 2 seconds: the target, the heading and the buttons. Guesses, not checked: the first target lies behind; or the body is stopped and `Phase.Back` (`Down`) works |
+| 3 | The same run: the blocks that are not climbed | Did a climb step come into the way (`Ways.climb`)? When it did, did `Walk` end it as stopped and go back? When it did not, which of the tests there (the top over, `RayReaches`, a solid roof, the cost 1.6) failed |
+| 4 | 3 levels, 3 runs each | the share of the time at rest to turn (was 37%), the falls, the clears (was 1/2/1; base 3/2/3) |
+| 5 | Judge by 13.10 (`TASK-113`) | falls at the edge of a box; the turns (`TASK-118`) |
+| 6 | Check `TASK-103` with the code | `TASKLIST.md` says the top of a climb is still to be taken away, and the code in `Ways.cs` shows no top: find which is right |
 
 ## What is settled
 
