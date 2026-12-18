@@ -94,7 +94,7 @@ The file is `Logs/modio_move.log` of the Unity project (a new file for each run)
 
 ## 8. To take it off
 
-One compile symbol `MODIO_MOVE_LOG`. The call that records a frame has `[Conditional("MODIO_MOVE_LOG")]`, so with the symbol not set the call, its arguments and the ring are not in the build at all: no cost and no code. The log is in the files `MoveLog.cs` and `MoveRecord.cs` and in one line in `CellWalkEdge.Update` (the call) and one in `OnDisable` (the writing out). To drop it for good, those two files and the two lines are all that goes. The symbol is put off by taking it out of the list of symbols of the project.
+One compile symbol `MODIO_MOVE_LOG`. The call that records a frame has `[Conditional("MODIO_MOVE_LOG")]`, so with the symbol not set the call, its arguments and the ring are not in the build at all: no cost and no code. The log is in the files `MoveLog.cs` and `MoveRecord.cs` and in one line in `CellWalkEdge.Update` (the call) and one in `OnDisable` (the writing out). To drop it for good, those two files and the two lines are all that goes. The symbol is set by the file `Runtime/csc.rsp` (one line, `-define:MODIO_MOVE_LOG`; the master chose this on 2026-12-18). To put the log off, delete that file and its `.meta`.
 
 ## 9. The tests
 
@@ -129,4 +129,4 @@ The log is read first on the PC, to find the cause of the turn that is not smoot
 
 ## 13. Not decided
 
-How an NPC is set as watched: the first way is a field of `CellWalkEdge` that is set in the scene (it is on at the start); a call from a tool may come later. How the symbol `MODIO_MOVE_LOG` is set in the project. The buttons that `Edges` gives for the look round have no code yet (they are not from `Walk`). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.
+How an NPC is set as watched: the first way is a field of `CellWalkEdge` that is set in the scene (it is on at the start); a call from a tool may come later. The buttons that `Edges` gives for the look round have no code yet (they are not from `Walk`). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.

@@ -4511,4 +4511,4 @@ Why: the log of 2026-12-17 (13.17) writes one line for 5 frames and does not say
 
 Done on the desk (all tests pass): `MoveRecord`, the ring and the text in `MoveLog` (13 tests), the 25 codes in `Walk` (`WalkWhyTests`, 28 cases), `Guide.Fill` (2 tests), and the call and the file in `CellWalkEdge` (it builds with and without the symbol `MODIO_MOVE_LOG`, and the ring is made only with the symbol).
 
-To do: how the symbol is set in the project (not decided; the master is to say), then the first run on the PC (the time of a frame with and without the log, and the file in the answer). The buttons of the look round that `Edges` gives have no code yet: that part needs a letter and a table of its own.
+The symbol is set by `Runtime/csc.rsp` (the master chose it). To do: the first run on the PC (the time of a frame with and without the log, and the file in the answer). The buttons of the look round that `Edges` gives have no code yet: that part needs a letter and a table of its own.
