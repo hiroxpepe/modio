@@ -40,6 +40,12 @@ namespace Modio.Tests.Core {
         /// <summary>The same floor with a block of 1 m on it, that is a top that can be climbed to.</summary>
         static readonly float[,] BLOCK = { { 0f, 0f, 5f, 6f, 1f, 10f }, { 1.5f, 1f, 3.5f, 1f, 1f, 1f } };
 
+        /// <summary>Three floors in a row with a gap of 1.5 m between them: two jumps from the start to Home.</summary>
+        static readonly float[,] TWO_GAPS = { { 0f, 0f, 2.5f, 6f, 1f, 5f }, { 0f, 0f, 9f, 6f, 1f, 5f }, { 0f, 0f, 15.5f, 6f, 1f, 5f } };
+
+        /// <summary>Two floors with a gap of 1.5 m between them, the second one reaching Home: one jump from the start to Home.</summary>
+        static readonly float[,] ONE_GAP = { { 0f, 0f, 2.5f, 6f, 1f, 5f }, { 0f, 0f, 12f, 6f, 1f, 11f } };
+
         /// <summary>A floor 40 m ahead.</summary>
         static readonly float[,] LONG = { { 0f, 0f, 20f, 6f, 1f, 40f } };
 
@@ -141,6 +147,21 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void Next_WithGoalWayTwo_AndTwoJumpsToHome_TakesTheTripToTheEdge() {
+            Guide guide = firstOver(boxes: TWO_GAPS, way: 2);
+            Assert.That(guide.GoalWay, Is.EqualTo(2));
+            Assert.That(guide.Note, Does.Contain("trip;"), guide.Note);
+        }
+
+        [Test]
+        public void Next_WithGoalWayTwo_AndOneJumpToHome_DoesNotTakeTheTrip() {
+            Guide guide = firstOver(boxes: ONE_GAP, way: 2);
+            Assert.That(guide.GoalWay, Is.EqualTo(2));
+            Assert.That(guide.Note, Does.Contain("way "), guide.Note);
+            Assert.That(guide.Note, Does.Not.Contain("trip;"), guide.Note);
+        }
+
+        [Test]
         public void Next_WithThePlainWay_HomeFar_GoesToHomeAndNotToAnEdge() {
             Known know = Make(boxes: LONG);
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
@@ -192,6 +213,12 @@ namespace Modio.Tests.Core {
             walk(number: number, home_feet: home_feet, seed: seedFor(point: Habit.EDGE, ways: Habit.EDGE_WAYS, way: edge_way));
         }
 
+        [TestCase(2, -5f, 1), TestCase(2, -5f, 2), TestCase(2, -5f, 3), TestCase(2, -5f, 4), TestCase(3, 5f, 1), TestCase(3, 5f, 2), TestCase(3, 5f, 3), TestCase(3, 5f, 4)]
+        [Description("Levels 2 and 3 are walked with a mind whose edge way is 1 to 4, from an empty known tree")]
+        public void Next_OnTheHigherLevels_WithEachEdgeWay_GetsToHome(int number, float home_feet, int edge_way) {
+            walk(number: number, home_feet: home_feet, seed: seedFor(point: Habit.EDGE, ways: Habit.EDGE_WAYS, way: edge_way));
+        }
+
         [TestCase(2, -5f), TestCase(3, 5f)]
         [Description("Levels 2 and 3 are walked with a mind that has a look way and an edge way")]
         public void Next_OnTheHigherLevels_WithAHabit_GetsToHome(int number, float home_feet) {
@@ -239,6 +266,16 @@ namespace Modio.Tests.Core {
                 }
             }
             throw new InvalidOperationException("no seed gives the way " + way);
+        }
+
+        /// <summary>The first call of Next over the boxes, with Home at (0.5, 16.5) and a mind whose Goal way is the way.</summary>
+        static Guide firstOver(float[,] boxes, int way) {
+            Known know = Make(boxes: boxes);
+            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            var guide = new Guide(known: know) { Mind = new StubMind { Seed = seedFor(point: Habit.GOAL, ways: Habit.GOAL_WAYS, way: way) } };
+            guide.SeeHome(home_x: 0.5f, home_z: 16.5f);
+            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            return guide;
         }
 
         /// <summary>The first call of Next, with the body at (0.5, 1, 2.5) on the floor, heading ahead.</summary>
