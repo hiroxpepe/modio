@@ -4207,3 +4207,12 @@ The master said on 2026-12-19 that the seen panels are yellow, and that the pane
 Tests: `PanelsTests` (5 new: no place, a place over one cell, another height and a new mark, a side square and squares made again, no memory) and `GuideTests` (1 new: no place before a way, the places are on the floor and end at Home, no memory, the last ones when the room is small). Each rule of row 2 was taken out once and a test failed. `UnseenTint` has no desk test; it was read by the compiler on the desk with stand-ins for the parts of Unity, and it is to be seen on the PC.
 
 Not yet seen on the PC: the build, and the look of the orange in a run.
+
+### 13.37 What the master saw with the orange panels (2026-12-19)
+
+The orange of 13.36 was seen by the master on the PC in a run of `Level_3`. The words of the master on what he saw:
+
++ The points that the way is made to are too far from the body.
++ So the NPC does not use what is near: for example, the top of a block that is near.
+
+This is the word of the master on what he saw. It is not yet checked against the code and the logs; no cause is named here and nothing is changed for it. What is to be looked at when the master says: how far the places are that the search and the guide take as the end of a way (the leaf of the edge or of Home that is wanted), and if a near top is left out of the ways because of that.

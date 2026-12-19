@@ -139,7 +139,7 @@ change in as a commit.
 + [ ] TASK-132 [PHASE-06]: Make `Ways.Steps` quicker and keep every frame of the guide under 0.020 s (13.28, still to do)
 + [x] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
 + [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
-+ [ ] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
++ [x] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
 
 ## Detail
 
@@ -4653,4 +4653,5 @@ Made on 2026-12-19, on the desk: `Guide.WayPlaces`, `Panels.MarkWay` and `Panels
 
 Still to do:
 
-+ The build on the PC, and the look of the orange in a run.
++ Done on 2026-12-19: the build on the PC (no error) and the orange in a run of `Level_3`, seen by the master.
++ What the master saw (13.37): the points that the way is made to are too far, so the near tops are not used. Not yet looked into.
