@@ -138,6 +138,7 @@ change in as a commit.
 + [x] TASK-131 [PHASE-06]: Make a search short and small: keep the steps of the leaves, small tables, and a guide that thinks over frames (13.28)
 + [ ] TASK-132 [PHASE-06]: Make `Ways.Steps` quicker and keep every frame of the guide under 0.020 s (13.28, still to do)
 + [ ] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
++ [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
 
 ## Detail
 
@@ -4620,3 +4621,16 @@ The trial panels of the planes are taken out (`docs/modio_spec.md` 13.30), by th
 Made on 2026-12-19: `Runtime/PlanePanelPoc.cs` is taken out, and the note of `UnseenTint.cs` that named it is put right. This is a Unity part, so it has no desk test.
 
 Still to do: the check on the PC (13.30, row 5). Then this task is done.
+
+### TASK-134
+
+Long jumps, room round every flight and a quicker look at the columns (`docs/modio_spec.md` 13.31), by the word of the master on 2026-12-19: the ways on the PC were much the same, and a person has 10 ways or more on `Level_3`.
+
+Made on 2026-12-19, on the desk: `Ways.Fast` and the long jump in `Ways` and `Walk` (reason `W27`), the room at the sides of the other jumps, `Tree.BoxesIn`, `Tree.FitsAmong` and `Tree.TopUnder`. The jumps of `Steps` that do not get to the landing went from 30, 23 and 21 to 1, 3 and 16. The measure of how much the ways of 12 seeds are the same went from 0.95 to 0.71 on desk level 3.
+
+Still to do:
+
++ The runs on the PC, 3 for each level, and the measures of 13.31.5 from their logs.
++ Row 2 of 13.31.5 (no two runs with the same order): the pick of the way over the tops by the seed.
++ The 20 jumps that are left: 6 fall past a landing with little room, 14 come to rest away from the landing.
++ `Ways.cs` is now 776 lines, `Walk.cs` 504 and `Tree.cs` 669: to be cut in parts.

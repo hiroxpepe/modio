@@ -154,9 +154,9 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Steps_OverAGapOfFour_HasNoJump() {
-            var tree = GapWorld(gap_end: 7f, floor_end: 10f);
-            for (int n = 5; n <= 9; n++) {
+        public void Steps_OverAGapOfFive_HasNoJump() {
+            var tree = GapWorld(gap_end: 8f, floor_end: 11f);
+            for (int n = 5; n <= 10; n++) {
                 Assert.That(jump(tree: tree, land: tree.Find(x: n + 0.5f, y: 1.5f, z: 1.5f), cost: out _, length: out _), Is.False);
             }
         }

@@ -415,6 +415,59 @@ namespace Modio.Core.World {
             return !meetsBody(x: x, z: z, feet: feet);
         }
 
+        /// <summary>
+        /// Puts in the array the numbers of the boxes that the body may meet at a place in the range, with its feet in the range of
+        /// heights, and gives how many; when the array has no room for them all, gives -1.
+        /// </summary>
+        public int BoxesIn(float low_x, float high_x, float low_feet, float high_feet, float low_z, float high_z, int[] boxes) {
+            int count = 0;
+            for (int n = 0; n < _box_count; n++) {
+                float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
+                float half_x = (_boxes[n, 3] / 2f) + BODY_WIDE, half_z = (_boxes[n, 5] / 2f) + BODY_WIDE;
+                if (bottom >= high_feet + BODY_HIGH - NEAR || high <= low_feet + SNAP
+                    || _boxes[n, 0] - half_x >= high_x || _boxes[n, 0] + half_x <= low_x
+                    || _boxes[n, 2] - half_z >= high_z || _boxes[n, 2] + half_z <= low_z) {
+                    continue;
+                }
+                if (count >= boxes.Length) {
+                    return -1;
+                }
+                boxes[count++] = n;
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// The highest top, from low to high, of the boxes that the place (x, z) is over; under low when there is none. Only on
+        /// such a top a floor is there at such a height.
+        /// </summary>
+        public float TopUnder(float x, float z, float low, float high) {
+            float best = float.NegativeInfinity;
+            for (int n = 0; n < _box_count; n++) {
+                float top = _boxes[n, 1] + _boxes[n, 4];
+                if (top > best && top >= low && top <= high
+                    && System.Math.Abs(x - _boxes[n, 0]) <= (_boxes[n, 3] / 2f) + NEAR
+                    && System.Math.Abs(z - _boxes[n, 2]) <= (_boxes[n, 5] / 2f) + NEAR) {
+                    best = top;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>True when the body, with its feet at the height, meets none of these boxes at the place (x, z).</summary>
+        public bool FitsAmong(float x, float z, float feet, int[] boxes, int count) {
+            for (int at = 0; at < count; at++) {
+                int n = boxes[at];
+                float bottom = _boxes[n, 1], high = bottom + _boxes[n, 4];
+                if (bottom < feet + BODY_HIGH - NEAR && high > feet + SNAP
+                    && System.Math.Abs(x - _boxes[n, 0]) < (_boxes[n, 3] / 2f) + BODY_WIDE
+                    && System.Math.Abs(z - _boxes[n, 2]) < (_boxes[n, 5] / 2f) + BODY_WIDE) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         /// <summary>The size of a leaf, from its number alone: 1, 0.5 or 0.25.</summary>
         public float Size(int leaf) {
             if (leaf < 0) {

@@ -3846,3 +3846,77 @@ The master said on 2026-12-19: no panels that fill the planes in `Level_1` and `
 | 3 | What is done | `Runtime/PlanePanelPoc.cs` is taken out. What 13.14, 13.15 and 13.18 say of `PlanePanelPoc` is old |
 | 4 | What stays | `PlaneCells` and `WallCells`, which the panels of the NPC are made of (`Panels`, `UnseenTint`, 13.18): yellow for a cell in view, pale yellow for a cell that is only kept in mind. They are in a scene only when `UnseenTint` is put on an object |
 | 5 | The check | The same play of `Level_1` and `Level_2` on the PC: no object `/PlanePanelPocSquares`, and no error in the console |
+
+### 13.31 Long jumps, room round every flight, and a quicker look at the columns (2026-12-19)
+
+The master said on 2026-12-19 that the ways of the three runs on the PC were much the same, and that on `Level_3` a person has 10 ways or more: for one, over the block at the right and from its top to the floor of Home with a jump. He was right. The search took the far end of a jump from the low speed of a run (3.3 m for each second), because the walk did not rule the speed at which the body goes up. The body gets over a much longer way just after the push of a run.
+
+#### 13.31.1 The numbers before
+
+| No. | Level | Joins of two tops in the search | Joins that the body can make | Ways of 7 moves or less: search | Ways of 7 moves or less: body |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Level_1` | 54 | 109 | 103 | 6481 |
+| 2 | `Level_2` | 43 | 73 | 154 | 2602 |
+| 3 | `Level_3` | 61 | 100 | 22 | 876 |
+
+The jump of the master, from the top of the block at the right (2.0, 3.5, 19.3) to the floor of Home, has a gap of 2.8 m and goes up 1.5 m. No step of the search made it.
+
+#### 13.31.2 The rules
+
+| No. | Part | Rule | Value |
+| --- | --- | --- | --- |
+| 1 | `Ways.Fast` | A jump is a long one when the low speed of a run does not get the body over it in the longest air time | `(length - JUMP_RUN) / LOW_SPEED > longest - AIR_ROOM` |
+| 2 | `Ways` | A long jump is made after a run-up from rest, at the speed just after the push of a run | `FAST_RUN` 0.33 m, `FAST_OFF` 4.84 m for each second |
+| 3 | `Ways` | The far end of the reach of a jump is that of a long jump | `((longest - AIR_ROOM) * FAST_OFF) + FAST_RUN` |
+| 4 | `Ways` | A long jump needs a floor under its run-up, asked by the columns of 0.5 m | `FAST_RUN + EDGE_ROOM` |
+| 5 | `Ways` | The button must give the air time that the flight needs | within `FAST_AIR` 0.02 s |
+| 6 | `Ways` | The flight of a long jump is made sure of 5 times: in the middle, and with `FAST_LOW` 0.12 m under the feet at `FAST_ROOM` 0.3 m to the back, to the front and to the two sides | The room under the feet is not taken under the feet of the start, and not under the landing while the body comes down |
+| 7 | `Ways` | The flight of a jump that is not long is made sure of at the two sides too | `SIDE_ROOM` 0.25 m, with the hold of the most speed |
+| 8 | `Walk` | A long jump starts from rest only, and the body goes up when its speed is `LONG_SPEED` 4.8 or more (or after `LONG_LAST` 0.7 m) | So the run-up is the one of the plan |
+| 9 | `Walk` | When the body goes up, the hold of the button is fixed from the way left and the speed, and the button is held for that time; run and up are held to the landing | Reason `W27` (`docs/npc_log_spec.md`) |
+| 10 | `Tree.BoxesIn`, `Tree.FitsAmong` | The boxes that a flight may meet are taken one time for each jump; with none, every flight of the jump is clear | At most `NEAR_BOXES` 32, or every box is asked |
+| 11 | `Tree.TopUnder`, `Ways` | A floor is on the top of a box, so a column is looked at by the tops of its boxes, from the highest down | The leaves between the tops are not asked |
+
+#### 13.31.3 Why each rule (measured on the desk body, every jump of every floor leaf of the three desk levels)
+
+| No. | State of the code | Long jumps that did not get to the landing |
+| --- | --- | --- |
+| 1 | Only the far end at the high speed, and the jump started at 4.8 or more | 907 of 14440 |
+| 2 | With rule 9 (before, the walk let go of the button early, and with no push in the air the flight was up to 0.4 m lower than the plan) | 503 of 15185 |
+| 3 | With the room of 0.3 m at the back, the front and the sides (the plan went a small way from the corners of boxes) | 0 of 11034, but 13 of the jumps up 1.5 m landed early, so these were kept out |
+| 4 | With the room of 0.12 m under the feet (the body is up to 0.07 m lower than the plan when it goes up) | 0 of 11406, with the jumps up 1.5 m |
+
+Tried and not taken: room flights at a pitch of 0.125 m (4 long jumps fell again); one flight of a wider body in place of the flights at the sides (the jumps up to a box from near it were lost).
+
+With rule 8 and rule 7 the run of `Level_2` that sees only (13.29) fell no more: its fall was a jump that is not long, which went by the side of a box.
+
+#### 13.31.4 The numbers after (desk)
+
+| No. | Point | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- |
+| 1 | Jumps of `Steps` that do not get to the landing: before | 30 | 23 | 21 |
+| 2 | The same, after (none of them a long jump) | 1 | 3 | 16 |
+| 3 | Joins of two tops in the search: before to after | 54 to 59 | 43 to 44 | 61 to 66 |
+| 4 | How much the ways of 12 seeds are the same (the order of the tops: the common part over the longer one, 1 for the same order), mean: before to after | 0.64 to 0.67 | 0.76 to 0.65 | 0.95 to 0.71 |
+| 5 | Pairs of seeds with the same order, of 66: before to after | 6 to 6 | 11 to 7 | 45 to 6 |
+| 6 | Seeds of 12 that go over the block at the right to the floor of Home | | | 0 before, 2 or more after (the test) |
+
+Of the 20 jumps that are left, 6 fall past a landing with little room and 14 come to rest away from the landing. None is a long jump.
+
+Rule 11 gives the same steps as the look at every leaf of the column, for every floor leaf of the three desk levels (1842 leaves, 0 different), in 21 to 30 percent less time. With rules 10 and 11, a thousand calls of `Steps` at the start of `Level_3` take the time they took before (under a second), with the long jumps.
+
+#### 13.31.5 The aim for different ways (the word of the master on 2026-12-19: fix a number and go for it)
+
+| No. | Measure, of 3 runs on the PC with 3 seeds, for each level | Aim |
+| --- | --- | --- |
+| 1 | How much the order of the tops is the same (loops out, the measure of 13.31.4 row 4), mean of the 3 pairs | 0.75 or less |
+| 2 | Pairs with the same order | 0 |
+| 3 | Home and falls | 3 of 3, and 0 |
+| 4 | Mean seconds | within 1.3 times the quickest way |
+| 5 | Jumps of `Steps` that do not get to the landing | not more than before |
+
+Row 2 is not yet got on the desk (6 or 7 pairs of 66 are the same), and no row is yet measured on the PC with this code. No level is kept out of the aim.
+
+#### 13.31.6 Tests
+
+`LongJumpTests` (6), `TreeReachTests` (3 new, `BoxesIn` and `FitsAmong`), `GuideLevelTests`: the known bad jumps are 1, 3 and 16 with no long one, and some of 12 seeds go over the block at the right of desk level 3 with a long jump to the floor of Home. `WaysTests`: a gap of five has no jump (a gap of four now has a long one). `WalkCapTests`: the jump of the cap tests is one that is not long.

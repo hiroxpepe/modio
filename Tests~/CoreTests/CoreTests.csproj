@@ -138,6 +138,7 @@
     <Compile Include="WaysJumpTests.cs" />
     <Compile Include="GuideFastTests.cs" />
     <Compile Include="KeptTests.cs" />
+    <Compile Include="LongJumpTests.cs" />
     <Compile Include="GuideCalls.cs" />
     <Compile Include="SearchWaysTests.cs" />
     <Compile Include="GuideLevelTests.cs" />

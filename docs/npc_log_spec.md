@@ -71,6 +71,7 @@ The codes of `Walk` (the letter `W`; each is one place where `Walk` gives button
 | 24 | `W24` | a jump: the jump button is let go, run only (too far) | the place the body lands | the way left plus `PAST_ROOM` |
 | 25 | `W25` | a jump: the jump button is let go, run and up | the place the body lands | the way left plus `PAST_ROOM` |
 | 26 | `W26` | a jump: the speed is at the cap of the landing, so run is let go and up is held (up and the jump button, before the jump button is let go) | the speed | the cap |
+| 27 | `W27` | a long jump: the jump button is held for the planned time, then let go, with run and up | time in the air | the planned hold |
 
 ### 5.1 The codes of the guide (the letter `G`)
 

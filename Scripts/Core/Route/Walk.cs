@@ -59,6 +59,12 @@ namespace Modio.Core.Route {
         /// <summary>How far the body may run with no jump before it jumps at any speed.</summary>
         const float JUMP_LAST = 0.25f;
 
+        /// <summary>The speed at which a long jump is started, and the run after which it is started at any speed (docs/modio_spec.md 13.31).</summary>
+        const float LONG_SPEED = 4.8f, LONG_LAST = 0.7f;
+
+        /// <summary>The hold of a long jump that is not yet set.</summary>
+        const float NO_HOLD = -1f;
+
         /// <summary>How much longer than its flight says the body is in the air, in seconds: measured on the PC.</summary>
         const float AIR_MORE = 0.1f;
 
@@ -127,6 +133,12 @@ namespace Modio.Core.Route {
 
         /// <summary>The cap of the speed at the landing of a jump (13.24); the walk goes by it only under HIGH_SPEED.</summary>
         float _cap = float.PositiveInfinity;
+
+        /// <summary>True when the jump of this step is a long one (docs/modio_spec.md 13.31).</summary>
+        bool _long;
+
+        /// <summary>The time that the button of a long jump is held, in seconds, set when the body goes up; NO_HOLD before.</summary>
+        float _hold = NO_HOLD;
 
         /// <summary>True once the turn at rest has begun, and once b is let go.</summary>
         bool _turning, _let_go;
@@ -205,6 +217,8 @@ namespace Modio.Core.Route {
             _target_x = target_x;
             _target_z = target_z;
             _stand = stand;
+            _long = move == CellMove.Jump && Ways.Fast(length: Flat.Distance(from_x: line_x, from_z: line_z, to_x: target_x, to_z: target_z), rise: stand - (y - FEET));
+            _hold = NO_HOLD;
             _go_on = go_on && move == CellMove.Run;
             start(x: x, y: y, z: z, time: time);
             _line_x = line_x;
@@ -285,6 +299,10 @@ namespace Modio.Core.Route {
             }
             if (_phase == Phase.Turn) {
                 float room = _move == CellMove.Jump ? JUMP_TURN : speed > REST_SPEED ? RUN_OFF : TURN_ROOM;
+                if (_long && speed > REST_SPEED) {
+                    // A long jump starts from rest only, so that its run-up is the one of the plan (13.31).
+                    return give(code: 5, held: WalkButtons.None, value: speed, limit: REST_SPEED);
+                }
                 if (System.Math.Abs(turn) > room && !past) {
                     _turning = true;
                     if (speed > REST_SPEED) {
@@ -433,7 +451,8 @@ namespace Modio.Core.Route {
         // A jump: b is held till the body would come down at the target.
         WalkButtons jump(float x, float y, float z, float turn, float far, bool past, float speed, float speed_up, bool grounded, double time) {
             if (_phase != Phase.Air) {
-                if (grounded && ((Gone >= JUMP_RUN && speed >= JUMP_SPEED) || Gone >= JUMP_LAST)) {
+                bool ready = _long ? (Gone >= JUMP_RUN && speed >= LONG_SPEED) || Gone >= LONG_LAST : (Gone >= JUMP_RUN && speed >= JUMP_SPEED) || Gone >= JUMP_LAST;
+                if (grounded && ready) {
                     begin(phase: Phase.Air, time: time);
                     return give(code: 20, held: WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump, value: Gone, limit: JUMP_RUN);
                 }
@@ -446,6 +465,18 @@ namespace Modio.Core.Route {
             }
             float left = past ? -far : far;
             float over = (y - FEET) - _stand;
+            if (_long) {
+                // A long jump (13.31): the button is held for the time of the flight that the ways made sure of, from the speed
+                // and the way left when the body goes up.
+                if (_hold < 0f) {
+                    _hold = JumpFlight.HoldFor(air_time: left / (speed > 1f ? speed : 1f), rise: -over);
+                    if (_hold < 0f) {
+                        _hold = JumpFlight.FULL_HOLD;
+                    }
+                }
+                float in_air = (float)(time - _phase_time);
+                return give(code: 27, held: in_air < _hold ? WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump : WalkButtons.Run | WalkButtons.Up, value: in_air, limit: _hold);
+            }
             float lands = speed * (JumpFlight.TimeLeft(speed_up: speed_up, over: over, cut: true) + AIR_MORE);
             if (!_let_go) {
                 if (lands >= left || (speed_up < 0f && time - _phase_time > 0.1)) {

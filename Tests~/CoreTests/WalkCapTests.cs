@@ -87,7 +87,7 @@ namespace Modio.Tests.Core {
         // A jump of 6 cells begun from the middle of the cell (0, 0, 0) with a cap, and in the air at the first call that follows.
         static Walk jumpWithCap(float cap) {
             var walk = new Walk();
-            walk.Begin(move: CellMove.Jump, line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: 6.5f, stand: 0f, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: false, cap: cap);
+            walk.Begin(move: CellMove.Jump, line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: 4.5f, stand: 0f, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: false, cap: cap);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.7f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.1);
             return walk;

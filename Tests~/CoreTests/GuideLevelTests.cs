@@ -65,6 +65,15 @@ namespace Modio.Tests.Core {
         /// <summary>How many bad jumps are written out.</summary>
         const int SHOWN = 12;
 
+        /// <summary>The block at the right of desk level 3, before Home: the height of its top and the place across that its leaves are over.</summary>
+        const float BLOCK_TOP = 3.5f, BLOCK_LEFT = 1f;
+
+        /// <summary>The height of the floor of Home of desk level 3, and how many of the seeds must go over the block.</summary>
+        const float HOME_FLOOR = 5f;
+
+        /// <summary>How many of the seeds must go over the block at the right.</summary>
+        const int BLOCK_WAYS = 2;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // static Fields
 
@@ -78,7 +87,7 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Every jump that the search may take
 
-        [TestCase(1, 30), TestCase(2, 23), TestCase(3, 21)]
+        [TestCase(1, 1), TestCase(2, 3), TestCase(3, 16)]
         public void Walk_EveryJumpOfSteps_GetsToItsLanding_ButForTheKnownOnes(int number, int known) {
             DeskLevel level = DeskLevel.Of(number: number);
             float[,] boxes = level.Boxes;
@@ -89,6 +98,7 @@ namespace Modio.Tests.Core {
             var costs = new float[Ways.MOST_STEPS];
             int jumps = 0;
             int bad = 0;
+            int bad_long = 0;
             for (int across = ACROSS_FIRST; across < ACROSS_LAST; across++) {
                 for (int up = UP_FIRST; up < UP_LAST; up++) {
                     for (int ahead = AHEAD_FIRST; ahead < AHEAD_LAST; ahead++) {
@@ -106,6 +116,7 @@ namespace Modio.Tests.Core {
                                 string? fault = walkJump(tree: tree, ways: ways, boxes: boxes, from: leaves[n], land: steps[at].Leaf, fall_away: level.FallAway);
                                 if (fault != null) {
                                     bad++;
+                                    bad_long += isLong(tree: tree, from: leaves[n], land: steps[at].Leaf) ? 1 : 0;
                                     if (bad <= SHOWN) {
                                         TestContext.Out.WriteLine(fault);
                                     }
@@ -118,6 +129,7 @@ namespace Modio.Tests.Core {
             Assert.That(jumps, Is.GreaterThan(0));
             // The aim is 0. The known ones are those of 2026-12-19 (13.26, still to do): the count may go down, and not up.
             Assert.That(bad, Is.LessThanOrEqualTo(known), bad + " of " + jumps + " jumps did not get to the landing; " + known + " were known");
+            Assert.That(bad_long, Is.EqualTo(0), bad_long + " long jumps did not get to the landing (13.31)");
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -148,6 +160,31 @@ namespace Modio.Tests.Core {
                 ways.Add(string.Join(">", tops));
             }
             Assert.That(ways.Count, Is.GreaterThanOrEqualTo(WAYS_LEAST), "the seeds took " + ways.Count + " different ways over the tops");
+        }
+
+        [Test]
+        public void Find_OnDeskLevelThree_WithSomeSeeds_GoesOverTheBlockAtTheRight_WithALongJumpToTheFloorOfHome() {
+            DeskLevel level = DeskLevel.Of(number: 3);
+            Tree tree = DeskTree(boxes: level.Boxes);
+            var joins = new Joins(tree: tree);
+            var search = new Search(tree: tree, ways: new Ways(tree: tree, joins: joins));
+            int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
+            var way = new List<Step>();
+            int over = 0;
+            for (uint seed = 1u; seed <= SEEDS; seed++) {
+                search.Seed = seed * SEED_STEP;
+                Assert.That(search.Find(leaf: start, goal_x: level.HomeX, goal_z: level.HomeZ, way: way), Is.True, "seed " + seed + " has no way to Home");
+                for (int at = 1; at < way.Count; at++) {
+                    tree.Stand(leaf: way[at - 1].Leaf, x: out float from_x, z: out _);
+                    bool block = Math.Abs(tree.LowUp(leaf: way[at - 1].Leaf) - BLOCK_TOP) < HOME_UP && from_x > BLOCK_LEFT;
+                    if (block && way[at].Move == CellMove.Jump && tree.LowUp(leaf: way[at].Leaf) > HOME_FLOOR - HOME_UP) {
+                        Assert.That(isLong(tree: tree, from: way[at - 1].Leaf, land: way[at].Leaf), Is.True, "the jump from the block to the floor of Home is not a long one");
+                        over++;
+                        break;
+                    }
+                }
+            }
+            Assert.That(over, Is.GreaterThanOrEqualTo(BLOCK_WAYS), over + " of " + SEEDS + " seeds went over the block at the right");
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -199,6 +236,14 @@ namespace Modio.Tests.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
+
+        /// <summary>True when the jump from a leaf to a landing is a long one (docs/modio_spec.md 13.31).</summary>
+        static bool isLong(Tree tree, int from, int land) {
+            tree.Stand(leaf: from, x: out float from_x, z: out float from_z);
+            tree.Stand(leaf: land, x: out float to_x, z: out float to_z);
+            float length = (float)Math.Sqrt(((to_x - from_x) * (to_x - from_x)) + ((to_z - from_z) * (to_z - from_z)));
+            return Ways.Fast(length: length, rise: tree.LowUp(leaf: land) - tree.LowUp(leaf: from));
+        }
 
         /// <summary>Walks one jump on the desk body from rest, and gives what went wrong, or null.</summary>
         static string? walkJump(Tree tree, Ways ways, float[,] boxes, int from, int land, float fall_away) {

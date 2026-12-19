@@ -81,6 +81,43 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // BoxesIn and FitsAmong
+
+        [Test]
+        public void BoxesIn_ARangeWithOneOfTwoBoxes_GivesThatBoxOnly() {
+            var tree = Make(boxes: new float[,] { { 0.5f, 1f, 0.5f, 1f, 1f, 1f }, { 2.5f, 1f, 2.5f, 1f, 1f, 1f } }, across: 3, up: 2, ahead: 3);
+            var found = new int[4];
+            Assert.That(tree.BoxesIn(low_x: 2f, high_x: 3f, low_feet: 1f, high_feet: 1.5f, low_z: 2f, high_z: 3f, boxes: found), Is.EqualTo(1));
+            Assert.That(found[0], Is.EqualTo(1));
+            Assert.That(tree.BoxesIn(low_x: 1.5f, high_x: 1.6f, low_feet: 1f, high_feet: 1.5f, low_z: 1.5f, high_z: 1.6f, boxes: found), Is.EqualTo(0));
+            Assert.That(tree.BoxesIn(low_x: 0f, high_x: 3f, low_feet: 3f, high_feet: 4f, low_z: 0f, high_z: 3f, boxes: found), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void BoxesIn_WithNoRoomForTheBoxes_GivesMinusOne() {
+            var tree = Make(boxes: new float[,] { { 0.5f, 1f, 0.5f, 1f, 1f, 1f }, { 2.5f, 1f, 2.5f, 1f, 1f, 1f } }, across: 3, up: 2, ahead: 3);
+            Assert.That(tree.BoxesIn(low_x: 0f, high_x: 3f, low_feet: 1f, high_feet: 1.5f, low_z: 0f, high_z: 3f, boxes: new int[1]), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void FitsAmong_TheBoxesOfARange_IsAsFitsAtEveryPlaceOfTheRange() {
+            var tree = Make(boxes: new float[,] { { 0.5f, 1f, 0.5f, 1f, 1f, 1f }, { 2.5f, 1f, 2.5f, 1f, 1f, 1f }, { 1.5f, 0f, 1.5f, 3f, 1f, 3f } }, across: 3, up: 3, ahead: 3);
+            var found = new int[4];
+            int count = tree.BoxesIn(low_x: 0f, high_x: 3f, low_feet: 0.5f, high_feet: 2.5f, low_z: 1f, high_z: 3f, boxes: found);
+            int met = 0;
+            for (float x = 0f; x <= 3f; x += 0.125f) {
+                for (float z = 1f; z <= 3f; z += 0.125f) {
+                    for (float feet = 0.5f; feet <= 2.5f; feet += 0.25f) {
+                        bool fits = tree.Fits(x: x, z: z, feet: feet);
+                        met += fits ? 0 : 1;
+                        Assert.That(tree.FitsAmong(x: x, z: z, feet: feet, boxes: found, count: count), Is.EqualTo(fits), "at (" + x + ", " + feet + ", " + z + ")");
+                    }
+                }
+            }
+            Assert.That(met, Is.GreaterThan(0));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // LeafRoom
 
         [Test]

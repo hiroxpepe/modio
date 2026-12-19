@@ -51,6 +51,9 @@ namespace Modio.Core.Route {
         /// <summary>The height over the top of a leaf at which the leaf over it is asked.</summary>
         const float OVER = 0.01f;
 
+        /// <summary>How far under a top the next lower top of a column is asked from.</summary>
+        const float TOP_STEP = 0.001f;
+
         /// <summary>The pitch at which the room over the start is asked, and the first height over the feet.</summary>
         const float ROOF_PITCH = 0.5f, ROOF_FIRST = 1.125f;
 
@@ -108,6 +111,30 @@ namespace Modio.Core.Route {
         /// <summary>The time, in seconds, that the air time must have over the time of the jump.</summary>
         public const float AIR_ROOM = 0.05f;
 
+        /// <summary>The run before a long jump, in m: the way the body takes from rest to its jump just after the push of a run (docs/modio_spec.md 13.31).</summary>
+        public const float FAST_RUN = 0.33f;
+
+        /// <summary>The speed of the body in the air of a long jump, in m for each second: the speed just after the push of a run (docs/modio_spec.md 13.31).</summary>
+        public const float FAST_OFF = 4.84f;
+
+        /// <summary>The room that the flight of a long jump must have in front, at the back and at the two sides, in m.</summary>
+        public const float FAST_ROOM = 0.3f;
+
+        /// <summary>The most height of the feet in a flight over the feet of its start, in m: over the top of the highest jump.</summary>
+        public const float FLIGHT_TOP = 2f;
+
+        /// <summary>How many boxes near a flight are kept; with more, every box is asked.</summary>
+        public const int NEAR_BOXES = 32;
+
+        /// <summary>The room that the flight of a jump that is not long must have at the two sides, in m.</summary>
+        public const float SIDE_ROOM = 0.25f;
+
+        /// <summary>The room that the flight of a long jump must have under the feet while the body goes up or over a thing, in m.</summary>
+        public const float FAST_LOW = 0.12f;
+
+        /// <summary>How far the air time of a long jump may be from the time that the body needs, in seconds.</summary>
+        public const float FAST_AIR = 0.02f;
+
         /// <summary>The room that the arrays of Steps must have: the runs, the climbs and the drops, and MOST_JUMPS jumps, and some over.</summary>
         public const int MOST_STEPS = 128;
 
@@ -127,6 +154,16 @@ namespace Modio.Core.Route {
         int _ground_across, _ground_ahead;
 
         float _ground_feet;
+
+        /// <summary>The boxes that the flights of the jump now looked at may meet, and how many (-1 when there are too many to keep).</summary>
+        readonly int[] _near = new int[NEAR_BOXES];
+
+        int _near_count;
+
+        /// <summary>The rise that the least and the most air time are kept for, and the two times (the least is -1 when no jump gets up).</summary>
+        float _air_rise = float.NaN;
+
+        float _air_least, _air_most;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Fields
@@ -177,6 +214,15 @@ namespace Modio.Core.Route {
                 return HIGH_SPEED;
             }
             return (length - JUMP_RUN) / air;
+        }
+
+        /// <summary>
+        /// True when a jump of this length, up this rise, is too long for the low speed of a run: a long jump, which the body makes
+        /// only at the speed just after the push of a run (docs/modio_spec.md 13.31).
+        /// </summary>
+        public static bool Fast(float length, float rise) {
+            float longest = JumpFlight.AirTime(hold: JumpFlight.FULL_HOLD, rise: rise);
+            return longest > 0f && (length - JUMP_RUN) / LOW_SPEED > longest - AIR_ROOM;
         }
 
         /// <summary>The cap of the speed at a landing, from its room, for a jump of this length and rise (docs/modio_spec.md 13.24).</summary>
@@ -269,20 +315,6 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        /// <summary>True when a jump of this length, up this rise, is one the body can do at any speed of a run.</summary>
-        static bool reach(float length, float rise) {
-            if (rise > JUMP_UP + NEAR) {
-                return false;
-            }
-            float longest = JumpFlight.AirTime(hold: JumpFlight.FULL_HOLD, rise: rise);
-            float least_hold = JumpFlight.HoldFor(air_time: 0f, rise: rise);
-            if (longest < 0f || least_hold < 0f) {
-                return false;
-            }
-            float shortest = JumpFlight.AirTime(hold: least_hold, rise: rise);
-            return length / HIGH_SPEED >= shortest && length / LOW_SPEED <= longest - AIR_ROOM;
-        }
-
         /// <summary>The table of the windows of reach, for the rises from RISE_FIRST to RISE_LAST quarters of a meter.</summary>
         static float[] windows(bool least) {
             var table = new float[RISE_LAST - RISE_FIRST + 1];
@@ -294,7 +326,7 @@ namespace Modio.Core.Route {
                     table[n] = least ? float.PositiveInfinity : float.NegativeInfinity;
                     continue;
                 }
-                table[n] = least ? JumpFlight.AirTime(hold: least_hold, rise: rise) * HIGH_SPEED : (longest - AIR_ROOM) * LOW_SPEED;
+                table[n] = least ? JumpFlight.AirTime(hold: least_hold, rise: rise) * HIGH_SPEED : ((longest - AIR_ROOM) * FAST_OFF) + FAST_RUN;
             }
             return table;
         }
@@ -516,32 +548,116 @@ namespace Modio.Core.Route {
             return true;
         }
 
+        /// <summary>True when a jump of this length, up this rise, is one the body can do: at any speed of a run, or as a long jump (docs/modio_spec.md 13.31).</summary>
+        bool reach(float length, float rise) {
+            if (rise > JUMP_UP + NEAR) {
+                return false;
+            }
+            if (rise != _air_rise) {
+                // The least and the most air time of a rise are kept: the landings of a call are at few heights.
+                _air_rise = rise;
+                _air_most = JumpFlight.AirTime(hold: JumpFlight.FULL_HOLD, rise: rise);
+                float least_hold = JumpFlight.HoldFor(air_time: 0f, rise: rise);
+                _air_least = _air_most < 0f || least_hold < 0f ? -1f : JumpFlight.AirTime(hold: least_hold, rise: rise);
+            }
+            if (_air_least < 0f) {
+                return false;
+            }
+            return length / HIGH_SPEED >= _air_least && (length - FAST_RUN) / FAST_OFF <= _air_most - AIR_ROOM;
+        }
+
         /// <summary>
         /// True when the body goes clear from the place to the landing, at the least and at the most speed of a run in the air
         /// (docs/modio_spec.md 13.26). The two flights are one when b is held for the same time in the two.
         /// </summary>
         bool flightClear(float from_x, float from_z, float across, float ahead, float length, float feet, float rise) {
+            if (Fast(length: length, rise: rise)) {
+                return longClear(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise);
+            }
+            // The jump is one that the body can do (reach), so with no box near its flights it is clear.
+            if (nearBoxes(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise) == 0) {
+                return true;
+            }
             float slow = JumpFlight.HoldFor(air_time: (length - JUMP_RUN) / LOW_SPEED, rise: rise);
             float fast = JumpFlight.HoldFor(air_time: (length - JUMP_RUN) / Push.MOST, rise: rise);
-            if (slow < 0f || fast < 0f || !flightClearWith(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: fast)) {
+            if (slow < 0f || fast < 0f) {
                 return false;
             }
-            return slow - fast < SAME_HOLD || flightClearWith(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: slow);
+            float fast_air = JumpFlight.AirTime(hold: fast, rise: rise);
+            float slow_air = slow - fast >= SAME_HOLD ? JumpFlight.AirTime(hold: slow, rise: rise) : fast_air;
+            if (fast_air <= 0f || slow_air <= 0f) {
+                return false;
+            }
+            if (!flightClearWith(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: fast, air: fast_air, run: JUMP_RUN, low: 0f)) {
+                return false;
+            }
+            if (slow - fast >= SAME_HOLD && !flightClearWith(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: slow, air: slow_air, run: JUMP_RUN, low: 0f)) {
+                return false;
+            }
+            float left = ahead * SIDE_ROOM, right = across * SIDE_ROOM;
+            return flightClearWith(from_x: from_x - left, from_z: from_z + right, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: fast, air: fast_air, run: JUMP_RUN, low: 0f)
+                && flightClearWith(from_x: from_x + left, from_z: from_z - right, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: fast, air: fast_air, run: JUMP_RUN, low: 0f);
         }
 
         /// <summary>
-        /// True when the body goes clear in the flight of a hold of b: at each point of the line, at the pitch FLIGHT_STEP, the body at
-        /// the height of the flight meets no box. The speed is the one that takes the body to the landing in the time of the flight.
+        /// True when the body goes clear in a long jump (docs/modio_spec.md 13.31): the button gives the air time of the flight at
+        /// the speed FAST_OFF, the run-up has a floor, and the flight is clear in the middle and, with FAST_LOW under the feet,
+        /// FAST_ROOM to the back, to the front and to the two sides.
         /// </summary>
-        bool flightClearWith(float from_x, float from_z, float across, float ahead, float length, float feet, float rise, float hold) {
-            float air = JumpFlight.AirTime(hold: hold, rise: rise);
-            if (air <= 0f) {
+        bool longClear(float from_x, float from_z, float across, float ahead, float length, float feet, float rise) {
+            // The air times of the rise were kept by reach, which is asked for each jump before this.
+            float need = (length - FAST_RUN) / FAST_OFF;
+            if (need <= _air_least - FAST_AIR || need >= _air_most + FAST_AIR || !floorAlong(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: FAST_RUN + EDGE_ROOM)) {
                 return false;
             }
-            float speed = (length - JUMP_RUN) / air;
-            for (float at = JUMP_RUN + FLIGHT_STEP; at <= length - FLIGHT_STEP; at += FLIGHT_STEP) {
-                float height = feet + JumpFlight.HeightAt(hold: hold, time: (at - JUMP_RUN) / speed);
-                if (!_tree.Fits(x: from_x + (across * at), z: from_z + (ahead * at), feet: height)) {
+            if (nearBoxes(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise) == 0) {
+                return true;
+            }
+            float hold = JumpFlight.HoldFor(air_time: need, rise: rise);
+            float air = hold < 0f ? -1f : JumpFlight.AirTime(hold: hold, rise: rise);
+            if (air <= 0f || System.Math.Abs(air - need) >= FAST_AIR) {
+                return false;
+            }
+            float back = across * FAST_ROOM, front = ahead * FAST_ROOM;
+            return flightClearWith(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: hold, air: air, run: FAST_RUN, low: 0f)
+                && flightClearWith(from_x: from_x - back, from_z: from_z - front, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: hold, air: air, run: FAST_RUN, low: FAST_LOW)
+                && flightClearWith(from_x: from_x + back, from_z: from_z + front, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: hold, air: air, run: FAST_RUN, low: FAST_LOW)
+                && flightClearWith(from_x: from_x - front, from_z: from_z + back, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: hold, air: air, run: FAST_RUN, low: FAST_LOW)
+                && flightClearWith(from_x: from_x + front, from_z: from_z - back, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: hold, air: air, run: FAST_RUN, low: FAST_LOW);
+        }
+
+        /// <summary>
+        /// Keeps the boxes that a flight of the jump may meet, with the room of a long jump round the line, and gives how many
+        /// (-1 when there are too many to keep): often none, and then every flight of the jump is clear.
+        /// </summary>
+        int nearBoxes(float from_x, float from_z, float across, float ahead, float length, float feet, float rise) {
+            float to_x = from_x + (across * length), to_z = from_z + (ahead * length);
+            _near_count = _tree.BoxesIn(
+                low_x: System.Math.Min(from_x, to_x) - FAST_ROOM, high_x: System.Math.Max(from_x, to_x) + FAST_ROOM,
+                low_feet: System.Math.Min(feet, feet + rise), high_feet: feet + FLIGHT_TOP,
+                low_z: System.Math.Min(from_z, to_z) - FAST_ROOM, high_z: System.Math.Max(from_z, to_z) + FAST_ROOM,
+                boxes: _near);
+            return _near_count;
+        }
+
+        /// <summary>
+        /// True when the body goes clear in the flight of a hold of b with this air time, after a run of this length: at each point
+        /// of the line, at the pitch FLIGHT_STEP, the body at the height of the flight meets none of the near boxes. The speed is
+        /// the one that takes the body to the landing in the time of the flight. The height is taken lower by low, but not under
+        /// the feet of the start, and not under the landing while the body comes down.
+        /// </summary>
+        bool flightClearWith(float from_x, float from_z, float across, float ahead, float length, float feet, float rise, float hold, float air, float run, float low) {
+            float speed = (length - run) / air;
+            float before = float.NegativeInfinity;
+            for (float at = run + FLIGHT_STEP; at <= length - FLIGHT_STEP; at += FLIGHT_STEP) {
+                float plain = feet + JumpFlight.HeightAt(hold: hold, time: (at - run) / speed);
+                float height = plain - low;
+                if (height < feet || (plain < before && height < feet + rise)) {
+                    height = plain;
+                }
+                before = plain;
+                float x = from_x + (across * at), z = from_z + (ahead * at);
+                if (_near_count < 0 ? !_tree.Fits(x: x, z: z, feet: height) : !_tree.FitsAmong(x: x, z: z, feet: height, boxes: _near, count: _near_count)) {
                     return false;
                 }
             }
@@ -583,28 +699,23 @@ namespace Modio.Core.Route {
 
         /// <summary>Puts the jumps to the floor leaves in the column at (x, z), from JUMP_UP over the feet down to DROP_MOST under them, and gives the new count.</summary>
         int jumpsIn(int leaf, float from_x, float from_z, float x, float z, float away, float feet, int first, int capacity, Step[] steps, float[] costs, int count) {
-            float y = feet + JUMP_UP + LEVEL;
-            int current = _tree.Find(x: x, y: y, z: z);
-            while (current == Tree.NO_LEAF && y > feet - DROP_MOST) {
-                y -= ROOF_PITCH;
-                current = _tree.Find(x: x, y: y, z: z);
-            }
-            while (current != Tree.NO_LEAF) {
-                float low = _tree.LowUp(leaf: current);
-                if (low < feet - DROP_MOST - NEAR) {
-                    break;
-                }
-                int below = _tree.Find(x: x, y: low - OVER, z: z);
+            // A floor is on the top of a box: the tops of the boxes of the column are looked at from the highest down, and the
+            // leaves between them are not.
+            float least = feet - DROP_MOST - LEVEL;
+            float top = _tree.TopUnder(x: x, z: z, low: least, high: feet + JUMP_UP + LEVEL);
+            while (top >= least) {
+                int current = _tree.Find(x: x, y: top + OVER, z: z);
+                float low = current != Tree.NO_LEAF ? _tree.LowUp(leaf: current) : float.NegativeInfinity;
                 float rise = low - feet;
-                if (rise < SAME_HEIGHT && rise > -SAME_HEIGHT && floorAlong(from_x: from_x, from_z: from_z, across: (x - from_x) / away, ahead: (z - from_z) / away, length: away)) {
-                    // A floor of the height that runs reach: no jump (13.25 rule 4), and no need to look at the leaf.
-                    current = below;
-                    continue;
+                bool same = rise < SAME_HEIGHT && rise > -SAME_HEIGHT;
+                if (low >= feet - DROP_MOST - NEAR && mayReach(away: away, rise: rise)
+                    && !(same && floorAlong(from_x: from_x, from_z: from_z, across: (x - from_x) / away, ahead: (z - from_z) / away, length: away))) {
+                    int below = _tree.Find(x: x, y: low - OVER, z: z);
+                    if (below != Tree.NO_LEAF && _tree.Solid(leaf: below) && _tree.Stand(leaf: current, x: out float to_x, z: out float to_z)) {
+                        count = tryJump(leaf: leaf, land: current, x: x, z: z, to_x: to_x, to_z: to_z, feet: feet, first: first, capacity: capacity, steps: steps, costs: costs, count: count);
+                    }
                 }
-                if (below != Tree.NO_LEAF && mayReach(away: away, rise: rise) && _tree.Solid(leaf: below) && _tree.Stand(leaf: current, x: out float to_x, z: out float to_z)) {
-                    count = tryJump(leaf: leaf, land: current, x: x, z: z, to_x: to_x, to_z: to_z, feet: feet, first: first, capacity: capacity, steps: steps, costs: costs, count: count);
-                }
-                current = below;
+                top = _tree.TopUnder(x: x, z: z, low: least, high: top - TOP_STEP);
             }
             return count;
         }
