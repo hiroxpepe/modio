@@ -4018,7 +4018,7 @@ How many tops the trial head had to take from at a choice (rows 3 and 4, 72 runs
 
 What this says:
 
-+ There is more than one top to go to at every choice, so the ground does not make the ways the same.
++ There is more than one top to go to at every choice. But see 13.34.4: the tops of this table are parts of a floor, not boxes, so this does not say that the ground gives more than one way.
 + The trial head is under the present head at every strength: the ways are more the same, the runs take longer, and with a strong liking some runs fall or do not get to Home.
 + So these measures give no ground to make the head again for the sake of different ways.
 + One thing the trial head did: with no liking, 9 of its 12 runs of `Level_3` went by the way that the master named (the floor at the right, the block, the floor of Home). The present head took it in 2 of 12. The angle to Home sends the NPC that way.
@@ -4102,3 +4102,63 @@ What it does not say:
 #### 13.33.4 What comes next
 
 The master said GO on 2026-12-19 to keep these measures. The next thing is a spec of how the mind takes a way of thinking, with the wants of animo, and a search on the desk for a rule that holds on all three levels: the order 0.75 or less the same, the way of the master taken, and no fall. No code is to be written before that spec is fixed by the master.
+
+### 13.34 Where the ways are the same: the last measures of 2026-12-19, and the end of the work of the day
+
+The master said to stop the use of animo for this and to get different ways with modio by itself, and then to stop and to keep what was made sure of. This part keeps it. The code of the repository is as it was at 13.31; no trial of 13.32 to 13.34 is in it.
+
+#### 13.34.1 Home is seen late
+
+The present head, seeing only, 12 seeds for each level:
+
+| No. | Level | Home is first seen at (mean seconds) | Of a run of (mean seconds) | Part of the run | Boxes stood on before, of all of the run |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Level_1` | 13.6 | 25.0 | 51 percent | 2.2 of 5.8 |
+| 2 | `Level_2` | 14.4 | 27.8 | 51 percent | 2.6 of 6.3 |
+| 3 | `Level_3` | 20.8 | 34.4 | 56 percent | 2.8 of 5.9 |
+
+Before Home is seen the NPC goes to edges to see more; a way to Home is only taken after. On `Level_3` all 12 runs go from the floor of the start to the same floor at the left (boxes 13 and 8 of the desk level), and in the first 12.5 seconds most of them are still on the floor of the start. So the first half of a run is the same for every NPC, and that is where the ways are the same.
+
+#### 13.34.2 A way taken by the seed after Home is seen
+
+A trial: when Home is seen, the ways over the boxes from the box of the body to the box of Home are listed (9 boxes at most), those of more than 1.5 times the least cost and those more than 0.8 the same as one that is kept are put out, one of the rest is taken by the seed, and the search is made to keep to its boxes.
+
+| No. | Level | Ways in the list at the first choice | How much the order is the same | Home, of 12 |
+| --- | --- | --- | --- | --- |
+| 1 | `Level_1` | 1 | 0.92 | 12 |
+| 2 | `Level_2` | 5 | 0.82 | 12 |
+| 3 | `Level_3` | 8 | 0.85 | 12 |
+
+On `Level_3` the 8 ways have the way of the master in them, and 3 of 12 runs took it. But the runs are more the same than with the present head (0.58, 0.69 and 0.77), because the trial has no chance on the prices and the first half is the same.
+
+#### 13.34.3 A liking for a direction when an edge is taken
+
+The master said to make it, not to measure first. It was made with tests first (4 tests; one of them was seen to fail on a stub): the score of an edge is the cost of the way to it and up to 10 seconds more by a chance from the seed and the part of the circle, of 8, that the edge is in from the body. All the core tests went through. Its effect was then measured:
+
+| No. | Measure | Before | After |
+| --- | --- | --- | --- |
+| 1 | `Level_1` | 0.58 | 0.58 |
+| 2 | `Level_2` | 0.69 | 0.70 |
+| 3 | `Level_3` | 0.77 | 0.76 |
+| 4 | Runs of `Level_3` by the way of the master, of 12 | 2 | 2 |
+
+No effect, so it was not put in the repository. Two causes were seen. It is used only by an NPC whose habit for an edge is the nearest one, and the habit is one of 5 by the seed: 1 NPC of the 12. And on `Level_3` every NPC goes out of the floor of the start by the same floor, with any first move.
+
+#### 13.34.4 A number that was wrong
+
+In 13.32.3 the table of how many tops the trial head had to take from (5.9, 6.6 and 5.3) is in the numbers of `Tree.TopKey`. One floor has more than one of these numbers (the floor of Home of desk level 3 has 6 or more), so they are parts of a floor and not boxes. The table does not say that an NPC has 5 or 6 boxes to go to. The joins of two tops of 13.31.1 and 13.31.4 (54 to 59, 43 to 44 and 61 to 66) and the mix by parts of 13.33.1 were counted the same way; they are not put right here. The order of the tops that is the measure of the ways (13.31.4 row 4 and all the tables like it) is by boxes and is right.
+
+#### 13.34.5 What is made sure of, and what is not
+
+Made sure of:
+
++ The long jumps and the room round a flight (13.31) are good on the PC: 9 runs, no fall.
++ The differences of the ways come from the chance on the prices; more of it gives no more.
++ Nothing that was tried on the second half of a run made the ways more different on all three levels: the doors of the mind, a head that takes the next top at each place, the angle to Home in the price, a head that changes its way of thinking, a way taken by the seed.
++ The ways are the same in the first half of a run, before Home is seen.
+
+Not made sure of:
+
++ Why no NPC goes out of the floor of the start of `Level_3` by the blocks at the right, which is the way the master named.
++ If the ways are different when Home is known from the start (a run of this was stopped before its end).
++ If the PC gives the numbers of the desk: the PC has 3 runs for each level.
