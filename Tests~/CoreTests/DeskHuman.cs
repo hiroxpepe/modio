@@ -38,13 +38,13 @@ namespace Modio.Tests.Core {
         public const float HIGH = 0.8f;
 
         /// <summary>What one push adds to the speed ahead.</summary>
-        public const float PUSH = 1.8f;
+        public const float PUSH = Push.PUSH;
 
         /// <summary>The whole speed under which a walk is pushed.</summary>
         public const float WALK_LIMIT = 1.5f;
 
         /// <summary>The whole speed under which a run is pushed.</summary>
-        public const float RUN_LIMIT = 3.25f;
+        public const float RUN_LIMIT = Push.RUN_LIMIT;
 
         /// <summary>How much the speed across goes down on the ground, a second a second.</summary>
         public const float RUB = 5.6f;

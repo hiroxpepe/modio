@@ -1,0 +1,153 @@
+// Copyright (c) STUDIO MeowToon. All rights reserved.
+// Licensed under the MIT License. See LICENSE in the project root for license information.
+
+#nullable enable
+
+using System;
+
+using NUnit.Framework;
+
+using Modio.Core;
+using Modio.Core.Route;
+using Modio.Core.World;
+
+namespace Modio.Tests.Core {
+    ///////////////////////////////////////////////////////////////////////////////////////////////////
+    // public Classes
+
+    /// <summary>
+    /// Long tests of the desk levels. They are not in the run of every time: they are run by name before a push that changes
+    /// the route or the mind, with the filter TestCategory=Long.
+    /// </summary>
+    /// <author>h.adachi (STUDIO MeowToon)</author>
+    [TestFixture, Explicit, Category("Long")]
+    public class GuideLongTests {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>How many nodes the tree of a desk level may have.</summary>
+        const int POOL = 16384;
+
+        /// <summary>How many frames the walk of one jump may take.</summary>
+        const int JUMP_FRAMES = 1200;
+
+        /// <summary>How many frames a body is left at rest to see that it has a floor, and how near to its height it stays.</summary>
+        const int REST_FRAMES = 60;
+        const float REST_NEAR = 0.05f;
+
+        /// <summary>How many bad jumps are written out.</summary>
+        const int SHOWN = 12;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Every jump that the search may take
+
+        [TestCase(1), TestCase(2), TestCase(3)]
+        public void Walk_EveryJumpOfSteps_GetsToItsLanding(int number) {
+            DeskLevel level = DeskLevel.Of(number: number);
+            float[,] boxes = level.Boxes;
+            Tree tree = DeskTree(boxes: boxes);
+            var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
+            var leaves = new int[Tree.LEAVES_IN_ROOT];
+            var steps = new Step[Ways.MOST_STEPS];
+            var costs = new float[Ways.MOST_STEPS];
+            int jumps = 0;
+            int bad = 0;
+            for (int across = -20; across < 40; across++) {
+                for (int up = -6; up < 20; up++) {
+                    for (int ahead = -20; ahead < 60; ahead++) {
+                        int count = tree.LeavesIn(across: across, up: up, ahead: ahead, leaves: leaves);
+                        for (int n = 0; n < count; n++) {
+                            if (!tree.Floor(leaf: leaves[n])) {
+                                continue;
+                            }
+                            int got = ways.Steps(leaf: leaves[n], steps: steps, costs: costs);
+                            for (int at = 0; at < got; at++) {
+                                if (steps[at].Move != CellMove.Jump) {
+                                    continue;
+                                }
+                                jumps++;
+                                string? fault = walkJump(tree: tree, ways: ways, boxes: boxes, from: leaves[n], land: steps[at].Leaf, fall_away: level.FallAway);
+                                if (fault != null) {
+                                    bad++;
+                                    if (bad <= SHOWN) {
+                                        TestContext.Out.WriteLine(fault);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Assert.That(jumps, Is.GreaterThan(0));
+            Assert.That(bad, Is.EqualTo(0), bad + " of " + jumps + " jumps did not get to the landing");
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        /// <summary>Walks one jump on the desk body from rest, and gives what went wrong, or null.</summary>
+        static string? walkJump(Tree tree, Ways ways, float[,] boxes, int from, int land, float fall_away) {
+            tree.Stand(leaf: from, x: out float from_x, z: out float from_z);
+            tree.Stand(leaf: land, x: out float to_x, z: out float to_z);
+            float feet = tree.LowUp(leaf: from);
+            float top = tree.LowUp(leaf: land);
+            var walk = new Walk();
+            var body = new DeskHuman(boxes: boxes, x: from_x, y: feet + DeskHuman.FEET, z: from_z, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
+            walk.Begin(move: CellMove.Jump, line_x: from_x, line_z: from_z, target_x: to_x, target_z: to_z, stand: top, x: body.X, y: body.Y, z: body.Z, time: 0, go_on: false, cap: ways.CapFor(from: from, land: land));
+            string what = "";
+            for (int frame = 0; frame < JUMP_FRAMES && !walk.Done && !walk.Failed; frame++) {
+                WalkButtons held = walk.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
+                body.Step(held: held);
+                if (body.Y <= fall_away) {
+                    what = "fell away";
+                    break;
+                }
+            }
+            if (what.Length == 0 && walk.Failed) {
+                what = "walk failed, why " + walk.Why;
+            } else if (what.Length == 0 && !walk.Done) {
+                what = "walk not done";
+            } else if (what.Length == 0 && Math.Abs(body.Y - DeskHuman.FEET - top) > 0.3f) {
+                what = "not on the landing height";
+            }
+            if (what.Length == 0) {
+                return null;
+            }
+            if (!rests(boxes: boxes, x: from_x, feet: feet, z: from_z)) {
+                what = "no floor under the start leaf, " + what;
+            } else if (!rests(boxes: boxes, x: to_x, feet: top, z: to_z)) {
+                what = "no floor under the landing leaf, " + what;
+            }
+            return what + ": from (" + from_x + ", " + feet + ", " + from_z + ") to (" + to_x + ", " + top + ", " + to_z + "), the body at (" + body.X + ", " + body.Y + ", " + body.Z + ")";
+        }
+
+        /// <summary>True when the desk body, put at rest at a place to stand at, stays at that height: the boxes have a floor there.</summary>
+        static bool rests(float[,] boxes, float x, float feet, float z) {
+            var body = new DeskHuman(boxes: boxes, x: x, y: feet + DeskHuman.FEET, z: z, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
+            for (int frame = 0; frame < REST_FRAMES; frame++) {
+                body.Step(held: WalkButtons.None);
+            }
+            return Math.Abs(body.Y - DeskHuman.FEET - feet) < REST_NEAR;
+        }
+
+        /// <summary>The tree of the boxes of a desk level.</summary>
+        static Tree DeskTree(float[,] boxes) {
+            float low_across = float.MaxValue, low_up = float.MaxValue, low_ahead = float.MaxValue;
+            float high_across = float.MinValue, high_up = float.MinValue, high_ahead = float.MinValue;
+            for (int at = 0; at < boxes.GetLength(0); at++) {
+                low_across = Math.Min(low_across, boxes[at, 0] - (boxes[at, 3] / 2f));
+                high_across = Math.Max(high_across, boxes[at, 0] + (boxes[at, 3] / 2f));
+                low_up = Math.Min(low_up, boxes[at, 1]);
+                high_up = Math.Max(high_up, boxes[at, 1] + boxes[at, 4]);
+                low_ahead = Math.Min(low_ahead, boxes[at, 2] - (boxes[at, 5] / 2f));
+                high_ahead = Math.Max(high_ahead, boxes[at, 2] + (boxes[at, 5] / 2f));
+            }
+            return new Tree(
+                boxes: boxes,
+                low_across: (int)Math.Floor(low_across), high_across: (int)Math.Ceiling(high_across),
+                low_up: (int)Math.Floor(low_up), high_up: (int)Math.Ceiling(high_up),
+                low_ahead: (int)Math.Floor(low_ahead), high_ahead: (int)Math.Ceiling(high_ahead),
+                most_nodes: POOL);
+        }
+    }
+}

@@ -3636,7 +3636,7 @@ The first count of row 5 gave 33, with each pair 4 times: the cause of the copie
 | 3 | What it need not be | The floor of the same height need not end in the way. The old test (`reach_out`), the eight ways and the step count (`JUMP_STEPS`) are taken out |
 | 4 | When there is no jump | When the landing is joined to the start by a run, a climb or a drop that `Steps` already makes, there is no jump to it. Two floors of one height (the rise under 0.25 m) with a floor all along the line between them (read at the middle of the column of 0.5 m of each point, at the pitch of 0.25 m) are joined by runs: there is no jump between them |
 | 5 | The reach | `reach(length, rise)` as now, with the length that of the two places to stand at |
-| 6 | The flight is clear | The line from the start to the landing is walked in steps of 0.0625 m. At each step the column of the body (0.15 m out, from 0.1 m (`FLIGHT_ROOM`) under the feet of the flight to 0.8 m over them) holds no solid leaf. The feet of the flight are those of the flight that `Walk` makes, kept in `JumpFlight` as a height at a time: at `LandSpeed` with the full hold when that speed is `LOW_SPEED` or more; when it is less, at `LOW_SPEED` with the hold that `JumpFlight.HoldFor` gives for the time in the air (the body lets go of `b` early, so the flight is lower). Found on 2026-12-19 in `Level_3`: the jump from (-4.25, 12.75) to (-3.75, 15.75) was clear on the full hold and not on the real one, with the under side of a top 1 m ahead. A box over the head, like the under side of a top, shuts the way |
+| 6 | The flight is clear | The line from the start to the landing is walked in steps of 0.0625 m. At each step the column of the body (0.15 m out, from the feet of the flight to 0.8 m over them) holds no solid leaf. A box over the head, like the under side of a top, shuts the way. Which flights are walked is in 13.26 (changed on 2026-12-19: before, one flight at `LandSpeed` with the full hold) |
 | 7 | The cost | `JUMP_BASE` plus `JUMP_PER` for each meter of the length, plus `RiskCost(room, LandSpeed)` of 13.23, plus `MarginCost(margin)`. The margin is the least distance from the place to stand at in the landing leaf to a place where there is no floor of the height, in 16 directions, at most 2 m. `MarginCost` is `FALL_COST` times the part of `MARGIN_WANT` that is short: 0 when the margin is `MARGIN_WANT` or more. `MARGIN_WANT` is 0.75 m, the miss of row 4 (0.25 m) three times. It is a cost, not a test: a jump with little margin is still in the search |
 | 8 | The turn | No rule of the angle of approach. The cost of the turn of 13.22 makes a jump that needs a turn at rest dearer, and the room and the margin make a jump at a corner dearer |
 | 9 | The count | At most `MOST_JUMPS` 64 for a leaf; when there are more, the 64 of least cost are kept. `MOST_STEPS` is 128 and has room for the runs, the climbs and the drops |
@@ -3661,3 +3661,44 @@ The first count of row 5 gave 33, with each pair 4 times: the cause of the copie
 | 11 | Each new test | under 100 ms (except row 10), with data made by the test |
 
 The check on the PC: `Level_3`, 3 runs, with the log. The aim is no fall at the landing of a jump and a jump in a bearing near straight at the box; each landing is read with its margin and its room.
+
+### 13.26 The flight of a jump at the two speeds of a run (2026-12-19)
+
+What was found (`docs/audit/evidence_2026-12-19.md`, parts 5 and 6):
+
+| No. | Point | Fact |
+| --- | --- | --- |
+| 1 | The speed of a run | The body gets its speed by pushes. One push adds 1.8 m/s, and a push comes while the speed is under 3.25 m/s, on the ground and in the air. So a run is between 3.25 and 5.05 m/s, and which it is when the body goes up is not ruled by the walk |
+| 2 | The log of the PC | Three jumps from a run went up at 3.247 m/s and were in the air at 5.047 m/s |
+| 3 | The search before this | It walked one flight, at `LandSpeed` or at `LOW_SPEED` |
+| 4 | Every jump of `Steps` on the three desk levels, walked on the desk body | 274 of 23857 did not get to the landing (236 different ones over the three levels). In 128 of the 236 the body came down on a top between the start and the landing |
+
+The rule:
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The numbers | `Push.PUSH` 1.8, `Push.RUN_LIMIT` 3.25 and `Push.MOST` 5.05 (the two together), in `Scripts/Core/Route/Push.cs`. The desk body takes them from there |
+| 2 | The two flights | A jump is given only when the body goes clear in the two: the flight at `LOW_SPEED` and the flight at `Push.MOST`. In each, `b` is held for the time that takes the body to the landing at that speed, as near as a hold may be (`JumpFlight.HoldFor`), and the body is taken along the line in the time of that flight |
+| 3 | One flight | When the hold is the same in the two (within 0.001 s), one flight is walked |
+| 4 | The room under the feet | Taken out (`FLIGHT_ROOM`). With it 66 of 17653 were bad, and with no room 74 of 20387: it took away 2734 jumps to stop 8 |
+| 5 | What is not changed | The reach, the cost, the room, the margin and the cap of 13.23 to 13.25. `Ways.JUMP_RUN` stays 0.2 and `Walk.JUMP_RUN` stays 0.15 |
+
+The tests:
+
+| No. | Case | What is looked for |
+| --- | --- | --- |
+| 1 | A top of 1.5 m, the start 2.5 m from its wall | A jump up to the top |
+| 2 | The same top, the start 1.5 m from its wall | No jump up: at 5.05 m/s the body is at the wall before it is up |
+| 3 | `Push.AirSpeed` | 3.6 for 0, 5.047 for 3.247, 3.3 for 3.3 |
+| 4 | Every jump of `Steps` on the three desk levels, walked on the desk body (`GuideLongTests`, the group `Long`, not in the run of every time) | Each gets to its landing. Not yet: 74 of 20387 do not (it was 274 of 23857) |
+| 5 | A leaf of `Level_3` with more jumps than 64 (row 8 of the tests of 13.25) | 64 are given; with room for one less, the dearest is the one left out |
+
+Tried and not taken, with the numbers:
+
+| No. | What | Result |
+| --- | --- | --- |
+| 1 | One number for the two `JUMP_RUN`, 0.15 | 79 of 19744 bad, and 3 tests of the cost changed. Not better |
+| 2 | No jump to a landing with a margin under 0.6 m | `Level_3` has no way to Home |
+| 3 | The pitch of the flight 0.125 m | 105 bad. The pitch stays 0.0625 m |
+
+Still to do: the 74 (66 different ones: the body goes to the side of the line in 42, and past the landing on the line in 11); the walk does not rule the speed in the air, so the search has to take the two; the check on the PC.

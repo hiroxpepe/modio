@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Done on 2026-12-19: steps 1 to 6. Steps 7 and 8 are open.
 
 This takes the place of `record_counts_audit_todo.md` and `tasklist_audit_todo.md` of 2026-12-10. The two points were not put right, and they are greater now.
 

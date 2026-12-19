@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Done on 2026-12-19 (`3834f6c`): the line is in the project file, and 20 full runs in 20 passed.
 
 ## What stands
 

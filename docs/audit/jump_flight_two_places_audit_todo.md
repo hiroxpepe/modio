@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Done in part on 2026-12-19 (13.26, `TASK-129`): the long test is in `GuideLongTests.cs` and is red with 74 of 20387. One number for `JUMP_RUN` and the rule of the margin were tried and not taken; the numbers are in 13.26.
 
 ## What stands
 

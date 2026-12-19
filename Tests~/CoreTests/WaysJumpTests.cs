@@ -101,15 +101,33 @@ namespace Modio.Tests.Core {
         [Test]
         public void Steps_UpToATopOfOneAndAHalfWithTheGroundGoingOn_HasAJump() {
             // The ground goes on under and in front of the top: the old rule asked for an end of the floor in the way.
+            // The start is 2.5 m from the wall, so that the flight is over it at the most speed of a run too (13.26).
             var tree = Make(boxes: new float[,] { { 5f, 0f, 1.5f, 10f, 1f, 3f }, { 6.5f, 1f, 1.5f, 5f, 1.5f, 3f } }, across: 10, up: 4, ahead: 3);
             int ups = 0;
-            foreach (var land in jumpsOf(tree: tree, from_x: 2.5f, from_y: 1.5f, from_z: 1.5f)) {
+            foreach (var land in jumpsOf(tree: tree, from_x: 1.5f, from_y: 1.5f, from_z: 1.5f)) {
                 if (tree.LowUp(leaf: land) > 2f) {
                     ups++;
                     Assert.That(tree.LowUp(leaf: land), Is.EqualTo(2.5f).Within(TOLERANCE));
                 }
             }
             Assert.That(ups, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void Steps_UpToATopOfOneAndAHalfFromNearTheWall_HasNoJumpBecauseTheFlightAtTheMostSpeedMeetsIt() {
+            // 1.5 m from the wall the body is up 1.5 m in time at the low speed, and not at the most speed of a run (13.26).
+            var tree = Make(boxes: new float[,] { { 5f, 0f, 1.5f, 10f, 1f, 3f }, { 6.5f, 1f, 1.5f, 5f, 1.5f, 3f } }, across: 10, up: 4, ahead: 3);
+            foreach (var land in jumpsOf(tree: tree, from_x: 2.5f, from_y: 1.5f, from_z: 1.5f)) {
+                Assert.That(tree.LowUp(leaf: land), Is.LessThan(2f));
+            }
+        }
+
+        [Test]
+        public void AirSpeed_OfARun_IsTheSpeedAfterThePushesThatComeUnderTheLimit() {
+            Assert.That(Push.AirSpeed(speed: 0f), Is.EqualTo(3.6f).Within(TOLERANCE));
+            Assert.That(Push.AirSpeed(speed: 3.247f), Is.EqualTo(5.047f).Within(TOLERANCE));
+            Assert.That(Push.AirSpeed(speed: 3.3f), Is.EqualTo(3.3f).Within(TOLERANCE));
+            Assert.That(Push.MOST, Is.EqualTo(5.05f).Within(TOLERANCE));
         }
 
         [Test]
@@ -191,6 +209,42 @@ namespace Modio.Tests.Core {
             Assert.That(few_jump_costs.Count, Is.EqualTo(2));
             Assert.That(few_jump_costs[0], Is.EqualTo(jump_costs[0]).Within(TOLERANCE));
             Assert.That(few_jump_costs[1], Is.EqualTo(jump_costs[1]).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Steps_FromALeafOfLevel3WithMoreJumpsThanTheMost_GivesSixtyFourAndTheyAreTheCheapest() {
+            var tree = Level3Tree(out var joins);
+            var ways = new Ways(tree: tree, joins: joins);
+            int start = tree.Find(x: -5.75f, y: 2.75f, z: 9.25f);
+            var steps = new Step[Ways.MOST_STEPS];
+            var costs = new float[Ways.MOST_STEPS];
+            int count = ways.Steps(leaf: start, steps: steps, costs: costs);
+            int others = 0;
+            var jump_costs = new System.Collections.Generic.List<float>();
+            for (int n = 0; n < count; n++) {
+                if (steps[n].Move == CellMove.Jump) {
+                    jump_costs.Add(costs[n]);
+                } else {
+                    others++;
+                }
+            }
+            Assert.That(jump_costs.Count, Is.EqualTo(Ways.MOST_JUMPS));
+            jump_costs.Sort();
+            // With room for one jump less, the dearest of the 64 is the one that is left out.
+            var few_steps = new Step[others + Ways.MOST_JUMPS - 1];
+            var few_costs = new float[others + Ways.MOST_JUMPS - 1];
+            int few_count = ways.Steps(leaf: start, steps: few_steps, costs: few_costs);
+            var few_jump_costs = new System.Collections.Generic.List<float>();
+            for (int n = 0; n < few_count; n++) {
+                if (few_steps[n].Move == CellMove.Jump) {
+                    few_jump_costs.Add(few_costs[n]);
+                }
+            }
+            few_jump_costs.Sort();
+            Assert.That(few_jump_costs.Count, Is.EqualTo(Ways.MOST_JUMPS - 1));
+            for (int n = 0; n < few_jump_costs.Count; n++) {
+                Assert.That(few_jump_costs[n], Is.EqualTo(jump_costs[n]).Within(TOLERANCE));
+            }
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

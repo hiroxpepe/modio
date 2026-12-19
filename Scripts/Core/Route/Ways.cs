@@ -36,8 +36,8 @@ namespace Modio.Core.Route {
         /// <summary>The pitch of the columns that landings are looked for in, and the pitch of the walk along a line, in m (docs/modio_spec.md 13.25).</summary>
         const float COLUMN = 0.5f, LINE_STEP = 0.25f;
 
-        /// <summary>The pitch of the points of the flight that are tested, in m, and the rise under which two floors are of one height.</summary>
-        const float FLIGHT_STEP = 0.0625f, FLIGHT_ROOM = 0.1f, SAME_HEIGHT = 0.25f;
+        /// <summary>The pitch of the points of the flight that are tested, in m, the rise under which two floors are of one height, and the holds of b that are taken as one.</summary>
+        const float FLIGHT_STEP = 0.0625f, SAME_HEIGHT = 0.25f, SAME_HOLD = 0.001f;
 
         /// <summary>How many times the last step of the walk to an edge is cut in two.</summary>
         const int MARGIN_ROUNDS = 6;
@@ -517,24 +517,31 @@ namespace Modio.Core.Route {
         }
 
         /// <summary>
-        /// True when the body goes clear from the place to the landing in the flight at LandSpeed with the full hold: at each point
-        /// of the line, at the pitch FLIGHT_STEP, the body at the height of the flight meets no box (docs/modio_spec.md 13.25).
+        /// True when the body goes clear from the place to the landing, at the least and at the most speed of a run in the air
+        /// (docs/modio_spec.md 13.26). The two flights are one when b is held for the same time in the two.
         /// </summary>
         bool flightClear(float from_x, float from_z, float across, float ahead, float length, float feet, float rise) {
-            float air = JumpFlight.AirTime(hold: JumpFlight.FULL_HOLD, rise: rise);
+            float slow = JumpFlight.HoldFor(air_time: (length - JUMP_RUN) / LOW_SPEED, rise: rise);
+            float fast = JumpFlight.HoldFor(air_time: (length - JUMP_RUN) / Push.MOST, rise: rise);
+            if (slow < 0f || fast < 0f || !flightClearWith(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: fast)) {
+                return false;
+            }
+            return slow - fast < SAME_HOLD || flightClearWith(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise, hold: slow);
+        }
+
+        /// <summary>
+        /// True when the body goes clear in the flight of a hold of b: at each point of the line, at the pitch FLIGHT_STEP, the body at
+        /// the height of the flight meets no box. The speed is the one that takes the body to the landing in the time of the flight.
+        /// </summary>
+        bool flightClearWith(float from_x, float from_z, float across, float ahead, float length, float feet, float rise, float hold) {
+            float air = JumpFlight.AirTime(hold: hold, rise: rise);
             if (air <= 0f) {
                 return false;
             }
             float speed = (length - JUMP_RUN) / air;
-            float hold = JumpFlight.FULL_HOLD;
-            if (speed < LOW_SPEED) {
-                // A short jump is made at the low speed, and the body lets go of b early, so the flight is lower.
-                speed = LOW_SPEED;
-                hold = JumpFlight.HoldFor(air_time: (length - JUMP_RUN) / speed, rise: rise);
-            }
             for (float at = JUMP_RUN + FLIGHT_STEP; at <= length - FLIGHT_STEP; at += FLIGHT_STEP) {
                 float height = feet + JumpFlight.HeightAt(hold: hold, time: (at - JUMP_RUN) / speed);
-                if (!_tree.Fits(x: from_x + (across * at), z: from_z + (ahead * at), feet: height - FLIGHT_ROOM)) {
+                if (!_tree.Fits(x: from_x + (across * at), z: from_z + (ahead * at), feet: height)) {
                     return false;
                 }
             }

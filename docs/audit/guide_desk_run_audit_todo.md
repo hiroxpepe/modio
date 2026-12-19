@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Done in part on 2026-12-19: the group `Long` is there (`GuideLongTests.cs`) with the walk of every jump. The walk of the guide to Home is not yet in it.
 
 ## What stands
 

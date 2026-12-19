@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Done on 2026-12-19 for row 8: `Steps_FromALeafOfLevel3WithMoreJumpsThanTheMost_GivesSixtyFourAndTheyAreTheCheapest`. A world made by the test did not give 64 jumps (24 at the most), so the test uses a leaf of `Level_3`. `Ways.Calls` is as it was.
 
 ## What stands
 

@@ -30,6 +30,7 @@ change in as a commit.
 + [ ] TASK-022 [PHASE-XX]: Add the Unity Tag edge (`GameObject.CompareTag`) for `TargetMarkLogic`
 + [x] TASK-023 [PHASE-02]: Add an asmdef of Modio's own, so a Unity project can take it in
 + [x] TASK-024 [PHASE-02]: Build the wedge check in Scripts, with no Unity in it at all
++ [xx] TASK-025 [PHASE-02]: The old seeking task, cut into `TASK-026` to `TASK-031`
 + [ ] TASK-026 [PHASE-02]: The thin Unity edge, reading Sight's five numbers from germio (built; the real check is open)
 + [ ] TASK-027 [PHASE-02]: The thin Unity edge, reading transform.forward (built; the real check is open)
 + [ ] TASK-028 [PHASE-02]: The thin Unity edge, the broad sphere call alone (built; the real check is open)
@@ -106,7 +107,7 @@ change in as a commit.
 + [ ] TASK-100 [PHASE-06]: Find why the guide ends with no way after it comes down to a lower floor
 + [x] TASK-101 [PHASE-06]: Show the view now and the memory as two shades of the one yellow in the panels
 + [x] TASK-102 [PHASE-06]: Tell the end of a run from the game (clear, fall, over) so that a check does not wait a fixed time
-+ [ ] TASK-103 [PHASE-06]: Take away the top height of a climb, so a wall of any height is a way and costs by its rise
++ [xx] TASK-103 [PHASE-06]: Take away the top height of a climb, so a wall of any height is a way and costs by its rise
 + [ ] TASK-104 [PHASE-06]: Put the panels on the side of a wall that is climbed, as bright when in view and pale when seen
 + [x] TASK-105 [PHASE-06]: Build the instrument that measures the boxes and the panels, before the cells are made from the objects
 + [x] TASK-106 [PHASE-06]: Make the cell tree of chapter 13: cut a cell of 1 m by the faces of the boxes, down to 0.25 m, in a fixed pool
@@ -121,8 +122,8 @@ change in as a commit.
 + [x] TASK-115 [PHASE-06]: Cut the cells of the planes from the middle of each plane, with a ring of 0.25 m at the edge (13.14)
 + [x] TASK-116 [PHASE-06]: Cut the cells of the four sides of each box from the middle, and put panels on them (13.15)
 + [x] TASK-117 [PHASE-06]: Cut a side that is under 1 m by cells of 0.5 m, for the tops and for the sides (13.16)
-+ [ ] TASK-118 [PHASE-06]: Write the log of the moves of the NPC, to find why its turns are not smooth (13.17)
-+ [ ] TASK-119 [PHASE-06]: Put the panels of the NPC on the laying cells, in the place of the cut by the leaves (13.18)
++ [x] TASK-118 [PHASE-06]: Write the log of the moves of the NPC, to find why its turns are not smooth (13.17)
++ [x] TASK-119 [PHASE-06]: Put the panels of the NPC on the laying cells, in the place of the cut by the leaves (13.18)
 + [ ] TASK-120 [PHASE-06]: Make the tree, the route and the panels work with boxes that move
 + [x] TASK-121 [PHASE-06]: Cut the two parts that are over 400 lines, `Tree` and `Walk`, and write the limit in 13.13 (closed: turned down by the master, 2026-12-18)
 + [ ] TASK-122 [PHASE-06]: Make the body turn only at rest, with a guard in the code (13.19)
@@ -132,6 +133,7 @@ change in as a commit.
 + [ ] TASK-126 [PHASE-06]: Ask for room to stop after a landing before a jump is put in the search (13.23)
 + [ ] TASK-127 [PHASE-06]: Hold the speed at a landing under a cap from the room, and ask for the room at the least speed (13.24)
 + [x] TASK-128 [PHASE-06]: Make the jumps from the landing, with the margin to every edge, in place of the eight ways from the edge (13.25)
++ [x] TASK-129 [PHASE-06]: Check the flight of a jump at the two speeds of a run, and walk every jump on the desk (13.26)
 
 ## Detail
 
@@ -1500,7 +1502,9 @@ telling it to.
 writes into a list made by the caller; it makes nothing of its own,
 and never reads a `name`.
 
-### TASK-025 — retired, split 2026-09-20
+### TASK-025
+
+Retired, split 2026-09-20.
 
 **This task grew too large to hold as one piece, and gave up on a
 real test besides.** Five different pieces stood inside it, and the
@@ -4004,6 +4008,8 @@ The limit is set to 50 from these runs (11.7.16 row 8). The line `[Modio Run]` i
 
 ### TASK-103
 
+Dropped on 2026-12-19: the steps under this change `CellMap` and `CellWay`, the old cell code that `TASK-114` ends. The way of the NPC is now made by `Ways` over the leaf tree (chapter 13), and a climb there is a new task when it is needed (`docs/audit/old_cell_code_audit_todo.md`).
+
 Section 11.2.2 of `docs/modio_spec.md`: a climb has no top height, as the real body has none (5.7, row 8 of the table: "There is no limit of height"). The old limit `CLIMB_UP` (`1.0`) of `CellWay` is taken away, a wall of any height is a way, and its cost grows with the rise. The rule of the climb is one function in `Core`, so the panels of `TASK-104` ask the same rule.
 
 Files: `Scripts/Core/CellMap.cs`, `Scripts/Core/CellWay.cs`, `Tests~/CoreTests/ClimbHeightTests.cs`, `Tests~/CoreTests/CoreTests.csproj` (one line `<Compile Include="ClimbHeightTests.cs" />`). The namespace is `Modio.Core`; each call has named arguments; no garbage on a per frame path; the section header comments are as in the other files.
@@ -4397,6 +4403,16 @@ Push 1 of part B is made. In `Core`: `LeafWorld.SeesBounds` (true when a leaf th
 
 ### TASK-113
 
+State on 2026-12-19: the switch is done (`Runtime/CellWalkEdge.cs` makes a `LeafWorld`). The task stays open for the judge of 13.10. What is known, from the run of 2026-12-17 on the PC (in `TASK-119`):
+
+| No. | Row of 13.10 | The aim | Read on 2026-12-17 |
+| --- | --- | --- | --- |
+| 1 | 3, seen tops covered | `0.80` or more | `0.80`, `0.80`, `0.73` (level 3 is under the aim) |
+| 2 | 4, seen sides covered | Read only | `0.68`, `0.65`, `0.67` |
+| 3 | 9, the mean frame time | `0.020` or less | `0.009` to `0.012` |
+| 4 | 6, the clears in 3 | Not less than `3`, `2`, `3` | `1`, `2`, `1` in 9 runs, before 13.19 to 13.26 |
+| 5 | 1, 2, 5, 7, 8 | | Not read yet |
+
 Chapter 13, 13.10 and 13.12: `CellWalkEdge` goes over to the cell tree; the log line for `Full`; the reading of chapter 12 and the runs of `docs/base_cell_version_2026-12-15.md` are made again on the PC and set against the aims of 13.10. This task is made in two parts, and each part is one push.
 
 **Part A: the class that Runtime uses (TASK-113a).** `Scripts/Core/LeafWorld.cs` and `Tests~/CoreTests/LeafWorldTests.cs`, with a `Compile Include` for each in `Tests~/CoreTests/CoreTests.csproj`. The rules are the rows 1 to 6 of 13.12.
@@ -4451,6 +4467,8 @@ Result: the tests pass (855 of the core). The master looked at Level_1 on the PC
 
 ### TASK-118
 
+Closed on 2026-12-19: the log is in the code (`MoveLog`, `MoveRecord`), and the full log of `TASK-124` took its place.
+
 Spec: `docs/modio_spec.md` 13.17. The master saw that the NPC does not turn in a smooth way and asked for its moves to be written to the log first (2026-12-17).
 
 Files: `Scripts/Core/Route/MoveLog.cs`, `Scripts/Core/Route/Walk.cs`, `Scripts/Core/Mind/Guide.cs`, `Runtime/CellWalkEdge.cs`, and the tests `MoveLogTests.cs`, `WalkTests.cs` and `GuideTests.cs`.
@@ -4462,6 +4480,8 @@ Files: `Scripts/Core/Route/MoveLog.cs`, `Scripts/Core/Route/Walk.cs`, `Scripts/C
 Result: the tests pass (869 of the core). Still to do on the PC: run Level_3 and read the lines to see where the heading jumps.
 
 ### TASK-119
+
+Closed on 2026-12-19: the work is done and was seen on the PC on 2026-12-17 (the result under this). The other rows of 13.10 are judged in `TASK-113`.
 
 Spec: `docs/modio_spec.md` 13.18. A panel of 1 m was cut to 0.5 m in some places because the leaf tree is cut on the lines of the world, 1 m apart. The master said to use the laying cut for the panels of the NPC (2026-12-17).
 
@@ -4476,6 +4496,8 @@ Step (2026-12-17): the master saw that the cells of 0.5 m and 0.25 m did not lig
 Result: the tests pass (875 of the core and 106 of the rules). On the PC (2026-12-17) the three levels ran with no error: tops covered 0.80, 0.80 and 0.73; sides 0.68, 0.65 and 0.67; the mean frame time 0.009 to 0.012. The master agreed that row 4 of 13.10 (the sides) is read only, because a face that is partly seen cannot reach 0.80 (13.18, point 9). Step (2026-12-17): the master saw the panels go when the camera came near a box. The cause was the order of drawing (13.18, point 10): the boxes and the marks are all in the queue for things that can be seen through, and the boxes nearer than the middle of the marks were drawn after them. `UnseenTint` now gives its two materials the places 3500 and 3501 in the queue. This is the Unity part, so it has no desk test; it is judged on the PC by a picture of a box face before and after (the colour of the face takes the yellow). Result on the PC (2026-12-17): the marks stay over the faces of a box when the camera is near. The colour of a near face was (29, 53, 110) before and is (189, 172, 87) and (196, 181, 117) in two pictures after; 8 of 12 pictures show more yellow; the console holds no error. Nine runs (3 on each level, with the marks) gave 1, 2 and 1 clears, where the base gave 3, 2 and 3. The falls are walks off the edge of a box and the goals met in each run were not the same, so they belong to `TASK-113` and not to the panels. Still to do: the other rows of 13.10 on the PC, with more runs.
 
 ### TASK-120
+
+No spec yet (2026-12-19).
 
 Spec: `docs/modio_spec.md` 13.18 (point 7). The master said that boxes, walls and floors that move will come (2026-12-17). Not started.
 
@@ -4550,3 +4572,13 @@ Spec written 2026-12-19; the master said GO zeroGC TDD the same day. Done on the
 Jumps made from the landing (`docs/modio_spec.md` 13.25). The master said on 2026-12-19 that the plan of the jump is wrong and is to be made again: the run of `Level_3` with the cap of TASK-127 fell at the one jump that the plan had, over the corner of a box, and a man would see many. The cause found: `Ways.jump` makes a jump only where the floor of the same height ends, so a jump up to a top with the ground going on has none, and the one jump was a mistake of the leaves.
 
 Spec written 2026-12-19. Made on 2026-12-19 (the GO of the master): `Ways.Steps` takes the places to land on from the columns round the leaf (`jumps`, `jumpsIn`, `tryJump`), with `MarginCost`, `Margin`, `JumpFlight.HeightAt` for the flight, the 64 cheapest kept, and the table of `Tree.Floor` answers for the speed. The old test of the end of the floor, the eight ways and `JUMP_STEPS` are gone. The new tests are in `WaysJumpTests.cs`. The desk runs of the guide on the levels (11 tests) were taken out by the master because they got slow. Added on 2026-12-19: `Search` keeps the `Steps` answer of a leaf for a search (a plan in `Level_3` 3.4 s to about 0.65 s), the flight check follows the flight that `Walk` makes, and `GuideFastTests.cs` holds what the 11 taken out tests held. Still to do: the run of `Level_3` on the PC, 3 times, with the log. The push of the start of a jump (+1.8 m/s) is left for the next spec.
+
+### TASK-129
+
+The flight of a jump at the two speeds of a run (`docs/modio_spec.md` 13.26), from the points `jump_air_speed`, `jump_flight_two_places` and `spec_rows` of `docs/audit/`. The master said GO on 2026-12-19.
+
+Made on 2026-12-19: `Scripts/Core/Route/Push.cs` (`PUSH`, `RUN_LIMIT`, `MOST`, `AirSpeed`); `Ways.flightClear` walks the flight at `LOW_SPEED` and at `Push.MOST`, and `FLIGHT_ROOM` is taken out; the desk body takes the numbers of the push from `Push`; `Tests~/CoreTests/GuideLongTests.cs` walks every jump of `Steps` on the three desk levels (the group `Long`, run with `dotnet test Tests~/CoreTests/CoreTests.csproj --filter "TestCategory=Long"`, 1 to 3 s a level); 3 new tests in `WaysJumpTests.cs`.
+
+Result: the jumps that do not get to their landing on the desk body went from 274 of 23857 to 74 of 20387. The core tests are 1020 and 3 set off, and 5 full runs in 5 pass; the convention tests are 110.
+
+Still to do: the 74, so the long test is red; one number for the two `JUMP_RUN`; the walk does not rule the speed in the air; the run of `Level_3` on the PC, 3 times, with the log.
