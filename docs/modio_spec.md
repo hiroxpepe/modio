@@ -3903,7 +3903,7 @@ With rule 8 and rule 7 the run of `Level_2` that sees only (13.29) fell no more:
 
 Of the 20 jumps that are left, 6 fall past a landing with little room and 14 come to rest away from the landing. None is a long jump.
 
-Rule 11 gives the same steps as the look at every leaf of the column, for every floor leaf of the three desk levels (1842 leaves, 0 different), in 21 to 30 percent less time. With rules 10 and 11, a thousand calls of `Steps` at the start of `Level_3` take the time they took before (under a second), with the long jumps.
+Rule 11 gives the same steps as the look at every leaf of the column, for every floor leaf of the three desk levels (1842 leaves, 0 different), in 21 to 30 percent less time. With rules 10 and 11, a thousand calls of `Steps` at the start of `Level_3` take under a second, as the test of the time asks. With the long jumps and without the two rules the same calls took about a quarter more than before, and the test did not go through. The time before and after was not measured side by side with the last code.
 
 #### 13.31.5 The aim for different ways (the word of the master on 2026-12-19: fix a number and go for it)
 
@@ -3919,4 +3919,34 @@ Row 2 is not yet got on the desk (6 or 7 pairs of 66 are the same), and no row i
 
 #### 13.31.6 Tests
 
-`LongJumpTests` (6), `TreeReachTests` (3 new, `BoxesIn` and `FitsAmong`), `GuideLevelTests`: the known bad jumps are 1, 3 and 16 with no long one, and some of 12 seeds go over the block at the right of desk level 3 with a long jump to the floor of Home. `WaysTests`: a gap of five has no jump (a gap of four now has a long one). `WalkCapTests`: the jump of the cap tests is one that is not long.
+`LongJumpTests` (8: the 6 of the long jump, the room at the sides with a post near the flight, and the start from rest), `TreeReachTests` (5 new: `BoxesIn`, `FitsAmong` and `TopUnder`), `GuideLevelTests`: the known bad jumps are 1, 3 and 16 with no long one, and some of 12 seeds go over the block at the right of desk level 3 with a long jump to the floor of Home. `WaysTests`: a gap of five has no jump (a gap of four now has a long one). `WalkCapTests`: the jump of the cap tests is one that is not long.
+
+Each of the three rules that had no test of its own at first (11, 7 and 8) now has one, and each test was seen to fail with its rule taken out: `TopUnder` that gives no top, `SIDE_ROOM` of 0, and no wait for rest.
+
+One test is not as the rule of new tests asks (100 ms at most, and its own data): `Find_OnDeskLevelThree_WithSomeSeeds_GoesOverTheBlockAtTheRight_WithALongJumpToTheFloorOfHome` takes about a second and uses the boxes of desk level 3. It is kept so, as the level tests of 13.29 are: what it makes sure of is a thing of that level, the way that the master named.
+
+#### 13.31.7 The runs on the PC (2026-12-19, modio `afd333e`, 3 runs for each of two levels)
+
+| No. | Run | End | Seconds | Falls | Tops in order (named by place, loops out) | Long jumps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `Level_3` 1 | clear | 48.5 | 0 | 3>6>9>11>12>15>21 | 4 |
+| 2 | `Level_3` 2 | clear | 25.4 | 0 | 3>6>9>11>12>15>21 | 3 |
+| 3 | `Level_3` 3 | clear | 28.9 | 0 | 3>1>6>9>11>12>15>21 | 5 |
+| 4 | `Level_2` 1 | clear | 23.3 | 0 | 3>8>14>13>17>20 | 0 |
+| 5 | `Level_2` 2 | clear | 47.6 | 0 | 3>6>11>10>13>17>20 (after 3>1>3) | 3 |
+| 6 | `Level_2` 3 | clear | 44.4 | 0 | 3>8>14>13>17>20 (after 3>6>11>6>3) | 3 |
+
+| No. | Measure of 13.31.5 | Aim | `Level_3` | `Level_2` |
+| --- | --- | --- | --- | --- |
+| 1 | How much the order is the same, mean | 0.75 or less | 0.92 (before 0.75): not got | 0.71 (before 0.89): got |
+| 2 | Pairs with the same order | 0 | 1: not got | 1: not got |
+| 3 | Home and falls | 3 of 3, and 0 | got | got |
+| 4 | Mean seconds | within 1.3 times the quickest way | 34.3 (before 47.3): not judged | 38.4 (before 29.9): not judged |
+
+What this says, and what it does not:
+
++ The long jumps are in use on the PC (reason `W27` is in every log but one) and no run fell.
++ The aim is not got. On `Level_3` the three runs went the same way but for one top, and the way over the block at the right to the floor of Home was not taken in these runs.
++ `Level_2` was slower because two runs went one way and came back.
++ Not done: `Level_1` on the PC; the quickest way for row 4; how many long jumps came to rest away from the landing; the speed and the run-up of a long jump on the PC against 4.84 and 0.33; why the seconds of the result (48.5) and the sum of the log (43.7) are not the same; more than 3 runs.
++ The cause that the master named on 2026-12-19: the way is the one of least price, so every NPC goes for the same one. The mind gives only a seed and two doors that start in the middle for every NPC (`Cost.Of`: fear for a jump and a drop, fatigue for a climb), and the mind on the PC is `SharedMind` of modio, not the mind of animo. The next spec is to be on this.

@@ -81,6 +81,24 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // TopUnder
+
+        [Test]
+        public void TopUnder_APlaceOverTwoBoxes_GivesTheHighestTopInTheRange() {
+            var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 1.5f, 2f, 1.5f, 1f, 0.5f, 1f } }, across: 3, up: 4, ahead: 3);
+            Assert.That(tree.TopUnder(x: 1.5f, z: 1.5f, low: 0f, high: 4f), Is.EqualTo(2.5f).Within(0.0001f));
+            Assert.That(tree.TopUnder(x: 1.5f, z: 1.5f, low: 0f, high: 2.4f), Is.EqualTo(1f).Within(0.0001f));
+            Assert.That(tree.TopUnder(x: 0.5f, z: 0.5f, low: 0f, high: 4f), Is.EqualTo(1f).Within(0.0001f));
+        }
+
+        [Test]
+        public void TopUnder_WithNoTopInTheRange_IsUnderLow() {
+            var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 1f, 1f, 1f } }, across: 3, up: 4, ahead: 3);
+            Assert.That(tree.TopUnder(x: 1.5f, z: 1.5f, low: 1.5f, high: 4f), Is.LessThan(1.5f));
+            Assert.That(tree.TopUnder(x: 0.25f, z: 0.25f, low: 0f, high: 4f), Is.LessThan(0f));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // BoxesIn and FitsAmong
 
         [Test]

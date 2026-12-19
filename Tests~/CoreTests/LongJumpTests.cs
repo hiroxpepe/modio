@@ -38,6 +38,12 @@ namespace Modio.Tests.Core {
         /// <summary>The reason number of the walk while it holds the button of a long jump (docs/npc_log_spec.md 5).</summary>
         const int WHY_LONG = 27;
 
+        /// <summary>The reason number of the walk while it waits for the body to come to rest.</summary>
+        const int WHY_SLOWING = 5;
+
+        /// <summary>The near side of the far floor of the short gap, and the place ahead of the post in it.</summary>
+        const float SHORT_START = 4f, POST_AHEAD = 3f;
+
         /// <summary>How many frames a walk of one jump may take.</summary>
         const int FRAMES = 600;
 
@@ -78,7 +84,26 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The room at the sides of a jump that is not long
+
+        [Test]
+        public void Steps_WithAPostNearTheSideOfTheFlight_HasNoStraightJump_AndWithThePostFartherOffHasIt() {
+            Assert.That(straightJump(post_off: float.NaN), Is.True, "no straight jump over the short gap with no post");
+            Assert.That(straightJump(post_off: 0.5f), Is.False, "a jump goes by a post that is 0.25 m from its line");
+            Assert.That(straightJump(post_off: 0.75f), Is.True, "no jump goes by a post that is 0.5 m from its line");
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // The long jump of the walk
+
+        [Test]
+        public void Next_OfALongJumpWhileTheBodyStillMoves_HoldsNoButtonTillItIsAtRest() {
+            var walk = new Walk();
+            walk.Begin(move: CellMove.Jump, line_x: 0.25f, line_z: 1.25f, target_x: 0.25f, target_z: 6.25f, stand: TOP, x: 0.25f, y: TOP + DeskHuman.FEET, z: 1.25f, time: 0, go_on: false, cap: float.PositiveInfinity);
+            Assert.That(walk.Next(x: 0.25f, y: TOP + DeskHuman.FEET, z: 1.25f, heading: 0f, speed: 2f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.None));
+            Assert.That(walk.Why, Is.EqualTo(WHY_SLOWING));
+            Assert.That(walk.Next(x: 0.25f, y: TOP + DeskHuman.FEET, z: 1.3f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(WalkButtons.Up | WalkButtons.Run));
+        }
 
         [Test]
         public void Next_OfALongJump_GoesUpAtTheMostSpeed_HoldsTheButtonByThePlan_AndGetsToTheLanding() {
@@ -135,6 +160,39 @@ namespace Modio.Tests.Core {
                 }
             }
             return jumps;
+        }
+
+        // True when the steps of a leaf of the near floor have a jump straight ahead over a gap of 2 m, which is not a long one.
+        // With a number, a post of 0.5 m stands in the gap, with its middle this far across from the line of the jump.
+        static bool straightJump(float post_off) {
+            float from_x = standAcross();
+            float[,] boxes = float.IsNaN(post_off)
+                ? new float[,] { { 0f, 0f, 0f, 4f, TOP, 4f }, { 0f, 0f, 6f, 4f, TOP, 4f } }
+                : new float[,] { { 0f, 0f, 0f, 4f, TOP, 4f }, { 0f, 0f, 6f, 4f, TOP, 4f }, { from_x + post_off, 0f, POST_AHEAD, 0.5f, TOP + 3f, 0.5f } };
+            var tree = new Tree(boxes: boxes, low_across: -2, high_across: 2, low_up: 0, high_up: 5, low_ahead: -2, high_ahead: 10, most_nodes: POOL);
+            var joins = new Joins(tree: tree);
+            var ways = new Ways(tree: tree, joins: joins);
+            var steps = new Step[Ways.MOST_STEPS];
+            var costs = new float[Ways.MOST_STEPS];
+            int leaf = joins.NearFloor(x: from_x, feet: TOP, z: 1.25f);
+            tree.Stand(leaf: leaf, x: out float stand_x, z: out float stand_z);
+            Assert.That(stand_x, Is.EqualTo(from_x).Within(0.001f), "the post changed the leaf of the start");
+            int count = ways.Steps(leaf: leaf, steps: steps, costs: costs);
+            for (int at = 0; at < count; at++) {
+                tree.Stand(leaf: steps[at].Leaf, x: out float to_x, z: out float to_z);
+                if (steps[at].Move == CellMove.Jump && to_z > SHORT_START && Math.Abs(to_x - stand_x) < 0.001f) {
+                    Assert.That(Ways.Fast(length: to_z - stand_z, rise: 0f), Is.False, "the straight jump is a long one");
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // The place across of the leaf of the near floor that the straight jump is made from, in the world with no post.
+        static float standAcross() {
+            var tree = new Tree(boxes: new float[,] { { 0f, 0f, 0f, 4f, TOP, 4f }, { 0f, 0f, 6f, 4f, TOP, 4f } }, low_across: -2, high_across: 2, low_up: 0, high_up: 5, low_ahead: -2, high_ahead: 10, most_nodes: POOL);
+            tree.Stand(leaf: new Joins(tree: tree).NearFloor(x: 0.25f, feet: TOP, z: 1.25f), x: out float x, z: out _);
+            return x;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

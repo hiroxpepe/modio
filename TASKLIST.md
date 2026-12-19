@@ -137,7 +137,7 @@ change in as a commit.
 + [x] TASK-130 [PHASE-06]: Make the runs take different ways over the tops, by a chance on each link of two tops (13.27)
 + [x] TASK-131 [PHASE-06]: Make a search short and small: keep the steps of the leaves, small tables, and a guide that thinks over frames (13.28)
 + [ ] TASK-132 [PHASE-06]: Make `Ways.Steps` quicker and keep every frame of the guide under 0.020 s (13.28, still to do)
-+ [ ] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
++ [x] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
 + [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
 
 ## Detail
@@ -4620,7 +4620,7 @@ The trial panels of the planes are taken out (`docs/modio_spec.md` 13.30), by th
 
 Made on 2026-12-19: `Runtime/PlanePanelPoc.cs` is taken out, and the note of `UnseenTint.cs` that named it is put right. This is a Unity part, so it has no desk test.
 
-Still to do: the check on the PC (13.30, row 5). Then this task is done.
+The check on the PC was made on 2026-12-19 with modio `1fccc1c`: `Level_1` and `Level_2`, played with nothing added, had no object `/PlanePanelPocSquares` and no error in the console. This task is done.
 
 ### TASK-134
 
@@ -4630,7 +4630,9 @@ Made on 2026-12-19, on the desk: `Ways.Fast` and the long jump in `Ways` and `Wa
 
 Still to do:
 
-+ The runs on the PC, 3 for each level, and the measures of 13.31.5 from their logs.
++ The runs on the PC were made on 2026-12-19 for `Level_2` and `Level_3` (13.31.7): no fall in 6 runs, but the aim for different ways is not got (0.92 on `Level_3`, and one pair with the same order on each level). `Level_1` is not yet run.
++ The things not done of 13.31.7: the quickest way, the long jumps that came to rest away from the landing, the speed and the run-up on the PC, the seconds that are not the same, more runs.
++ The cause is the price itself: every NPC goes for the way of least price. The next spec is on the mind (the doors start in the middle for every NPC, and the mind on the PC is not that of animo).
 + Row 2 of 13.31.5 (no two runs with the same order): the pick of the way over the tops by the seed.
 + The 20 jumps that are left: 6 fall past a landing with little room, 14 come to rest away from the landing.
 + `Ways.cs` is now 776 lines, `Walk.cs` 504 and `Tree.cs` 669: to be cut in parts.
