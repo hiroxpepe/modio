@@ -4216,3 +4216,85 @@ The orange of 13.36 was seen by the master on the PC in a run of `Level_3`. The 
 + So the NPC does not use what is near: for example, the top of a block that is near.
 
 This is the word of the master on what he saw. It is not yet checked against the code and the logs; no cause is named here and nothing is changed for it. What is to be looked at when the master says: how far the places are that the search and the guide take as the end of a way (the leaf of the edge or of Home that is wanted), and if a near top is left out of the ways because of that.
+
+### 13.38 Near tops as stops on the way: the design (no code yet)
+
+The master said on 2026-12-19: put the top of a near box into the choice of the way as a stop on the way, design it first, look for what is made already, and keep the data of the measure so that the change can be judged against it. The measure is in `Measures~/2026-12-19_3/` (the numbers are in its `README.md`).
+
+#### 13.38.1 What the measure said
+
+| No. | Stage | End of the way, the middle one | Near boxes that the way stands on |
+| --- | --- | --- | --- |
+| 1 | Before Home is seen | 1.5 to 1.9 m from the body | 0 to 3 percent |
+| 2 | After Home is seen | 16 to 20 m from the body | 4 to 15 percent |
+
+After Home is seen the end of the way is far, and a way is long (9 to 17 leaves), and the guide plans again only 1 or 2 times in a run (13.37 is right about this). Before Home is seen the end of the way is near, but it is a place of an edge on a floor, and the near boxes are not used. The near box in this measure is a measure of its own: from 3 m under to 1.5 m over the feet, so it holds low boxes that a way is not to go down to; the percents are low for that too.
+
+#### 13.38.2 What is made already, and where the change would meet it
+
+| No. | Part | What it does now | Meets the change |
+| --- | --- | --- | --- |
+| 1 | `Tops` (rule H, `docs/route_points_spec.md` Rule H) | The nearest seen top that is 0.5 m or more over the stand of the body, not stood in, and that the way to it has a climb step. The way to it takes the place of the way to Home (`Guide`, `Tops.Trip`) or is the edge to go to (`Edges.edgeFind`, `Tops.Find`). The guide plans again at its end. Only when Curiosity is more than Fatigue; a climb takes 0.25 off Curiosity and puts 0.1 on Fatigue. | The same thing: a near top as a stop, and a new plan at the stop. This is the part to use. |
+| 2 | `Guide.tripToEdge` (rule G) | With a way to Home, the way to an edge takes its place, by the habit `GoalWay` of the seed, at most 2 times in a run (`GoalWay.MOST_TRIPS`). | A stop of another kind (an edge). Not to be changed. |
+| 3 | `Edges.PickEdge`, `edgeFind` | Before Home is seen, the edge to go to, by the habit `EdgeWay` of the seed. A wanted top comes first. | The place where a top is taken before Home is seen already. |
+| 4 | `Search.Nearest`, `Search.Best`, `IGoal`, `TopGoal` | The search for the least cost to a goal that is a set of leaves. | `TopGoal` is the goal to widen. No new search is needed. |
+| 5 | `CellGuide.cs` (old cell code, TASK-114) | Has its own copy of the goal of a top. | It is not used now and is not to be changed or copied. |
+
+In the 18 logs kept in `Measures~/2026-12-19_1/` and `_2/` the wish of the guide was `top` in 90 of 665 changes of the wish (14 percent), `edge` in 158, `trip` in 119 and `home` in 274. So rule H is used. What it does not do is below.
+
+#### 13.38.3 What rule H does not cover, in the words of what the master saw
+
+| No. | Gap | Where in the code |
+| --- | --- | --- |
+| 1 | A top at the height of the stand, or lower, is never a goal: a top must be 0.5 m over it (`TopWay.CLIMB_VIEW`). | `TopGoal.IsGoal` |
+| 2 | A top that is reached by a jump and not by a climb step is put out. | `Tops.Find`, the loop for `CellMove.Climb` |
+| 3 | Only the nearest top by cost is taken: no choice, so the seed does not make two NPCs take two tops. | `Search.Nearest` in `Tops.Find` |
+| 4 | The want ends soon: Curiosity is 0.3 to 0.7 at the start and falls by 0.25 for each climb. | `TopWay.Wants`, rule H row 4 |
+| 5 | No range: the nearest top may be far; a near top that is lower in cost order is not put first by its being near. | `Tops.Find` |
+
+Not checked yet, and to be measured before the numbers below are fixed: how many of the near boxes of the measure are 0.5 m or more over the stand (that rule H can take) and how many are level or lower; how many NPCs have the want at the start.
+
+#### 13.38.4 The design: widen the goal of `Tops`, in two steps
+
+One recommendation. No new class and no new search: the change is in `TopGoal` and in how `Tops.Find` takes a top, and the way is used as rule H uses it now (it takes the place of the way, the guide plans again at the stop).
+
+Step 1, the goal. A near top is a floor leaf that is seen, not stood in, not done and not blocked (as now), and:
+
+| No. | Rule | Value |
+| --- | --- | --- |
+| 1 | Near: across and ahead, from the body to the leaf | at most `NEAR_TOP` m: a first guess of 6 m, to be set against `Kept.NEAR_BOX` (a jump and 2 m; read what it is for before it is used) |
+| 2 | Height | from `DROP_TOP` under to `CLIMB_TOP` over the stand of the body: the first guess is that a top is any near top that the search can reach with the steps it has (climb, jump, drop), so that no new limit is made; a top of the same top number as the body (`Tree.TopKey`) is not a stop |
+| 3 | The step | the way to it may have any step; the rule of the climb step is taken out |
+| 4 | The want | not changed in step 1: Curiosity more than Fatigue |
+
+Step 2, only if step 1 does not give different ways (the measure below says): the pick among near tops by the seed (`Chance.Unit`), among those with a cost of at most `BAND` times the least cost, so that the choice is not the nearest every time; and the want. The pick by the seed is not put in before the measure of step 1, because the pick by the seed over the tops after Home is seen made the ways more the same (13.34.2), and a second chance on the first half is not known to help.
+
+#### 13.38.5 Decision table and edge cases (the tests to write first)
+
+| No. | Case | Result |
+| --- | --- | --- |
+| 1 | No near top that is seen | `Find` is false; the guide goes on as now |
+| 2 | One near top, level with the body, a jump away | it is the stop (today it is put out) |
+| 3 | A near top that is lower, by a drop | it is a stop only when the search reaches it; no new drop limit is made |
+| 4 | A near top that is the same top number as the body | not a stop |
+| 5 | A top that was stood in, done or blocked | not a stop (as now) |
+| 6 | The way to the top fails | the top leaf is blocked for the run (`Tops.Fail`, as now) |
+| 7 | The want does not hold | no top is taken; the way to Home or to the edge as now |
+| 8 | Home is seen and the way to Home is short and a near top is off the line | the top may be taken: a stop is not a way to Home; the guide plans again at the stop and Home is still the end. A limit of stops in a run is not made (as in rule H); the mind ends the want |
+| 9 | A near top is far over the reach of the body | the search does not reach it; no stop |
+| 10 | Same mind, same seed, same level | same stop (rule D of rule H row 9) |
+| 11 | The memory | no memory is taken by `Find` (a test of the bytes) |
+
+#### 13.38.6 How the change is judged
+
+The measure of 13.31.5 (4 rows) on the PC with 3 runs for each level, and the measure of `Measures~/2026-12-19_3/` on the desk with the same 12 seeds (the test is in `scratch_reach_test.md`), with these aims for the change:
+
+| No. | Measure | Before (kept) | Aim |
+| --- | --- | --- | --- |
+| 1 | Near boxes that the way stands on, before Home is seen | 0 to 3 percent | more than before; the number is set after the first measure |
+| 2 | Near boxes that the way stands on, after Home is seen | 4 to 15 percent | more than before |
+| 3 | How much the order of the boxes is the same, desk, 12 seeds | 0.58, 0.69, 0.77 (13.34) | not more than before, and toward 0.75 or less for all |
+| 4 | Home, falls, the seconds over the quickest | all Home, 0 falls | as good as before |
+| 5 | Garbage | none | none |
+
+Not decided, for the master: the values of `NEAR_TOP` (6 m), and whether step 2 is to be made if step 1 does not move row 3.

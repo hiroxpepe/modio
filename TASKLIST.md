@@ -140,6 +140,7 @@ change in as a commit.
 + [x] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
 + [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
 + [x] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
++ [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, design written, no code yet)
 
 ## Detail
 
@@ -4655,3 +4656,15 @@ Still to do:
 
 + Done on 2026-12-19: the build on the PC (no error) and the orange in a run of `Level_3`, seen by the master.
 + What the master saw (13.37): the points that the way is made to are too far, so the near tops are not used. Not yet looked into.
+
+### TASK-136
+
+Near tops as stops on the way (`docs/modio_spec.md` 13.38), by the word of the master on 2026-12-19: the points that the way is made to are too far, so the near tops are not used.
+
+Made on 2026-12-19: the measure on the desk (kept in `Measures~/2026-12-19_3/`) and the design (13.38): `Tops` (rule H) is there already, so the design widens its goal and does not make a new part.
+
+Still to do:
+
++ The master fixes the design, and says GO for the code. Tests first (the table of 13.38.5).
++ Measure how many near boxes are 0.5 m or more over the stand, and how many NPCs have the want at the start.
++ Step 1, then the measure of 13.38.6; step 2 only if the ways are not more different.
