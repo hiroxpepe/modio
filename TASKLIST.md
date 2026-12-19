@@ -131,6 +131,7 @@ change in as a commit.
 + [ ] TASK-125 [PHASE-06]: Put the cost of a turn in the search, so that the body turns less at rest (13.22)
 + [ ] TASK-126 [PHASE-06]: Ask for room to stop after a landing before a jump is put in the search (13.23)
 + [ ] TASK-127 [PHASE-06]: Hold the speed at a landing under a cap from the room, and ask for the room at the least speed (13.24)
++ [ ] TASK-128 [PHASE-06]: Make the jumps from the landing, with the margin to every edge, in place of the eight ways from the edge (13.25)
 
 ## Detail
 
@@ -4543,3 +4544,9 @@ To do on the PC: 3 runs of `Level_3` and 3 of `Level_2` with the log, and the fa
 The speed at a landing that has short room (`docs/modio_spec.md` 13.24). The run of `Level_3` of 2026-12-19 with the cost of TASK-126 fell again at the same jump: it is the only way up out of the start place, so a cost cannot move it. The body landed at 5.05 m/s with 1.894 m of room, because the walk pushes `Run` in the air. A long hold gives a flight of 0.873 s and a landing near 3.1 m/s, which can be stopped in 1.0 m.
 
 Spec written 2026-12-19; the master said GO zeroGC TDD the same day. Done on the desk: `Ways.LandSpeed`, `Ways.Cap`, `Ways.CapFor`, `RiskCost(room, speed)`, the jump cost at the least speed, `Walk` with a cap (code `W26`, run kept for the first 0.05 s so the jump has its power), the cap given by `Guide` and written in the log as `P`, `Flat.Root`. To do on the PC: the speed in the air after `Run` is let go (13.24 row 5), and 3 runs of `Level_3` with the log.
+
+### TASK-128
+
+Jumps made from the landing (`docs/modio_spec.md` 13.25). The master said on 2026-12-19 that the plan of the jump is wrong and is to be made again: the run of `Level_3` with the cap of TASK-127 fell at the one jump that the plan had, over the corner of a box, and a man would see many. The cause found: `Ways.jump` makes a jump only where the floor of the same height ends, so a jump up to a top with the ground going on has none, and the one jump was a mistake of the leaves.
+
+Spec written 2026-12-19; the code is not begun (waits for the GO of the master). The push of the start of a jump (+1.8 m/s) is left for the next spec.

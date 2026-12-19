@@ -3612,3 +3612,52 @@ The wrong thing is the speed, not the jump. The master said that the jump is not
 | 9 | The way of the box of the log (the corner, room 1.22 m) | The search keeps the jump, at its own cost, with no risk |
 | 10 | 100 calls of `LandSpeed` and of the cap | 0 bytes of garbage |
 | 11 | Each new test | under 100 ms, with data made by the test |
+
+### 13.25 Jumps made from the landing, not from the edge (2026-12-19)
+
+The run of `Level_3` of 2026-12-19 with the cap of 13.24 fell again at the same jump. The master said that the plan of the jump itself is wrong: a man sees very many places to jump to, and the NPC has one, a jump over the corner of a box. The way is to be made again, not mended.
+
+| No. | What was read | Number |
+| --- | --- | --- |
+| 1 | The jumps from the start place to the box | One: from the leaf at (-4.5, 2.5) to the corner leaf at (-6.25, 1.5, 4.75), in the direction of 322 degrees (not straight at the box) |
+| 2 | Why there is one | `Ways.jump` makes a jump only when the floor of the same height ends in its way (`reach_out`). The ground is on, so no jump is made in a straight way. The one jump is a mistake of the leaves: the ground ends at x -5.25, which is not on a line of the leaves of 0.5 m, so the floor seems to end at x -5. The plan has no thought of going up to a higher top |
+| 3 | How the plan chooses the landing | By the step count along one of 8 ways. The distance of the landing to the edges is not asked, except along the bearing (13.23) |
+| 4 | How far the jump misses | The two jumps on the PC came down 0.25 m short of and 0.17 m past the target of the leaf: about 0.25 m |
+| 5 | The jumps that a landing-first rule gives, found on the desk for the same place | 10 different pairs of a start leaf and a landing leaf, all within 15 degrees of straight at the box, the landing 0.75 to 0.88 m from the nearest edge, the room 3.8 m or more along the direction of the jump (the needed room is about 1.0 m). The corner jump is not among them: a straight jump of 2.8 m reaches the top of the box only about 0.75 m from its near edge |
+
+The first count of row 5 gave 33, with each pair 4 times: the cause of the copies is not known. It is not used.
+
+#### The rule of the candidates
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | What a candidate is | A pair: the leaf that is stood on and a floor leaf to land on. `Ways.Steps` lists every pair that holds rules 2 to 6, for the leaf that is stood on |
+| 2 | Where the landing is | A floor leaf (a top that can be stood on) from `JUMP_LEAST` 1 m to `JUMP_MOST` 5 m away on the ground, with the rise of the top over the feet not over `JUMP_UP` (1.5 m) and the fall not over `DROP_MOST`. The leaves are taken by columns of the tree in a square round the leaf, and a column may have more than one top |
+| 3 | What it need not be | The floor of the same height need not end in the way. The old test (`reach_out`), the eight ways and the step count (`JUMP_STEPS`) are taken out |
+| 4 | When there is no jump | When the landing is joined to the start by a run, a climb or a drop that `Steps` already makes, there is no jump to it |
+| 5 | The reach | `reach(length, rise)` as now, with the length that of the two places to stand at |
+| 6 | The flight is clear | The line from the start to the landing is walked in steps of 0.125 m. At each step the column of the body (0.15 m out, from the height of the feet of the flight to 0.8 m over it) holds no solid leaf. The feet of the flight are those of the flight at `LandSpeed` with the full hold (the flight of 13.24), kept in `JumpFlight` as a height at a time. A box over the head, like the under side of a top, shuts the way |
+| 7 | The cost | `JUMP_BASE` plus `JUMP_PER` for each meter of the length, plus `RiskCost(room, LandSpeed)` of 13.23, plus `MarginCost(margin)`. The margin is the least distance from the place to stand at in the landing leaf to a place where there is no floor of the height, in 16 directions, at most 2 m. `MarginCost` is `FALL_COST` times the part of `MARGIN_WANT` that is short: 0 when the margin is `MARGIN_WANT` or more. `MARGIN_WANT` is 0.75 m, the miss of row 4 (0.25 m) three times. It is a cost, not a test: a jump with little margin is still in the search |
+| 8 | The turn | No rule of the angle of approach. The cost of the turn of 13.22 makes a jump that needs a turn at rest dearer, and the room and the margin make a jump at a corner dearer |
+| 9 | The count | At most `MOST_JUMPS` 64 for a leaf; when there are more, the 64 of least cost are kept. `MOST_STEPS` is 128 and has room for the runs, the climbs and the drops |
+| 10 | The time | The cheap tests come first (the reach, then the join, then the margin and the flight), so that most pairs end at the reach. A call of `Steps` for a leaf takes under 1 ms on the desk in the world of `Level_3` (1000 calls in under 1 s) |
+| 11 | Zero garbage | No list and no new memory: arrays that `Ways` has, and floats |
+| 12 | What is kept | The room of 13.23 (`Room`, `RiskCost`), the speed of 13.24 (`LandSpeed`, `Cap`, `CapFor` and the cap in `Walk`). The `+1.8 m/s` of the push at the start of a jump (log of 2026-12-19, the frame of `W23`) is not mended here: it is the next spec |
+
+#### The tests of the candidates
+
+| No. | Case | Expected |
+| --- | --- | --- |
+| 1 | The boxes of the log, the start leaf at (-4.5, 2.5) | At least 4 jumps up to the box. None of them has the corner leaf (-6.25, 1.5, 4.75) at a lower cost than the cheapest straight one. Every jump has a margin of 0.75 m or more or is dearer for it |
+| 2 | A gap of 2 m and of 3 m between two floors of one height | The jumps over the gap are made, as before |
+| 3 | A top of 1.5 m with the ground going on under and in front of it | A jump up to the top is made, with the floor of the same height going on |
+| 4 | A top with its under side at 1 m, a start whose flight goes under it | No candidate whose flight is shut by the under side |
+| 5 | A landing joined to the start by a run | No jump to it |
+| 6 | A top 5.5 m away, and a top 1.5 m over by 1.5 m | No jump to the first (`JUMP_MOST`); the second is a jump |
+| 7 | A landing 0.25 m from the edge, and one 0.75 m from it | The first costs `FALL_COST` times 2/3 more, the second nothing more |
+| 8 | A world with more than 64 jumps from one leaf | 64 are given, and they are the cheapest |
+| 9 | The levels 1 to 3 on the desk (the guide, every edge way, the habit) | Still reach Home |
+| 10 | 1000 calls of `Steps` in the world of `Level_3` | Under 1 s, and 0 bytes of garbage |
+| 11 | Each new test | under 100 ms (except row 10), with data made by the test |
+
+The check on the PC: `Level_3`, 3 runs, with the log. The aim is no fall at the landing of a jump and a jump in a bearing near straight at the box; each landing is read with its margin and its room.
