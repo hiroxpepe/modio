@@ -10,7 +10,7 @@ State on 2026-12-17. Rows 1 to 10 are as of 2026-12-13 unless they say otherwise
 | --- | --- | --- |
 | 1 | Phases | `PHASE-01`, `PHASE-03`, `PHASE-04`, and `PHASE-05` are done; `PHASE-02` (seeking) is in progress; `PHASE-06` (the join to `stemic`) is in progress: the NPC guide reaches Home on the three levels (row 8) |
 | 2 | The code | `Scripts/Modio.csproj` holds the real, working code: `Seek`, `Memory`, `Deed`, `Hand`, `IMind`, `EngineMind`, the source windows, and `NameSourceAdapter` |
-| 3 | The tests | 802 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass. In some full runs one old test of zero garbage fails once and passes when it is run again (seen with `CellGuide` and `CellSearch` tests); its cause is not known |
+| 3 | The tests | 802 in `Tests~/CoreTests` and 106 in `Tests~/ConventionTests`, all pass. Till 2026-12-19 some full runs had a test of zero garbage that failed by chance (14 runs in 20). The cause was the background collector of the test run, and `Tests~/CoreTests/CoreTests.csproj` now has `ConcurrentGarbageCollection` false: 20 full runs in 20 pass (`docs/audit/garbage_tests_audit_todo.md`) |
 | 4 | The thin edges | `Runtime/` holds `SightEdge`, `HeadingEdge`, `BroadPhaseEdge`, and `RayEdge` (built 2026-09-22); none has been run in a real Unity |
 | 5 | Open work | `TASKLIST.md` marks each task. `TASK-094` (the run-up and the reach of a jump) is named in the notes of other tasks and is not opened in the list yet |
 | 6 | The design | `docs/modio_spec.md` holds the whole design this build follows |
