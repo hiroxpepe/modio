@@ -142,6 +142,7 @@ change in as a commit.
 + [x] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
 + [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, steps 1 and 2 and the cut of the tree made on the desk, not yet seen on the PC)
 + [ ] TASK-138 [PHASE-06]: Find why the new jumps from small floors to small low blocks do not land (13.38.12)
++ [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13)
 + [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
 
 ## Detail
@@ -4672,6 +4673,16 @@ Still to do:
 + Step 1, then the measure of 13.38.6; step 2 only if the ways are not more different.
 
 Made on 2026-12-20: step 1 (the goal of `Tops` is wide), step 2 (the stop is taken by the seed) and the cut of the tree (13.38.10), with tests first; the whole set of the core is green. Still to do: the real-machine run on the PC (3 runs per level, 13.31.5) and the aims of 13.38.6 set again with the numbers of that run.
+
+### TASK-139
+
+A bug found on the PC on 2026-12-20 (`docs/modio_spec.md` 13.38.13). The run on the PC (`c7d0714`) got to Home in 2 of 3 runs of `Level_1`, 3 of 3 of `Level_2` and 1 of 3 of `Level_3` (it was 3, 3, 3); the order is more different (0.32, 0.72, 0.46). `Level_3` runs 1 and 2 walked on the floor of the start for about 40 s and went to the same targets again and again. The cause that is known: `Stood`, `Done` and `Blocked` mark a leaf, and `Tops` takes the nearest leaf of a top, so a top that was stood on is a stop again by another leaf (shown on the desk).
+
+Still to do:
+
++ The spec of the memory by the key of the top (what is kept, how many, when it is cleared, no garbage), with the decision table (13.38.13 has the facts).
++ The master says GO; tests first (the table of the spec), then the code; the desk test of 13.38.13 becomes a test that is kept.
++ The run on the PC again (3 runs for each level), and the aims of 13.38.6 are set again with the numbers.
 
 ### TASK-138
 

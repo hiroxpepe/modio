@@ -4402,3 +4402,28 @@ With the floors on the small blocks (13.38.10), the walk of every jump of `Steps
 What is seen: the new bad jumps are jumps from a small floor to a small low block that "fell away". Not yet known: why they do not land (the place to stand at, or the flight over the edge). The test keeps the counts as known; they may go down and not up.
 
 A second sign of the same cause: on the rig of `TopsPickTests` the level top at 5 m is reached by one jump of 5 m (`JUMP_MOST`) at the cost 2.45, which is less than the block 1 m up at 2.63 (before, the level top cost 5.81).
+
+#### 13.38.13 The run on the PC and the bug of the memory of tops (2026-12-20)
+
+The run on the PC, modio `c7d0714` (3 runs for each level, with the editor of the PC; the logs are on the PC only):
+
+| No. | Measure of 13.31.5 | Aim | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Runs that got to Home (before: 3, 3, 3) | 3 of 3 | 2 | 3 | 1 |
+| 2 | How much the order is the same, mean (before 0.67, 0.78, 0.91) | 0.75 or less | 0.32 | 0.72 | 0.46 |
+| 3 | Pairs with the same order | 0 | 0 | 0 | 0 |
+| 4 | Mean seconds over the quickest (before 1.71, 1.36, 1.63) | 1.3 or less | 1.84 | 1.27 | 1.13 (2 runs were cut at 50 s) |
+| 5 | Falls | 0 | 0 | 0 | 0 |
+
+The three runs that did not get to Home ended at the limit of 50 s (`over`): `Level_1` run 2 and `Level_3` runs 1 and 2.
+
+What the log of those runs shows (the places where the target changed):
+
++ `Level_3` runs 1 and 2 walked on the floor of the start for about 3000 frames (40 s), across -4.5 to 3.5 and ahead 0 to 7.5, and came back to the same targets again and again (one target 6 times, another 3 times in one run). They left the floor of the start for the higher level only at the end of the 50 s.
++ `Level_1` run 2 went to different places and was slow (19.5 s at rest with the reason `G11`).
+
+The bug. The memory that stops a repeat (`Trail.Stood`, `Done`, `Blocked`) marks a leaf, not a top. `Tops` takes the nearest leaf of each top as the stop. When the body has stood on that leaf, the mark is on that leaf only; from another place, the nearest leaf of the same top is another leaf with no mark, so the same top is a stop again. Before step 1 the stop had to be a climb, so a top of the same level or a lower one was never a stop and the hole did not show; step 1 (13.38.4) made them stops. On the desk (a short test of 2026-12-20 that was not kept): with the first stop leaf 10001 marked as stood, the same search gives leaf 12921 of the same top (the same `TopKey`).
+
+Not confirmed: that this hole is the whole cause of the 3 runs that were cut at 50 s. The runs with the many `G11` rests (`Level_1` run 2) are not explained by it.
+
+The change that is planned (the spec is still to be written, and no code before the master says GO): remember the tops that were stood on by the key of the top (`TopKey`), and leave them out of the stops.
