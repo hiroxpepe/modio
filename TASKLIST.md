@@ -4638,6 +4638,7 @@ Still to do:
 + A mix was measured (13.33): the angle to Home in the price does nothing; one head that changes its way of thinking (to be quick, to go for Home, to go and see) took the way of the master in 7 of 12 runs of desk level 3 with no fall, but no set of numbers is over the present head on all three levels.
 + The master stopped the use of animo for this on 2026-12-19: different ways are to come from modio by itself first.
 + The last measures (13.34): Home is seen only after half of a run, and the first half is the same for every NPC; a way taken by the seed after Home is seen, and a liking for a direction of an edge, gave no more difference. The work was stopped there by the master.
++ The aim was measured a second time on the PC with the same code (13.35): no level gets all the rows; the logs of the two times are kept in `Measures~/`.
 + Next, when the master says: why no NPC goes out of the floor of the start of desk level 3 by the blocks at the right.
 + Row 2 of 13.31.5 (no two runs with the same order): the pick of the way over the tops by the seed.
 + The 20 jumps that are left: 6 fall past a landing with little room, 14 come to rest away from the landing.

@@ -4162,3 +4162,33 @@ Not made sure of:
 + Why no NPC goes out of the floor of the start of `Level_3` by the blocks at the right, which is the way the master named.
 + If the ways are different when Home is known from the start (a run of this was stopped before its end).
 + If the PC gives the numbers of the desk: the PC has 3 runs for each level.
+
+### 13.35 The measures of the aim a second time on the PC, and the logs that are kept
+
+The master said to play every level 3 times with the code as it is and to measure the aim of 13.31.5, and to keep the logs so that the measures are able to be made again. The code of the search and of the walk is that of 13.31 (`5b9ab6c`).
+
+| No. | Measure of 13.31.5 | Aim | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | How much the order is the same, mean of the 3 pairs | 0.75 or less | 0.67 (the first time 0.55): got | 0.78 (0.71): not got | 0.90 (0.92): not got |
+| 2 | Pairs with the same order | 0 | 0 (0): got | 0 (1): got | 1 (1): not got |
+| 3 | Home and falls | 3 of 3, and 0 | got | got | got |
+| 4 | Mean seconds over the quickest, by the sum of the log | 1.3 or less | 1.71 (1.50): not got | 1.36 (1.81): not got | 1.63 (1.42): not got |
+
+What this says, and what it does not:
+
++ No level gets all the rows. With the same code the first row moves by about 0.1 from one group of 3 runs to the other, so 3 runs do not fix it; `Level_3` is far from the aim the two times.
++ On `Level_3` every run of the two groups goes from the floor of the start to the floor at the left. No run stood on the block at the right (box 14 by place), so the way that the master named was not taken in 6 runs.
++ On `Level_2` the last three boxes are the same in every run of the two groups.
++ A slow run is slow by the time at rest for thought and for looking (reasons `W06`, `W13` and `G11`), not by a longer way: 36 of the 44 seconds of the first run of `Level_1`.
++ 23 long jumps in the 9 runs, no fall.
++ Row 5 (the jumps of `Steps` that do not get to the landing) is a count of the desk and was not measured on the PC; the code is not changed, so it is 1, 3 and 16 as before.
++ In the first table of the first time (13.31.7) row 4 was not judged; the numbers here for it are made from the kept logs.
+
+The logs are kept in the repository, with one page for each group that names the runs and how the numbers are made:
+
+| No. | Place | What is in it |
+| --- | --- | --- |
+| 1 | `Measures~/2026-12-19_1/` | The 9 logs of the first time (13.31.7 and `Level_1` of the same day) |
+| 2 | `Measures~/2026-12-19_2/` | The 9 logs of this time |
+
+The name of the folder ends in `~` so that Unity does not take it in. A log is as the PC made it; each was sent with its SHA-256 and was the same here. The 18 logs are 13.6 MB. The master said they may be taken out later.
