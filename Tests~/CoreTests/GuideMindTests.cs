@@ -31,6 +31,9 @@ namespace Modio.Tests.Core {
         /// <summary>The reach of the eye in these runs.</summary>
         const float REACH = 20f;
 
+        /// <summary>How many frames the guide may take to think and to get to its first edge leaf (docs/modio_spec.md 13.28).</summary>
+        const int THINK_FRAMES = 600;
+
         /// <summary>How many metres of air are over the highest box in the range of the tree, for the body to stand in.</summary>
         const int ABOVE = 3;
 
@@ -86,7 +89,7 @@ namespace Modio.Tests.Core {
             Guide minded = Build(boxes: FLOOR, mind: new StubMind { Seed = 7u }, home_known: false);
             first(guide: minded);
             Assert.That(minded.Note, Does.Contain("habit"));
-            minded.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1);
+            minded.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1);
             Assert.That(minded.Note, Does.Not.Contain("habit"));
         }
 
@@ -144,7 +147,7 @@ namespace Modio.Tests.Core {
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
             var guide = new Guide(known: know) { Mind = new StubMind { Seed = seed } };
             guide.SeeHome(home_x: 0.5f, home_z: 20.5f);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             Assert.That(guide.GoalWay, Is.EqualTo(1));
             Assert.That(guide.Note, Does.Contain("trip;"), guide.Note);
         }
@@ -170,7 +173,7 @@ namespace Modio.Tests.Core {
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
             var guide = new Guide(known: know) { Mind = new StubMind() };
             guide.SeeHome(home_x: 0.5f, home_z: 20.5f);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             Assert.That(guide.Note, Does.Not.Contain("trip;"), guide.Note);
         }
 
@@ -198,7 +201,7 @@ namespace Modio.Tests.Core {
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 4.0f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
             var guide = new Guide(known: know) { Mind = new StubMind() };
             guide.SeeHome(home_x: 0.5f, home_z: 7.5f);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 4.6f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 4.6f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             var record = new MoveRecord();
             guide.Fill(record: ref record);
             Assert.That(record.Kind, Is.EqualTo(2));
@@ -230,10 +233,10 @@ namespace Modio.Tests.Core {
             var faced = new MoveRecord();
             var away = new MoveRecord();
             Guide ahead = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
-            ahead.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            ahead.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             ahead.Fill(record: ref faced);
             Guide behind = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
-            behind.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 180f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            behind.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 180f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             behind.Fill(record: ref away);
             Assert.That(faced.Wish, Is.EqualTo(1));
             Assert.That(away.Wish, Is.EqualTo(1));
@@ -267,7 +270,7 @@ namespace Modio.Tests.Core {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
-            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             var record = new MoveRecord();
             guide.Fill(record: ref record);
             Assert.That(record.Wish, Is.EqualTo(5));
@@ -288,9 +291,9 @@ namespace Modio.Tests.Core {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
-            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             expectWhy(guide: guide, code: 6);
-            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.02);
+            guide.Plan(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.02);
             expectWhy(guide: guide, code: 1);
         }
 
@@ -298,11 +301,11 @@ namespace Modio.Tests.Core {
         public void Fill_AfterTheFirstCalls_MakesNoGarbage() {
             Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
             var record = new MoveRecord();
-            guide.Next(x: 0.5f, y: 9f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 0.5f, y: 9f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             guide.Fill(record: ref record);
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int call = 1; call <= 100; call++) {
-                guide.Next(x: 0.5f, y: 9f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: call * 0.02);
+                guide.Plan(x: 0.5f, y: 9f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: call * 0.02);
                 guide.Fill(record: ref record);
             }
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
@@ -311,7 +314,7 @@ namespace Modio.Tests.Core {
         [Test, Description("npc_log_spec 5.1 G04: no floor leaf near the feet; the value is the height of the feet")]
         public void Fill_WithNoFloorNearTheFeet_GivesG04() {
             Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
-            guide.Next(x: 0.5f, y: 9f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 0.5f, y: 9f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             expectWhy(guide: guide, code: 4);
             Assert.That(whyOf(guide: guide).Item3, Is.EqualTo(9f).Within(0.001f));
         }
@@ -321,10 +324,10 @@ namespace Modio.Tests.Core {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 3, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             var guide = new Guide(tree: tree, home_x: 1.5f, home_z: 1.5f);
-            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             Assert.That(whyOf(guide: guide).Item1.ToString(), Is.EqualTo("W"));
             for (int call = 1; call < 200 && !guide.Ended; call++) {
-                guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: call * 0.02);
+                guide.Plan(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: call * 0.02);
             }
             Assert.That(guide.Ended, Is.True);
             expectWhy(guide: guide, code: 2);
@@ -338,7 +341,7 @@ namespace Modio.Tests.Core {
             var guide = new Guide(known: know) { Mind = new StubMind { Seed = 0u } };
             var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
             int at_edge = 0;
-            for (int frame = 0; frame < 120; frame++) {
+            for (int frame = 0; frame < THINK_FRAMES; frame++) {
                 know.Look(eye_x: body.X, eye_y: body.Y + 1.6f, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
                 WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
                 (char part, int code, float value) = whyOf(guide: guide);
@@ -349,13 +352,13 @@ namespace Modio.Tests.Core {
                 }
                 body.Step(held: held);
             }
-            Assert.That(at_edge, Is.GreaterThan(0), "no G10 in the first 120 frames");
+            Assert.That(at_edge, Is.GreaterThan(0), "no G10 in the first frames");
         }
 
         [Test, Description("After a call in the air the walk gave nothing: the part is G and the code 3, there is no target and its numbers are 0")]
         public void Fill_WhenTheWalkGaveNothing_HasNoReasonAndNoTarget() {
             Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: false, time: 0.0);
+            guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: false, time: 0.0);
             var record = new MoveRecord { Part = 'W', Code = 9, Value = 1f, Limit = 1f, Kind = 1, NoTarget = 0, TargetX = 1f, TargetZ = 1f, Leaf = 3, Far = 1f, Turn = 1f };
             guide.Fill(record: ref record);
             Assert.That(record.Part, Is.EqualTo('G'));
@@ -375,7 +378,7 @@ namespace Modio.Tests.Core {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
-            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             Assert.That(guide.Ended, Is.True);
             Assert.That(guide.Note, Does.Contain("no way from leaf "), guide.Note);
             Assert.That(guide.Note, Does.Contain(" known 0 edges 0 done 0 blocked 0 home (10,1)"), guide.Note);
@@ -410,7 +413,7 @@ namespace Modio.Tests.Core {
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
             var guide = new Guide(known: know) { Mind = new StubMind { Seed = seedFor(point: Habit.GOAL, ways: Habit.GOAL_WAYS, way: way) } };
             guide.SeeHome(home_x: 0.5f, home_z: 16.5f);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             return guide;
         }
 
@@ -429,7 +432,7 @@ namespace Modio.Tests.Core {
 
         /// <summary>The first call of Next, with the body at (0.5, 1, 2.5) on the floor, heading ahead.</summary>
         static void first(Guide guide) {
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
         }
 
         /// <summary>

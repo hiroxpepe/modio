@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Done on 2026-12-19 (13.28, `TASK-131`): the steps are kept from search to search and the guide thinks over frames. The longest call went from 2.9 to 6.1 s to 0.04 to 0.11 s. The field `S` of the log is not made; what is left is `TASK-132`.
 
 ## What stands
 

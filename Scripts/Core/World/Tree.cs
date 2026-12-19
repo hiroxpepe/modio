@@ -339,6 +339,21 @@ namespace Modio.Core.World {
             return isOnTops(x: x, z: z, half: System.Math.Max(size / 2f, INSET), feet: feet) && !meetsBody(x: x, z: z, feet: feet);
         }
 
+        /// <summary>The middle of a leaf across and ahead, from its number alone: where the body stands when the leaf is a floor leaf.</summary>
+        public void Middle(int leaf, out float x, out float z) {
+            float half = Size(leaf: leaf) / 2f;
+            x = LowAcross(leaf: leaf) + half;
+            z = LowAhead(leaf: leaf) + half;
+        }
+
+        /// <summary>The sides of a box that is kept, across and ahead (docs/modio_spec.md 13.28).</summary>
+        public void Sides(int box, out float low_x, out float high_x, out float low_z, out float high_z) {
+            low_x = _boxes[box, 0] - (_boxes[box, 3] / 2f);
+            high_x = _boxes[box, 0] + (_boxes[box, 3] / 2f);
+            low_z = _boxes[box, 2] - (_boxes[box, 5] / 2f);
+            high_z = _boxes[box, 2] + (_boxes[box, 5] / 2f);
+        }
+
         /// <summary>
         /// A number for the top that a floor leaf is on, made from the place of the box, so that it is the same in every tree that
         /// holds the box; 0 when the leaf is on no top (docs/modio_spec.md 13.27).

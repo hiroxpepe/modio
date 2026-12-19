@@ -4,7 +4,7 @@ Where things stand right now, for whoever picks this up next.
 
 ## State
 
-State on 2026-12-19 (rows 3, 13 and 17 to 20). Rows 1 to 10 are as of 2026-12-13 unless they say otherwise. Rows 11 to 14 are of 2026-12-16 and were checked in the tests, not on the PC.
+State on 2026-12-19 (rows 3, 13 and 17 to 21). Rows 1 to 10 are as of 2026-12-13 unless they say otherwise. Rows 11 to 14 are of 2026-12-16 and were checked in the tests, not on the PC.
 
 | # | Part | State |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ State on 2026-12-19 (rows 3, 13 and 17 to 20). Rows 1 to 10 are as of 2026-12-13
 | 18 | The points to make better (2026-12-19) | `docs/audit/` holds 13 points with the way to put each right, and `evidence_2026-12-19.md` with the numbers. Done: the garbage tests, the test of the 64 jumps, the two flights, the records. Open and measured: 74 of 20387 jumps of `Steps` do not get to their landing on the desk body (`GuideLongTests`, red); a `Search` is 30 to 64 MB for each NPC; a search is 0.4 to 0.7 s in one frame; 5 parts are over 400 lines; the old cell code is 11 files |
 | 19 | First on the PC | In this order (`docs/audit/pc_checks_audit_todo.md`): the pull ask; the build group and the errors of the console; `Level_3` 3 times and `Level_2` 1 time with the log; the table in `TASK-126` to `TASK-129`. And the master puts the `.meta` files in `git` one time |
 | 20 | Different ways (2026-12-19) | 13.27 and `TASK-130`: the seed of a run puts a cost on each link of two tops (`Search.LINK_MOST` 30 s), so the runs go over different tops. On the desk, with only what the eye has seen: 24 runs of 24 at Home, and 6, 5 and 4 different ways in 8 runs of each level (it was 3, 3 and 1). Not seen on the PC. Next is `TASK-131`: a call of the guide takes up to 6.1 s on the desk, and a `Search` is 30 to 64 MB for each NPC |
+| 21 | A short and small search (2026-12-19) | 13.28 and `TASK-131`. The numbers of rows 17, 18 and 20 for the time and the room are old: the longest call of the guide is now 0.04 to 0.11 s on the desk (it was 2.9 to 6.1 s) and a `Search` is 2.5 MB (it was 30 to 64 MB). The steps of the leaves are kept in `Kept`, and the guide thinks at rest with the reason `G11` while steps are still to make. The cost: 2 to 6 s more to Home. Next is `TASK-132`. Not seen on the PC |
 
 ## Tomorrow (2026-12-20), in this order
 

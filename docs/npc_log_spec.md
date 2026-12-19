@@ -90,6 +90,7 @@ The rule: each call of `Guide.Next` ends at exactly one place. If it ends at one
 | 8 | `G08` | no edge to go to: it waits (the note says it once) | none | 0 | 0 |
 | 9 | `G09` | no way to the edge leaf: the leaf is blocked | none | the number of the edge leaf | 0 |
 | 10 | `G10` | the body is at the edge leaf already: the way has no step, the leaf is done | none | the number of the edge leaf | 0 |
+| 11 | `G11` | the guide thinks: the steps of leaves are still to make before a plan (`docs/modio_spec.md` 13.28) | none | the leaves that wait | 0 |
 
 Not codes of the guide: a call that ends with the buttons of `Walk` (a new way that begins a step, the touch of Home, and a step that goes on) is `W`, as now. The old part `Fill` gave for a call in the air (no part, no code) becomes `G03`.
 

@@ -42,6 +42,7 @@
     <Compile Include="..\..\Scripts\Core\Mind\Guide.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Runs.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Push.cs" />
+    <Compile Include="..\..\Scripts\Core\Route\Kept.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Edges.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\EdgeNotes.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Tops.cs" />
@@ -136,6 +137,8 @@
     <Compile Include="WalkCapTests.cs" />
     <Compile Include="WaysJumpTests.cs" />
     <Compile Include="GuideFastTests.cs" />
+    <Compile Include="KeptTests.cs" />
+    <Compile Include="GuideCalls.cs" />
     <Compile Include="SearchWaysTests.cs" />
     <Compile Include="GuideLongTests.cs" />
     <Compile Include="FlatTests.cs" />

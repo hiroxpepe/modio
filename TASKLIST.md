@@ -135,7 +135,8 @@ change in as a commit.
 + [x] TASK-128 [PHASE-06]: Make the jumps from the landing, with the margin to every edge, in place of the eight ways from the edge (13.25)
 + [x] TASK-129 [PHASE-06]: Check the flight of a jump at the two speeds of a run, and walk every jump on the desk (13.26)
 + [x] TASK-130 [PHASE-06]: Make the runs take different ways over the tops, by a chance on each link of two tops (13.27)
-+ [ ] TASK-131 [PHASE-06]: Make a map of the tops over the leaves, so that a search is short and small (13.27, the next part)
++ [x] TASK-131 [PHASE-06]: Make a search short and small: keep the steps of the leaves, small tables, and a guide that thinks over frames (13.28)
++ [ ] TASK-132 [PHASE-06]: Make `Ways.Steps` quicker and keep every frame of the guide under 0.020 s (13.28, still to do)
 
 ## Detail
 
@@ -4597,4 +4598,14 @@ Still to do: the same runs on the PC.
 
 ### TASK-131
 
-The next part of 13.27: the time of a call of the guide (up to 6.1 s on the desk), the room of a `Search` (30 to 64 MB for each NPC). The way that is put forward is a map of the tops over the leaves. No spec yet; not started. See `docs/audit/plan_time_audit_todo.md` and `docs/audit/search_memory_audit_todo.md`.
+A search that is short and small (`docs/modio_spec.md` 13.28). The master said GO on 2026-12-19.
+
+Made on 2026-12-19: `Scripts/Core/Route/Kept.cs`; `Search` with tables of 32768 places and `Search.Full`; `Tree.Middle` and `Tree.Sides`; `Guide.Thinking`, `Guide.Kept`, the reason `G11`, `WARM` 1 and `THINK` 4; `Tests~/CoreTests/KeptTests.cs` (9 tests) and `GuideCalls.cs`; in `GuideLongTests.cs` the check of the kept steps against the ways while the tree learns.
+
+Result on the desk: the longest call of `Guide.Next` went from 2.9, 6.1 and 5.2 s to 0.041, 0.110 and 0.056 s; a new `Search` from 30.6 to 63.5 MB to 2.5 MB; 24 runs of 24 at Home with 6, 5 and 4 different ways; the mean seconds to Home went up by 2.0, 5.7 and 5.6 (the guide thinks at rest). The core tests are 1036 and 3 set off, 3 full runs in 3 pass; the convention tests are 110. A map of the tops was not needed for this and is not made.
+
+Still to do: `TASK-132`, and the runs on the PC.
+
+### TASK-132
+
+Still to do of 13.28: `Ways.Steps` takes 2 to 5 ms for a leaf on `Level_2` and `Level_3`, so the guide thinks for seconds; 4, 43 and 89 frames of 8 runs are over 0.020 s (up to 0.110 s, 3 to 7 searches in a frame). No spec yet; not started.

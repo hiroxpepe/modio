@@ -130,7 +130,7 @@ namespace Modio.Tests.Core {
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 4, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             var body = new DeskHuman(boxes: boxes, x: 0.5f, y: 1f + DeskHuman.FEET, z: 1.5f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
             var guide = new Guide(tree: tree, home_x: 3.5f, home_z: 1.5f);
-            guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0);
+            guide.Plan(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0);
             float to_x = guide.TargetX - body.X, to_z = guide.TargetZ - body.Z;
             Assert.That(guide.TargetFar, Is.GreaterThan(0.1f));
             Assert.That(guide.TargetFar, Is.EqualTo((float)Math.Sqrt((to_x * to_x) + (to_z * to_z))).Within(0.001f));

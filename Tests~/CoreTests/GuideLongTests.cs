@@ -47,6 +47,9 @@ namespace Modio.Tests.Core {
         const uint RUNS = 8u;
         const int RUN_FRAMES = 90 * 120;
 
+        /// <summary>The frames between two checks of the steps that are kept.</summary>
+        const int CHECK_EVERY = 120;
+
         /// <summary>How many different ways over the tops the runs of a level must take.</summary>
         const int WAYS_LEAST = 3;
 
@@ -136,6 +139,62 @@ namespace Modio.Tests.Core {
                 TestContext.Out.WriteLine("level " + number + " run " + run + ": " + way);
             }
             Assert.That(ways.Count, Is.GreaterThanOrEqualTo(WAYS_LEAST), "the runs took " + ways.Count + " different ways over the tops");
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The steps that are kept, while the tree learns
+
+        [TestCase(2), TestCase(3)]
+        public void Kept_WhileTheGuideWalksAndTheTreeLearns_HoldsTheStepsThatTheWaysGiveNow(int number) {
+            DeskLevel level = DeskLevel.Of(number: number);
+            float[,] boxes = level.Boxes;
+            Known know = Make(boxes: boxes);
+            var mind = new StubMind { Seed = 2654435761u };
+            mind.Start(entry: 1);
+            var guide = new Guide(known: know) { Mind = mind };
+            var fresh_ways = new Ways(tree: know.Map, joins: new Joins(tree: know.Map));
+            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
+            var leaves = new int[Tree.LEAVES_IN_ROOT];
+            var kept_steps = new Step[Ways.MOST_STEPS];
+            var fresh_steps = new Step[Ways.MOST_STEPS];
+            var kept_costs = new float[Ways.MOST_STEPS];
+            var fresh_costs = new float[Ways.MOST_STEPS];
+            var tops = new int[Ways.MOST_STEPS];
+            int checks = 0;
+            for (int frame = 0; frame < RUN_FRAMES && !guide.Ended; frame++) {
+                know.Look(eye_x: body.X, eye_y: body.Y + EYE_UP, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: HALF_YAW, half_pitch: HALF_PITCH);
+                if (!guide.HomeKnown && know.SeesColumn(x: level.HomeX, z: level.HomeZ)) {
+                    guide.SeeHome(home_x: level.HomeX, home_z: level.HomeZ);
+                }
+                body.Step(held: guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME));
+                if (frame % CHECK_EVERY != CHECK_EVERY - 1) {
+                    continue;
+                }
+                for (int across = -20; across < 40; across++) {
+                    for (int up = -6; up < 20; up++) {
+                        for (int ahead = -20; ahead < 60; ahead++) {
+                            int count = know.Map.LeavesIn(across: across, up: up, ahead: ahead, leaves: leaves);
+                            for (int n = 0; n < count; n++) {
+                                int leaf = leaves[n];
+                                if (!know.Map.Floor(leaf: leaf) || !guide.Kept.Has(leaf: leaf)) {
+                                    continue;
+                                }
+                                checks++;
+                                int kept = guide.Kept.Steps(leaf: leaf, steps: kept_steps, costs: kept_costs, tops: tops, top: out _);
+                                int fresh = fresh_ways.Steps(leaf: leaf, steps: fresh_steps, costs: fresh_costs);
+                                Assert.That(kept, Is.EqualTo(fresh), "frame " + frame + ", leaf " + leaf + ": the count of the steps");
+                                for (int at = 0; at < kept; at++) {
+                                    Assert.That(kept_steps[at].Leaf, Is.EqualTo(fresh_steps[at].Leaf), "frame " + frame + ", leaf " + leaf + ", step " + at + ": the target");
+                                    Assert.That(kept_steps[at].Move, Is.EqualTo(fresh_steps[at].Move), "frame " + frame + ", leaf " + leaf + ", step " + at + ": the move");
+                                    Assert.That(kept_costs[at], Is.EqualTo(fresh_costs[at]), "frame " + frame + ", leaf " + leaf + ", step " + at + ": the cost");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Assert.That(checks, Is.GreaterThan(0));
+            TestContext.Out.WriteLine("level " + number + ": " + checks + " kept leaves were the same as the ways");
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

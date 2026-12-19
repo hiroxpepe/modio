@@ -3753,3 +3753,70 @@ What is not made here, and is the next part (the design is not yet agreed):
 | 2 | The room of a `Search` | 30 to 64 MB for each NPC | The same map, and one search for the scene |
 | 3 | The walk and the search | 74 of 20387 jumps do not get to the landing on the desk body | The walk rules the speed in the air (13.26) |
 | 4 | The desk and the PC | 24 of 24 on the desk; 4 of 9 on the PC on 2026-12-17, with the code of that day | The runs on the PC come first |
+
+### 13.28 A search that is short and small: the steps are kept, and the guide thinks over frames (2026-12-19)
+
+The next part of 13.27, with the GO of the master on 2026-12-19. What was measured first (`docs/audit/evidence_2026-12-19.md`, parts 17 and 18):
+
+| No. | Point | Fact, before this part |
+| --- | --- | --- |
+| 1 | The longest call of `Guide.Next` in a run | 2.9, 6.1 and 5.2 s on the three desk levels |
+| 2 | Where the time went | `Ways.Steps` was called 2356 to 7747 times in a run for 500 to 700 floor leaves: every search made the steps of every leaf again. The longest frame had 3 searches and 1900 calls |
+| 3 | The search with no call of `Steps` | Still 47 to 125 ms: `Tree.Stand` was called for each step only to read the middle of a leaf, and it looks at every box |
+| 4 | The room of a `Search` | 30.6, 63.5 and 59.5 MB: 6 tables with a place for each leaf number and each of 8 parts, when a search touches 3000 to 4700 states |
+
+The rule:
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The steps are kept | `Kept` (`Scripts/Core/Route/Kept.cs`) keeps the steps of a leaf, with their base costs, from search to search. With each step it keeps the number of the top of its target (13.27), and with the leaf its own top. The line, the doors, the give and the seed are put on the costs in `Search.feel`, at each search |
+| 2 | When the tree learns | The steps of a leaf are made again only when the tree has a new box whose sides are within `NEAR_BOX` (7 m: `JUMP_MOST` and 2 m) of the place of the leaf, across and ahead. The others stay |
+| 3 | The room | 8192 leaves and 65536 steps. When one of the two is full, all is put out and made again (`Emptied` counts it) |
+| 4 | The line | The targets of the steps that are made, and the leaves that a new box put out, go in a line. `Kept.Warm(leaf, most)` makes the steps of the leaf and then of the leaves of the line, `most` of them at the most |
+| 5 | The guide makes steps in every frame | `Guide.Next` calls `Warm` for 1 leaf (`WARM`) in every frame, so the steps are made while the body walks |
+| 6 | The guide thinks | When the body is on the ground with no step to walk, the guide calls `Warm` from the leaf of the body for 4 leaves more (`THINK`). While the line is not empty it gives no button, `Thinking` is true and the reason is `G11` with the count of the line. So every leaf that a search from the body may get to is kept before the search, and the search calls `Ways.Steps` no more |
+| 7 | The note | The note of the call is not put out while the guide thinks, so the first note of a run is still there when the plan is made |
+| 8 | The tables of the search | The states of a search have 32768 places, found by a number made from the state; a place is free when it was not taken in this search. A search that needs more than 24576 ends with no way and `Search.Full` is true. The size does not grow with the tree |
+| 9 | The middle of a leaf | `Tree.Middle(leaf)` gives the middle from the number alone, and the search uses it in the place of `Tree.Stand` |
+| 10 | Zero garbage | All the tables are made with the search. No call makes memory |
+| 11 | Not changed | The ways that are found: the 1027 tests of before pass with no change in what they look for. The tests of one call in `GuideMindTests` and `GuideFastTests` now call till the guide does not think (`GuideCalls.Plan`), and one test has more frames (600 for 120) |
+
+The tests (`KeptTests.cs`, 9 tests, 85 ms together):
+
+| No. | Case | What is looked for |
+| --- | --- | --- |
+| 1 | The steps of a leaf, two times | The second time the ways are not called, and the steps and the costs are the same |
+| 2 | The tops | The top of the leaf and of each target is `Tree.TopKey` of it |
+| 3 | The tree learns a box 20 m away, then a box 1 m away | The steps stay; then they are made again and are those of the ways |
+| 4 | A room of 24 steps | All is put out, and the steps are still those of the ways |
+| 5 | `Warm` with 2 | 2 calls of the ways or less; when the line is empty a search calls the ways no more |
+| 6 | The steps and `Warm` after all is kept | 0 bytes of garbage |
+| 7 | A search two times | The second calls the ways no more, and gives the same way |
+| 8 | A new `Search` for the tree of `Level_3` | Under 4 MB |
+| 9 | The guide on two floors | It thinks with no button, then it gives a way; the line is empty |
+
+The long tests (`GuideLongTests`): on `Level_2` and `Level_3`, while the guide walks and the tree learns, each second every leaf that is kept is set against the ways (26967 and 41477 leaves, all the same); the 8 runs of each level of 13.27 still get to Home by 3 ways or more.
+
+The result on the desk, 8 runs a level, the same seeds:
+
+| No. | Reading | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- |
+| 1 | The longest call of `Guide.Next`, before and after | 2.9 s and 0.041 s | 6.1 s and 0.110 s | 5.2 s and 0.056 s |
+| 2 | The frames with a call over 0.020 s, of all the frames of the 8 runs | 4 of 24051 | 43 of 30634 | 89 of 34599 |
+| 3 | A new `Search`, before and after | 30.6 and 2.5 MB | 63.5 and 2.5 MB | 59.5 and 2.5 MB |
+| 4 | A search to Home with all kept (it was 0.36, 0.58 and 0.68 s) | 6 ms | 20 ms | 15 ms |
+| 5 | A search of the whole level with all kept | 31 ms | 62 ms | 49 ms |
+| 6 | Runs at Home, and the different ways | 8, and 6 | 8, and 5 | 8, and 4 |
+| 7 | The mean seconds to Home, before and after | 23.1 and 25.1 | 26.2 and 31.9 | 30.4 and 36.0 |
+
+Row 7 is the cost: the body is at rest while the guide thinks, 2 to 6 s in a run.
+
+Tried and not taken: 8 leaves in a thinking frame (36 to 50 ms a frame on `Level_2` and `Level_3`); 3 leaves (one run of `Level_3` was not at Home in 90 s).
+
+Still to do, with the numbers:
+
+| No. | Point | Fact | The way |
+| --- | --- | --- | --- |
+| 1 | `Ways.Steps` is slow | 2 to 5 ms for a leaf on `Level_2` and `Level_3`, so 5 leaves are a frame, and the guide thinks for seconds | Make `Steps` quicker (the jumps are the cost); then more leaves in a frame |
+| 2 | Some frames are still over 0.020 s | Up to 0.110 s: 3 to 7 searches in one frame, each 15 to 60 ms | One search in a frame; or the map of the tops, so that a search is of two tops only |
+| 3 | The PC | Nothing of 13.23 to 13.28 has been run there | The runs on the PC come first |

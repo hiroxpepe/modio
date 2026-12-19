@@ -23,8 +23,17 @@ namespace Modio.Core.Route {
         /// <summary>How many leaves the heap has room for at the start.</summary>
         const int HEAP_ROOM = 32768;
 
-        /// <summary>How many steps of the leaves looked at in one search are kept.</summary>
-        const int KEPT_ROOM = 262144;
+        /// <summary>How many states one search has room for; a power of two. A search that needs more ends with no way.</summary>
+        const int STATES = 32768;
+
+        /// <summary>How many of the places of the states may be in use.</summary>
+        const int STATES_MOST = STATES * 3 / 4;
+
+        /// <summary>The number that makes the place of a state from its number.</summary>
+        const uint MIX = 2654435761u;
+
+        /// <summary>No place.</summary>
+        const int NO_PLACE = -1;
 
         /// <summary>The cost under which two costs are taken as the same.</summary>
         const float SAME = 0.0001f;
@@ -59,39 +68,37 @@ namespace Modio.Core.Route {
         readonly Tree _tree;
         readonly Ways _ways;
 
-        /// <summary>The cost to each state (the leaf number times the parts, and the part).</summary>
-        readonly float[] _cost;
+        /// <summary>The steps of the leaves, kept from search to search.</summary>
+        readonly Kept _kept;
 
-        /// <summary>The search in which the cost of each state was set (a state not set in this search is not reached).</summary>
-        readonly int[] _round_of;
+        /// <summary>The state in each place (the leaf number times the parts, and the part), and the search in which the place was taken.</summary>
+        readonly int[] _state = new int[STATES];
 
-        /// <summary>The state before each state on its best way.</summary>
-        readonly int[] _before;
+        readonly int[] _round_of = new int[STATES];
 
-        /// <summary>The kind of the step that came into each state.</summary>
-        readonly byte[] _move;
+        /// <summary>The cost to the state of each place.</summary>
+        readonly float[] _cost = new float[STATES];
 
-        /// <summary>How far the jump that came into each state went.</summary>
-        readonly float[] _length;
+        /// <summary>The state before the state of each place on its best way.</summary>
+        readonly int[] _before = new int[STATES];
 
-        /// <summary>The exact bearing of the step that came into each state, in degrees; at the start the heading of the body, which may be not a number.</summary>
-        readonly float[] _bearing;
+        /// <summary>The kind of the step that came into the state of each place.</summary>
+        readonly byte[] _move = new byte[STATES];
 
-        /// <summary>The steps from the leaf that is looked at, and their costs.</summary>
+        /// <summary>How far the jump that came into the state of each place went.</summary>
+        readonly float[] _length = new float[STATES];
+
+        /// <summary>The exact bearing of the step that came into the state of each place, in degrees; at the start the heading of the body, which may be not a number.</summary>
+        readonly float[] _bearing = new float[STATES];
+
+        /// <summary>The steps from the leaf that is looked at, their costs and the tops of their targets.</summary>
         readonly Step[] _steps = new Step[Ways.MOST_STEPS];
 
         readonly float[] _costs = new float[Ways.MOST_STEPS];
+        readonly int[] _tops = new int[Ways.MOST_STEPS];
 
-        /// <summary>The search in which the steps of each leaf were kept, the place of its steps in the kept steps, and how many there are.</summary>
-        readonly int[] _kept_round, _kept_from, _kept_count;
-
-        /// <summary>The steps of the leaves looked at in this search, with their felt costs, one leaf after the other; a leaf is looked at once in a search, for all its parts of the circle.</summary>
-        readonly Step[] _kept_steps = new Step[KEPT_ROOM];
-
-        readonly float[] _kept_costs = new float[KEPT_ROOM];
-
-        /// <summary>How many places of the kept steps are in use in this search.</summary>
-        int _kept_used;
+        /// <summary>How many places of the states are taken in this search.</summary>
+        int _taken;
 
         /// <summary>The heap of the states to look at: the costs and the states.</summary>
         float[] _heap_cost = new float[HEAP_ROOM];
@@ -108,20 +115,11 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
-        /// <summary>Makes the search for a tree, with its ways. All the memory of the search is made here, one place for each leaf number.</summary>
+        /// <summary>Makes the search for a tree, with its ways. All the memory of the search is made here; its size does not grow with the tree.</summary>
         public Search(Tree tree, Ways ways) {
             _tree = tree;
             _ways = ways;
-            int room = tree.LeafRoom * PARTS;
-            _cost = new float[room];
-            _round_of = new int[room];
-            _before = new int[room];
-            _move = new byte[room];
-            _length = new float[room];
-            _bearing = new float[room];
-            _kept_round = new int[tree.LeafRoom];
-            _kept_from = new int[tree.LeafRoom];
-            _kept_count = new int[tree.LeafRoom];
+            _kept = new Kept(tree: tree, ways: ways);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -132,6 +130,12 @@ namespace Modio.Core.Route {
 
         /// <summary>The seed of the chance (docs/route_points_spec.md 5, rules D and F); 0 means no chance.</summary>
         public uint Seed { get; set; }
+
+        /// <summary>The steps of the leaves that the search keeps.</summary>
+        public Kept Kept => _kept;
+
+        /// <summary>True when the last search had no more room for states: it may have ended with no way where there is one.</summary>
+        public bool Full { get; private set; }
 
         /// <summary>The give of the last call (0 when no give was needed).</summary>
         public int Given { get; private set; }
@@ -226,7 +230,7 @@ namespace Modio.Core.Route {
             push(cost: farFrom(leaf: leaf, goal_x: goal_x, goal_z: goal_z), state: first);
             while (_heap_count > 0) {
                 float key = pop(state: out int current);
-                float now = _cost[current];
+                float now = _cost[placeOf(state: current, take: false)];
                 int here = current / PARTS;
                 if (key > now + farFrom(leaf: here, goal_x: goal_x, goal_z: goal_z) + SAME) {
                     continue;
@@ -252,7 +256,7 @@ namespace Modio.Core.Route {
             push(cost: 0f, state: stateOfStart(leaf: leaf));
             while (_heap_count > 0) {
                 float key = pop(state: out int current);
-                float now = _cost[current];
+                float now = _cost[placeOf(state: current, take: false)];
                 if (key > now + SAME) {
                     continue;
                 }
@@ -277,7 +281,7 @@ namespace Modio.Core.Route {
             push(cost: 0f, state: stateOfStart(leaf: leaf));
             while (_heap_count > 0) {
                 float key = pop(state: out int current);
-                float now = _cost[current];
+                float now = _cost[placeOf(state: current, take: false)];
                 if (key > now + SAME) {
                     continue;
                 }
@@ -304,11 +308,11 @@ namespace Modio.Core.Route {
             _round++;
             if (_round == int.MaxValue) {
                 System.Array.Clear(array: _round_of, index: 0, length: _round_of.Length);
-                System.Array.Clear(array: _kept_round, index: 0, length: _kept_round.Length);
                 _round = 1;
             }
             _heap_count = 0;
-            _kept_used = 0;
+            _taken = 0;
+            Full = false;
             return true;
         }
 
@@ -316,16 +320,16 @@ namespace Modio.Core.Route {
         int stateOfStart(int leaf) {
             float heading = Heading;
             int state = (leaf * PARTS) + (float.IsNaN(heading) ? 0 : partOf(bearing: heading));
-            _cost[state] = 0f;
-            _round_of[state] = _round;
-            _before[state] = NO_BEFORE;
-            _bearing[state] = heading;
+            int place = placeOf(state: state, take: true);
+            _cost[place] = 0f;
+            _before[place] = NO_BEFORE;
+            _bearing[place] = heading;
             return state;
         }
 
         // The straight cost from the place of a leaf to the goal point.
         float farFrom(int leaf, float goal_x, float goal_z) {
-            _tree.Stand(leaf: leaf, x: out float x, z: out float z);
+            _tree.Middle(leaf: leaf, x: out float x, z: out float z);
             return Ways.Far(from_x: x, from_z: z, to_x: goal_x, to_z: goal_z);
         }
 
@@ -342,9 +346,8 @@ namespace Modio.Core.Route {
         // felt costs (rule A, rule B: never under the base cost), times a factor from 1 up to 1 plus BAND by the seed when there is
         // one (rules D and F). The step number is the one before the steps are put out, so a line does not change the chance of the
         // steps that are left. Gives how many steps are left.
-        int feel(int count, int leaf) {
+        int feel(int count, int leaf, int from) {
             int kept = 0;
-            int from = Seed != 0u ? _tree.TopKey(leaf: leaf) : 0;
             for (int at = 0; at < count; at++) {
                 if (!Line.Lets(move: _steps[at].Move, doors: Doors, give: _give)) {
                     continue;
@@ -352,7 +355,7 @@ namespace Modio.Core.Route {
                 double cost = _costs[at] * Cost.Of(move: _steps[at].Move, doors: Doors);
                 if (Seed != 0u) {
                     cost *= 1.0 + (BAND * Chance.Unit(seed: Seed, cell: leaf, step: at));
-                    int to = _tree.TopKey(leaf: _steps[at].Leaf);
+                    int to = _tops[at];
                     if (from != 0 && to != 0 && to != from) {
                         cost += LINK_MOST * Chance.Unit(seed: Seed, cell: from < to ? (from * 31) + to : (to * 31) + from, step: 0);
                     }
@@ -364,27 +367,34 @@ namespace Modio.Core.Route {
             return kept;
         }
 
-        // Puts the steps of a leaf, with their felt costs, in _steps and _costs, and gives how many. The steps of a leaf are made once in a
-        // search and kept (the line, the doors, the give and the seed do not change in it), so the other parts of the circle of the
-        // leaf do not make them again. When the kept steps are full they are made again each time.
+        // Puts the steps of a leaf, with their felt costs, in _steps and _costs, and gives how many. The steps and their base costs
+        // come from what is kept from search to search (13.28); the line, the doors, the give and the seed are put on them here.
         int stepsOf(int leaf) {
-            if (_kept_round[leaf] == _round) {
-                int from = _kept_from[leaf];
-                int kept = _kept_count[leaf];
-                System.Array.Copy(sourceArray: _kept_steps, sourceIndex: from, destinationArray: _steps, destinationIndex: 0, length: kept);
-                System.Array.Copy(sourceArray: _kept_costs, sourceIndex: from, destinationArray: _costs, destinationIndex: 0, length: kept);
-                return kept;
+            int count = _kept.Steps(leaf: leaf, steps: _steps, costs: _costs, tops: _tops, top: out int from);
+            return feel(count: count, leaf: leaf, from: from);
+        }
+
+        // The place of a state in this search, or NO_PLACE. With take, a state that has no place is given one (its cost is not
+        // set); when no more may be taken, the search is marked as full.
+        int placeOf(int state, bool take) {
+            int place = (int)(((uint)state * MIX) >> 17) & (STATES - 1);
+            while (_round_of[place] == _round) {
+                if (_state[place] == state) {
+                    return place;
+                }
+                place = (place + 1) & (STATES - 1);
             }
-            int count = feel(count: _ways.Steps(leaf: leaf, steps: _steps, costs: _costs), leaf: leaf);
-            if (_kept_used + count <= KEPT_ROOM) {
-                System.Array.Copy(sourceArray: _steps, sourceIndex: 0, destinationArray: _kept_steps, destinationIndex: _kept_used, length: count);
-                System.Array.Copy(sourceArray: _costs, sourceIndex: 0, destinationArray: _kept_costs, destinationIndex: _kept_used, length: count);
-                _kept_round[leaf] = _round;
-                _kept_from[leaf] = _kept_used;
-                _kept_count[leaf] = count;
-                _kept_used += count;
+            if (!take) {
+                return NO_PLACE;
             }
-            return count;
+            if (_taken >= STATES_MOST) {
+                Full = true;
+                return NO_PLACE;
+            }
+            _state[place] = state;
+            _round_of[place] = _round;
+            _taken++;
+            return place;
         }
 
         // Looks at the steps from a state, and puts in the heap each state that is reached by a lower cost. A turn over Walk.RUN_OFF
@@ -393,12 +403,12 @@ namespace Modio.Core.Route {
         void spread(int state, float now, float goal_x, float goal_z, bool use_goal) {
             int leaf = state / PARTS;
             int count = stepsOf(leaf: leaf);
-            _tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z);
-            float held = _bearing[state];
+            _tree.Middle(leaf: leaf, x: out float from_x, z: out float from_z);
+            float held = _bearing[placeOf(state: state, take: false)];
             for (int at = 0; at < count; at++) {
                 Step step = _steps[at];
                 int next = step.Leaf;
-                _tree.Stand(leaf: next, x: out float to_x, z: out float to_z);
+                _tree.Middle(leaf: next, x: out float to_x, z: out float to_z);
                 float bearing = held;
                 if (Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z) >= NO_LENGTH) {
                     bearing = Flat.Bearing(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
@@ -406,15 +416,21 @@ namespace Modio.Core.Route {
                 float turn = float.IsNaN(held) || float.IsNaN(bearing) ? 0f : Turn(degrees: Flat.Turn(from: held, to: bearing));
                 float total = now + _costs[at] + turn;
                 int next_state = (next * PARTS) + (float.IsNaN(bearing) ? 0 : partOf(bearing: bearing));
-                if (_round_of[next_state] == _round && _cost[next_state] <= total) {
+                int place = placeOf(state: next_state, take: false);
+                if (place != NO_PLACE && _cost[place] <= total) {
                     continue;
                 }
-                _cost[next_state] = total;
-                _round_of[next_state] = _round;
-                _before[next_state] = state;
-                _move[next_state] = (byte)step.Move;
-                _length[next_state] = step.Length;
-                _bearing[next_state] = bearing;
+                if (place == NO_PLACE) {
+                    place = placeOf(state: next_state, take: true);
+                    if (place == NO_PLACE) {
+                        continue;
+                    }
+                }
+                _cost[place] = total;
+                _before[place] = state;
+                _move[place] = (byte)step.Move;
+                _length[place] = step.Length;
+                _bearing[place] = bearing;
                 push(cost: use_goal ? total + farFrom(leaf: next, goal_x: goal_x, goal_z: goal_z) : total, state: next_state);
             }
         }
@@ -422,9 +438,11 @@ namespace Modio.Core.Route {
         // Puts in the list the steps from the start to the state, in order.
         void collect(int state, List<Step> way) {
             int at = state;
-            while (_before[at] != NO_BEFORE) {
-                way.Add(new Step(move: (CellMove)_move[at], leaf: at / PARTS, length: _length[at]));
-                at = _before[at];
+            int place = placeOf(state: at, take: false);
+            while (_before[place] != NO_BEFORE) {
+                way.Add(new Step(move: (CellMove)_move[place], leaf: at / PARTS, length: _length[place]));
+                at = _before[place];
+                place = placeOf(state: at, take: false);
             }
             way.Reverse();
         }

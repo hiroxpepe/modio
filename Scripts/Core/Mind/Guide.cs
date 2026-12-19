@@ -25,11 +25,14 @@ namespace Modio.Core.Mind {
         /// <summary>The room of a way.</summary>
         const int WAY_ROOM = 512;
 
+        /// <summary>How many leaves have their steps made in a frame before a search needs them: in every frame, and more in a frame in which the guide thinks (docs/modio_spec.md 13.28).</summary>
+        const int WARM = 1, THINK = 4;
+
         /// <summary>The wish codes of a way that is planned (13.22 step 3): the way to Home, to an edge, the trip to an edge, to a top, and no way.</summary>
         const int WISH_HOME = 1, WISH_EDGE = 2, WISH_TRIP = 3, WISH_TOP = 4, WISH_NONE = 5;
 
         /// <summary>The codes of the places where Next returns with no step walked (docs/npc_log_spec.md 5.1, the letter G).</summary>
-        const int WHY_ENDED = 1, WHY_AT_HOME = 2, WHY_IN_AIR = 3, WHY_NO_FLOOR = 4, WHY_LOOK = 5, WHY_NO_WAY = 6, WHY_LOOK_EDGE = 7, WHY_NO_EDGE = 8, WHY_EDGE_BLOCKED = 9, WHY_AT_EDGE = 10;
+        const int WHY_ENDED = 1, WHY_AT_HOME = 2, WHY_IN_AIR = 3, WHY_NO_FLOOR = 4, WHY_LOOK = 5, WHY_NO_WAY = 6, WHY_LOOK_EDGE = 7, WHY_NO_EDGE = 8, WHY_EDGE_BLOCKED = 9, WHY_AT_EDGE = 10, WHY_THINK = 11;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
@@ -127,6 +130,12 @@ namespace Modio.Core.Mind {
         /// <summary>How many degrees the body must turn to face that target at the last call of Next.</summary>
         public float TargetOff => _walk.Off;
 
+        /// <summary>The steps of the leaves that the search of the guide keeps (docs/modio_spec.md 13.28).</summary>
+        public Kept Kept => _search.Kept;
+
+        /// <summary>True when the last call of Next made steps of leaves and no plan: the guide thinks, and the body is at rest (docs/modio_spec.md 13.28).</summary>
+        public bool Thinking { get; private set; }
+
         /// <summary>True when the guide has ended: at Home, or with no way.</summary>
         public bool Ended { get; private set; }
 
@@ -194,11 +203,15 @@ namespace Modio.Core.Mind {
         /// <summary>The buttons to hold at this frame, from the state of the body.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             _calls_before = _walk.Calls;
+            if (!Thinking) {
+                _trail.Note.Clear();
+            }
+            Thinking = false;
             _why = 0;
             _why_value = 0f;
-            _trail.Note.Clear();
             _trail.Heading = heading;
             _search.Heading = heading;
+            _search.Kept.Warm(leaf: Tree.NO_LEAF, most: WARM);
             StubMind? mind = Mind;
             if (mind is not null) {
                 useMind(mind: mind, time: time);
@@ -238,6 +251,11 @@ namespace Modio.Core.Mind {
                 return because(code: WHY_NO_FLOOR, value: y - FEET, held: held);
             }
             _trail.Stood.Set(leaf: leaf);
+            _search.Kept.Warm(leaf: leaf, most: THINK);
+            if (_search.Kept.Waiting > 0) {
+                Thinking = true;
+                return because(code: WHY_THINK, value: _search.Kept.Waiting, held: WalkButtons.None);
+            }
             Edges.Aim aim = _edges.Turn(leaf: leaf, heading: heading, held: out WalkButtons turned);
             if (aim == Edges.Aim.On) {
                 return because(code: WHY_LOOK, value: 0f, held: turned);
