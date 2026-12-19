@@ -23,6 +23,9 @@ namespace Modio.Core.Route {
         /// <summary>How many leaves the heap has room for at the start.</summary>
         const int HEAP_ROOM = 32768;
 
+        /// <summary>How many steps of the leaves looked at in one search are kept.</summary>
+        const int KEPT_ROOM = 262144;
+
         /// <summary>The cost under which two costs are taken as the same.</summary>
         const float SAME = 0.0001f;
 
@@ -76,6 +79,17 @@ namespace Modio.Core.Route {
 
         readonly float[] _costs = new float[Ways.MOST_STEPS];
 
+        /// <summary>The search in which the steps of each leaf were kept, the place of its steps in the kept steps, and how many there are.</summary>
+        readonly int[] _kept_round, _kept_from, _kept_count;
+
+        /// <summary>The steps of the leaves looked at in this search, with their felt costs, one leaf after the other; a leaf is looked at once in a search, for all its parts of the circle.</summary>
+        readonly Step[] _kept_steps = new Step[KEPT_ROOM];
+
+        readonly float[] _kept_costs = new float[KEPT_ROOM];
+
+        /// <summary>How many places of the kept steps are in use in this search.</summary>
+        int _kept_used;
+
         /// <summary>The heap of the states to look at: the costs and the states.</summary>
         float[] _heap_cost = new float[HEAP_ROOM];
 
@@ -102,6 +116,9 @@ namespace Modio.Core.Route {
             _move = new byte[room];
             _length = new float[room];
             _bearing = new float[room];
+            _kept_round = new int[tree.LeafRoom];
+            _kept_from = new int[tree.LeafRoom];
+            _kept_count = new int[tree.LeafRoom];
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -284,9 +301,11 @@ namespace Modio.Core.Route {
             _round++;
             if (_round == int.MaxValue) {
                 System.Array.Clear(array: _round_of, index: 0, length: _round_of.Length);
+                System.Array.Clear(array: _kept_round, index: 0, length: _kept_round.Length);
                 _round = 1;
             }
             _heap_count = 0;
+            _kept_used = 0;
             return true;
         }
 
@@ -337,13 +356,35 @@ namespace Modio.Core.Route {
             return kept;
         }
 
+        // Puts the steps of a leaf, with their felt costs, in _steps and _costs, and gives how many. The steps of a leaf are made once in a
+        // search and kept (the line, the doors, the give and the seed do not change in it), so the other parts of the circle of the
+        // leaf do not make them again. When the kept steps are full they are made again each time.
+        int stepsOf(int leaf) {
+            if (_kept_round[leaf] == _round) {
+                int from = _kept_from[leaf];
+                int kept = _kept_count[leaf];
+                System.Array.Copy(sourceArray: _kept_steps, sourceIndex: from, destinationArray: _steps, destinationIndex: 0, length: kept);
+                System.Array.Copy(sourceArray: _kept_costs, sourceIndex: from, destinationArray: _costs, destinationIndex: 0, length: kept);
+                return kept;
+            }
+            int count = feel(count: _ways.Steps(leaf: leaf, steps: _steps, costs: _costs), leaf: leaf);
+            if (_kept_used + count <= KEPT_ROOM) {
+                System.Array.Copy(sourceArray: _steps, sourceIndex: 0, destinationArray: _kept_steps, destinationIndex: _kept_used, length: count);
+                System.Array.Copy(sourceArray: _costs, sourceIndex: 0, destinationArray: _kept_costs, destinationIndex: _kept_used, length: count);
+                _kept_round[leaf] = _round;
+                _kept_from[leaf] = _kept_used;
+                _kept_count[leaf] = count;
+                _kept_used += count;
+            }
+            return count;
+        }
+
         // Looks at the steps from a state, and puts in the heap each state that is reached by a lower cost. A turn over Walk.RUN_OFF
         // into a step is paid for (13.22): the bearing of the step is read from the place to stand at in both leaves, and a step with
         // no length keeps the bearing before it.
         void spread(int state, float now, float goal_x, float goal_z, bool use_goal) {
             int leaf = state / PARTS;
-            int count = _ways.Steps(leaf: leaf, steps: _steps, costs: _costs);
-            count = feel(count: count, leaf: leaf);
+            int count = stepsOf(leaf: leaf);
             _tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z);
             float held = _bearing[state];
             for (int at = 0; at < count; at++) {

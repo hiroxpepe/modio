@@ -37,7 +37,7 @@ namespace Modio.Core.Route {
         const float COLUMN = 0.5f, LINE_STEP = 0.25f;
 
         /// <summary>The pitch of the points of the flight that are tested, in m, and the rise under which two floors are of one height.</summary>
-        const float FLIGHT_STEP = 0.125f, SAME_HEIGHT = 0.25f;
+        const float FLIGHT_STEP = 0.0625f, FLIGHT_ROOM = 0.1f, SAME_HEIGHT = 0.25f;
 
         /// <summary>How many times the last step of the walk to an edge is cut in two.</summary>
         const int MARGIN_ROUNDS = 6;
@@ -157,6 +157,12 @@ namespace Modio.Core.Route {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Properties [noun, adjective]
+
+        /// <summary>How many times Steps has been called (a count for the tests of the search).</summary>
+        public int Calls { get; private set; }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
         /// <summary>The way that the body goes with no button, from a speed, until it stops (docs/modio_spec.md 13.23).</summary>
@@ -213,6 +219,7 @@ namespace Modio.Core.Route {
         /// in the order of the ways, and how many there are. A leaf that is not a floor leaf has none.
         /// </summary>
         public int Steps(int leaf, Step[] steps, float[] costs) {
+            Calls++;
             if (!_tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z)) {
                 return 0;
             }
@@ -519,9 +526,15 @@ namespace Modio.Core.Route {
                 return false;
             }
             float speed = (length - JUMP_RUN) / air;
+            float hold = JumpFlight.FULL_HOLD;
+            if (speed < LOW_SPEED) {
+                // A short jump is made at the low speed, and the body lets go of b early, so the flight is lower.
+                speed = LOW_SPEED;
+                hold = JumpFlight.HoldFor(air_time: (length - JUMP_RUN) / speed, rise: rise);
+            }
             for (float at = JUMP_RUN + FLIGHT_STEP; at <= length - FLIGHT_STEP; at += FLIGHT_STEP) {
-                float height = feet + JumpFlight.HeightAt(hold: JumpFlight.FULL_HOLD, time: (at - JUMP_RUN) / speed);
-                if (!_tree.Fits(x: from_x + (across * at), z: from_z + (ahead * at), feet: height)) {
+                float height = feet + JumpFlight.HeightAt(hold: hold, time: (at - JUMP_RUN) / speed);
+                if (!_tree.Fits(x: from_x + (across * at), z: from_z + (ahead * at), feet: height - FLIGHT_ROOM)) {
                     return false;
                 }
             }
