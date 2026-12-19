@@ -4287,7 +4287,7 @@ Step 2, only if step 1 does not give different ways (the measure below says): th
 
 #### 13.38.6 How the change is judged
 
-The measure of 13.31.5 (4 rows) on the PC with 3 runs for each level, and the measure of `Measures~/2026-12-19_3/` on the desk with the same 12 seeds (the test is in `scratch_reach_test.md`), with these aims for the change:
+The measure of 13.31.5 (4 rows) on the PC with 3 runs for each level, and the measure of `Measures~/2026-12-19_3/` on the desk with the same 12 seeds (the test is `ReachMeasureTests`, and the trial as it was run is in `scratch_reach_test.md`), with these aims for the change:
 
 | No. | Measure | Before (kept) | Aim |
 | --- | --- | --- | --- |

@@ -117,6 +117,13 @@
     <Compile Include="..\..\Scripts\Tools\Seen.cs" />
     <Compile Include="..\..\Scripts\Tools\Trace.cs" />
     <Compile Include="..\..\Scripts\Tools\Runner.cs" />
+    <Compile Include="..\..\Tools~\Measure\TraceRecord.cs" />
+    <Compile Include="..\..\Tools~\Measure\RunLog.cs" />
+    <Compile Include="..\..\Tools~\Measure\BoxOrder.cs" />
+    <Compile Include="..\..\Tools~\Measure\SameOrder.cs" />
+    <Compile Include="..\..\Tools~\Measure\RunFacts.cs" />
+    <Compile Include="..\..\Tools~\Measure\LevelRuns.cs" />
+    <Compile Include="..\..\Tools~\Measure\Reach.cs" />
           </ItemGroup>
 
   <ItemGroup>
@@ -240,6 +247,9 @@
     <Compile Include="StubMindStartTests.cs" />
     <Compile Include="SharedMindBeginTests.cs" />
     <Compile Include="CellSearchDoorsTests.cs" />
+    <Compile Include="MeasureRunTests.cs" />
+    <Compile Include="MeasureReachTests.cs" />
+    <Compile Include="ReachMeasureTests.cs" />
   </ItemGroup>
 
 </Project>

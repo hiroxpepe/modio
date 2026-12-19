@@ -7,7 +7,7 @@ The measure that the master asked for after he saw the orange panels (`docs/modi
 | No. | File | What is in it |
 | --- | --- | --- |
 | 1 | `reach_plans.log` | 304 lines, one for each time the guide planned a way on the desk |
-| 2 | `scratch_reach_test.md` | The test that made the file, as it was run |
+| 2 | `scratch_reach_test.md` | The trial test that made the file, as it was run (now `ReachMeasureTests` in the project) |
 
 ## The code and how it was run
 

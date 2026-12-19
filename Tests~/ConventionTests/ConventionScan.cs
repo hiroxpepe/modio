@@ -15,6 +15,7 @@ namespace Modio.Tests.Convention {
     {
         internal static readonly string[] TARGET_DIRS = {
             "Scripts",
+            "Tools~",
         };
 
         // Resolve a directory by walking up from the test binary location.

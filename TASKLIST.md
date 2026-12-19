@@ -141,6 +141,7 @@ change in as a commit.
 + [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
 + [x] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
 + [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, design written, no code yet)
++ [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
 
 ## Detail
 
@@ -4668,3 +4669,15 @@ Still to do:
 + The master fixes the design, and says GO for the code. Tests first (the table of 13.38.5).
 + Measure how many near boxes are 0.5 m or more over the stand, and how many NPCs have the want at the start.
 + Step 1, then the measure of 13.38.6; step 2 only if the ways are not more different.
+
+### TASK-137
+
+The tools of the measures were in `/tmp` (a script of `node` for how much the runs are the same, and a trial test for the ends of the ways). The master ordered on 2026-12-19: tools are C#, `/tmp` is not allowed, and the tools pass the convention tests.
+
+Done on 2026-12-19:
+
++ `Tools~/Measure/`: `RunLog`, `BoxOrder`, `SameOrder`, `RunFacts`, `LevelRuns` and `Program` (how much the runs are the same, the seconds and the jumps, from the logs of the PC), and `Reach` (the ends of the ways on the desk). The folder ends in `~`, so Unity does not read it.
++ The tool gives the numbers of `Measures~/2026-12-19_2/` again (0.667, 0.778, 0.905; the seconds over the quickest 1.71, 1.36, 1.63).
++ `ReachMeasureTests` makes the lines of `Measures~/2026-12-19_3/`; it is `[Explicit]`, so it is not in the run of every time.
++ `ConventionScan.TARGET_DIRS` has `Tools~`, so every rule reads the tools, and a rule of the namespace for `Tools~` was added.
++ Tests: `MeasureRunTests` and `MeasureReachTests` (30 tests, 0.5 s in all); 5 changes of the code each made a test fail.

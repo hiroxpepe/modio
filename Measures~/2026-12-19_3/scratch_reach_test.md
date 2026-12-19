@@ -1,6 +1,6 @@
 # The test that made `reach_plans.log`
 
-This is the trial test of 2026-12-19 as it was run. It is not in the test project. To make the measure again after a change: put the two methods into `Tests~/CoreTests/GuideLevelTests.cs` (the class has `Make`, `RUN_FRAMES`, `REACH` and the other names that they use), run `dotnet test Tests~/CoreTests/CoreTests.csproj --no-restore -nologo --filter "FullyQualifiedName~Scratch_Reach"`, take the file `/tmp/reach.log`, and take the methods out again.
+This is the trial test of 2026-12-19 as it was run. It is kept as a record only. The same measure is now in the project: the test `ReachMeasureTests` (`Tests~/CoreTests/ReachMeasureTests.cs`) and its logic in `Tools~/Measure/Reach.cs`. To make the measure again after a change: run `dotnet test Tests~/CoreTests/CoreTests.csproj --no-restore -nologo --filter "Name~Reach_Plans" --logger "console;verbosity=detailed"`, and take the lines that start with `L1`, `L2` and `L3`.
 
 ```csharp
         [TestCase(1, 0f), TestCase(2, -5f), TestCase(3, 5f)]

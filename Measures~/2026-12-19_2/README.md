@@ -36,4 +36,5 @@ The aim is in `docs/modio_spec.md` 13.31.5.
 + The rate of the seconds is the mean of the 3 runs over the quickest of the 3, by the sum of the log.
 + A long jump is a time when reason `W27` starts.
 + The seed of the mind comes from the clock and is not in the log, so a run is not made again; only what it did is kept.
++ The tool that gives these numbers from the files here is `Tools~/Measure` (`dotnet run --project Tools~/Measure/Modio.Measure.csproj -- --level Level_1 <log> <log> <log> --level Level_2 ...`). Its report has the order of the boxes, the seconds, the jumps, and the measures of each level.
 + The jumps of `Steps` that do not get to the landing (row 5 of the aim) are a count of the desk tests, not of these runs.

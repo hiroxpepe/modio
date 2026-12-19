@@ -42,13 +42,13 @@ namespace Modio.Tests.Core {
         const float TOP_NEAR = 0.1f, TOP_OUT = 0.2f;
 
         /// <summary>How far the eye of the guide sees, and the half angles of its view, as in the game.</summary>
-        const float REACH = 20f, HALF_YAW = 90f, HALF_PITCH = 45f, EYE_UP = 1.6f;
+        internal const float REACH = 20f, HALF_YAW = 90f, HALF_PITCH = 45f, EYE_UP = 1.6f;
 
         /// <summary>How many frames a run may take (90 s).</summary>
-        const int RUN_FRAMES = 90 * 120;
+        internal const int RUN_FRAMES = 90 * 120;
 
         /// <summary>How many seeds a level is searched with, and the number that makes a seed from its count.</summary>
-        const uint SEEDS = 12u, SEED_STEP = 2654435761u;
+        internal const uint SEEDS = 12u, SEED_STEP = 2654435761u;
 
         /// <summary>One kept leaf in this many is set against the ways when the tree learns a box.</summary>
         const int CHECK_PARTS = 3;
@@ -60,7 +60,7 @@ namespace Modio.Tests.Core {
         const int WAYS_LEAST = 3;
 
         /// <summary>How near to Home the body must be, across and up, for the run to be at Home.</summary>
-        const float HOME_NEAR = 0.4f, HOME_UP = 0.6f;
+        internal const float HOME_NEAR = 0.4f, HOME_UP = 0.6f;
 
         /// <summary>How many bad jumps are written out.</summary>
         const int SHOWN = 12;
@@ -333,7 +333,7 @@ namespace Modio.Tests.Core {
         }
 
         /// <summary>What the guide knows at the start of a run: the true tree of the boxes, and a known tree with nothing in it.</summary>
-        static Known Make(float[,] boxes) {
+        internal static Known Make(float[,] boxes) {
             Tree truth = DeskTree(boxes: boxes);
             float low_across = float.MaxValue, low_up = float.MaxValue, low_ahead = float.MaxValue;
             float high_across = float.MinValue, high_up = float.MinValue, high_ahead = float.MinValue;

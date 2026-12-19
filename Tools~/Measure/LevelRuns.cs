@@ -1,0 +1,110 @@
+// Copyright (c) STUDIO MeowToon. All rights reserved.
+// Licensed under the MIT License. See LICENSE in the project root for license information.
+
+#nullable enable
+
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+namespace Modio.Measure {
+    ///////////////////////////////////////////////////////////////////////////////////////////////////
+    // public Classes
+
+    /// <summary>
+    /// The runs of one level and the measures of them (docs/modio_spec.md 13.31.5): for each run the order of the boxes, the seconds
+    /// and the jumps; for the level how much the runs are the same, and how many seconds the mean is over the quickest.
+    /// </summary>
+    /// <author>h.adachi (STUDIO MeowToon)</author>
+    public sealed class LevelRuns {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>How many reasons are written for each run.</summary>
+        const int REASONS_SHOWN = 4;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Fields
+
+        /// <summary>The name of the level.</summary>
+        readonly string _name;
+
+        /// <summary>The order of the boxes of each run.</summary>
+        readonly List<List<int>> _orders = new List<List<int>>();
+
+        /// <summary>The facts of each run.</summary>
+        readonly List<RunFacts> _facts = new List<RunFacts>();
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Constructor
+
+        /// <summary>Makes the runs of a level, with none in it.</summary>
+        public LevelRuns(string name) {
+            _name = name;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Properties [noun, adjective]
+
+        /// <summary>How many runs there are.</summary>
+        public int Count => _orders.Count;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Methods [verb]
+
+        /// <summary>Puts in one run, from the lines of its log.</summary>
+        public void Add(string[] lines) {
+            float[,] boxes = RunLog.Boxes(lines: lines);
+            List<TraceRecord> records = RunLog.Records(lines: lines);
+            _orders.Add(BoxOrder.Of(boxes: boxes, records: records));
+            _facts.Add(new RunFacts(records: records));
+        }
+
+        /// <summary>How much the runs are the same, as the mean of the pairs; 1 for fewer than two runs.</summary>
+        public float MeanSame(out int same_pairs) {
+            List<float> pairs = SameOrder.Pairs(runs: _orders, same: out same_pairs);
+            return pairs.Count == 0 ? 1f : pairs.Sum() / pairs.Count;
+        }
+
+        /// <summary>How many times the mean seconds of the runs is over the seconds of the quickest, by the sum of the log.</summary>
+        public float SecondsOverQuickest() {
+            float quickest = _facts.Min(facts => facts.Seconds);
+            return _facts.Average(facts => facts.Seconds) / quickest;
+        }
+
+        /// <summary>The report of the level: one line for each run, then the measures of the level.</summary>
+        public string Report() {
+            var text = new StringBuilder();
+            for (int run = 0; run < _orders.Count; run++) {
+                RunFacts facts = _facts[run];
+                string reasons = string.Join(", ", facts.Reasons.Take(REASONS_SHOWN).Select(reason => reason.Code + " " + reason.Seconds.ToString("0.0", CultureInfo.InvariantCulture)));
+                text.AppendLine(_name + " run" + (run + 1) + " | log sec " + facts.Seconds.ToString("0.0", CultureInfo.InvariantCulture)
+                    + " | order " + string.Join(">", _orders[run]));
+                text.AppendLine("   long " + facts.LongSpeeds.Count + " speeds " + string.Join(" ", facts.LongSpeeds.Select(speed => speed.ToString("0.00", CultureInfo.InvariantCulture)))
+                    + " | other jumps " + facts.ShortJumps + " | least y " + facts.Least.ToString("0.00", CultureInfo.InvariantCulture) + " | time by reason: " + reasons);
+            }
+            float mean = MeanSame(same_pairs: out int same);
+            text.AppendLine(_name + " mean same " + mean.ToString("0.000", CultureInfo.InvariantCulture) + " pairs " + pairsText() + " | same pairs " + same
+                + " | log sec quickest " + _facts.Min(facts => facts.Seconds).ToString("0.0", CultureInfo.InvariantCulture)
+                + " mean " + _facts.Average(facts => facts.Seconds).ToString("0.0", CultureInfo.InvariantCulture)
+                + " ratio " + SecondsOverQuickest().ToString("0.00", CultureInfo.InvariantCulture));
+            return text.ToString();
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private Methods [verb]
+
+        /// <summary>How much each pair of the runs is the same, written as "1-2 0.71, 1-3 0.57".</summary>
+        string pairsText() {
+            List<float> pairs = SameOrder.Pairs(runs: _orders, same: out int _);
+            var names = new List<string>();
+            for (int i = 0; i < _orders.Count; i++) {
+                for (int j = i + 1; j < _orders.Count; j++) {
+                    names.Add((i + 1) + "-" + (j + 1) + " " + pairs[names.Count].ToString("0.00", CultureInfo.InvariantCulture));
+                }
+            }
+            return string.Join(", ", names);
+        }
+    }
+}
