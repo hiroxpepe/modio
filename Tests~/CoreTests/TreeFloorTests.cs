@@ -113,7 +113,8 @@ namespace Modio.Tests.Core {
         [Test]
         public void Floor_OverTheJoinOfTwoBoxesWithOneTop_IsTrue() {
             var tree = Make(boxes: new float[,] { { 0.125f, 0f, 0.5f, 0.25f, 0.5f, 1f }, { 0.625f, 0f, 0.5f, 0.75f, 0.5f, 1f } });
-            Assert.That(tree.Floor(leaf: tree.Find(x: 0.25f, y: 0.75f, z: 0.25f)), Is.True);
+            // The leaves over the top are cut to the edge of each box (13.38.10): the leaf over the join is a leaf of 0.25 m.
+            Assert.That(tree.Floor(leaf: tree.Find(x: 0.3f, y: 0.55f, z: 0.3f)), Is.True);
         }
 
         [Test]
@@ -162,13 +163,14 @@ namespace Modio.Tests.Core {
         [Test]
         public void Floor_OverTheJoinOfTheTwoPlatformsOfLevel3_IsTrue() {
             var tree = DeskTree(number: 3);
-            int leaf = tree.Find(x: -0.3f, y: 2.75f, z: 16.25f);
-            Assert.That(tree.Size(leaf: leaf), Is.EqualTo(0.5f).Within(TOLERANCE));
+            int leaf = tree.Find(x: -0.3f, y: 2.55f, z: 16.25f);
+            // The leaves over the top are cut to the edge of each box (13.38.10): the leaf over the meet is a leaf of 0.25 m.
+            Assert.That(tree.Size(leaf: leaf), Is.EqualTo(0.25f).Within(TOLERANCE));
             Assert.That(tree.LowAcross(leaf: leaf), Is.EqualTo(-0.5f).Within(TOLERANCE));
             Assert.That(tree.LowUp(leaf: leaf), Is.EqualTo(2.5f).Within(TOLERANCE));
             Assert.That(tree.Stand(leaf: leaf, x: out float x, z: out float z), Is.True);
-            Assert.That(x, Is.EqualTo(-0.25f).Within(TOLERANCE));
-            Assert.That(z, Is.EqualTo(16.25f).Within(TOLERANCE));
+            Assert.That(x, Is.EqualTo(-0.375f).Within(TOLERANCE));
+            Assert.That(z, Is.EqualTo(16.375f).Within(TOLERANCE));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

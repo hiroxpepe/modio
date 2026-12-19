@@ -209,9 +209,9 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The desk levels
 
-        [TestCase(1, 7070, 7903)]
-        [TestCase(2, 7394, 10808)]
-        [TestCase(3, 7483, 10570)]
+        [TestCase(1, 10524, 10801)]
+        [TestCase(2, 10641, 13552)]
+        [TestCase(3, 10639, 13237)]
         public void DeskLevels_FitThePool(int number, int nodes, int leaves) {
             float[,] boxes = DeskLevel.Of(number: number).Boxes;
             float low_across = float.MaxValue, low_up = float.MaxValue, low_ahead = float.MaxValue;

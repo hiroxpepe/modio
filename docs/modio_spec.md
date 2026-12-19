@@ -3829,7 +3829,7 @@ The master said on 2026-12-19: the slow tests go out, the whole of the tests is 
 | --- | --- | --- | --- | --- |
 | 1 | 8 runs of the guide on each level: every run at Home, no fall, 3 ways or more | 20, 58 and 64 s | `Find_OnEachDeskLevel_WithEachSeed_GivesAWayToHome_AndTheSeedsTakeDifferentWays`: with all tops known, 12 seeds each give a way to Home, and they take 3 ways or more. And `Next_OnEachDeskLevel_SeeingOnly_GetsToHome_AndTheKeptStepsAreThoseOfTheWays`: one run of the guide on each level, with only what it has seen, to Home with no fall | 1 s a level; 3, 8 and 9 s |
 | 2 | Each second of a run on `Level_2` and `Level_3`, every kept leaf set against the ways | 55 and 79 s | In the same one run of each level: at each frame in which the tree got a new box, one kept leaf in 3 is set against the ways (434, 532 and 570 leaves, all the same) | In the run of row 1 |
-| 3 | Every jump of `Steps` walked on the desk body, with 0 looked for (red with 74) | 1, 2 and 3 s | The same walk, in the run of every time: `Walk_EveryJumpOfSteps_GetsToItsLanding_ButForTheKnownOnes`. The count may not go over the known 30, 23 and 21; the aim is still 0 (13.26) | The same |
+| 3 | Every jump of `Steps` walked on the desk body, with 0 looked for (red with 74) | 1, 2 and 3 s | The same walk, in the run of every time: `Walk_EveryJumpOfSteps_GetsToItsLanding_ButForTheKnownOnes`. The count may not go over the known 3, 22 and 16 (13.38.12); the aim is still 0 (13.26) | The same |
 
 What is held less than before, said plainly: the guide is walked to Home by one seed a level and not by 8, and the kept steps are checked at the frames of a new box and not each second.
 
@@ -4267,7 +4267,7 @@ Step 1, the goal. A near top is a floor leaf that is seen, not stood in, not don
 | 3 | The step | the way to it may have any step; the rule of the climb step is taken out |
 | 4 | The want | not changed in step 1: Curiosity more than Fatigue |
 
-Step 2, only if step 1 does not give different ways (the measure below says): the pick among near tops by the seed (`Chance.Unit`), among those with a cost of at most `BAND` times the least cost, so that the choice is not the nearest every time; and the want. The pick by the seed is not put in before the measure of step 1, because the pick by the seed over the tops after Home is seen made the ways more the same (13.34.2), and a second chance on the first half is not known to help.
+Step 2 (the master gave the go on 2026-12-19): the stop is not the nearest every time but one of the near tops, taken by the seed. The rule is in 13.38.8. Step 1 gave more stops but the same stop for every seed (13.38.8), so the pick is the root of the change.
 
 #### 13.38.5 Decision table and edge cases (the tests to write first)
 
@@ -4320,3 +4320,85 @@ The measure of `Measures~/2026-12-19_3/reach_plans_want.log` (the same 304 plans
 + Before Home is seen a near top of 0.5 m or more is there in 96 to 100 percent of the plans (mean 2.5 to 2.8 boxes). After Home is seen it is there in 44 percent (`Level_1`), 88 and 93 percent (`Level_2`, `Level_3`).
 + The PC runs of 13.35 gave the same order of the numbers: the more first boxes that differ in 3 runs, the less the runs are the same (3 different, 0.67; 2 different, 0.78; 1 different, 0.90).
 + A near box in this measure: within 5 m, not a floor of 8 m or more, the top from 3 m under to 1.5 m over the feet, so the boxes over 1.5 m are not in the numbers.
+
+#### 13.38.8 Step 2: the stop is taken by the seed
+
+What step 1 gave (desk, 12 seeds, 2026-12-19): the plans after Home is seen went from 16 to 38 (`Level_1`) and from 24 to 54 (`Level_2`), but the plans whose way stands over a near box did not go up (Home not seen: 2, 2 and 5 percent; aims 48, 42 and 41). The cause: `Search.Nearest` stops at the first goal by cost, so the stop is a function of the map and the place of the body and not of the seed. A big floor next to the body is found before a block, in every run.
+
+The change: collect the near tops, and take one by the seed.
+
+| No. | Rule | Value |
+| --- | --- | --- |
+| 1 | Collect | A new way in `Search` (the name is made when the test is written) goes on after the first goal, by cost, until the cost is more than `BAND` times the cost of the first goal, and puts the first goal leaf of each top (by top number; the many leaves of one floor count once) in a fixed list of `NEAR_MOST` leaves; the rest are not taken |
+| 2 | `BAND` | A first guess of 2; set by the desk measure with 1.5, 2 and 3: the least value for which aims 1 to 4 of 13.38.6 are met |
+| 3 | `NEAR_MOST` | 16, a fixed list made once, so that no garbage is made |
+| 4 | Pick | `Chance.Unit(seed, leaf of the body, number of stops so far)` over the number of leaves in the list; the same weight for a floor and for a block |
+| 5 | Way | The way to the leaf that is picked is made by `Search.Find` as now; `Trip` and `Edges` use it as now |
+| 6 | No seed | The mind has no seed (seed 0): the first leaf of the list, which is the nearest, as step 1 |
+
+The risk that is known: 13.34.2 took a way over boxes by the seed after Home was seen, and the runs were more the same (0.82 to 0.92), because the first half of the run did not change and the prices had no chance. Here the pick is on the tops before and after Home is seen, and it is made on the first stop too; the measure of 13.38.6 says if it holds.
+
+#### 13.38.9 Decision table for step 2 (the tests to write first)
+
+| No. | Case | Result |
+| --- | --- | --- |
+| 1 | One near top only (it may have many leaves) | it is the stop top for every seed |
+| 2 | Two near tops, the cost of the second is within `BAND` times the first | two different seeds can give the two different stops; every top in the list is a stop for some seed |
+| 3 | A near top whose cost is more than `BAND` times the first | it is never the stop |
+| 4 | More near tops than `NEAR_MOST` | the first `NEAR_MOST` by cost are in the list; no error |
+| 5 | The same seed, the same level, the same number of stops | the same stop |
+| 6 | The same seed, the number of stops one more | the stop may differ (the pick moves with the number) |
+| 7 | Seed 0 | the nearest top, as step 1 |
+| 8 | A top stood in, done or blocked | not in the list (as step 1) |
+| 9 | A top of the same top number as the body | not in the list (as step 1) |
+| 10 | The way to the leaf that is picked fails | the leaf is blocked (`Tops.Fail`) and the next call can pick another |
+| 11 | The memory | no memory is taken after the first calls (a test of the bytes) |
+
+#### 13.38.10 The floor on small tops: the cut of the tree (found on 2026-12-19)
+
+What was found. At the first way of a run, the blocks next to the start are not stops, though they are seen, because the tree has no floor leaf on the top of many of them. A test of 16 points on the top of a block of 1 m, `Level_1` box 16 (across -1.5 to -0.5): 0 of 16 points are on a floor leaf, in the known tree and in the true tree; the same block moved 0.5 m across (to -0.5) has 16 of 16; moved to -1.25 it has 0 of 16. Over all the boxes of the desk levels, the boxes with no floor leaf on the top are 5 of 22 (`Level_1`), 8 of 22 (`Level_2`) and 7 of 22 (`Level_3`), all of them small blocks (1 m or 0.5 m across).
+
+Why. The tree is cut by the boxes (`Tree.cut`): a cell that a box meets is cut into 8 children, down to 3 levels (1 m, 0.5 m, 0.25 m). The air over the top of a box meets no box, so the leaf over a top is never cut. When the block is not on the lines of 1 m, that leaf is only partly on the top, and 13.2 asks that the area round the middle of a floor leaf is wholly on tops. So there is no floor and no way onto the block. A top that is less than 0.5 m across has no floor either, because of `INSET`.
+
+The change (the master's word of 2026-12-19: a way must go on to the top of a cube of 0.25 m).
+
+| No. | Rule | Value |
+| --- | --- | --- |
+| 1 | The layer over the top | When a box is put in, the leaves that touch its top face from above, over the size of the top, are cut as the leaves that the box meets are cut |
+| 2 | The least leaf | 0.25 m (the `LEAST` of 13.2, which is already the step of the test of the floor); the layer is one leaf of 0.25 m high over the top, cut by the sides of each box |
+| 3 | Where | Only for the leaves over the edge of a top that is not on the lines of 1 m of the leaf above it; a top that is on the lines of 1 m has the same leaves as now |
+| 4 | The test of the floor | Not changed (13.2), with one exception that the master decided on 2026-12-19: for a top that is less than 0.5 m across (across or ahead), the rule `INSET` (the middle 0.25 m or more in from the edge of the top) is 0, and the body stands in the middle of the top; so a cube of 0.25 m has a floor. A top of 0.5 m or more keeps `INSET` |
+| 5 | The memory | The pool of nodes (`most_nodes`) is used more: the number of nodes is measured for the 3 desk levels, and the pool is set from the number |
+| 6 | Garbage | None, as now |
+
+#### 13.38.11 Decision table for the cut (the tests to write first)
+
+| No. | Case | Result |
+| --- | --- | --- |
+| 1 | A block of 1 m, not on the lines of 1 m (`Level_1` box 16) | its top is covered by floor leaves (16 of 16 points) |
+| 2 | The same block moved 0.25 m off the lines | floor leaves on the top, from 0.25 m in from the edge, at least 2 leaves |
+| 3 | A block of 1 m on the lines of 1 m | the leaves are the same as before the change (the same count) |
+| 4 | A block of 0.5 m, not on the lines of 1 m (`Level_2` box 18) | floor leaves on its top |
+| 5 | A block with its top at 0.25 or 0.75 over the base floor | a leaf whose bottom is on the top, and a floor there |
+| 6 | A cube of 0.25 m | a floor leaf of 0.25 m on the top, with the place to stand in the middle of the top (row 4 of 13.38.10) |
+| 6a | A top 0.5 m across and a top 0.75 m across | `INSET` keeps: the leaf of 0.25 m whose middle is less than 0.25 m in from the edge is no floor, as now; so the two blocks of 0.5 m off the lines (`Level_2` box 18, `Level_3` box 3) still have no floor (not decided: `INSET` 0 for tops of 0.5 m too) |
+| 7 | Two boxes with one top that meet | one top, no edge at the join (13.2); the leaves over the join are floors |
+| 8 | The top of a box that is under another box | no floor, as now |
+| 9 | The true tree and the known tree | the same floor leaves for the same boxes, in whatever order the known tree learns them (the cut is per box face, so a leaf over a join is split into leaves of 0.25 m; tested) |
+| 10 | The 3 desk levels | the boxes with no floor leaf on the top are 0, 1 and 1 of 22 (they were 5, 8 and 7): the two are the blocks of 0.5 m of row 6a |
+| 11 | The pool | no level makes the pool full (16384): nodes 10524, 10641 and 10639, leaves 10801, 13552 and 13237 (they were 7070, 7394 and 7483 nodes) |
+| 12 | The memory | the cut makes no garbage (the test that is there already) |
+
+#### 13.38.12 What the cut brought: new jumps that do not land (2026-12-20)
+
+With the floors on the small blocks (13.38.10), the walk of every jump of `Steps` on the desk (`Walk_EveryJumpOfSteps_GetsToItsLanding_ButForTheKnownOnes`) has more jumps that do not get to the landing. The master chose on 2026-12-20 to take this and to keep it as its own issue.
+
+| No. | Desk level | Bad jumps before | Bad jumps now | Long ones now |
+| --- | --- | --- | --- | --- |
+| 1 | `Level_1` | 1 | 3 | 2 |
+| 2 | `Level_2` | 3 | 22 | 0 |
+| 3 | `Level_3` | 16 | 16 | 0 |
+
+What is seen: the new bad jumps are jumps from a small floor to a small low block that "fell away". Not yet known: why they do not land (the place to stand at, or the flight over the edge). The test keeps the counts as known; they may go down and not up.
+
+A second sign of the same cause: on the rig of `TopsPickTests` the level top at 5 m is reached by one jump of 5 m (`JUMP_MOST`) at the cost 2.45, which is less than the block 1 m up at 2.63 (before, the level top cost 5.81).

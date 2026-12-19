@@ -391,7 +391,7 @@ namespace Modio.Tests.Core {
         // private static Methods [verb]
 
         /// <summary>A mind that wants to climb: curiosity over fatigue.</summary>
-        static StubMind wanting() {
+        internal static StubMind wanting() {
             var mind = new StubMind();
             mind.Affect(need: "curiosity", delta: 0.3f);
             return mind;
@@ -431,14 +431,14 @@ namespace Modio.Tests.Core {
         }
 
         /// <summary>The first call of Next, with the body at (0.5, 1, 2.5) on the floor, heading ahead.</summary>
-        static void first(Guide guide) {
+        internal static void first(Guide guide) {
             guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
         }
 
         /// <summary>
         /// A guide over what the eye of a body at (0.5, 1, 2.5) has seen of the boxes. With Home known, Home is at (0.5, 8.5), which is seen.
         /// </summary>
-        static Guide Build(float[,] boxes, StubMind? mind, bool home_known) {
+        internal static Guide Build(float[,] boxes, StubMind? mind, bool home_known) {
             Known know = Make(boxes: boxes);
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
             var guide = new Guide(known: know) { Mind = mind };
@@ -475,7 +475,7 @@ namespace Modio.Tests.Core {
         }
 
         /// <summary>Makes the true tree over the boxes and the known tree with none, over the same range of roots.</summary>
-        static Known Make(float[,] boxes) {
+        internal static Known Make(float[,] boxes) {
             float low_across = float.MaxValue, low_up = float.MaxValue, low_ahead = float.MaxValue;
             float high_across = float.MinValue, high_up = float.MinValue, high_ahead = float.MinValue;
             for (int at = 0; at < boxes.GetLength(0); at++) {

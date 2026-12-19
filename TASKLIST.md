@@ -140,7 +140,8 @@ change in as a commit.
 + [x] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
 + [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
 + [x] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
-+ [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, design written, no code yet)
++ [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, steps 1 and 2 and the cut of the tree made on the desk, not yet seen on the PC)
++ [ ] TASK-138 [PHASE-06]: Find why the new jumps from small floors to small low blocks do not land (13.38.12)
 + [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
 
 ## Detail
@@ -4669,6 +4670,17 @@ Still to do:
 + The master fixes the design, and says GO for the code. Tests first (the table of 13.38.5).
 + The measure of how many near boxes are 0.5 m or more over the stand, and how many NPCs want tops at the start, is done (13.38.7); the aims of the change are set with the master, with numbers (13.38.6).
 + Step 1, then the measure of 13.38.6; step 2 only if the ways are not more different.
+
+Made on 2026-12-20: step 1 (the goal of `Tops` is wide), step 2 (the stop is taken by the seed) and the cut of the tree (13.38.10), with tests first; the whole set of the core is green. Still to do: the real-machine run on the PC (3 runs per level, 13.31.5) and the aims of 13.38.6 set again with the numbers of that run.
+
+### TASK-138
+
+The new jumps from small floors to small low blocks that do not land (`docs/modio_spec.md` 13.38.12). Bad jumps of `Steps` on the desk: `Level_1` 1 to 3, `Level_2` 3 to 22, `Level_3` 16 to 16.
+
+Still to do:
+
++ Find why they do not land, with numbers from the walk (the place to stand at, the flight, the edge).
++ Fix the cause, tests first; the known counts of the test go down.
 
 ### TASK-137
 

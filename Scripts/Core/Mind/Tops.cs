@@ -3,6 +3,7 @@
 
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using Modio.Core.Route;
 using Modio.Core.World;
@@ -12,16 +13,22 @@ namespace Modio.Core.Mind {
     // public Classes
 
     /// <summary>
-    /// The tops that the guide may climb to (rule H, docs/modio_spec.md 13.5): the nearest seen top that is higher than the stand of
-    /// the body, taken only when the way to it has a climb step.
+    /// The near tops that the guide may go to (rule H, docs/modio_spec.md 13.5 and 13.38): the nearest seen floor leaf of another top,
+    /// at most NEAR_TOP from the body, that the search reaches with any step.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public sealed class Tops {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>How near to a top the height of a leaf may be and still count as over the stand of the body.</summary>
-        const float TOP_NEAR = 0.001f;
+        /// <summary>How far, across and ahead, a near top may be from the body, in metres (docs/modio_spec.md 13.38.4).</summary>
+        public const float NEAR_TOP = 6f;
+
+        /// <summary>How many near tops the pick by the seed is made among (docs/modio_spec.md 13.38.8).</summary>
+        public const int NEAR_MOST = 16;
+
+        /// <summary>How many times the cost of the first near top a near top may cost and still be picked from (docs/modio_spec.md 13.38.8).</summary>
+        public const float NEAR_BAND = 2f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
@@ -30,6 +37,9 @@ namespace Modio.Core.Mind {
         readonly Tree _tree;
         readonly Search _search;
         readonly TopGoal _goal;
+
+        /// <summary>The first leaf of each near top, by cost, that the pick by the seed is made among.</summary>
+        readonly int[] _near = new int[NEAR_MOST];
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -57,37 +67,44 @@ namespace Modio.Core.Mind {
         /// <summary>The top leaf that is picked.</summary>
         public int Leaf { get; private set; } = Tree.NO_LEAF;
 
+        /// <summary>How many tops have been taken as the stop in this run: the pick by the seed moves with it.</summary>
+        public int Stops { get; private set; }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
         /// <summary>
-        /// The nearest seen top that is TopWay.CLIMB_VIEW higher than the stand of the body and is not stood in, taken only when the
-        /// way to it has a climb step. The way is left in ViewWay of the trail. False when there is none.
+        /// The nearest seen near top (a floor leaf of another top than the body is on, at most NEAR_TOP from the body, not stood in,
+        /// done or blocked) that the search reaches with any step. The way is left in ViewWay of the trail. False when there is none.
         /// </summary>
         public bool Find(int leaf, out int goal) {
             goal = Tree.NO_LEAF;
             if (_trail.Known is null) {
                 return false;
             }
-            _goal.From = _tree.LowUp(leaf: leaf);
-            if (!_search.Nearest(leaf: leaf, goal: _goal, goal_leaf: out goal) || !_tree.Stand(leaf: goal, x: out float top_x, z: out float top_z)) {
+            if (!_tree.Stand(leaf: leaf, x: out float body_x, z: out float body_z)) {
                 return false;
             }
-            if (!_search.Find(leaf: leaf, goal_x: top_x, goal_z: top_z, way: _trail.ViewWay)) {
+            _goal.Begin(key: _tree.TopKey(leaf: leaf), x: body_x, z: body_z);
+            if (!_search.Several(leaf: leaf, goal: _goal, band: NEAR_BAND, goals: _near, count: out int count)) {
                 return false;
             }
-            for (int at = 0; at < _trail.ViewWay.Count; at++) {
-                if (_trail.ViewWay[at].Move == CellMove.Climb) {
-                    return true;
-                }
+            int pick = 0;
+            if (_search.Seed != 0u && count > 1) {
+                pick = Math.Min(count - 1, (int)(Chance.Unit(seed: _search.Seed, cell: leaf, step: Stops) * count));
             }
-            return false;
+            goal = _near[pick];
+            if (!_tree.Stand(leaf: goal, x: out float top_x, z: out float top_z)) {
+                return false;
+            }
+            return _search.Find(leaf: leaf, goal_x: top_x, goal_z: top_z, way: _trail.ViewWay) && _trail.ViewWay.Count > 0;
         }
 
         /// <summary>The top is picked: the way that is taken goes to it.</summary>
         public void Choose(int goal) {
             Picked = true;
             Leaf = goal;
+            Stops++;
         }
 
         /// <summary>No top is picked.</summary>
@@ -130,6 +147,7 @@ namespace Modio.Core.Mind {
                 way.Add(_trail.ViewWay[at]);
             }
             Leaf = top;
+            Stops++;
             On = true;
             _trail.Note.Write(text: "top; ");
             return true;
@@ -138,13 +156,28 @@ namespace Modio.Core.Mind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // inner Classes
 
-        /// <summary>The goal of the search for a top: a seen floor leaf that is TopWay.CLIMB_VIEW higher than the stand of the body, not stood in, not done and not blocked.</summary>
+        /// <summary>The goal of the search for the near tops: a seen floor leaf of another top than the body is on, at most NEAR_TOP from the body, not stood in, not done and not blocked; the first leaf of each top says true (the top is then taken).</summary>
         sealed class TopGoal : IGoal {
             ///////////////////////////////////////////////////////////////////////////////////////////
             // Fields
 
             /// <summary>The tops whose leaves are seen, stood in, done or blocked.</summary>
             readonly Tops _tops;
+
+            /// <summary>The top numbers that are taken as goals in this search, and how many.</summary>
+            readonly int[] _taken = new int[NEAR_MOST];
+
+            /// <summary>How many top numbers are taken.</summary>
+            int _taken_count;
+
+            /// <summary>The top number of the body.</summary>
+            int _key;
+
+            /// <summary>The stand of the body, across.</summary>
+            float _x;
+
+            /// <summary>The stand of the body, ahead.</summary>
+            float _z;
 
             ///////////////////////////////////////////////////////////////////////////////////////////
             // Constructor
@@ -155,19 +188,43 @@ namespace Modio.Core.Mind {
             }
 
             ///////////////////////////////////////////////////////////////////////////////////////////
-            // public Properties [noun, adjective]
-
-            /// <summary>The height of the stand of the body: a top must be TopWay.CLIMB_VIEW over it.</summary>
-            public float From { get; set; }
-
-            ///////////////////////////////////////////////////////////////////////////////////////////
             // public Methods [verb]
 
-            /// <summary>True when the leaf is a top to climb to.</summary>
+            /// <summary>The top number and the stand of the body, for the search that follows.</summary>
+            public void Begin(int key, float x, float z) {
+                _key = key;
+                _taken_count = 0;
+                _x = x;
+                _z = z;
+            }
+
+            /// <summary>True when the leaf is a near top.</summary>
             public bool IsGoal(int leaf) {
                 Trail trail = _tops._trail;
-                return _tops._tree.Floor(leaf: leaf) && _tops._tree.LowUp(leaf: leaf) >= From + (float)TopWay.CLIMB_VIEW - TOP_NEAR && trail.SeenMiddle(leaf: leaf)
-                    && !trail.Stood.Has(leaf: leaf) && !trail.Done.Has(leaf: leaf) && !trail.Blocked.Has(leaf: leaf);
+                Tree tree = _tops._tree;
+                if (!tree.Floor(leaf: leaf) || !trail.SeenMiddle(leaf: leaf) || trail.Stood.Has(leaf: leaf) || trail.Done.Has(leaf: leaf) || trail.Blocked.Has(leaf: leaf)) {
+                    return false;
+                }
+                if (!tree.Stand(leaf: leaf, x: out float x, z: out float z)) {
+                    return false;
+                }
+                float across = x - _x, ahead = z - _z;
+                if ((across * across) + (ahead * ahead) > NEAR_TOP * NEAR_TOP) {
+                    return false;
+                }
+                int key = tree.TopKey(leaf: leaf);
+                if (key == _key) {
+                    return false;
+                }
+                for (int at = 0; at < _taken_count; at++) {
+                    if (_taken[at] == key) {
+                        return false;
+                    }
+                }
+                if (_taken_count < _taken.Length) {
+                    _taken[_taken_count++] = key;
+                }
+                return true;
             }
         }
     }

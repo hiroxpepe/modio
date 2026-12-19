@@ -21,6 +21,9 @@ namespace Modio.Core.World {
         /// <summary>The least leaf: it is not cut again.</summary>
         const float LEAST = 0.25f;
 
+        /// <summary>How high the layer over the top of a box is, that is cut to the edge of the top: the least leaf.</summary>
+        const float LAYER = LEAST;
+
         /// <summary>How many children a cut gives.</summary>
         const int CHILDREN = 8;
 
@@ -134,7 +137,7 @@ namespace Modio.Core.World {
             }
             _box_count = boxes.GetLength(0);
             for (int at = 0; at < boxes.GetLength(0); at++) {
-                cut(x: boxes[at, 0], y: boxes[at, 1], z: boxes[at, 2], size_x: boxes[at, 3], size_y: boxes[at, 4], size_z: boxes[at, 5]);
+                put(x: boxes[at, 0], y: boxes[at, 1], z: boxes[at, 2], size_x: boxes[at, 3], size_y: boxes[at, 4], size_z: boxes[at, 5]);
             }
         }
 
@@ -197,7 +200,7 @@ namespace Modio.Core.World {
             }
             _box_count++;
             System.Array.Clear(_floor_key, 0, FLOOR_KEPT);
-            return cut(x: box[0], y: box[1], z: box[2], size_x: box[3], size_y: box[4], size_z: box[5]);
+            return put(x: box[0], y: box[1], z: box[2], size_x: box[3], size_y: box[4], size_z: box[5]);
         }
 
         /// <summary>
@@ -336,7 +339,13 @@ namespace Modio.Core.World {
                 return false;
             }
             float feet = LowUp(leaf: leaf);
-            return isOnTops(x: x, z: z, half: System.Math.Max(size / 2f, INSET), feet: feet) && !meetsBody(x: x, z: z, feet: feet);
+            if (!isOnTops(x: x, z: z, half: System.Math.Max(size / 2f, INSET), feet: feet)) {
+                // A top that is less than 0.5 m across has no inset: the body stands in the middle of it (docs/modio_spec.md 13.38.10).
+                if (size / 2f >= INSET || !isSmallTop(x: x, z: z, feet: feet) || !isOnTops(x: x, z: z, half: size / 2f, feet: feet)) {
+                    return false;
+                }
+            }
+            return !meetsBody(x: x, z: z, feet: feet);
         }
 
         /// <summary>The middle of a leaf across and ahead, from its number alone: where the body stands when the leaf is a floor leaf.</summary>
@@ -518,8 +527,8 @@ namespace Modio.Core.World {
             return face > low + SNAP && face < low + size - SNAP;
         }
 
-        /// <summary>True when a leaf is to be cut by a box: the box passes it by more than SNAP each way, and a face is inside it.</summary>
-        static bool meets(float low_x, float low_y, float low_z, float size, float box_low_x, float box_high_x, float box_low_y, float box_high_y, float box_low_z, float box_high_z) {
+        /// <summary>True when a leaf is to be cut by a box: the box passes it by more than SNAP each way, and a face is inside it (with sides_only, a face across or ahead).</summary>
+        static bool meets(float low_x, float low_y, float low_z, float size, float box_low_x, float box_high_x, float box_low_y, float box_high_y, float box_low_z, float box_high_z, bool sides_only) {
             if (System.Math.Min(box_high_x, low_x + size) - System.Math.Max(box_low_x, low_x) <= SNAP) {
                 return false;
             }
@@ -530,7 +539,7 @@ namespace Modio.Core.World {
                 return false;
             }
             return inside(face: box_low_x, low: low_x, size: size) || inside(face: box_high_x, low: low_x, size: size)
-                || inside(face: box_low_y, low: low_y, size: size) || inside(face: box_high_y, low: low_y, size: size)
+                || (!sides_only && (inside(face: box_low_y, low: low_y, size: size) || inside(face: box_high_y, low: low_y, size: size)))
                 || inside(face: box_low_z, low: low_z, size: size) || inside(face: box_high_z, low: low_z, size: size);
         }
 
@@ -575,6 +584,24 @@ namespace Modio.Core.World {
             return true;
         }
 
+        /// <summary>True when a box with its top at the height of the feet (within SNAP) holds the point across and ahead.</summary>
+        bool isTopAt(float x, float z, float feet) {
+            for (int n = 0; n < _box_count; n++) {
+                if (System.Math.Abs(_boxes[n, 1] + _boxes[n, 4] - feet) <= SNAP
+                    && isIn(point: x, low: _boxes[n, 0] - (_boxes[n, 3] / 2f), size: _boxes[n, 3])
+                    && isIn(point: z, low: _boxes[n, 2] - (_boxes[n, 5] / 2f), size: _boxes[n, 5])) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when the top at the place is less than 0.5 m across, across or ahead: the next cells of 0.25 m on both sides of the place are no top.</summary>
+        bool isSmallTop(float x, float z, float feet) {
+            return (!isTopAt(x: x - LEAST, z: z, feet: feet) && !isTopAt(x: x + LEAST, z: z, feet: feet))
+                || (!isTopAt(x: x, z: z - LEAST, feet: feet) && !isTopAt(x: x, z: z + LEAST, feet: feet));
+        }
+
         /// <summary>True when one of the first tops boxes of _tops holds the point across and ahead.</summary>
         bool isTopOf(float x, float z, int tops) {
             for (int t = 0; t < tops; t++) {
@@ -605,12 +632,26 @@ namespace Modio.Core.World {
             return false;
         }
 
-        /// <summary>Cuts the leaves a box cuts. Gives how many were cut. Makes no garbage.</summary>
-        int cut(float x, float y, float z, float size_x, float size_y, float size_z) {
+        /// <summary>
+        /// Puts a box in: cuts the leaves that it cuts, and then the leaves over its top, so that they are cut to the edge of the top
+        /// (docs/modio_spec.md 13.38.10). Gives how many were cut. Makes no garbage.
+        /// </summary>
+        int put(float x, float y, float z, float size_x, float size_y, float size_z) {
+            int cuts = cut(x: x, y: y, z: z, size_x: size_x, size_y: size_y, size_z: size_z, sides_only: false);
+            return cuts + cut(x: x, y: y + size_y, z: z, size_x: size_x, size_y: LAYER, size_z: size_z, sides_only: true);
+        }
+
+        /// <summary>
+        /// Cuts the leaves a box cuts. With sides_only the faces up and down of the box do not cut (the layer over a top), and its faces
+        /// are not counted as off the steps again. Gives how many were cut. Makes no garbage.
+        /// </summary>
+        int cut(float x, float y, float z, float size_x, float size_y, float size_z, bool sides_only) {
             float box_low_x = x - (size_x / 2f), box_high_x = x + (size_x / 2f);
             float box_low_y = y, box_high_y = y + size_y;
             float box_low_z = z - (size_z / 2f), box_high_z = z + (size_z / 2f);
-            _off_faces += off(face: box_low_x) + off(face: box_high_x) + off(face: box_low_y) + off(face: box_high_y) + off(face: box_low_z) + off(face: box_high_z);
+            if (!sides_only) {
+                _off_faces += off(face: box_low_x) + off(face: box_high_x) + off(face: box_low_y) + off(face: box_high_y) + off(face: box_low_z) + off(face: box_high_z);
+            }
             int cut = 0;
             if (_full) {
                 return cut;
@@ -627,7 +668,7 @@ namespace Modio.Core.World {
                         int root = (((i - _low_across) * _count_up) + (k - _low_up)) * _count_ahead + (j - _low_ahead);
                         int node = _root_node[root];
                         if (node == NOT_CUT) {
-                            if (!meets(low_x: i, low_y: k, low_z: j, size: 1f, box_low_x: box_low_x, box_high_x: box_high_x, box_low_y: box_low_y, box_high_y: box_high_y, box_low_z: box_low_z, box_high_z: box_high_z)) {
+                            if (!meets(low_x: i, low_y: k, low_z: j, size: 1f, box_low_x: box_low_x, box_high_x: box_high_x, box_low_y: box_low_y, box_high_y: box_high_y, box_low_z: box_low_z, box_high_z: box_high_z, sides_only: sides_only)) {
                                 continue;
                             }
                             if (_nodes + 1 + CHILDREN > _most_nodes) {
@@ -648,7 +689,7 @@ namespace Modio.Core.World {
                                 continue;
                             }
                             float low_x = i + ((child_number & 1) * 0.5f), low_y = k + (((child_number >> 1) & 1) * 0.5f), low_z = j + (((child_number >> 2) & 1) * 0.5f);
-                            if (!meets(low_x: low_x, low_y: low_y, low_z: low_z, size: 0.5f, box_low_x: box_low_x, box_high_x: box_high_x, box_low_y: box_low_y, box_high_y: box_high_y, box_low_z: box_low_z, box_high_z: box_high_z)) {
+                            if (!meets(low_x: low_x, low_y: low_y, low_z: low_z, size: 0.5f, box_low_x: box_low_x, box_high_x: box_high_x, box_low_y: box_low_y, box_high_y: box_high_y, box_low_z: box_low_z, box_high_z: box_high_z, sides_only: sides_only)) {
                                 continue;
                             }
                             if (_nodes + CHILDREN > _most_nodes) {

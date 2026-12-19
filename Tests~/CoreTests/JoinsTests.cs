@@ -113,9 +113,12 @@ namespace Modio.Tests.Core {
             int leaf = tree.Find(x: -0.75f, y: 2.6f, z: 15.25f);
             var joined = new int[Joins.MOST_ON_SIDE];
             Assert.That(tree.Floor(leaf: leaf), Is.True);
-            Assert.That(joins.Side(leaf: leaf, side: HIGH_ACROSS, joined: joined), Is.EqualTo(1));
-            Assert.That(joined[0], Is.EqualTo(tree.Find(x: -0.25f, y: 2.6f, z: 15.25f)));
-            Assert.That(tree.Floor(leaf: joined[0]), Is.True);
+            // The leaves over a join are cut to the edge of each box, so that the leaf over the meet is two leaves of 0.25 m (13.38.10).
+            Assert.That(joins.Side(leaf: leaf, side: HIGH_ACROSS, joined: joined), Is.EqualTo(2));
+            for (int at = 0; at < 2; at++) {
+                Assert.That(tree.LowAcross(leaf: joined[at]), Is.EqualTo(-0.5f).Within(0.0001f));
+                Assert.That(tree.Floor(leaf: joined[at]), Is.True);
+            }
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

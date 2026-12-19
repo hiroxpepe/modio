@@ -190,6 +190,24 @@ namespace Modio.Core.Route {
             return false;
         }
 
+        /// <summary>
+        /// The goal leaves that the goal says true for, by cost, from the nearest to those that cost at most band times the nearest, put
+        /// in the list (at most its length); count tells how many. False when there is none.
+        /// </summary>
+        public bool Several(int leaf, IGoal goal, float band, int[] goals, out int count) {
+            count = 0;
+            WayCost = 0f;
+            for (int give = 0; give <= Line.MOST_GIVE; give++) {
+                _give = give;
+                if (severalAt(leaf: leaf, goal: goal, band: band, goals: goals, count: out count)) {
+                    Given = give;
+                    return true;
+                }
+            }
+            Given = Line.MOST_GIVE;
+            return false;
+        }
+
         /// <summary>The nearest leaf, by cost, for which the goal says true; false when there is none.</summary>
         public bool Nearest(int leaf, IGoal goal, out int goal_leaf) {
             goal_leaf = Tree.NO_LEAF;
@@ -268,6 +286,36 @@ namespace Modio.Core.Route {
                 spread(state: current, now: now, goal_x: 0f, goal_z: 0f, use_goal: false);
             }
             return false;
+        }
+
+        // One search at the give that is in _give: the goal leaves by cost, while the cost is at most band times the cost of the first.
+        bool severalAt(int leaf, IGoal goal, float band, int[] goals, out int count) {
+            count = 0;
+            if (!begin(start: leaf)) {
+                return false;
+            }
+            float limit = 0f;
+            push(cost: 0f, state: stateOfStart(leaf: leaf));
+            while (_heap_count > 0 && count < goals.Length) {
+                float key = pop(state: out int current);
+                float now = _cost[placeOf(state: current, take: false)];
+                if (key > now + SAME) {
+                    continue;
+                }
+                if (count > 0 && now > limit + SAME) {
+                    break;
+                }
+                int here = current / PARTS;
+                if (goal.IsGoal(leaf: here)) {
+                    if (count == 0) {
+                        limit = now * band;
+                        WayCost = now;
+                    }
+                    goals[count++] = here;
+                }
+                spread(state: current, now: now, goal_x: 0f, goal_z: 0f, use_goal: false);
+            }
+            return count > 0;
         }
 
         // One search at the give that is in _give, over all the leaves that can be reached: the goal leaf with the least score, and the least cost on a tie.

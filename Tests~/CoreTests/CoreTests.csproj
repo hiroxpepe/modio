@@ -200,6 +200,9 @@
     <Compile Include="KnownTests.cs" />
     <Compile Include="GuideSeekTests.cs" />
     <Compile Include="GuideMindTests.cs" />
+    <Compile Include="TopsNearTests.cs" />
+    <Compile Include="TopsPickTests.cs" />
+    <Compile Include="TreeSmallTopTests.cs" />
     <Compile Include="PanelsTests.cs" />
     <Compile Include="LeafWorldTests.cs" />
     <Compile Include="PlaneCellsTests.cs" />
