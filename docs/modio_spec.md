@@ -4035,3 +4035,70 @@ The order is that of the boxes stood on. The floor of the start and the floor of
 #### 13.32.5 What the master said, and what is open
 
 The master said on 2026-12-19 to make the head of modio again, because a bad line does not get good by more work on it. The measures of 13.32.3 came after that word and do not back it for the sake of different ways. The plan is to be made with him on these numbers. Open: the time of thinking and the look of the moves as grounds for a new head; the aim of 13.31.5 (rows 2 and 4); the mind of animo in place of `SharedMind` on the PC; more than 3 runs for each level on the PC.
+
+### 13.33 Two heads in one: the measures of the later part of 2026-12-19
+
+After 13.32 the master asked for a mix of the two heads. He said no to a mix by the NPC (one head for some NPCs, the other head for the rest). Then he said that the head of a person thinks of many things. This part keeps what was measured for these. No code of the repository was changed for it; the trial code is not in the repository.
+
+#### 13.33.1 The runs of 13.32 put together (no new run)
+
+The 12 runs of the present head and the 12 runs of the trial head with no liking, by how much the order of the tops is the same:
+
+| No. | Runs | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- |
+| 1 | The present head, 12 | 0.58 | 0.69 | 0.77 |
+| 2 | The trial head, 12 | 0.94 | 0.83 | 0.89 |
+| 3 | One run of each head | 0.64 | 0.70 | 0.64 |
+| 4 | 6 of each head | 0.70 | 0.69 | 0.72 |
+
+Two runs with different heads are the least the same. This is the mix by the NPC, which the master does not take.
+
+#### 13.33.2 The angle to Home in the price of the present head
+
+A step from one top to another was made to cost more by a number times the angle between its line and the line to Home, over 180, when Home is seen. The number was the same for every NPC. 12 seeds for each level; every run got to Home with no fall.
+
+| No. | The number | `Level_1` | `Level_2` | `Level_3` | Runs of `Level_3` by the way of the master, of 12 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 0.58 | 0.69 | 0.77 | 2 |
+| 2 | 5 | 0.58 | 0.68 | 0.77 | 2 |
+| 3 | 10 | 0.58 | 0.68 | 0.79 | 2 |
+| 4 | 20 | 0.60 | 0.72 | 0.79 | 2 |
+
+It does nothing: the ways are as much the same, and the 2 runs that go by the way of the master are those of the same 2 seeds at every number. So what the trial head did in 13.32.3 does not come from the angle by itself. It comes from the angle and the choice of only the next top at each place, the two together.
+
+#### 13.33.3 One head that changes its way of thinking
+
+A head was tried that, each time the body is at rest on a new top, takes one of three ways of thinking from the mind of the NPC (the stub mind: fear, fatigue and curiosity, which go up and down in a run):
+
+| No. | Way of thinking | What it does | When it is taken more |
+| --- | --- | --- | --- |
+| 1 | To be quick | The present head: the way of least price | With more fatigue |
+| 2 | To go for Home | The next top by the angle to Home (the trial head of 13.32.3) | When Home is seen, with less fear |
+| 3 | To go and see | The next top that was not stood on, and a higher one | With more curiosity, and before Home is seen |
+
+The numbers by which the mind takes one of the three were put in by hand, in two forms.
+
+| No. | Head | `Level_1` | `Level_2` | `Level_3` | By the way of the master, of 12 | Falls | Not at Home |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | The present head | 0.58 | 0.69 | 0.77 | 2 | 0 | 0 |
+| 2 | Form A, more to be quick | 0.63 | 0.68 | 0.84 | 0 | 3 | 2 |
+| 3 | Form B, more to go for Home | 0.96 | 0.68 | 0.79 | 7 | 0 | 1 |
+
+The mean seconds of moving: 23.0, 22.8 and 28.2 for the present head, and 33.4, 21.2 and 27.2 for form B.
+
+What this says:
+
++ On `Level_3`, form B has the ways as different as the present head (0.79 and 0.77, 6 different ways), takes the way of the master in 7 of 12 runs, and has no fall. It is the first set of runs with the two things together.
++ On `Level_1`, form B has almost one way for all: to go for Home was taken 104 times of 184.
++ Form A took to be quick 100 times of 112 on `Level_3`, so it went as the present head does, and 3 of its runs fell.
++ So what makes the head good or bad is the rule by which a way of thinking is taken at each place. That rule was not designed here. It is the work of the mind, which is animo in a true game (`IMind.Behavior`, which the guide does not use now).
+
+What it does not say:
+
++ No set of numbers is over the present head on all three levels.
++ Why form A fell 3 times, and why some runs did not get to Home, is not known. The trial makes new legs at each change, and that may be the cause.
++ The time of thinking was not measured.
+
+#### 13.33.4 What comes next
+
+The master said GO on 2026-12-19 to keep these measures. The next thing is a spec of how the mind takes a way of thinking, with the wants of animo, and a search on the desk for a rule that holds on all three levels: the order 0.75 or less the same, the way of the master taken, and no fall. No code is to be written before that spec is fixed by the master.

@@ -4634,7 +4634,9 @@ Still to do:
 + The things not done of 13.31.7: the quickest way, the long jumps that came to rest away from the landing, the speed and the run-up on the PC, the seconds that are not the same, more runs.
 + `Level_1` was run on the PC on 2026-12-19 (13.32.1): no fall, and the ways of its 3 runs were different (0.55).
 + The cause was measured on the desk (13.32.2): almost every difference comes from the chance on the prices, the doors of the mind do almost nothing, and more chance gives no more difference.
-+ A head that takes the next top at each place was tried (13.32.3): it was under the present head. The plan for the head is to be made with the master on these numbers.
++ A head that takes the next top at each place was tried (13.32.3): it was under the present head.
++ A mix was measured (13.33): the angle to Home in the price does nothing; one head that changes its way of thinking (to be quick, to go for Home, to go and see) took the way of the master in 7 of 12 runs of desk level 3 with no fall, but no set of numbers is over the present head on all three levels.
++ Next: a spec of how the mind takes a way of thinking, with the wants of animo. No code before the master has fixed it.
 + Row 2 of 13.31.5 (no two runs with the same order): the pick of the way over the tops by the seed.
 + The 20 jumps that are left: 6 fall past a landing with little room, 14 come to rest away from the landing.
 + `Ways.cs` is now 776 lines, `Walk.cs` 504 and `Tree.cs` 669: to be cut in parts.
