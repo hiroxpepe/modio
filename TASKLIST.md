@@ -4667,7 +4667,7 @@ Made on 2026-12-19: the measure on the desk (kept in `Measures~/2026-12-19_3/`) 
 Still to do:
 
 + The master fixes the design, and says GO for the code. Tests first (the table of 13.38.5).
-+ Measure how many near boxes are 0.5 m or more over the stand, and how many NPCs have the want at the start.
++ The measure of how many near boxes are 0.5 m or more over the stand, and how many NPCs want tops at the start, is done (13.38.7); the aims of the change are set with the master, with numbers (13.38.6).
 + Step 1, then the measure of 13.38.6; step 2 only if the ways are not more different.
 
 ### TASK-137

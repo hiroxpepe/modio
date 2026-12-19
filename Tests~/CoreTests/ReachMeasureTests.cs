@@ -49,6 +49,7 @@ namespace Modio.Tests.Core {
                 Known know = GuideLevelTests.Make(boxes: boxes);
                 var mind = new StubMind { Seed = run * GuideLevelTests.SEED_STEP };
                 mind.Start(entry: (int)(run % 4u));
+                bool want = TopWay.Wants(curiosity: mind.Curiosity, fatigue: mind.Fatigue);
                 var guide = new Guide(known: know) { Mind = mind };
                 var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
                 var places = new float[PLACES * PLACE_NUMBERS];
@@ -70,7 +71,7 @@ namespace Modio.Tests.Core {
                             var on_way = Reach.OnWay(boxes: boxes, places: places, count: count);
                             int near = Reach.Near(boxes: boxes, x: body.X, feet: body.Y - DeskHuman.FEET, z: body.Z, on_way: on_way, used: out int used);
                             double far = Math.Sqrt(Math.Pow(end_x - body.X, 2) + Math.Pow(end_z - body.Z, 2));
-                            TestContext.Progress.WriteLine(Reach.Line(level: number, run: run, home_known: guide.HomeKnown, seconds: frame / FRAMES_IN_SECOND, leaves: count, end_far: far, boxes_on_way: on_way.Count, near: near, used: used));
+                            TestContext.Progress.WriteLine(Reach.Line(level: number, run: run, home_known: guide.HomeKnown, seconds: frame / FRAMES_IN_SECOND, leaves: count, end_far: far, boxes_on_way: on_way.Count, near: near, used: used, want: want, near_up: Reach.NearUp(boxes: boxes, x: body.X, feet: body.Y - DeskHuman.FEET, z: body.Z, least: (float)TopWay.CLIMB_VIEW)));
                         }
                     }
                     double across = Math.Sqrt(Math.Pow(body.X - level.HomeX, 2) + Math.Pow(body.Z - level.HomeZ, 2));

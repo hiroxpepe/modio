@@ -4287,14 +4287,36 @@ Step 2, only if step 1 does not give different ways (the measure below says): th
 
 #### 13.38.6 How the change is judged
 
-The measure of 13.31.5 (4 rows) on the PC with 3 runs for each level, and the measure of `Measures~/2026-12-19_3/` on the desk with the same 12 seeds (the test is `ReachMeasureTests`, and the trial as it was run is in `scratch_reach_test.md`), with these aims for the change:
+The measure of 13.31.5 (4 rows) on the PC with 3 runs for each level, and the measure of `Measures~/2026-12-19_3/` on the desk with the same 12 seeds (the test is `ReachMeasureTests`, and the trial as it was run is in `scratch_reach_test.md`), with these aims for the change (set with the master on 2026-12-19; each value has its ground in 13.38.7):
 
-| No. | Measure | Before (kept) | Aim |
-| --- | --- | --- | --- |
-| 1 | Near boxes that the way stands on, before Home is seen | 0 to 3 percent | more than before; the number is set after the first measure |
-| 2 | Near boxes that the way stands on, after Home is seen | 4 to 15 percent | more than before |
-| 3 | How much the order of the boxes is the same, desk, 12 seeds | 0.58, 0.69, 0.77 (13.34) | not more than before, and toward 0.75 or less for all |
-| 4 | Home, falls, the seconds over the quickest | all Home, 0 falls | as good as before |
-| 5 | Garbage | none | none |
+| No. | Measure | Now (kept) | Aim | Ground of the aim |
+| --- | --- | --- | --- | --- |
+| 1 | Plans before Home is seen whose way stands over a near box, desk, 12 seeds | `Level_1` 0 percent, `Level_2` 7, `Level_3` 6 | 48, 42, 41 percent | The most that step 1 can give: the plans where the mind wants tops and a near top of 0.5 m or more is there (13.38.7) |
+| 2 | The same after Home is seen | 19, 29, 7 percent | 31, 38, 47 percent | The same most |
+| 3 | Runs whose first stop is a near top of 0.5 m or more, desk, of 12 runs | not measured | 6 of 12 on every level | 6 of 12 runs want tops at the start, and each of them has a near top |
+| 4 | How much the order of the boxes is the same, mean, desk, 12 seeds | 0.58, 0.69, 0.77 | 0.75 or less on every level | The aim of 13.31.5; `Level_1` and `Level_2` have it, `Level_3` needs 0.02 less |
+| 5 | Home and falls, desk, of 12 runs | 12 of 12 and 0 | 12 of 12 and 0 | As now |
+| 6 | Jumps of `Steps` that do not get to the landing, desk | 1, 3, 16 | not more | As now |
+| 7 | Garbage | 0 bytes | 0 bytes | ZeroGC |
+
+The aims 1 to 3 are the most that the design gives, so a gap is not a reason to lower an aim: it shows a way that is not found, and that is what is made right. The aim 4 is the one with the least ground: only half of the runs want tops, and whether that is enough for 0.75 on `Level_3` is not known until the measure is made.
 
 Not decided, for the master: the values of `NEAR_TOP` (6 m), and whether step 2 is to be made if step 1 does not move row 3.
+
+#### 13.38.7 The second measure, and the ground of the aims (2026-12-19)
+
+The measure of `Measures~/2026-12-19_3/reach_plans_want.log` (the same 304 plans as `reach_plans.log`, with two more parts at the end of each line: `want`, 1 when the mind wants tops at the start, and `near_up`, how many near boxes have the top 0.5 m or more over the stand).
+
+| No. | Level | Stage | Plans | Way over a near box now | Want and a near top of 0.5 m or more (the most) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Level_1` | Before Home is seen | 79 | 0 (0 percent) | 38 (48 percent) |
+| 2 | `Level_1` | After Home is seen | 16 | 3 (19 percent) | 5 (31 percent) |
+| 3 | `Level_2` | Before Home is seen | 74 | 5 (7 percent) | 31 (42 percent) |
+| 4 | `Level_2` | After Home is seen | 24 | 7 (29 percent) | 9 (38 percent) |
+| 5 | `Level_3` | Before Home is seen | 96 | 6 (6 percent) | 39 (41 percent) |
+| 6 | `Level_3` | After Home is seen | 15 | 1 (7 percent) | 7 (47 percent) |
+
++ The mind wants tops at the start in 6 of the 12 runs on every level. In those 6 runs a near top of 0.5 m or more is there at the first plan, on every level.
++ Before Home is seen a near top of 0.5 m or more is there in 96 to 100 percent of the plans (mean 2.5 to 2.8 boxes). After Home is seen it is there in 44 percent (`Level_1`), 88 and 93 percent (`Level_2`, `Level_3`).
++ The PC runs of 13.35 gave the same order of the numbers: the more first boxes that differ in 3 runs, the less the runs are the same (3 different, 0.67; 2 different, 0.78; 1 different, 0.90).
++ A near box in this measure: within 5 m, not a floor of 8 m or more, the top from 3 m under to 1.5 m over the feet, so the boxes over 1.5 m are not in the numbers.

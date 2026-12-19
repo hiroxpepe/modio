@@ -70,9 +70,7 @@ namespace Modio.Measure {
             int near = 0;
             used = 0;
             for (int at = 0; at < boxes.GetLength(0); at++) {
-                float rise = boxes[at, 1] + boxes[at, 4] - feet;
-                double away = Math.Sqrt(Math.Pow(boxes[at, 0] - x, 2) + Math.Pow(boxes[at, 2] - z, 2));
-                if (boxes[at, 3] >= FLOOR_WIDE || away > NEAR || rise > TOP_OVER || rise < TOP_UNDER || Math.Abs(rise) <= TOP_SAME) {
+                if (!isNear(boxes: boxes, at: at, x: x, feet: feet, z: z, rise: out float _)) {
                     continue;
                 }
                 near++;
@@ -83,11 +81,32 @@ namespace Modio.Measure {
             return near;
         }
 
-        /// <summary>The line of one plan of a way, as it is kept in Measures~/2026-12-19_3/reach_plans.log.</summary>
-        public static string Line(int level, uint run, bool home_known, double seconds, int leaves, double end_far, int boxes_on_way, int near, int used) {
+        /// <summary>Gives how many of the near boxes (as in Near) have the top at least this far over the feet (m).</summary>
+        public static int NearUp(float[,] boxes, float x, float feet, float z, float least) {
+            int up = 0;
+            for (int at = 0; at < boxes.GetLength(0); at++) {
+                if (isNear(boxes: boxes, at: at, x: x, feet: feet, z: z, rise: out float rise) && rise >= least) {
+                    up++;
+                }
+            }
+            return up;
+        }
+
+        /// <summary>The line of one plan of a way: the first part is as kept in Measures~/2026-12-19_3/reach_plans.log, then if the mind wants tops and how many near boxes are over the stand.</summary>
+        public static string Line(int level, uint run, bool home_known, double seconds, int leaves, double end_far, int boxes_on_way, int near, int used, bool want, int near_up) {
             return "L" + level + " run " + run + " home " + (home_known ? 1 : 0) + " t " + seconds.ToString("0.0", CultureInfo.InvariantCulture)
                 + " leaves " + leaves + " end_far " + end_far.ToString("0.0", CultureInfo.InvariantCulture) + " boxes_on_way " + boxes_on_way
-                + " near_boxes " + near + " near_used " + used;
+                + " near_boxes " + near + " near_used " + used + " want " + (want ? 1 : 0) + " near_up " + near_up;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        /// <summary>True when the box is near the body as Near counts it, and gives how far its top is over the feet.</summary>
+        static bool isNear(float[,] boxes, int at, float x, float feet, float z, out float rise) {
+            rise = boxes[at, 1] + boxes[at, 4] - feet;
+            double away = Math.Sqrt(Math.Pow(boxes[at, 0] - x, 2) + Math.Pow(boxes[at, 2] - z, 2));
+            return boxes[at, 3] < FLOOR_WIDE && away <= NEAR && rise <= TOP_OVER && rise >= TOP_UNDER && Math.Abs(rise) > TOP_SAME;
         }
     }
 }

@@ -70,8 +70,15 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Line_OfAPlan_IsAsKeptInTheMeasuresFolder() {
-            Assert.That(Reach.Line(level: 1, run: 1u, home_known: false, seconds: 0.6, leaves: 8, end_far: 9.2, boxes_on_way: 1, near: 3, used: 0),
-                Is.EqualTo("L1 run 1 home 0 t 0.6 leaves 8 end_far 9.2 boxes_on_way 1 near_boxes 3 near_used 0"));
+            Assert.That(Reach.Line(level: 1, run: 1u, home_known: false, seconds: 0.6, leaves: 8, end_far: 9.2, boxes_on_way: 1, near: 3, used: 0, want: true, near_up: 2),
+                Is.EqualTo("L1 run 1 home 0 t 0.6 leaves 8 end_far 9.2 boxes_on_way 1 near_boxes 3 near_used 0 want 1 near_up 2"));
+        }
+
+        [TestCase(0.1f, 2)]
+        [TestCase(0.5f, 1)]
+        [TestCase(1.3f, 0)]
+        public void NearUp_NearBoxes_AreCountedWhoseTopIsAtLeastThatFarOverTheFeet(float least, int expected) {
+            Assert.That(Reach.NearUp(boxes: TwoBoxes(), x: 0f, feet: 0.8f, z: 3f, least: least), Is.EqualTo(expected));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
