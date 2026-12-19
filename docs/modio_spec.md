@@ -3950,3 +3950,88 @@ What this says, and what it does not:
 + `Level_2` was slower because two runs went one way and came back.
 + Not done: `Level_1` on the PC; the quickest way for row 4; how many long jumps came to rest away from the landing; the speed and the run-up of a long jump on the PC against 4.84 and 0.33; why the seconds of the result (48.5) and the sum of the log (43.7) are not the same; more than 3 runs.
 + The cause that the master named on 2026-12-19: the way is the one of least price, so every NPC goes for the same one. The mind gives only a seed and two doors that start in the middle for every NPC (`Cost.Of`: fear for a jump and a drop, fatigue for a climb), and the mind on the PC is `SharedMind` of modio, not the mind of animo. The next spec is to be on this.
+
+### 13.32 Why the ways are the same: the measures of 2026-12-19, and a trial of another head
+
+After 13.31 the master said that the price itself is the cause: when the best way is known from the start, the NPC goes to it. He asked how the world does this, and how a person takes different ways. This part keeps what was measured. No code of the repository was changed for it; the trial code is not in the repository.
+
+#### 13.32.1 The runs on the PC with `Level_1` (modio `d13c05e`, the same code as `afd333e` for the game)
+
+| No. | Run | End | Seconds | Falls | Tops in order (named by place, loops out) | Long jumps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `Level_1` 1 | clear | 20.9 | 0 | 3>10>14>17>20 | 4 |
+| 2 | `Level_1` 2 | clear | 42.1 | 0 | 3>6>9>13>16>17>20 | 1 |
+| 3 | `Level_1` 3 | clear | 22.0 | 0 | 3>8>14>17>20 | 1 |
+
+| No. | Measure of 13.31.5, 3 runs on the PC | Aim | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | How much the order is the same, mean | 0.75 or less | 0.55 | 0.71 | 0.92 |
+| 2 | Pairs with the same order | 0 | 0 | 1 | 1 |
+| 3 | Home and falls | 3 of 3, and 0 | got | got | got |
+| 4 | Mean seconds of the log over those of the quickest of the 3 runs | 1.3 or less | 1.50 | 1.81 | 1.42 |
+
+Row 4 uses the quickest of the 3 runs in place of the quickest way, which is not measured.
+
+The long jumps on the PC: 21 in the 9 runs, with no fall. The speed when the body went up was 4.93 m for each second for 18 of them (the desk body: 4.84), and 4.81, 4.16 and 4.13 for the other 3. The run-up and the long jumps that came to rest away from the landing are still not measured.
+
+#### 13.32.2 The present head on the desk, seeing only (12 seeds for each level; every run got to Home with no fall)
+
+How much the order of the tops is the same, mean of 66 pairs (the second number: pairs with the same order):
+
+| No. | State | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- |
+| 1 | No chance on the prices (the seed of the search is 0), doors of 4 kinds | 0.83 (22) | 0.89 (45) | 0.82 (19) |
+| 2 | The chance on a step from one top to another up to 15 | 0.66 (7) | 0.77 (14) | 0.76 (7) |
+| 3 | Up to 30: the code as it is | 0.58 (6) | 0.69 (5) | 0.77 (10) |
+| 4 | Up to 60 | 0.57 (4) | 0.68 (3) | 0.75 (7) |
+| 5 | Doors of 12 kinds, 3 times as strong (`Cost.MOST_RISE` 3), with the chance of row 3 | 0.61 (4) | 0.74 (7) | 0.74 (10) |
+| 6 | As row 5, with no chance on the prices | 0.84 (24) | 0.80 (14) | 0.82 (17) |
+
+The mean seconds in which the body was not waiting for the guide to think were 22 to 29 in rows 2 to 4.
+
+What the table says:
+
++ Almost every difference between the ways comes from the chance on the prices (rows 1 and 3).
++ The doors of the mind (fear on every jump and drop, fatigue on every climb) do almost nothing, even with 12 kinds and 3 times the strength (rows 1 and 6): one factor on every jump does not change which way is the least.
++ More chance than now gives no more difference (rows 3 and 4). About 0.75 on `Level_3` is the end of what this head gives.
+
+#### 13.32.3 A trial of another head: the choice of the next top at each place
+
+The reading of the day said that a person does not work out the least way: most take a way that is near the best and not the best, a person on foot goes for the way that points at the goal, and the first part that goes straight is liked. So a head was tried that, each time the body is at rest on a top, takes every top that the steps of the leaves of that top go to, gives each a number (the angle to Home when Home is seen, the turn from the heading, the cost of the step, the rise, and how many times the top was stood on, each with a weight from the seed), and goes to the best. The legs were the present guide, sent to the landing. A second form gave each NPC its own liking for each top, from the seed.
+
+| No. | Liking for a top, up to | `Level_1` | `Level_2` | `Level_3` | Home, of 36 | Falls |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | None | 0.94 | 0.83 | 0.89 | 35 | 0 |
+| 2 | 4 | 0.84 | 0.67 | 0.88 | 34 | 0 |
+| 3 | 8 | 0.86 | 0.69 | 0.89 | 34 | 1 |
+| 4 | 16 | 0.88 | 0.68 | 0.88 | 31 | 3 |
+
+The mean seconds of moving were 25 to 38.
+
+How many tops the trial head had to take from at a choice (rows 3 and 4, 72 runs):
+
+| No. | Level | Choices | Mean number of tops | Choices with one top or none | At the first top |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Level_1` | 267 | 5.9 | 0 | 5 |
+| 2 | `Level_2` | 282 | 6.6 | 0 | 5 |
+| 3 | `Level_3` | 317 | 5.3 | 0 | 3 |
+
+What this says:
+
++ There is more than one top to go to at every choice, so the ground does not make the ways the same.
++ The trial head is under the present head at every strength: the ways are more the same, the runs take longer, and with a strong liking some runs fall or do not get to Home.
++ So these measures give no ground to make the head again for the sake of different ways.
++ One thing the trial head did: with no liking, 9 of its 12 runs of `Level_3` went by the way that the master named (the floor at the right, the block, the floor of Home). The present head took it in 2 of 12. The angle to Home sends the NPC that way.
+
+What it does not say:
+
++ The trial was made in one night, with weights that were set one time and legs from the present guide. It is not a judge of every head of this kind.
++ Only the ways, the seconds, Home and the falls were measured. The time of thinking of the present head (4.6 to 13.7 seconds of a run on the PC) and how much the moves are like those of a person were not.
+
+#### 13.32.4 The measure itself
+
+The order is that of the boxes stood on. The floor of the start and the floor of Home are in every run, so two ways of 7 tops are 0.29 the same at the least; 0.75 is 5 tops or a little more of 7 in common. With 3 to 10 pairs of 66 the same on the desk, 3 runs have one pair the same quite often, so row 2 of 13.31.5 (no pair the same) is not an aim that this head gets to.
+
+#### 13.32.5 What the master said, and what is open
+
+The master said on 2026-12-19 to make the head of modio again, because a bad line does not get good by more work on it. The measures of 13.32.3 came after that word and do not back it for the sake of different ways. The plan is to be made with him on these numbers. Open: the time of thinking and the look of the moves as grounds for a new head; the aim of 13.31.5 (rows 2 and 4); the mind of animo in place of `SharedMind` on the PC; more than 3 runs for each level on the PC.

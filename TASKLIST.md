@@ -4632,7 +4632,9 @@ Still to do:
 
 + The runs on the PC were made on 2026-12-19 for `Level_2` and `Level_3` (13.31.7): no fall in 6 runs, but the aim for different ways is not got (0.92 on `Level_3`, and one pair with the same order on each level). `Level_1` is not yet run.
 + The things not done of 13.31.7: the quickest way, the long jumps that came to rest away from the landing, the speed and the run-up on the PC, the seconds that are not the same, more runs.
-+ The cause is the price itself: every NPC goes for the way of least price. The next spec is on the mind (the doors start in the middle for every NPC, and the mind on the PC is not that of animo).
++ `Level_1` was run on the PC on 2026-12-19 (13.32.1): no fall, and the ways of its 3 runs were different (0.55).
++ The cause was measured on the desk (13.32.2): almost every difference comes from the chance on the prices, the doors of the mind do almost nothing, and more chance gives no more difference.
++ A head that takes the next top at each place was tried (13.32.3): it was under the present head. The plan for the head is to be made with the master on these numbers.
 + Row 2 of 13.31.5 (no two runs with the same order): the pick of the way over the tops by the seed.
 + The 20 jumps that are left: 6 fall past a landing with little room, 14 come to rest away from the landing.
 + `Ways.cs` is now 776 lines, `Walk.cs` 504 and `Tree.cs` 669: to be cut in parts.
