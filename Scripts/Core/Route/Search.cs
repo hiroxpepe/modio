@@ -47,6 +47,9 @@ namespace Modio.Core.Route {
         /// <summary>How much the cost of a step may go up by the chance: 0.5 is up to 1.5 times; a first guess, set and not measured.</summary>
         public const float BAND = 0.5f;
 
+        /// <summary>The most that the chance puts on a step from one top to another, in seconds (docs/modio_spec.md 13.27).</summary>
+        public const float LINK_MOST = 30f;
+
         /// <summary>How far out of a leaf the goal point may be, for the leaf to hold it: the inset of the place to stand at.</summary>
         public const float GOAL_MARGIN = 0.25f;
 
@@ -341,6 +344,7 @@ namespace Modio.Core.Route {
         // steps that are left. Gives how many steps are left.
         int feel(int count, int leaf) {
             int kept = 0;
+            int from = Seed != 0u ? _tree.TopKey(leaf: leaf) : 0;
             for (int at = 0; at < count; at++) {
                 if (!Line.Lets(move: _steps[at].Move, doors: Doors, give: _give)) {
                     continue;
@@ -348,6 +352,10 @@ namespace Modio.Core.Route {
                 double cost = _costs[at] * Cost.Of(move: _steps[at].Move, doors: Doors);
                 if (Seed != 0u) {
                     cost *= 1.0 + (BAND * Chance.Unit(seed: Seed, cell: leaf, step: at));
+                    int to = _tree.TopKey(leaf: _steps[at].Leaf);
+                    if (from != 0 && to != 0 && to != from) {
+                        cost += LINK_MOST * Chance.Unit(seed: Seed, cell: from < to ? (from * 31) + to : (to * 31) + from, step: 0);
+                    }
                 }
                 _steps[kept] = _steps[at];
                 _costs[kept] = (float)cost;

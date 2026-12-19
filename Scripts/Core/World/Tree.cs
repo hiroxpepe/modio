@@ -30,6 +30,9 @@ namespace Modio.Core.World {
         /// <summary>How many answers of Floor are kept (a power of two).</summary>
         const int FLOOR_KEPT = 1024;
 
+        /// <summary>The parts of a meter and the step of the number of a top.</summary>
+        const int KEY_PARTS = 8, KEY_STEP = 1021;
+
         /// <summary>How wide the body is from its middle (across and ahead), and how high it is: the numbers of 11.1.1.</summary>
         const float BODY_WIDE = 0.15f, BODY_HIGH = 0.8f;
 
@@ -334,6 +337,27 @@ namespace Modio.Core.World {
             }
             float feet = LowUp(leaf: leaf);
             return isOnTops(x: x, z: z, half: System.Math.Max(size / 2f, INSET), feet: feet) && !meetsBody(x: x, z: z, feet: feet);
+        }
+
+        /// <summary>
+        /// A number for the top that a floor leaf is on, made from the place of the box, so that it is the same in every tree that
+        /// holds the box; 0 when the leaf is on no top (docs/modio_spec.md 13.27).
+        /// </summary>
+        public int TopKey(int leaf) {
+            if (leaf < 0 || !Stand(leaf: leaf, x: out float x, z: out float z)) {
+                return 0;
+            }
+            float feet = LowUp(leaf: leaf);
+            for (int n = 0; n < _box_count; n++) {
+                if (System.Math.Abs(_boxes[n, 1] + _boxes[n, 4] - feet) <= SNAP
+                    && System.Math.Abs(x - _boxes[n, 0]) <= _boxes[n, 3] / 2f && System.Math.Abs(z - _boxes[n, 2]) <= _boxes[n, 5] / 2f) {
+                    int across = (int)System.Math.Round(_boxes[n, 0] * KEY_PARTS);
+                    int up = (int)System.Math.Round(feet * KEY_PARTS);
+                    int ahead = (int)System.Math.Round(_boxes[n, 2] * KEY_PARTS);
+                    return (((across * KEY_STEP) + up) * KEY_STEP) + ahead + 1;
+                }
+            }
+            return 0;
         }
 
         /// <summary>

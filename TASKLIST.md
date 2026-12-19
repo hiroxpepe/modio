@@ -134,6 +134,8 @@ change in as a commit.
 + [ ] TASK-127 [PHASE-06]: Hold the speed at a landing under a cap from the room, and ask for the room at the least speed (13.24)
 + [x] TASK-128 [PHASE-06]: Make the jumps from the landing, with the margin to every edge, in place of the eight ways from the edge (13.25)
 + [x] TASK-129 [PHASE-06]: Check the flight of a jump at the two speeds of a run, and walk every jump on the desk (13.26)
++ [x] TASK-130 [PHASE-06]: Make the runs take different ways over the tops, by a chance on each link of two tops (13.27)
++ [ ] TASK-131 [PHASE-06]: Make a map of the tops over the leaves, so that a search is short and small (13.27, the next part)
 
 ## Detail
 
@@ -4582,3 +4584,17 @@ Made on 2026-12-19: `Scripts/Core/Route/Push.cs` (`PUSH`, `RUN_LIMIT`, `MOST`, `
 Result: the jumps that do not get to their landing on the desk body went from 274 of 23857 to 74 of 20387. The core tests are 1020 and 3 set off, and 5 full runs in 5 pass; the convention tests are 110.
 
 Still to do: the 74, so the long test is red; one number for the two `JUMP_RUN`; the walk does not rule the speed in the air; the run of `Level_3` on the PC, 3 times, with the log.
+
+### TASK-130
+
+Different ways to Home (`docs/modio_spec.md` 13.27). The master said on 2026-12-19 to make the NPC take different ways, to the root.
+
+Made on 2026-12-19: `Tree.TopKey`, `Search.LINK_MOST` (30 s) and the chance of a link in `Search.feel`; `Tests~/CoreTests/SearchWaysTests.cs` (7 tests); in `GuideLongTests.cs` the run of the guide with 8 seeds on each desk level (the group `Long`).
+
+Result on the desk: every run got to Home (24 of 24, no fall); the different ways over the tops in 8 runs went from 3, 3 and 1 to 6, 5 and 4. With the chance at 0 the long test is red on `Level_3` (1 way). The core tests are 1027 and 3 set off, 3 full runs in 3 pass; the convention tests are 110.
+
+Still to do: the same runs on the PC.
+
+### TASK-131
+
+The next part of 13.27: the time of a call of the guide (up to 6.1 s on the desk), the room of a `Search` (30 to 64 MB for each NPC). The way that is put forward is a map of the tops over the leaves. No spec yet; not started. See `docs/audit/plan_time_audit_todo.md` and `docs/audit/search_memory_audit_todo.md`.

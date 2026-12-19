@@ -3702,3 +3702,54 @@ Tried and not taken, with the numbers:
 | 3 | The pitch of the flight 0.125 m | 105 bad. The pitch stays 0.0625 m |
 
 Still to do: the 74 (66 different ones: the body goes to the side of the line in 42, and past the landing on the line in 11); the walk does not rule the speed in the air, so the search has to take the two; the check on the PC.
+
+### 13.27 Different ways to Home, by the seed of the run (2026-12-19)
+
+The master asked on 2026-12-19 if the NPC goes to its goal by itself, by its own wish, by different ways. What was measured (`docs/audit/evidence_2026-12-19.md`, parts 14 to 16):
+
+| No. | Question | Fact, before this part |
+| --- | --- | --- |
+| 1 | By itself | Yes. With only what the eye has seen, 24 runs of 24 got to Home on the desk (3 levels, 8 seeds), with no fall |
+| 2 | By different ways | No. The levels give 140, 254 and 127 ways over the tops (9 moves or less). With all tops known, 24 seeds gave 1, 2 and 1 ways. The walks of `Level_3` took one way in 8 runs of 8 |
+| 3 | Why, as read from the code | The chance of a run was put on each step of a leaf (`Search.BAND` 0.5, "a first guess, set and not measured"). A way is a great number of such steps, so the chance comes to almost the same sum for every way, and the tops of the way do not change |
+
+The rule:
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The number of a top | `Tree.TopKey(leaf)`: a number made from the place of the box that the leaf stands on (its middle across and ahead and its top, in parts of 1/8 m). It is the same in every tree that holds the box, in any order; 0 when the leaf is on no top |
+| 2 | The chance of a link | In `Search`, when the seed of the run is not 0, a step from one top to another costs more by `LINK_MOST` (30 s) times `Chance.Unit(seed, the two numbers of the tops, 0)`. The two numbers are put in one order, so the link costs the same in the two directions |
+| 3 | What it gives | One run does not like some links between tops and takes others. It is the same for the whole run, so the NPC does not change its mind at every search |
+| 4 | With no seed | Nothing changes: the cheapest way |
+| 5 | Zero garbage | Whole numbers and floats only |
+| 6 | Not changed | `BAND`, the doors of the mind, the habit, the turn cost, and every rule of the steps |
+
+The tests:
+
+| No. | Case | What is looked for |
+| --- | --- | --- |
+| 1 | Two leaves on one top; a leaf of another top; a leaf that is no floor; the boxes in another order | The same number; another number; 0; the same number |
+| 2 | A world of a start top and a goal top with a straight top between them and a long way at the side, no seed | The straight way |
+| 3 | The same world, 6 seeds | The straight way one time or more, and the long way one time or more |
+| 4 | The same world, one seed, two searches | The same way |
+| 5 | The same world, a search with a seed after the first | 0 bytes of garbage |
+| 6 | The three desk levels, the guide with only what it has seen, 8 runs with 8 seeds (`GuideLongTests`, the group `Long`, 4 minutes) | Every run gets to Home with no fall, and the runs of a level take 3 different ways over the tops or more |
+
+The tests of rows 2 to 5 make a `Search` for a small world, and that takes some of 0.1 s the first time; they are 10 to 75 ms after it.
+
+The result on the desk, 8 runs a level, the same seeds:
+
+| No. | Reading | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- |
+| 1 | Runs at Home, before and after | 8 and 8 | 8 and 8 | 8 and 8 |
+| 2 | Different ways over the tops, with `LINK_MOST` 0, 6 and 30 | 3, 4 and 6 | 3, 4 and 5 | 1, 1 and 4 |
+| 3 | The mean seconds to Home, with 6 and with 30 | 23.3 and 23.1 | 21.5 and 26.2 | 30.4 and 30.4 |
+
+What is not made here, and is the next part (the design is not yet agreed):
+
+| No. | Point | Fact | The way |
+| --- | --- | --- | --- |
+| 1 | The time of one call of the guide | 0.2 to 6.1 s at the most in a run on the desk; the aim of a frame is 0.020 s | A map of the tops over the leaves: the way over the tops is found there, and the leaves are searched only from one top to the next |
+| 2 | The room of a `Search` | 30 to 64 MB for each NPC | The same map, and one search for the scene |
+| 3 | The walk and the search | 74 of 20387 jumps do not get to the landing on the desk body | The walk rules the speed in the air (13.26) |
+| 4 | The desk and the PC | 24 of 24 on the desk; 4 of 9 on the PC on 2026-12-17, with the code of that day | The runs on the PC come first |
