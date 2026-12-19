@@ -131,7 +131,7 @@ change in as a commit.
 + [ ] TASK-125 [PHASE-06]: Put the cost of a turn in the search, so that the body turns less at rest (13.22)
 + [ ] TASK-126 [PHASE-06]: Ask for room to stop after a landing before a jump is put in the search (13.23)
 + [ ] TASK-127 [PHASE-06]: Hold the speed at a landing under a cap from the room, and ask for the room at the least speed (13.24)
-+ [ ] TASK-128 [PHASE-06]: Make the jumps from the landing, with the margin to every edge, in place of the eight ways from the edge (13.25)
++ [x] TASK-128 [PHASE-06]: Make the jumps from the landing, with the margin to every edge, in place of the eight ways from the edge (13.25)
 
 ## Detail
 
@@ -4549,4 +4549,4 @@ Spec written 2026-12-19; the master said GO zeroGC TDD the same day. Done on the
 
 Jumps made from the landing (`docs/modio_spec.md` 13.25). The master said on 2026-12-19 that the plan of the jump is wrong and is to be made again: the run of `Level_3` with the cap of TASK-127 fell at the one jump that the plan had, over the corner of a box, and a man would see many. The cause found: `Ways.jump` makes a jump only where the floor of the same height ends, so a jump up to a top with the ground going on has none, and the one jump was a mistake of the leaves.
 
-Spec written 2026-12-19; the code is not begun (waits for the GO of the master). The push of the start of a jump (+1.8 m/s) is left for the next spec.
+Spec written 2026-12-19. Made on 2026-12-19 (the GO of the master): `Ways.Steps` takes the places to land on from the columns round the leaf (`jumps`, `jumpsIn`, `tryJump`), with `MarginCost`, `Margin`, `JumpFlight.HeightAt` for the flight, the 64 cheapest kept, and the table of `Tree.Floor` answers for the speed. The old test of the end of the floor, the eight ways and `JUMP_STEPS` are gone. The new tests are in `WaysJumpTests.cs`. The desk runs of the guide on the levels (11 tests) were taken out by the master because they got slow. Still to do: the run of `Level_3` on the PC, 3 times, with the log. The push of the start of a jump (+1.8 m/s) is left for the next spec.

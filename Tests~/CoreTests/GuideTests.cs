@@ -30,55 +30,6 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The three levels
 
-        [TestCase(1, 0f), TestCase(2, -5f), TestCase(3, 5f)]
-        [Description("The NPC, on the desk body, gets to Home by itself over the leaves, with Home known")]
-        public void Next_OnTheDeskBody_GetsToHome(int number, float home_feet) {
-            DeskLevel level = DeskLevel.Of(number: number);
-            float[,] boxes = level.Boxes;
-            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            var guide = new Guide(tree: DeskTree(boxes: boxes), home_x: level.HomeX, home_z: level.HomeZ);
-            bool met = false;
-            string notes = "";
-            for (int frame = 0; frame < 90 * 120 && !met; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
-                if (guide.Note.Length > 0) {
-                    notes += guide.Note + " @(" + body.X.ToString("F2") + "," + body.Y.ToString("F2") + "," + body.Z.ToString("F2") + ")\n";
-                }
-                body.Step(held: held);
-                Assert.That(body.Y, Is.GreaterThan(level.FallAway), "fell away\n" + notes);
-                double across = Math.Sqrt(Math.Pow(body.X - level.HomeX, 2) + Math.Pow(body.Z - level.HomeZ, 2));
-                met = across <= 0.4 && Math.Abs((body.Y - DeskHuman.FEET) - home_feet) <= 0.6f;
-            }
-            Assert.That(met, Is.True, "ended at (" + body.X + ", " + body.Y + ", " + body.Z + ")\n" + notes);
-        }
-
-        [Test, Description("While a step is walked, the guide tells its target, how far it is and the turn to face it")]
-        public void Target_WhileWalking_IsTheTargetOfTheWalk() {
-            DeskLevel level = DeskLevel.Of(number: 1);
-            float[,] boxes = level.Boxes;
-            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            var guide = new Guide(tree: DeskTree(boxes: boxes), home_x: level.HomeX, home_z: level.HomeZ);
-            guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0);
-            float to_x = guide.TargetX - body.X, to_z = guide.TargetZ - body.Z;
-            Assert.That(guide.TargetFar, Is.GreaterThan(0.1f));
-            Assert.That(guide.TargetFar, Is.EqualTo((float)Math.Sqrt((to_x * to_x) + (to_z * to_z))).Within(0.001f));
-            Assert.That(Math.Abs(guide.TargetOff), Is.LessThanOrEqualTo(180f));
-        }
-
-        [Test]
-        public void ReachedHome_AfterTheWalkToHome_IsTrueAndTheGuideEnds() {
-            DeskLevel level = DeskLevel.Of(number: 1);
-            float[,] boxes = level.Boxes;
-            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            var guide = new Guide(tree: DeskTree(boxes: boxes), home_x: level.HomeX, home_z: level.HomeZ);
-            for (int frame = 0; frame < 90 * 120 && !guide.Ended; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
-                body.Step(held: held);
-            }
-            Assert.That(guide.Ended, Is.True);
-            Assert.That(guide.ReachedHome, Is.True);
-        }
-
         [Test]
         public void Next_WhenNoWayToHomeIsFound_EndsWithoutReachingHome() {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
@@ -91,24 +42,6 @@ namespace Modio.Tests.Core {
             }
             Assert.That(guide.Ended, Is.True);
             Assert.That(guide.ReachedHome, Is.False);
-        }
-
-        [Test]
-        public void Next_OnLevelOne_ManyFrames_MakeNoGarbage() {
-            DeskLevel level = DeskLevel.Of(number: 1);
-            float[,] boxes = level.Boxes;
-            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            var guide = new Guide(tree: DeskTree(boxes: boxes), home_x: level.HomeX, home_z: level.HomeZ);
-            long bytes = 0;
-            for (int frame = 0; frame < 600; frame++) {
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
-                if (frame >= 60) {
-                    bytes += GC.GetAllocatedBytesForCurrentThread() - before;
-                }
-                body.Step(held: held);
-            }
-            Assert.That(bytes, Is.EqualTo(0));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

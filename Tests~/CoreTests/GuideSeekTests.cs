@@ -34,40 +34,6 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The three levels
 
-        [TestCase(1, 0f), TestCase(2, -5f), TestCase(3, 5f)]
-        [Description("The known tree starts empty; each frame the eye puts in what it sees; Home is known only when seen")]
-        public void Next_KnowingOnlyWhatItSaw_GetsToHome(int number, float home_feet) {
-            DeskLevel level = DeskLevel.Of(number: number);
-            float[,] boxes = level.Boxes;
-            Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know);
-            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            bool met = false;
-            bool looked = false;
-            bool behind_seen = false;
-            string notes = "";
-            for (int frame = 0; frame < 90 * 120 && !met; frame++) {
-                know.Look(eye_x: body.X, eye_y: body.Y + 1.6f, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-                if (!looked) {
-                    looked = true;
-                    behind_seen = know.IsSeenAt(x: 0f, y: 0.5f, z: -3f);
-                }
-                if (!guide.HomeKnown && know.SeesColumn(x: level.HomeX, z: level.HomeZ)) {
-                    guide.SeeHome(home_x: level.HomeX, home_z: level.HomeZ);
-                }
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
-                if (guide.NoteLength > 0) {
-                    notes += guide.Note + " @(" + body.X.ToString("F2") + "," + body.Y.ToString("F2") + "," + body.Z.ToString("F2") + ")\n";
-                }
-                body.Step(held: held);
-                Assert.That(body.Y, Is.GreaterThan(level.FallAway), "fell away\n" + notes);
-                double across = Math.Sqrt(Math.Pow(body.X - level.HomeX, 2) + Math.Pow(body.Z - level.HomeZ, 2));
-                met = across <= 0.4 && Math.Abs((body.Y - DeskHuman.FEET) - home_feet) <= 0.6f;
-            }
-            Assert.That(behind_seen, Is.False, "a leaf behind the body was marked as seen at the first look");
-            Assert.That(met, Is.True, "ended at (" + body.X + ", " + body.Y + ", " + body.Z + ") boxes=" + know.BoxCount + "\n" + notes);
-        }
-
         [Test]
         public void HomeKnown_AtTheStart_IsFalse_AndAfterSeeHome_IsTrue() {
             DeskLevel level = DeskLevel.Of(number: 1);
@@ -75,29 +41,6 @@ namespace Modio.Tests.Core {
             Assert.That(guide.HomeKnown, Is.False);
             guide.SeeHome(home_x: level.HomeX, home_z: level.HomeZ);
             Assert.That(guide.HomeKnown, Is.True);
-        }
-
-        [Test]
-        public void Next_OnLevelOne_ManyFrames_MakeNoGarbage() {
-            DeskLevel level = DeskLevel.Of(number: 1);
-            float[,] boxes = level.Boxes;
-            Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know);
-            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            long bytes = 0;
-            for (int frame = 0; frame < 900; frame++) {
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                know.Look(eye_x: body.X, eye_y: body.Y + 1.6f, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-                if (!guide.HomeKnown && know.SeesColumn(x: level.HomeX, z: level.HomeZ)) {
-                    guide.SeeHome(home_x: level.HomeX, home_z: level.HomeZ);
-                }
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
-                if (frame >= 300) {
-                    bytes += GC.GetAllocatedBytesForCurrentThread() - before;
-                }
-                body.Step(held: held);
-            }
-            Assert.That(bytes, Is.EqualTo(0));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

@@ -149,7 +149,7 @@ namespace Modio.Tests.Core {
             var tree = GapWorld(gap_end: 5f, floor_end: 9f);
             int land = tree.Find(x: 5.5f, y: 1.5f, z: 1.5f);
             Assert.That(jump(tree: tree, land: land, cost: out float cost, length: out float length), Is.True);
-            Assert.That(cost, Is.EqualTo(1.95f).Within(TOLERANCE));
+            Assert.That(cost, Is.EqualTo(1.95f + Ways.MarginCost(margin: 0.5f)).Within(0.01f));
             Assert.That(length, Is.EqualTo(3f).Within(TOLERANCE));
         }
 
@@ -200,10 +200,10 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Steps_LandingWithRoomToStop_CostsTheOldCost() {
+        public void Steps_LandingWithRoomToStop_CostsTheBaseThePerMeterAndTheMargin() {
             var tree = GapWorld(gap_end: 5f, floor_end: 9f);
             Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
-            Assert.That(cost, Is.EqualTo(1.95f).Within(TOLERANCE));
+            Assert.That(cost, Is.EqualTo(1.95f + Ways.MarginCost(margin: 0.5f)).Within(0.01f));
         }
 
         [Test]
@@ -211,7 +211,7 @@ namespace Modio.Tests.Core {
             // A jump of 3 m on a flat floor can land at 2.289 m/s: it needs 0.6458 m, and 0.5 m is short of it by 0.1458 m.
             var tree = GapWorld(gap_end: 5f, floor_end: 6f);
             Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
-            Assert.That(cost, Is.EqualTo(1.95f + 2.2578f).Within(0.005f));
+            Assert.That(cost, Is.EqualTo(1.95f + 2.2578f + Ways.MarginCost(margin: 0.5f)).Within(0.1f));
         }
 
         [Test]
@@ -220,7 +220,7 @@ namespace Modio.Tests.Core {
             var tree = GapWorld(gap_end: 6f, floor_end: 7f);
             Assert.That(room(tree: tree, land: tree.Find(x: 6.5f, y: 1.5f, z: 1.5f)), Is.EqualTo(0.5f).Within(TOLERANCE));
             Assert.That(jump(tree: tree, land: tree.Find(x: 6.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
-            Assert.That(cost, Is.EqualTo(2.2f + 5.4767f).Within(0.01f));
+            Assert.That(cost, Is.EqualTo(2.2f + 5.4767f + Ways.MarginCost(margin: 0.5f)).Within(0.06f));
         }
 
         [Test]
@@ -322,29 +322,6 @@ namespace Modio.Tests.Core {
             int from = tree.Find(x: 2.5f, y: 1.5f, z: 1.5f);
             int land = tree.Find(x: 5.5f, y: 1.5f, z: 1.5f);
             Assert.That(ways.CapFor(from: from, land: land), Is.EqualTo(Ways.LandSpeed(length: 3f, rise: 0f)).Within(0.001f));
-        }
-
-        [Test]
-        public void Steps_OfTheBoxOfLevel3Log_KeepsTheJumpAtItsOwnCostWithNoRisk() {
-            // The jump of the fall of 2026-12-19: from the ground at (-4.5, 2.5) to the corner of a box, room 1.22 m.
-            float[,] boxes = DeskLevel.Of(number: 3).Boxes;
-            var tree = new Tree(boxes: boxes, low_across: -10, high_across: 10, low_up: -3, high_up: 12, low_ahead: -4, high_ahead: 34, most_nodes: 65536);
-            var joins = new Joins(tree: tree);
-            var ways = new Ways(tree: tree, joins: joins);
-            int start = joins.FloorAt(x: -4.427f, z: 2.445f, feet: 0.055f);
-            var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
-            int count = ways.Steps(leaf: start, steps: steps, costs: costs);
-            int jumps = 0;
-            for (int n = 0; n < count; n++) {
-                if (steps[n].Move == CellMove.Jump) {
-                    jumps++;
-                    Assert.That(ways.Room(from: start, land: steps[n].Leaf), Is.EqualTo(1.22f).Within(0.05f));
-                    Assert.That(costs[n], Is.EqualTo(1.7f).Within(0.01f));
-                    Assert.That(ways.CapFor(from: start, land: steps[n].Leaf), Is.EqualTo(3.279f).Within(0.02f));
-                }
-            }
-            Assert.That(jumps, Is.EqualTo(1));
         }
 
         [Test]

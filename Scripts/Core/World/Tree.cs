@@ -27,6 +27,9 @@ namespace Modio.Core.World {
         /// <summary>The mark in the tables for a root or a child that is not cut.</summary>
         const int NOT_CUT = -1;
 
+        /// <summary>How many answers of Floor are kept (a power of two).</summary>
+        const int FLOOR_KEPT = 1024;
+
         /// <summary>How wide the body is from its middle (across and ahead), and how high it is: the numbers of 11.1.1.</summary>
         const float BODY_WIDE = 0.15f, BODY_HIGH = 0.8f;
 
@@ -74,6 +77,14 @@ namespace Modio.Core.World {
         /// <summary>The boxes kept, 6 numbers each: the rows given at the start, and LEARN_ROOM rows more.</summary>
         readonly float[,] _boxes;
 
+        /// <summary>The answers of Floor kept: the leaf number plus 1 (0 for none) and the answer, by the low bits of the leaf number.</summary>
+        readonly int[] _floor_key = new int[FLOOR_KEPT];
+
+        readonly bool[] _floor_answer = new bool[FLOOR_KEPT];
+
+        /// <summary>The numbers of the boxes with their top at a height, put by isOnTops.</summary>
+        readonly int[] _tops;
+
         int _nodes;
         int _leaves;
         int _off_faces;
@@ -112,6 +123,7 @@ namespace Modio.Core.World {
             }
             _leaves = _roots;
             _boxes = new float[boxes.GetLength(0) + LEARN_ROOM, 6];
+            _tops = new int[boxes.GetLength(0) + LEARN_ROOM];
             for (int at = 0; at < boxes.GetLength(0); at++) {
                 for (int number = 0; number < 6; number++) {
                     _boxes[at, number] = boxes[at, number];
@@ -181,6 +193,7 @@ namespace Modio.Core.World {
                 _boxes[_box_count, number] = box[number];
             }
             _box_count++;
+            System.Array.Clear(_floor_key, 0, FLOOR_KEPT);
             return cut(x: box[0], y: box[1], z: box[2], size_x: box[3], size_y: box[4], size_z: box[5]);
         }
 
@@ -323,9 +336,22 @@ namespace Modio.Core.World {
             return isOnTops(x: x, z: z, half: System.Math.Max(size / 2f, INSET), feet: feet) && !meetsBody(x: x, z: z, feet: feet);
         }
 
-        /// <summary>True when the body can stand in the leaf: the same as Stand.</summary>
+        /// <summary>
+        /// True when the body can stand in the leaf: the same as Stand. The answers are kept in a small table (by the number of the
+        /// leaf), which Learn empties, so that the same leaf is not asked again and again.
+        /// </summary>
         public bool Floor(int leaf) {
-            return Stand(leaf: leaf, x: out _, z: out _);
+            if (leaf < 0) {
+                return false;
+            }
+            int slot = leaf & (FLOOR_KEPT - 1);
+            if (_floor_key[slot] == leaf + 1) {
+                return _floor_answer[slot];
+            }
+            bool answer = Stand(leaf: leaf, x: out _, z: out _);
+            _floor_key[slot] = leaf + 1;
+            _floor_answer[slot] = answer;
+            return answer;
         }
 
         /// <summary>
@@ -438,9 +464,18 @@ namespace Modio.Core.World {
             int last_across = (int)System.Math.Ceiling((x + half - SNAP) / LEAST) - 1;
             int first_ahead = (int)System.Math.Floor((z - half + SNAP) / LEAST);
             int last_ahead = (int)System.Math.Ceiling((z + half - SNAP) / LEAST) - 1;
+            int tops = 0;
+            for (int n = 0; n < _box_count; n++) {
+                if (System.Math.Abs(_boxes[n, 1] + _boxes[n, 4] - feet) <= SNAP) {
+                    _tops[tops++] = n;
+                }
+            }
+            if (tops == 0) {
+                return false;
+            }
             for (int across = first_across; across <= last_across; across++) {
                 for (int ahead = first_ahead; ahead <= last_ahead; ahead++) {
-                    if (!isTop(x: (across + 0.5f) * LEAST, z: (ahead + 0.5f) * LEAST, feet: feet)) {
+                    if (!isTopOf(x: (across + 0.5f) * LEAST, z: (ahead + 0.5f) * LEAST, tops: tops)) {
                         return false;
                     }
                 }
@@ -448,11 +483,11 @@ namespace Modio.Core.World {
             return true;
         }
 
-        /// <summary>True when a box has its top at the height of the feet (within SNAP) and holds the point across and ahead.</summary>
-        bool isTop(float x, float z, float feet) {
-            for (int n = 0; n < _box_count; n++) {
-                if (System.Math.Abs(_boxes[n, 1] + _boxes[n, 4] - feet) <= SNAP
-                    && isIn(point: x, low: _boxes[n, 0] - (_boxes[n, 3] / 2f), size: _boxes[n, 3])
+        /// <summary>True when one of the first tops boxes of _tops holds the point across and ahead.</summary>
+        bool isTopOf(float x, float z, int tops) {
+            for (int t = 0; t < tops; t++) {
+                int n = _tops[t];
+                if (isIn(point: x, low: _boxes[n, 0] - (_boxes[n, 3] / 2f), size: _boxes[n, 3])
                     && isIn(point: z, low: _boxes[n, 2] - (_boxes[n, 5] / 2f), size: _boxes[n, 5])) {
                     return true;
                 }

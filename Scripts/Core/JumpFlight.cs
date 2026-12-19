@@ -47,6 +47,19 @@ namespace Modio.Core {
             return (UP_SPEED * cut) - (FALL * cut * cut / 2f);
         }
 
+        /// <summary>The height of the feet over the start, a time after the start of a jump (docs/modio_spec.md 13.25).</summary>
+        public static float HeightAt(float hold, float time) {
+            if (time <= 0f) {
+                return 0f;
+            }
+            float cut = hold + CUT_LAG;
+            if (cut >= UP_SPEED / FALL || time <= cut) {
+                return (UP_SPEED * time) - (FALL * time * time / 2f);
+            }
+            float after = time - cut;
+            return Peak(hold: hold) - (FALL * after * after / 2f);
+        }
+
         /// <summary>The seconds from the start of the jump to the feet coming down to the rise, or -1.</summary>
         public static float AirTime(float hold, float rise) {
             float peak = Peak(hold: hold);

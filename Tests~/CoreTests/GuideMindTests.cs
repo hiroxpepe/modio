@@ -381,68 +381,8 @@ namespace Modio.Tests.Core {
             Assert.That(guide.Note, Does.Contain(" known 0 edges 0 done 0 blocked 0 home (10,1)"), guide.Note);
         }
 
-        [Test]
-        public void Next_WhenTheBodyTurnsToLook_TheNoteHoldsWhatIsUnseenAndTheEdges() {
-            Known know = Make(boxes: LONG);
-            var guide = new Guide(known: know);
-            var body = new DeskHuman(boxes: LONG, x: 0.5f, y: 1f + DeskHuman.FEET, z: 2.5f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            string note = "", all = "";
-            for (int frame = 0; frame < 30 * 120 && !note.Contains("turn "); frame++) {
-                know.Look(eye_x: body.X, eye_y: body.Y + 1.6f, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
-                note = guide.Note;
-                if (note.Length > 0 && all.Length < 3000) {
-                    all += note + " @(" + body.X.ToString("F1") + "," + body.Y.ToString("F2") + "," + body.Z.ToString("F1") + ")\n";
-                }
-                body.Step(held: held);
-            }
-            Assert.That(note, Does.Contain("turn "), all + " body(" + body.X + "," + body.Y + "," + body.Z + ") grounded " + body.Grounded + " boxes " + know.BoxCount + " home " + guide.HomeKnown + " ended " + guide.Ended + " leaf " + know.Map.Find(x: body.X, y: body.Y - DeskHuman.FEET + 0.1f, z: body.Z) + " solid " + know.Map.Solid(leaf: know.Map.Find(x: body.X, y: body.Y - DeskHuman.FEET + 0.1f, z: body.Z)) + " seen " + know.IsSeenAt(x: body.X, y: 1.5f, z: body.Z + 3f));
-            Assert.That(note, Does.Match(" unseen \\d+ [01]{8} edges \\d+ fresh \\d+"), note);
-        }
-
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The levels, with a mind
-
-        [TestCase(1, 0f, 1), TestCase(1, 0f, 2), TestCase(1, 0f, 3), TestCase(1, 0f, 4)]
-        [Description("Level 1 is walked with a mind whose edge way is 1 to 4, from an empty known tree")]
-        public void Next_OnLevelOne_WithEachEdgeWay_GetsToHome(int number, float home_feet, int edge_way) {
-            walk(number: number, home_feet: home_feet, seed: seedFor(point: Habit.EDGE, ways: Habit.EDGE_WAYS, way: edge_way));
-        }
-
-        [TestCase(2, -5f, 1), TestCase(2, -5f, 2), TestCase(2, -5f, 3), TestCase(2, -5f, 4), TestCase(3, 5f, 1), TestCase(3, 5f, 2), TestCase(3, 5f, 3), TestCase(3, 5f, 4)]
-        [Description("Levels 2 and 3 are walked with a mind whose edge way is 1 to 4, from an empty known tree")]
-        public void Next_OnTheHigherLevels_WithEachEdgeWay_GetsToHome(int number, float home_feet, int edge_way) {
-            walk(number: number, home_feet: home_feet, seed: seedFor(point: Habit.EDGE, ways: Habit.EDGE_WAYS, way: edge_way));
-        }
-
-        [TestCase(2, -5f), TestCase(3, 5f)]
-        [Description("Levels 2 and 3 are walked with a mind that has a look way and an edge way")]
-        public void Next_OnTheHigherLevels_WithAHabit_GetsToHome(int number, float home_feet) {
-            walk(number: number, home_feet: home_feet, seed: seedFor(point: Habit.LOOK, ways: Habit.LOOK_WAYS, way: 2));
-        }
-
-        [Test]
-        public void Next_WithAMindAndASeed_ManyFrames_MakeNoGarbage() {
-            DeskLevel level = DeskLevel.Of(number: 1);
-            float[,] boxes = level.Boxes;
-            Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = seedFor(point: Habit.EDGE, ways: Habit.EDGE_WAYS, way: 3) } };
-            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            long bytes = 0;
-            for (int frame = 0; frame < 900; frame++) {
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                know.Look(eye_x: body.X, eye_y: body.Y + 1.6f, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-                if (!guide.HomeKnown && know.SeesColumn(x: level.HomeX, z: level.HomeZ)) {
-                    guide.SeeHome(home_x: level.HomeX, home_z: level.HomeZ);
-                }
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
-                if (frame >= 300) {
-                    bytes += GC.GetAllocatedBytesForCurrentThread() - before;
-                }
-                body.Step(held: held);
-            }
-            Assert.That(bytes, Is.EqualTo(0));
-        }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]

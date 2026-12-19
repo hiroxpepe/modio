@@ -33,6 +33,21 @@ namespace Modio.Core.Route {
         /// <summary>How many probes into a wall are made.</summary>
         const int INWARDS = 5;
 
+        /// <summary>The pitch of the columns that landings are looked for in, and the pitch of the walk along a line, in m (docs/modio_spec.md 13.25).</summary>
+        const float COLUMN = 0.5f, LINE_STEP = 0.25f;
+
+        /// <summary>The pitch of the points of the flight that are tested, in m, and the rise under which two floors are of one height.</summary>
+        const float FLIGHT_STEP = 0.125f, SAME_HEIGHT = 0.25f;
+
+        /// <summary>How many times the last step of the walk to an edge is cut in two.</summary>
+        const int MARGIN_ROUNDS = 6;
+
+        /// <summary>The first and the last rise of the table of windows, in quarters of a meter.</summary>
+        const int RISE_FIRST = -12, RISE_LAST = 6;
+
+        /// <summary>How many columns of _ground there are across and ahead: the columns of 2 times JUMP_MOST and some over.</summary>
+        const int GROUND = 24;
+
         /// <summary>The height over the top of a leaf at which the leaf over it is asked.</summary>
         const float OVER = 0.01f;
 
@@ -63,11 +78,17 @@ namespace Modio.Core.Route {
         /// <summary>The most rise of a jump, in m.</summary>
         public const float JUMP_UP = 1.5f;
 
-        /// <summary>The most steps of a jump (each is 1 m across or ahead, or the root of two on a corner way).</summary>
-        public const int JUMP_STEPS = 5;
-
-        /// <summary>The cost of a jump, and the cost for each step of it.</summary>
+        /// <summary>The cost of a jump, and the cost for each meter of it.</summary>
         public const float JUMP_BASE = 1.2f, JUMP_PER = 0.25f;
+
+        /// <summary>The least and the most length of a jump between two places to stand at, in m (docs/modio_spec.md 13.25).</summary>
+        public const float JUMP_LEAST = 1f, JUMP_MOST = 5f;
+
+        /// <summary>The most jumps kept for a leaf (docs/modio_spec.md 13.25).</summary>
+        public const int MOST_JUMPS = 64;
+
+        /// <summary>The margin that a landing should have, and the most that is looked for, in m (docs/modio_spec.md 13.25).</summary>
+        public const float MARGIN_WANT = 0.75f, MARGIN_MOST = 2f;
 
         /// <summary>The run before the jump, taken off its length, in m.</summary>
         public const float JUMP_RUN = 0.2f;
@@ -87,7 +108,7 @@ namespace Modio.Core.Route {
         /// <summary>The time, in seconds, that the air time must have over the time of the jump.</summary>
         public const float AIR_ROOM = 0.05f;
 
-        /// <summary>The room that the arrays of Steps must have: 4 sides of 16 runs, 4 corners, 4 climbs, 4 drops and 8 ways of 4 jumps, and some over.</summary>
+        /// <summary>The room that the arrays of Steps must have: the runs, the climbs and the drops, and MOST_JUMPS jumps, and some over.</summary>
         public const int MOST_STEPS = 128;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -99,6 +120,14 @@ namespace Modio.Core.Route {
         /// <summary>The leaves joined on a side, put by Joins.Side.</summary>
         readonly int[] _joined = new int[Joins.MOST_ON_SIDE];
 
+        /// <summary>For the columns round the leaf of a call of Steps: 0 not asked, 1 a floor of the height of the feet, 2 none.</summary>
+        readonly byte[] _ground = new byte[GROUND * GROUND];
+
+        /// <summary>The numbers of the first column of _ground across and ahead, and the feet that it is asked at.</summary>
+        int _ground_across, _ground_ahead;
+
+        float _ground_feet;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Fields
 
@@ -108,8 +137,15 @@ namespace Modio.Core.Route {
         /// <summary>The 4 corners, as the sides of Joins.Corner: across side, ahead side.</summary>
         static readonly int[,] CORNERS = { { 0, 2 }, { 0, 3 }, { 1, 2 }, { 1, 3 } };
 
-        /// <summary>The 8 ways of a jump, across and ahead.</summary>
-        static readonly int[,] WAYS = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 }, { 1, 1 }, { 1, -1 }, { -1, -1 }, { -1, 1 } };
+        /// <summary>The least and the most length (less JUMP_RUN) of a jump up a rise, from -3 to 1.5 m at 0.25 m: where reach can be true.</summary>
+        static readonly float[] WINDOW_LEAST = windows(least: true), WINDOW_MOST = windows(least: false);
+
+        /// <summary>The 16 directions that the margin is looked for in, across and ahead, at 22.5 degrees.</summary>
+        static readonly float[,] DIRECTIONS = {
+            { 1f, 0f }, { 0.9238795f, 0.3826834f }, { 0.7071068f, 0.7071068f }, { 0.3826834f, 0.9238795f },
+            { 0f, 1f }, { -0.3826834f, 0.9238795f }, { -0.7071068f, 0.7071068f }, { -0.9238795f, 0.3826834f },
+            { -1f, 0f }, { -0.9238795f, -0.3826834f }, { -0.7071068f, -0.7071068f }, { -0.3826834f, -0.9238795f },
+            { 0f, -1f }, { 0.3826834f, -0.9238795f }, { 0.7071068f, -0.7071068f }, { 0.9238795f, -0.3826834f } };
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -156,6 +192,14 @@ namespace Modio.Core.Route {
             return FALL_COST * (need - (room > 0f ? room : 0f)) / need;
         }
 
+        /// <summary>The cost that a landing with this margin adds to a jump (docs/modio_spec.md 13.25).</summary>
+        public static float MarginCost(float margin) {
+            if (margin >= MARGIN_WANT) {
+                return 0f;
+            }
+            return FALL_COST * (MARGIN_WANT - (margin > 0f ? margin : 0f)) / MARGIN_WANT;
+        }
+
         /// <summary>The least cost from a place to a goal place: a straight run. It keeps the search toward the goal.</summary>
         public static float Far(float from_x, float from_z, float to_x, float to_z) {
             return RUN_COST * Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
@@ -187,10 +231,7 @@ namespace Modio.Core.Route {
                     count = addRun(target: at, from_x: from_x, from_z: from_z, scale: 1f, steps: steps, costs: costs, count: count);
                 }
             }
-            for (int way = 0; way < WAYS.GetLength(0); way++) {
-                count = jump(leaf: leaf, way: way, steps: steps, costs: costs, count: count);
-            }
-            return count;
+            return jumps(leaf: leaf, from_x: from_x, from_z: from_z, steps: steps, costs: costs, count: count);
         }
 
         /// <summary>
@@ -198,33 +239,15 @@ namespace Modio.Core.Route {
         /// it is made from, over floor leaves of the height of the landing, to the edge (docs/modio_spec.md 13.23).
         /// </summary>
         public float Room(int from, int land) {
-            _tree.Stand(leaf: from, x: out float from_x, z: out float from_z);
-            _tree.Stand(leaf: land, x: out float land_x, z: out float land_z);
-            float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: land_x, to_z: land_z);
-            if (length < NEAR) {
+            return roomTo(from: from, land: land, limit: ROOM_MOST);
+        }
+
+        /// <summary>The margin of a landing leaf: the least way from its place to stand at to a place with no floor of its height (docs/modio_spec.md 13.25).</summary>
+        public float Margin(int land) {
+            if (!_tree.Stand(leaf: land, x: out float x, z: out float z)) {
                 return 0f;
             }
-            float across = (land_x - from_x) / length;
-            float ahead = (land_z - from_z) / length;
-            float feet = _tree.LowUp(leaf: land);
-            float last = 0f;
-            float next = ROOM_STEP;
-            while (_joins.FloorAt(x: land_x + (across * next), z: land_z + (ahead * next), feet: feet) != Tree.NO_LEAF) {
-                last = next;
-                if (next >= ROOM_MOST) {
-                    return ROOM_MOST;
-                }
-                next += ROOM_STEP;
-            }
-            for (int round = 0; round < ROOM_ROUNDS; round++) {
-                float middle = (last + next) / 2f;
-                if (_joins.FloorAt(x: land_x + (across * middle), z: land_z + (ahead * middle), feet: feet) != Tree.NO_LEAF) {
-                    last = middle;
-                } else {
-                    next = middle;
-                }
-            }
-            return last;
+            return marginTo(x: x, z: z, feet: _tree.LowUp(leaf: land), limit: MARGIN_MOST);
         }
 
         /// <summary>The cap of the speed at the landing of a jump from a leaf to a leaf (docs/modio_spec.md 13.24).</summary>
@@ -253,6 +276,33 @@ namespace Modio.Core.Route {
             return length / HIGH_SPEED >= shortest && length / LOW_SPEED <= longest - AIR_ROOM;
         }
 
+        /// <summary>The table of the windows of reach, for the rises from RISE_FIRST to RISE_LAST quarters of a meter.</summary>
+        static float[] windows(bool least) {
+            var table = new float[RISE_LAST - RISE_FIRST + 1];
+            for (int n = 0; n < table.Length; n++) {
+                float rise = (RISE_FIRST + n) * 0.25f;
+                float longest = JumpFlight.AirTime(hold: JumpFlight.FULL_HOLD, rise: rise);
+                float least_hold = JumpFlight.HoldFor(air_time: 0f, rise: rise);
+                if (longest < 0f || least_hold < 0f || rise > JUMP_UP + NEAR) {
+                    table[n] = least ? float.PositiveInfinity : float.NegativeInfinity;
+                    continue;
+                }
+                table[n] = least ? JumpFlight.AirTime(hold: least_hold, rise: rise) * HIGH_SPEED : (longest - AIR_ROOM) * LOW_SPEED;
+            }
+            return table;
+        }
+
+        /// <summary>False when no landing at about this way (within COLUMN) and this rise can be reached; true when it may be (a rise that is not of 0.25 m always may).</summary>
+        static bool mayReach(float away, float rise) {
+            float quarters = rise * 4f;
+            int n = (int)System.Math.Floor(quarters + 0.5f);
+            if (System.Math.Abs(quarters - n) > 0.01f || n < RISE_FIRST || n > RISE_LAST) {
+                return true;
+            }
+            float length = away - JUMP_RUN;
+            return length + COLUMN >= WINDOW_LEAST[n - RISE_FIRST] && length - COLUMN <= WINDOW_MOST[n - RISE_FIRST];
+        }
+
         /// <summary>The point out of a side of a leaf, at the middle of the side and the distance out from it.</summary>
         static void outOf(Tree tree, int leaf, int side, float distance, out float x, out float z) {
             float size = tree.Size(leaf: leaf);
@@ -261,9 +311,50 @@ namespace Modio.Core.Route {
             x = low_across + (size / 2f) + (SIDES[side, 0] * ((size / 2f) + distance));
             z = low_ahead + (size / 2f) + (SIDES[side, 1] * ((size / 2f) + distance));
         }
+        /// <summary>The index of the dearest of the jumps from first to count.</summary>
+        static int dearest(float[] costs, int first, int count) {
+            int pick = first;
+            for (int n = first + 1; n < count; n++) {
+                if (costs[n] > costs[pick]) {
+                    pick = n;
+                }
+            }
+            return pick;
+        }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        /// <summary>The room of a landing, not more than the limit (the walk stops there).</summary>
+        float roomTo(int from, int land, float limit) {
+            _tree.Stand(leaf: from, x: out float from_x, z: out float from_z);
+            _tree.Stand(leaf: land, x: out float land_x, z: out float land_z);
+            float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: land_x, to_z: land_z);
+            if (length < NEAR) {
+                return 0f;
+            }
+            float across = (land_x - from_x) / length;
+            float ahead = (land_z - from_z) / length;
+            float feet = _tree.LowUp(leaf: land);
+            float last = 0f;
+            float next = ROOM_STEP;
+            while (_joins.FloorAt(x: land_x + (across * next), z: land_z + (ahead * next), feet: feet) != Tree.NO_LEAF) {
+                last = next;
+                if (next >= limit) {
+                    return limit;
+                }
+                next += ROOM_STEP;
+            }
+            for (int round = 0; round < ROOM_ROUNDS; round++) {
+                float middle = (last + next) / 2f;
+                if (_joins.FloorAt(x: land_x + (across * middle), z: land_z + (ahead * middle), feet: feet) != Tree.NO_LEAF) {
+                    last = middle;
+                } else {
+                    next = middle;
+                }
+            }
+            return last;
+        }
 
         /// <summary>Puts a run to the leaf, at the cost of the distance between the places, and gives the new count.</summary>
         int addRun(int target, float from_x, float from_z, float scale, Step[] steps, float[] costs, int count) {
@@ -361,76 +452,194 @@ namespace Modio.Core.Route {
             }
         }
 
-        /// <summary>True when the body can go through the point at the height, and over it as high as a jump goes (13.3).</summary>
-        bool clear(float x, float z, float feet) {
-            int low = _tree.Find(x: x, y: feet + LEVEL, z: z);
-            if (low == Tree.NO_LEAF || _tree.Solid(leaf: low) || !_tree.Fits(x: x, z: z, feet: feet)) {
-                return false;
+        /// <summary>The margin of a place, not more than the limit: the least way to a place with no floor of the height, in the 16 directions.</summary>
+        float marginTo(float x, float z, float feet, float limit) {
+            float least = limit;
+            for (int direction = 0; direction < DIRECTIONS.GetLength(0); direction++) {
+                least = edgeAlong(x: x, z: z, across: DIRECTIONS[direction, 0], ahead: DIRECTIONS[direction, 1], feet: feet, limit: least);
             }
-            for (int up = 1; up <= 2; up++) {
-                int over = _tree.Find(x: x, y: feet + up + LEVEL, z: z);
-                if (over != Tree.NO_LEAF && _tree.Solid(leaf: over)) {
+            return least;
+        }
+
+        /// <summary>
+        /// The way from a place along a direction to the first place with no floor of the height, or the limit when the floor goes on
+        /// that far. The walk is of LINE_STEP, and the last step is cut in two MARGIN_ROUNDS times.
+        /// </summary>
+        float edgeAlong(float x, float z, float across, float ahead, float feet, float limit) {
+            float last = 0f;
+            while (last < limit) {
+                float next = last + LINE_STEP < limit ? last + LINE_STEP : limit;
+                if (_joins.FloorAt(x: x + (across * next), z: z + (ahead * next), feet: feet) == Tree.NO_LEAF) {
+                    for (int round = 0; round < MARGIN_ROUNDS; round++) {
+                        float middle = (last + next) / 2f;
+                        if (_joins.FloorAt(x: x + (across * middle), z: z + (ahead * middle), feet: feet) != Tree.NO_LEAF) {
+                            last = middle;
+                        } else {
+                            next = middle;
+                        }
+                    }
+                    return last;
+                }
+                last = next;
+            }
+            return limit;
+        }
+
+        /// <summary>
+        /// True when every point of the line to the place, at the pitch LINE_STEP, has a floor of the height of the feet of the start,
+        /// asked at the middle of the column of the point (the answer of a column is kept for the call of Steps).
+        /// </summary>
+        bool floorAlong(float from_x, float from_z, float across, float ahead, float length) {
+            for (float at = LINE_STEP; at < length; at += LINE_STEP) {
+                int i = (int)System.Math.Floor((from_x + (across * at)) / COLUMN) - _ground_across;
+                int j = (int)System.Math.Floor((from_z + (ahead * at)) / COLUMN) - _ground_ahead;
+                if (i < 0 || i >= GROUND || j < 0 || j >= GROUND) {
+                    return false;
+                }
+                int key = (i * GROUND) + j;
+                if (_ground[key] == 0) {
+                    float middle_x = (i + _ground_across + 0.5f) * COLUMN;
+                    float middle_z = (j + _ground_ahead + 0.5f) * COLUMN;
+                    _ground[key] = _joins.FloorAt(x: middle_x, z: middle_z, feet: _ground_feet) != Tree.NO_LEAF ? (byte)1 : (byte)2;
+                }
+                if (_ground[key] == 2) {
                     return false;
                 }
             }
             return true;
         }
 
-        /// <summary>Puts the jumps over the way (a side or a corner), and gives the new count.</summary>
-        int jump(int leaf, int way, Step[] steps, float[] costs, int count) {
-            float feet = _tree.LowUp(leaf: leaf);
-            _tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z);
-            int across = WAYS[way, 0];
-            int ahead = WAYS[way, 1];
-            bool corner = across != 0 && ahead != 0;
-            float reach_out = (_tree.Size(leaf: leaf) / 2f) + OUT;
-            if (_joins.FloorAt(x: from_x + (across * reach_out), z: from_z + (ahead * reach_out), feet: feet) != Tree.NO_LEAF) {
+        /// <summary>
+        /// True when the body goes clear from the place to the landing in the flight at LandSpeed with the full hold: at each point
+        /// of the line, at the pitch FLIGHT_STEP, the body at the height of the flight meets no box (docs/modio_spec.md 13.25).
+        /// </summary>
+        bool flightClear(float from_x, float from_z, float across, float ahead, float length, float feet, float rise) {
+            float air = JumpFlight.AirTime(hold: JumpFlight.FULL_HOLD, rise: rise);
+            if (air <= 0f) {
+                return false;
+            }
+            float speed = (length - JUMP_RUN) / air;
+            for (float at = JUMP_RUN + FLIGHT_STEP; at <= length - FLIGHT_STEP; at += FLIGHT_STEP) {
+                float height = feet + JumpFlight.HeightAt(hold: JumpFlight.FULL_HOLD, time: (at - JUMP_RUN) / speed);
+                if (!_tree.Fits(x: from_x + (across * at), z: from_z + (ahead * at), feet: height)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Puts the jumps to the floor leaves in the columns round the leaf (docs/modio_spec.md 13.25), at most MOST_JUMPS and at most
+        /// the room of the arrays; when there are more, the jumps of least cost are kept. Gives the new count.
+        /// </summary>
+        int jumps(int leaf, float from_x, float from_z, Step[] steps, float[] costs, int count) {
+            int first = count;
+            int capacity = steps.Length - first < MOST_JUMPS ? steps.Length - first : MOST_JUMPS;
+            if (capacity <= 0) {
                 return count;
             }
-            for (int step = 2; step <= JUMP_STEPS && count < steps.Length; step++) {
-                float on_x = from_x + (across * (step - 1));
-                float on_z = from_z + (ahead * (step - 1));
-                bool open = clear(x: on_x, z: on_z, feet: feet);
-                if (open && corner) {
-                    open = clear(x: on_x - across, z: on_z, feet: feet) && clear(x: on_x, z: on_z - ahead, feet: feet);
-                }
-                if (!open) {
-                    break;
-                }
-                int land = landing(x: from_x + (across * step), z: from_z + (ahead * step), feet: feet);
-                if (land == Tree.NO_LEAF) {
-                    continue;
-                }
-                _tree.Stand(leaf: land, x: out float to_x, z: out float to_z);
-                float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
-                if (reach(length: length - JUMP_RUN, rise: _tree.LowUp(leaf: land) - feet)) {
-                    steps[count] = new Step(move: CellMove.Jump, leaf: land, length: length);
-                    float speed = LandSpeed(length: length, rise: _tree.LowUp(leaf: land) - feet);
-                    costs[count] = JUMP_BASE + (JUMP_PER * step) + RiskCost(room: Room(from: leaf, land: land), speed: speed);
-                    count++;
+            float feet = _tree.LowUp(leaf: leaf);
+            System.Array.Clear(_ground, 0, _ground.Length);
+            _ground_feet = feet;
+            int low = (int)System.Math.Floor((from_x - JUMP_MOST) / COLUMN);
+            int high = (int)System.Math.Ceiling((from_x + JUMP_MOST) / COLUMN);
+            int low_ahead = (int)System.Math.Floor((from_z - JUMP_MOST) / COLUMN);
+            int high_ahead = (int)System.Math.Ceiling((from_z + JUMP_MOST) / COLUMN);
+            _ground_across = low;
+            _ground_ahead = low_ahead;
+            for (int i = low; i <= high; i++) {
+                float x = (i + 0.5f) * COLUMN;
+                for (int j = low_ahead; j <= high_ahead; j++) {
+                    float z = (j + 0.5f) * COLUMN;
+                    float away = Flat.Distance(from_x: from_x, from_z: from_z, to_x: x, to_z: z);
+                    if (away < JUMP_LEAST - COLUMN || away > JUMP_MOST + COLUMN) {
+                        continue;
+                    }
+                    count = jumpsIn(leaf: leaf, from_x: from_x, from_z: from_z, x: x, z: z, away: away, feet: feet, first: first, capacity: capacity, steps: steps, costs: costs, count: count);
                 }
             }
             return count;
         }
 
-        /// <summary>The first floor leaf under the point, from 2 m over the feet down to DROP_MOST under them, or NO_LEAF.</summary>
-        int landing(float x, float z, float feet) {
-            float y = feet + 2f + LEVEL;
+        /// <summary>Puts the jumps to the floor leaves in the column at (x, z), from JUMP_UP over the feet down to DROP_MOST under them, and gives the new count.</summary>
+        int jumpsIn(int leaf, float from_x, float from_z, float x, float z, float away, float feet, int first, int capacity, Step[] steps, float[] costs, int count) {
+            float y = feet + JUMP_UP + LEVEL;
             int current = _tree.Find(x: x, y: y, z: z);
             while (current == Tree.NO_LEAF && y > feet - DROP_MOST) {
                 y -= ROOF_PITCH;
                 current = _tree.Find(x: x, y: y, z: z);
             }
             while (current != Tree.NO_LEAF) {
-                if (_tree.Floor(leaf: current)) {
-                    return current;
+                float low = _tree.LowUp(leaf: current);
+                if (low < feet - DROP_MOST - NEAR) {
+                    break;
                 }
-                if (_tree.Solid(leaf: current) || _tree.LowUp(leaf: current) < feet - DROP_MOST - NEAR) {
-                    return Tree.NO_LEAF;
+                int below = _tree.Find(x: x, y: low - OVER, z: z);
+                float rise = low - feet;
+                if (rise < SAME_HEIGHT && rise > -SAME_HEIGHT && floorAlong(from_x: from_x, from_z: from_z, across: (x - from_x) / away, ahead: (z - from_z) / away, length: away)) {
+                    // A floor of the height that runs reach: no jump (13.25 rule 4), and no need to look at the leaf.
+                    current = below;
+                    continue;
                 }
-                current = _tree.Find(x: x, y: _tree.LowUp(leaf: current) - OVER, z: z);
+                if (below != Tree.NO_LEAF && mayReach(away: away, rise: rise) && _tree.Solid(leaf: below) && _tree.Stand(leaf: current, x: out float to_x, z: out float to_z)) {
+                    count = tryJump(leaf: leaf, land: current, x: x, z: z, to_x: to_x, to_z: to_z, feet: feet, first: first, capacity: capacity, steps: steps, costs: costs, count: count);
+                }
+                current = below;
             }
-            return Tree.NO_LEAF;
+            return count;
+        }
+
+        /// <summary>
+        /// Puts the jump to the landing, when it holds the rules of the candidates (docs/modio_spec.md 13.25), and gives the new count.
+        /// The cheap tests come first.
+        /// </summary>
+        int tryJump(int leaf, int land, float x, float z, float to_x, float to_z, float feet, int first, int capacity, Step[] steps, float[] costs, int count) {
+            if (x - _tree.LowAcross(leaf: land) >= COLUMN || z - _tree.LowAhead(leaf: land) >= COLUMN) {
+                return count;
+            }
+            _tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z);
+            float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
+            float rise = _tree.LowUp(leaf: land) - feet;
+            if (length < JUMP_LEAST || length > JUMP_MOST || rise < -DROP_MOST - NEAR || !reach(length: length - JUMP_RUN, rise: rise)) {
+                return count;
+            }
+            for (int n = 0; n < first; n++) {
+                if (steps[n].Leaf == land) {
+                    return count;
+                }
+            }
+            float across = (to_x - from_x) / length;
+            float ahead = (to_z - from_z) / length;
+            bool same = rise < SAME_HEIGHT && rise > -SAME_HEIGHT;
+            if (same && floorAlong(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length)) {
+                return count;
+            }
+            float lower = JUMP_BASE + (JUMP_PER * length);
+            int slot = count;
+            if (count - first >= capacity) {
+                slot = dearest(costs: costs, first: first, count: count);
+                if (lower >= costs[slot]) {
+                    return count;
+                }
+            }
+            if (!flightClear(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, rise: rise)) {
+                return count;
+            }
+            float speed = LandSpeed(length: length, rise: rise);
+            float cost = lower + RiskCost(room: roomTo(from: leaf, land: land, limit: StopWay(speed: speed) + EDGE_ROOM + ROOM_STEP), speed: speed);
+            if (count - first >= capacity && cost >= costs[slot]) {
+                return count;
+            }
+            cost += MarginCost(margin: marginTo(x: to_x, z: to_z, feet: _tree.LowUp(leaf: land), limit: MARGIN_WANT));
+            if (count - first >= capacity) {
+                slot = dearest(costs: costs, first: first, count: count);
+                if (cost >= costs[slot]) {
+                    return count;
+                }
+            }
+            steps[slot] = new Step(move: CellMove.Jump, leaf: land, length: length);
+            costs[slot] = cost;
+            return slot == count ? count + 1 : count;
         }
     }
 }
