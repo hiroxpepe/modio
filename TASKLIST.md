@@ -137,6 +137,7 @@ change in as a commit.
 + [x] TASK-130 [PHASE-06]: Make the runs take different ways over the tops, by a chance on each link of two tops (13.27)
 + [x] TASK-131 [PHASE-06]: Make a search short and small: keep the steps of the leaves, small tables, and a guide that thinks over frames (13.28)
 + [ ] TASK-132 [PHASE-06]: Make `Ways.Steps` quicker and keep every frame of the guide under 0.020 s (13.28, still to do)
++ [ ] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
 
 ## Detail
 
@@ -4611,3 +4612,11 @@ Still to do: `TASK-132`, and the runs on the PC.
 ### TASK-132
 
 Still to do of 13.28: `Ways.Steps` takes 2 to 5 ms for a leaf on `Level_2` and `Level_3`, so the guide thinks for seconds; 4, 43 and 89 frames of 8 runs are over 0.020 s (up to 0.110 s, 3 to 7 searches in a frame). No spec yet; not started.
+
+### TASK-133
+
+The trial panels of the planes are taken out (`docs/modio_spec.md` 13.30), by the word of the master on 2026-12-19.
+
+Made on 2026-12-19: `Runtime/PlanePanelPoc.cs` is taken out, and the note of `UnseenTint.cs` that named it is put right. This is a Unity part, so it has no desk test.
+
+Still to do: the check on the PC (13.30, row 5). Then this task is done.

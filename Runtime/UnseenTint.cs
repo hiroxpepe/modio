@@ -35,7 +35,7 @@ namespace Modio.Runtime {
         /// <summary>The most marks that are drawn.</summary>
         const int MARKS_MOST = 6000;
 
-        /// <summary>The place of the marks in the order of drawing: after the transparent boxes (as in PlanePanelPoc), so that no box paints over a mark; the marks in view come last.</summary>
+        /// <summary>The place of the marks in the order of drawing: after the transparent boxes, so that no box paints over a mark; the marks in view come last.</summary>
         const int QUEUE_MARKS = 3500, QUEUE_VIEW = 3501;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

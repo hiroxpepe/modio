@@ -3834,3 +3834,15 @@ The master said on 2026-12-19: the slow tests go out, the whole of the tests is 
 What is held less than before, said plainly: the guide is walked to Home by one seed a level and not by 8, and the kept steps are checked at the frames of a new box and not each second.
 
 The time of the whole, 3 runs: the core tests 37 s (1045 pass, 3 set off), the convention tests 5 s. With the link chance at 0 the test of the 12 seeds is red on the three levels (1, 2 and 1 ways).
+
+### 13.30 The trial panels of the planes are taken out (2026-12-19)
+
+The master said on 2026-12-19: no panels that fill the planes in `Level_1` and `Level_2`; the only panels are those of the search of the NPC.
+
+| No. | Point | Fact |
+| --- | --- | --- |
+| 1 | What was seen on the PC | `Level_1` and `Level_2` were played with nothing added (ask `20261219-083207-ea17`). In the two, the object `/PlanePanelPocSquares` was in the scene, and the picture of the game showed its squares on every top: green of 1 m, with blue and orange squares of 0.5 m and 0.25 m at the edges and round the boxes |
+| 2 | Where they came from | `Runtime/PlanePanelPoc.cs`, the trial of 13.14 and 13.15. It put itself in every scene that had no `UnseenTint`, with no object in the scene |
+| 3 | What is done | `Runtime/PlanePanelPoc.cs` is taken out. What 13.14, 13.15 and 13.18 say of `PlanePanelPoc` is old |
+| 4 | What stays | `PlaneCells` and `WallCells`, which the panels of the NPC are made of (`Panels`, `UnseenTint`, 13.18): yellow for a cell in view, pale yellow for a cell that is only kept in mind. They are in a scene only when `UnseenTint` is put on an object |
+| 5 | The check | The same play of `Level_1` and `Level_2` on the PC: no object `/PlanePanelPocSquares`, and no error in the console |
