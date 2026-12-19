@@ -28,6 +28,11 @@ namespace Modio.Core.World {
             return (float)System.Math.Sqrt((across * across) + (ahead * ahead));
         }
 
+        /// <summary>The square root of a number, 0 for a number under 0 (the one place where a root is taken, 13.20).</summary>
+        public static float Root(float value) {
+            return value > 0f ? (float)System.Math.Sqrt(value) : 0f;
+        }
+
         /// <summary>The direction from a place to another, in degrees: 0 is ahead (along z), 90 is to the right (along x). 0 for two places that are the same.</summary>
         public static float Bearing(float from_x, float from_z, float to_x, float to_z) {
             return (float)(System.Math.Atan2(to_x - from_x, to_z - from_z) * (180.0 / System.Math.PI));

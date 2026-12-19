@@ -43,6 +43,7 @@ namespace Modio.Core.Mind {
         readonly Tree _tree;
         readonly Joins _joins;
         readonly Search _search;
+        readonly Ways _ways;
         readonly Walk _walk = new Walk();
         readonly List<Step> _way = new List<Step>(WAY_ROOM);
         readonly Trail _trail;
@@ -94,7 +95,8 @@ namespace Modio.Core.Mind {
         Guide(Tree tree, Known? known) {
             _tree = tree;
             _joins = new Joins(tree: tree);
-            _search = new Search(tree: tree, ways: new Ways(tree: tree, joins: _joins));
+            _ways = new Ways(tree: tree, joins: _joins);
+            _search = new Search(tree: tree, ways: _ways);
             _trail = new Trail(tree: tree, known: known);
             _use = new MindUse();
             _tops = new Tops(trail: _trail, tree: tree, search: _search);
@@ -183,6 +185,7 @@ namespace Modio.Core.Mind {
             record.Leaf = _walking ? _want : 0;
             record.Far = _walking ? _walk.Far : 0f;
             record.Turn = _walking ? _walk.Off : 0f;
+            record.Cap = _walking && _walk.Cap < Ways.HIGH_SPEED ? _walk.Cap : 0f;
             record.Wish = _wish;
             record.WishFirst = _wish_first;
             record.WishSecond = _wish_second;
@@ -325,7 +328,8 @@ namespace Modio.Core.Mind {
             Step end = _way[last];
             _tree.Stand(leaf: end.Leaf, x: out float target_x, z: out float target_z);
             bool go_on = Runs.GoesOn(tree: _tree, way: _way, last: last, from_x: line_x, from_z: line_z, to_x: target_x, to_z: target_z);
-            _walk.Begin(move: step.Move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: _tree.LowUp(leaf: end.Leaf), x: x, y: y, z: z, time: time, go_on: go_on);
+            float cap = step.Move == CellMove.Jump ? _ways.CapFor(from: leaf, land: end.Leaf) : float.PositiveInfinity;
+            _walk.Begin(move: step.Move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: _tree.LowUp(leaf: end.Leaf), x: x, y: y, z: z, time: time, go_on: go_on, cap: cap);
             _want = end.Leaf;
             _at = last + 1;
             _walking = true;

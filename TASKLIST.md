@@ -4542,4 +4542,4 @@ To do on the PC: 3 runs of `Level_3` and 3 of `Level_2` with the log, and the fa
 
 The speed at a landing that has short room (`docs/modio_spec.md` 13.24). The run of `Level_3` of 2026-12-19 with the cost of TASK-126 fell again at the same jump: it is the only way up out of the start place, so a cost cannot move it. The body landed at 5.05 m/s with 1.894 m of room, because the walk pushes `Run` in the air. A long hold gives a flight of 0.873 s and a landing near 3.1 m/s, which can be stopped in 1.0 m.
 
-Spec written 2026-12-19; the code is not begun (waits for the GO of the master). To do on the PC: the speed in the air after `Run` is let go (13.24 row 5).
+Spec written 2026-12-19; the master said GO zeroGC TDD the same day. Done on the desk: `Ways.LandSpeed`, `Ways.Cap`, `Ways.CapFor`, `RiskCost(room, speed)`, the jump cost at the least speed, `Walk` with a cap (code `W26`, run kept for the first 0.05 s so the jump has its power), the cap given by `Guide` and written in the log as `P`, `Flat.Root`. To do on the PC: the speed in the air after `Run` is let go (13.24 row 5), and 3 runs of `Level_3` with the log.

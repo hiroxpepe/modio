@@ -46,6 +46,9 @@ namespace Modio.Tests.Core {
         /// <summary>Two floors with a gap of 1.5 m between them, the second one reaching Home: one jump from the start to Home.</summary>
         static readonly float[,] ONE_GAP = { { 0f, 0f, 2.5f, 6f, 1f, 5f }, { 0f, 0f, 12f, 6f, 1f, 11f } };
 
+        /// <summary>Two floors with a gap of 1.5 m between them, the second one only 1.5 m long: a jump with short room.</summary>
+        static readonly float[,] SHORT_GAP = { { 0f, 0f, 2.5f, 6f, 1f, 5f }, { 0f, 0f, 7.25f, 6f, 1f, 1.5f } };
+
         /// <summary>A floor 40 m ahead.</summary>
         static readonly float[,] LONG = { { 0f, 0f, 20f, 6f, 1f, 40f } };
 
@@ -187,6 +190,28 @@ namespace Modio.Tests.Core {
             Assert.That(record.NoTarget, Is.EqualTo(0));
             Assert.That(record.TargetZ, Is.GreaterThan(2.5f));
             Assert.That(record.Far, Is.GreaterThan(0f));
+        }
+
+        [Test, Description("13.24: a jump to a floor with short room begins the walk with the cap of the room, and the record tells it")]
+        public void Fill_ForAJumpToAShortFloor_TellsTheCapOfTheRoom() {
+            Known know = Make(boxes: SHORT_GAP);
+            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 4.0f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            var guide = new Guide(known: know) { Mind = new StubMind() };
+            guide.SeeHome(home_x: 0.5f, home_z: 7.5f);
+            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 4.6f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            var record = new MoveRecord();
+            guide.Fill(record: ref record);
+            Assert.That(record.Kind, Is.EqualTo(2));
+            Assert.That(record.Cap, Is.GreaterThan(0f).And.LessThan(Ways.HIGH_SPEED));
+        }
+
+        [Test, Description("13.24: a step that is not a jump has no cap in the record")]
+        public void Fill_ForARun_HasNoCap() {
+            Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
+            first(guide: guide);
+            var record = new MoveRecord();
+            guide.Fill(record: ref record);
+            Assert.That(record.Cap, Is.EqualTo(0f));
         }
 
         [Test, Description("13.22 step 3: the wish is 1 for the way to Home, with the steps in the way and its cost")]

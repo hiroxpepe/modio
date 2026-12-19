@@ -131,6 +131,7 @@
     <Compile Include="CellSearchTests.cs" />
     <Compile Include="ZeroGarbageGuideTests.cs" />
     <Compile Include="WalkTests.cs" />
+    <Compile Include="WalkCapTests.cs" />
     <Compile Include="FlatTests.cs" />
     <Compile Include="WalkWhyTests.cs" />
     <Compile Include="MoveLogTests.cs" />

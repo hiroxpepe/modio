@@ -231,6 +231,7 @@ namespace Modio.Core.Route {
             number(text: text, value: record.EdgeLowAhead, places: 3); text.Append(','); number(text: text, value: record.EdgeHighAhead, places: 3); text.Append(','); number(text: text, value: record.EdgeAlong, places: 3);
             text.Append(" K").Append(record.KnownBoxes);
             text.Append(" L").Append(record.FeetLeaf).Append(',').Append(record.FeetSeen);
+            text.Append(" P"); number(text: text, value: record.Cap, places: 3);
         }
 
         // Puts a number with a number of places after the point; a number that is not a number is put as nan.

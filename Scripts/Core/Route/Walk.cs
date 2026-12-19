@@ -62,6 +62,9 @@ namespace Modio.Core.Route {
         /// <summary>How much longer than its flight says the body is in the air, in seconds: measured on the PC.</summary>
         const float AIR_MORE = 0.1f;
 
+        /// <summary>How long after the jump button run is kept, so that the jump has the power of a run, before the cap lets go of it (13.24), in seconds.</summary>
+        const double CAP_AFTER = 0.05;
+
         /// <summary>How far past the target a flight may come down before up is let go.</summary>
         const float PAST_ROOM = 0.1f;
 
@@ -122,6 +125,9 @@ namespace Modio.Core.Route {
         /// <summary>The way the body faces, at this frame.</summary>
         float _heading;
 
+        /// <summary>The cap of the speed at the landing of a jump (13.24); the walk goes by it only under HIGH_SPEED.</summary>
+        float _cap = float.PositiveInfinity;
+
         /// <summary>True once the turn at rest has begun, and once b is let go.</summary>
         bool _turning, _let_go;
 
@@ -139,6 +145,9 @@ namespace Modio.Core.Route {
 
         /// <summary>True when the step did not end in its time.</summary>
         public bool Failed { get; private set; }
+
+        /// <summary>The cap of the speed at the landing of the step, or PositiveInfinity for none.</summary>
+        public float Cap => _cap;
 
         /// <summary>The target of the step, across and ahead.</summary>
         public float TargetX => _target_x;
@@ -167,7 +176,7 @@ namespace Modio.Core.Route {
         /// <summary>How far the body has gone from the start of the step, at the last call of Next (m).</summary>
         public float Gone { get; private set; }
 
-        /// <summary>The code of the place that gave the buttons at the last call of Next: 1 to 25, the W codes of docs/npc_log_spec.md 5.</summary>
+        /// <summary>The code of the place that gave the buttons at the last call of Next: 1 to 26, the W codes of docs/npc_log_spec.md 5.</summary>
         public int Why { get; private set; }
 
         /// <summary>The value that was read at that place.</summary>
@@ -184,9 +193,15 @@ namespace Modio.Core.Route {
             Begin(move: step.Move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: stand, x: x, y: y, z: z, time: time, go_on: go_on);
         }
 
-        /// <summary>Starts a step of a kind of move (the step of a leaf has no cell), as the step of a cell does.</summary>
+        /// <summary>Starts a step of a kind of move (the step of a leaf has no cell), as the step of a cell does, with no cap of the speed.</summary>
         public void Begin(CellMove move, float line_x, float line_z, float target_x, float target_z, float stand, float x, float y, float z, double time, bool go_on) {
+            Begin(move: move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: stand, x: x, y: y, z: z, time: time, go_on: go_on, cap: float.PositiveInfinity);
+        }
+
+        /// <summary>Starts a step of a kind of move with a cap of the speed at the landing of a jump (docs/modio_spec.md 13.24).</summary>
+        public void Begin(CellMove move, float line_x, float line_z, float target_x, float target_z, float stand, float x, float y, float z, double time, bool go_on, float cap) {
             _move = move;
+            _cap = cap;
             _target_x = target_x;
             _target_z = target_z;
             _stand = stand;
@@ -438,12 +453,19 @@ namespace Modio.Core.Route {
                     _let_go_time = time;
                 }
             }
+            bool at_cap = _cap < Ways.HIGH_SPEED && speed >= _cap && time - _phase_time >= CAP_AFTER;
             if (!_let_go) {
+                if (at_cap) {
+                    return give(code: 26, held: WalkButtons.Up | WalkButtons.Jump, value: speed, limit: _cap);
+                }
                 return give(code: 23, held: WalkButtons.Run | WalkButtons.Up | WalkButtons.Jump, value: lands, limit: left);
             }
             float comes = speed * JumpFlight.TimeLeft(speed_up: speed_up, over: over, cut: false);
             if (time - _let_go_time > JumpFlight.CUT_LAG + 0.03 && comes > left + PAST_ROOM) {
                 return give(code: 24, held: WalkButtons.Run, value: comes, limit: left + PAST_ROOM);
+            }
+            if (at_cap) {
+                return give(code: 26, held: WalkButtons.Up, value: speed, limit: _cap);
             }
             return give(code: 25, held: WalkButtons.Run | WalkButtons.Up, value: comes, limit: left + PAST_ROOM);
         }

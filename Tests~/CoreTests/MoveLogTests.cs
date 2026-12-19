@@ -36,7 +36,7 @@ namespace Modio.Tests.Core {
             log.Watch(npc: 3, role: 2);
             log.Add(record: full());
             string[] lines = log.ToText(symbol: false).Split('\n');
-            Assert.That(lines[1], Is.EqualTo("n3 f1204 r2 dt0.0080 p1.000,2.000,3.000 h90.000 v1.500 u-0.250 g1 bup+run/up W06 s1 a2.500 l10.000 k1 i2/5 c0.200 w1.200 t0,1.000,2.000 e7 d1.500 o-5.000 x4,0.500,0.250 y0.750,-1.250 z42,2 j1 q42,0.500 m3.000,1.000,2.000,2.000,1.500 K18 L7,1"));
+            Assert.That(lines[1], Is.EqualTo("n3 f1204 r2 dt0.0080 p1.000,2.000,3.000 h90.000 v1.500 u-0.250 g1 bup+run/up W06 s1 a2.500 l10.000 k1 i2/5 c0.200 w1.200 t0,1.000,2.000 e7 d1.500 o-5.000 x4,0.500,0.250 y0.750,-1.250 z42,2 j1 q42,0.500 m3.000,1.000,2.000,2.000,1.500 K18 L7,1 P3.279"));
         }
 
         [Test, Description("The head says how many records, the ring, the NPCs watched and their roles; the end says the records and the lines")]
@@ -229,7 +229,7 @@ namespace Modio.Tests.Core {
                 Given = WalkButtons.Up | WalkButtons.Run, Taken = WalkButtons.Up, Part = 'W', State = 1, Code = 6, Value = 2.5f, Limit = 10f,
                 Kind = 1, StepAt = 2, StepCount = 5, Stopped = 0.2f, Gone = 1.2f, NoTarget = 0, TargetX = 1f, TargetZ = 2f, Leaf = 7, Far = 1.5f, Turn = -5f,
                 Wish = 4, WishFirst = 0.5f, WishSecond = 0.25f, SpeedAcross = 0.75f, SpeedAhead = -1.25f, Standing = 42, Against = 2, Event = MoveRecord.EVENT_FELL,
-                UnderID = 42, UnderGap = 0.5f, EdgeLowAcross = 3f, EdgeHighAcross = 1f, EdgeLowAhead = 2f, EdgeHighAhead = 2f, EdgeAlong = 1.5f, KnownBoxes = 18, FeetLeaf = 7, FeetSeen = 1
+                UnderID = 42, UnderGap = 0.5f, EdgeLowAcross = 3f, EdgeHighAcross = 1f, EdgeLowAhead = 2f, EdgeHighAhead = 2f, EdgeAlong = 1.5f, KnownBoxes = 18, FeetLeaf = 7, FeetSeen = 1, Cap = 3.279f
             };
         }
 

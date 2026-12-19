@@ -23,6 +23,13 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Distance
 
+        [Test]
+        public void Root_OfANumber_IsItsSquareRootAndOfANegativeNumberZero() {
+            Assert.That(Flat.Root(value: 9f), Is.EqualTo(3f).Within(0.0001f));
+            Assert.That(Flat.Root(value: 0f), Is.EqualTo(0f));
+            Assert.That(Flat.Root(value: -4f), Is.EqualTo(0f));
+        }
+
         [Test, Description("The distance from (0,0) to (3,4) is 5, the same both ways round")]
         public void Distance_ThreeFour_IsFive() {
             Assert.That(Flat.Distance(from_x: 0f, from_z: 0f, to_x: 3f, to_z: 4f), Is.EqualTo(5f).Within(0.0001f));

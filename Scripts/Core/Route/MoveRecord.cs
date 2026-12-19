@@ -94,6 +94,9 @@ namespace Modio.Core.Route {
         /// <summary>1 when the leaf under the feet is seen, 0 when it is not.</summary>
         public int FeetSeen { get; set; }
 
+        /// <summary>The cap of the speed at the landing of the jump now (docs/modio_spec.md 13.24); 0 when there is none.</summary>
+        public float Cap { get; set; }
+
         /// <summary>The event of the frame: 0 none, <see cref="EVENT_FELL"/> when a fall was counted in it.</summary>
         public int Event { get; set; }
 

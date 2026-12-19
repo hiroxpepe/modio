@@ -186,17 +186,17 @@ namespace Modio.Tests.Core {
         [Test]
         public void RiskCost_WithRoomToStop_IsZero() {
             float need = Ways.StopWay(speed: Ways.HIGH_SPEED) + Ways.EDGE_ROOM;
-            Assert.That(Ways.RiskCost(room: need), Is.EqualTo(0f));
-            Assert.That(Ways.RiskCost(room: need + 3f), Is.EqualTo(0f));
+            Assert.That(Ways.RiskCost(room: need, speed: Ways.HIGH_SPEED), Is.EqualTo(0f));
+            Assert.That(Ways.RiskCost(room: need + 3f, speed: Ways.HIGH_SPEED), Is.EqualTo(0f));
         }
 
         [Test]
         public void RiskCost_ShortOfTheRoom_IsTheCostOfAFallByThePartThatIsShort() {
             float need = Ways.StopWay(speed: Ways.HIGH_SPEED) + Ways.EDGE_ROOM;
-            Assert.That(Ways.RiskCost(room: 0f), Is.EqualTo(10f).Within(TOLERANCE));
-            Assert.That(Ways.RiskCost(room: need / 2f), Is.EqualTo(5f).Within(TOLERANCE));
-            Assert.That(Ways.RiskCost(room: 1.5f), Is.EqualTo(4.2338f).Within(TOLERANCE));
-            Assert.That(Ways.RiskCost(room: -1f), Is.EqualTo(10f).Within(TOLERANCE));
+            Assert.That(Ways.RiskCost(room: 0f, speed: Ways.HIGH_SPEED), Is.EqualTo(10f).Within(TOLERANCE));
+            Assert.That(Ways.RiskCost(room: need / 2f, speed: Ways.HIGH_SPEED), Is.EqualTo(5f).Within(TOLERANCE));
+            Assert.That(Ways.RiskCost(room: 1.5f, speed: Ways.HIGH_SPEED), Is.EqualTo(4.2338f).Within(TOLERANCE));
+            Assert.That(Ways.RiskCost(room: -1f, speed: Ways.HIGH_SPEED), Is.EqualTo(10f).Within(TOLERANCE));
         }
 
         [Test]
@@ -207,25 +207,27 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Steps_LandingOneAndAHalfFromTheEdge_HasTheJumpAtAHigherCost() {
-            var tree = GapWorld(gap_end: 5f, floor_end: 7f);
+        public void Steps_LandingHalfAMeterFromTheEdge_HasTheJumpAtAHigherCost() {
+            // A jump of 3 m on a flat floor can land at 2.289 m/s: it needs 0.6458 m, and 0.5 m is short of it by 0.1458 m.
+            var tree = GapWorld(gap_end: 5f, floor_end: 6f);
             Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
-            Assert.That(cost, Is.EqualTo(1.95f + 4.2338f).Within(TOLERANCE));
+            Assert.That(cost, Is.EqualTo(1.95f + 2.2578f).Within(0.005f));
         }
 
         [Test]
-        public void Steps_RoomOfTwoAndAHalf_CostsALittleMore() {
-            var tree = GapWorld(gap_end: 5f, floor_end: 8f);
-            Assert.That(room(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f)), Is.EqualTo(2.5f).Within(TOLERANCE));
-            Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
-            Assert.That(cost, Is.EqualTo(1.95f + 0.3885f).Within(0.003f));
+        public void Steps_HalfAMeterOfRoomForAJumpOfFour_CostsMoreThanForAJumpOfThree() {
+            // A jump of 4 m can land at 3.1066 m/s: it needs 1.1053 m, and 0.5 m is short of it by 0.6053 m.
+            var tree = GapWorld(gap_end: 6f, floor_end: 7f);
+            Assert.That(room(tree: tree, land: tree.Find(x: 6.5f, y: 1.5f, z: 1.5f)), Is.EqualTo(0.5f).Within(TOLERANCE));
+            Assert.That(jump(tree: tree, land: tree.Find(x: 6.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
+            Assert.That(cost, Is.EqualTo(2.2f + 5.4767f).Within(0.01f));
         }
 
         [Test]
         public void Steps_TheOnlyWayOverAGap_IsAJumpWithNoRoom_AndIsKept() {
             var tree = GapWorld(gap_end: 5f, floor_end: 6f);
             Assert.That(jump(tree: tree, land: tree.Find(x: 5.5f, y: 1.5f, z: 1.5f), cost: out float cost, length: out _), Is.True);
-            Assert.That(cost, Is.GreaterThan(1.95f + 5f));
+            Assert.That(cost, Is.GreaterThan(1.95f));
         }
 
         [Test]
@@ -272,6 +274,93 @@ namespace Modio.Tests.Core {
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int call = 0; call < 100; call++) {
                 ways.Room(from: from, land: land);
+            }
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The speed at a landing (docs/modio_spec.md 13.24)
+
+        [Test]
+        public void LandSpeed_OfAJumpOfTwoAndNineTenthsUpOneAndAHalf_IsAboutThree() {
+            Assert.That(Ways.LandSpeed(length: 2.9f, rise: 1.5f), Is.EqualTo(3.0932f).Within(0.05f));
+        }
+
+        [Test]
+        public void LandSpeed_OnTheSameFloor_IsOverZeroAndUnderTheHighSpeed() {
+            float speed = Ways.LandSpeed(length: 3f, rise: 0f);
+            Assert.That(speed, Is.EqualTo(2.289f).Within(0.05f));
+            Assert.That(speed, Is.LessThan(Ways.HIGH_SPEED));
+        }
+
+        [Test]
+        public void RiskCost_WithTheRoomForTheLeastSpeed_IsZero() {
+            Assert.That(Ways.RiskCost(room: 1.22f, speed: 3.1f), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Cap_FromTheRoomOfOnePointTwoTwo_IsAboutThreePointThree() {
+            Assert.That(Ways.Cap(room: 1.22f, length: 2.9f, rise: 1.5f), Is.EqualTo(3.279f).Within(0.01f));
+        }
+
+        [Test]
+        public void Cap_WithLittleRoom_IsTheLeastSpeed() {
+            float least = Ways.LandSpeed(length: 2.9f, rise: 1.5f);
+            Assert.That(Ways.Cap(room: 0.5f, length: 2.9f, rise: 1.5f), Is.EqualTo(least).Within(TOLERANCE));
+            Assert.That(Ways.Cap(room: 0f, length: 2.9f, rise: 1.5f), Is.EqualTo(least).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Cap_WithRoomToStopAtTheHighSpeed_IsTheHighSpeed() {
+            Assert.That(Ways.Cap(room: 3.5f, length: 2.9f, rise: 1.5f), Is.EqualTo(Ways.HIGH_SPEED));
+        }
+
+        [Test]
+        public void CapFor_AJumpWithRoom_IsTheCapOfItsRoom() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 6f);
+            var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
+            int from = tree.Find(x: 2.5f, y: 1.5f, z: 1.5f);
+            int land = tree.Find(x: 5.5f, y: 1.5f, z: 1.5f);
+            Assert.That(ways.CapFor(from: from, land: land), Is.EqualTo(Ways.LandSpeed(length: 3f, rise: 0f)).Within(0.001f));
+        }
+
+        [Test]
+        public void Steps_OfTheBoxOfLevel3Log_KeepsTheJumpAtItsOwnCostWithNoRisk() {
+            // The jump of the fall of 2026-12-19: from the ground at (-4.5, 2.5) to the corner of a box, room 1.22 m.
+            float[,] boxes = DeskLevel.Of(number: 3).Boxes;
+            var tree = new Tree(boxes: boxes, low_across: -10, high_across: 10, low_up: -3, high_up: 12, low_ahead: -4, high_ahead: 34, most_nodes: 65536);
+            var joins = new Joins(tree: tree);
+            var ways = new Ways(tree: tree, joins: joins);
+            int start = joins.FloorAt(x: -4.427f, z: 2.445f, feet: 0.055f);
+            var steps = new Step[Ways.MOST_STEPS];
+            var costs = new float[Ways.MOST_STEPS];
+            int count = ways.Steps(leaf: start, steps: steps, costs: costs);
+            int jumps = 0;
+            for (int n = 0; n < count; n++) {
+                if (steps[n].Move == CellMove.Jump) {
+                    jumps++;
+                    Assert.That(ways.Room(from: start, land: steps[n].Leaf), Is.EqualTo(1.22f).Within(0.05f));
+                    Assert.That(costs[n], Is.EqualTo(1.7f).Within(0.01f));
+                    Assert.That(ways.CapFor(from: start, land: steps[n].Leaf), Is.EqualTo(3.279f).Within(0.02f));
+                }
+            }
+            Assert.That(jumps, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LandSpeedAndCap_AfterTheStart_MakeNoGarbage() {
+            var tree = GapWorld(gap_end: 5f, floor_end: 9f);
+            var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
+            int from = tree.Find(x: 2.5f, y: 1.5f, z: 1.5f);
+            int land = tree.Find(x: 5.5f, y: 1.5f, z: 1.5f);
+            ways.CapFor(from: from, land: land);
+            Ways.LandSpeed(length: 3f, rise: 0f);
+            Ways.Cap(room: 1f, length: 3f, rise: 0f);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int call = 0; call < 100; call++) {
+                Ways.LandSpeed(length: 3f, rise: 0f);
+                Ways.Cap(room: 1f, length: 3f, rise: 0f);
+                ways.CapFor(from: from, land: land);
             }
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L));
         }

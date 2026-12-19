@@ -70,6 +70,7 @@ The codes of `Walk` (the letter `W`; each is one place where `Walk` gives button
 | 23 | `W23` | a jump: the jump button is held | the place the body lands (way) | the way left |
 | 24 | `W24` | a jump: the jump button is let go, run only (too far) | the place the body lands | the way left plus `PAST_ROOM` |
 | 25 | `W25` | a jump: the jump button is let go, run and up | the place the body lands | the way left plus `PAST_ROOM` |
+| 26 | `W26` | a jump: the speed is at the cap of the landing, so run is let go and up is held (up and the jump button, before the jump button is let go) | the speed | the cap |
 
 ### 5.1 The codes of the guide (the letter `G`)
 
@@ -174,3 +175,11 @@ The master asked on 2026-12-19: is the place of the body to the objects of the l
 3. `K` is how many boxes the NPC knows, and `L` is the floor leaf near the feet in what is known (-1 when there is none) and 1 or 0 for whether the leaf under the feet is seen.
 4. The distance to stop is not in the record: it is the speed squared over twice the slowing, and the slowing is not known to the log. It is read from the speeds of the frames.
 5. The code is in `MoveWorld` (no Unity, no garbage in `Fill`), with the tests of `MoveWorldTests` and of `MoveLogTests`.
+
+## 16. The cap of the speed at a landing
+
+Added 2026-12-19 for `docs/modio_spec.md` 13.24.
+
+1. A record has `P`, the cap of the speed at the landing of the jump that is walked now, in m/s. It is 0 when the step is not a jump, or when the jump has no cap (the room is enough for the high speed).
+2. The code `W26` is a frame of a jump in which the speed was at the cap, so `Run` was let go: its value is the speed and its limit is the cap.
+3. Read a landing with it: the speed at the first `W22` against the `P` of the jump before it.

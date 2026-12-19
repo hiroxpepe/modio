@@ -128,9 +128,28 @@ namespace Modio.Core.Route {
             return speed * speed / (2f * STOP_SLOW);
         }
 
-        /// <summary>The cost that a landing with this room adds to a jump: the cost of a fall, by the part of the room that is short (docs/modio_spec.md 13.23).</summary>
-        public static float RiskCost(float room) {
-            float need = StopWay(speed: HIGH_SPEED) + EDGE_ROOM;
+        /// <summary>The least speed that a jump can land at: the speed of its longest flight (docs/modio_spec.md 13.24).</summary>
+        public static float LandSpeed(float length, float rise) {
+            float air = JumpFlight.AirTime(hold: JumpFlight.FULL_HOLD, rise: rise);
+            if (air <= 0f) {
+                return HIGH_SPEED;
+            }
+            return (length - JUMP_RUN) / air;
+        }
+
+        /// <summary>The cap of the speed at a landing, from its room, for a jump of this length and rise (docs/modio_spec.md 13.24).</summary>
+        public static float Cap(float room, float length, float rise) {
+            float from_room = Flat.Root(value: 2f * STOP_SLOW * (room - EDGE_ROOM));
+            if (from_room >= HIGH_SPEED) {
+                return HIGH_SPEED;
+            }
+            float least = LandSpeed(length: length, rise: rise);
+            return from_room > least ? from_room : least;
+        }
+
+        /// <summary>The cost that a landing with this room adds to a jump: the cost of a fall, by the part of the needed room that is short (docs/modio_spec.md 13.23 and 13.24).</summary>
+        public static float RiskCost(float room, float speed) {
+            float need = StopWay(speed: speed) + EDGE_ROOM;
             if (room >= need) {
                 return 0f;
             }
@@ -206,6 +225,15 @@ namespace Modio.Core.Route {
                 }
             }
             return last;
+        }
+
+        /// <summary>The cap of the speed at the landing of a jump from a leaf to a leaf (docs/modio_spec.md 13.24).</summary>
+        public float CapFor(int from, int land) {
+            _tree.Stand(leaf: from, x: out float from_x, z: out float from_z);
+            _tree.Stand(leaf: land, x: out float land_x, z: out float land_z);
+            float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: land_x, to_z: land_z);
+            float rise = _tree.LowUp(leaf: land) - _tree.LowUp(leaf: from);
+            return Cap(room: Room(from: from, land: land), length: length, rise: rise);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -377,7 +405,8 @@ namespace Modio.Core.Route {
                 float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
                 if (reach(length: length - JUMP_RUN, rise: _tree.LowUp(leaf: land) - feet)) {
                     steps[count] = new Step(move: CellMove.Jump, leaf: land, length: length);
-                    costs[count] = JUMP_BASE + (JUMP_PER * step) + RiskCost(room: Room(from: leaf, land: land));
+                    float speed = LandSpeed(length: length, rise: _tree.LowUp(leaf: land) - feet);
+                    costs[count] = JUMP_BASE + (JUMP_PER * step) + RiskCost(room: Room(from: leaf, land: land), speed: speed);
                     count++;
                 }
             }

@@ -63,7 +63,8 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Find_OverAGapOfTwo_LandsWithRoomAndRunsTheRest() {
-            var tree = GapWorld(gap_end: 5f, floor_end: 8f);
+            // The jump of 4 m lands 0.5 m from the edge, short of the 1.1 m that its least speed needs (13.24): the jump of 3 m and a run costs less.
+            var tree = GapWorld(gap_end: 5f, floor_end: 7f);
             var search = SearchOf(tree: tree);
             var way = new List<Step>();
             Assert.That(search.Find(leaf: tree.Find(x: 2.5f, y: 1.5f, z: 1.5f), goal_x: 6.5f, goal_z: 1.5f, way: way), Is.True);
