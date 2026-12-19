@@ -105,6 +105,64 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The squares of the way
+
+        [Test, Description("With no place of a way, no square is marked")]
+        public void MarkWay_NoPlace_MarksNoSquare() {
+            Panels panels = TwoSeenCells();
+            Assert.That(panels.MarkWay(places: new float[3], count: 0), Is.EqualTo(0));
+            Assert.That(panels.OnWay(square: 0), Is.False);
+            Assert.That(panels.OnWay(square: 1), Is.False);
+        }
+
+        [Test, Description("A place over one seen cell marks the square of that cell and no other")]
+        public void MarkWay_APlaceOverACell_MarksThatSquareOnly() {
+            Panels panels = TwoSeenCells();
+            Assert.That(panels.MarkWay(places: new[] { -1.5f, 1f, 0.5f }, count: 1), Is.EqualTo(1));
+            int marked = panels.OnWay(square: 0) ? 0 : 1;
+            Assert.That(panels.OnWay(square: marked), Is.True);
+            Assert.That(panels.OnWay(square: 1 - marked), Is.False);
+            Assert.That(Bounds(panels: panels, square: marked)[0], Is.EqualTo(-1.95f).Within(NEAR));
+        }
+
+        [Test, Description("A place at another height marks no square, and a new mark takes the old one off")]
+        public void MarkWay_AnotherHeight_MarksNoSquareAndTakesTheOldMarkOff() {
+            Panels panels = TwoSeenCells();
+            panels.MarkWay(places: new[] { -1.5f, 1f, 0.5f }, count: 1);
+            Assert.That(panels.MarkWay(places: new[] { -1.5f, 2f, 0.5f }, count: 1), Is.EqualTo(0));
+            Assert.That(panels.OnWay(square: 0) || panels.OnWay(square: 1), Is.False);
+        }
+
+        [Test, Description("A side square is never marked, and squares made again have no mark")]
+        public void MarkWay_ASideSquare_IsNeverMarked() {
+            Known know = Make(boxes: BLOCK);
+            markEverything(know: know);
+            var panels = new Panels(know: know, boxes: BLOCK, room: 512);
+            panels.Build();
+            int side = FindSide(panels: panels);
+            float[] box = Bounds(panels: panels, square: side);
+            var place = new[] { (box[0] + box[3]) / 2f, box[1], (box[2] + box[5]) / 2f, 0.5f, 1f, 0.5f };
+            Assert.That(panels.MarkWay(places: place, count: 2), Is.GreaterThanOrEqualTo(1));
+            Assert.That(panels.OnWay(square: side), Is.False);
+            panels.Build();
+            for (int square = 0; square < panels.Count; square++) {
+                Assert.That(panels.OnWay(square: square), Is.False);
+            }
+        }
+
+        [Test, Description("To mark the way takes no memory")]
+        public void MarkWay_TakesNoMemory() {
+            Panels panels = TwoSeenCells();
+            var places = new[] { -1.5f, 1f, 0.5f, 0.5f, 1f, 0.5f };
+            panels.MarkWay(places: places, count: 2);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int n = 0; n < 100; n++) {
+                panels.MarkWay(places: places, count: 2);
+            }
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // The side squares
 
         [Test]
@@ -233,6 +291,17 @@ namespace Modio.Tests.Core {
                 }
             }
             return box;
+        }
+
+        /// <summary>The floor with two cells seen, at 0 to 1 and at -2 to -1 across, and their squares made.</summary>
+        static Panels TwoSeenCells() {
+            Known know = Make(boxes: FLOOR);
+            know.Seen.Mark(leaf: know.Truth.Find(x: 0.5f, y: 1.2f, z: 0.5f));
+            know.Seen.Mark(leaf: know.Truth.Find(x: -1.5f, y: 1.2f, z: 0.5f));
+            var panels = new Panels(know: know, boxes: FLOOR, room: 64);
+            panels.Build();
+            Assert.That(panels.Count, Is.EqualTo(2));
+            return panels;
         }
 
         /// <summary>The first square that stands up (its x or its z does not change), or -1.</summary>

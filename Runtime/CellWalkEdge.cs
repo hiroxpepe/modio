@@ -52,6 +52,9 @@ namespace Modio.Runtime {
         /// <summary>The folder of the logs, under the folder of the project.</summary>
         const string LOG_FOLDER = "Logs";
 
+        /// <summary>The most places of the way that the debug view marks.</summary>
+        const int WAY_PLACES = 512;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -116,6 +119,9 @@ namespace Modio.Runtime {
         /// <summary>How many falls of the run the log has seen. It is static, so that a new life does not forget it.</summary>
         static int _falls_seen;
 
+        /// <summary>The places of the way for the debug view: 3 numbers for each, made once.</summary>
+        readonly float[] _way_places = new float[WAY_PLACES * 3];
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
@@ -138,6 +144,17 @@ namespace Modio.Runtime {
             if (_world.FullToTell()) {
                 log(text: MARK + LeafWorld.FULL_NOTE);
             }
+        }
+
+        /// <summary>
+        /// Marks the panels that are under the way that the guide took last (docs/modio_spec.md 13.36). It is for the debug view
+        /// only, and is called after RefreshView: the guide never reads the marks.
+        /// </summary>
+        public void RefreshWay() {
+            if (_world == null || _guide == null) {
+                return;
+            }
+            _world.Panels.MarkWay(places: _way_places, count: _guide.WayPlaces(into: _way_places));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

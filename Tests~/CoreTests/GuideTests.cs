@@ -45,6 +45,35 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The places of the way
+
+        [Test, Description("Before a way is taken there is no place; with a way, the places are on the floor and the last is at Home; no memory is taken")]
+        public void WayPlaces_OfAWayToHome_AreOnTheFloorAndEndAtHome() {
+            var boxes = new float[,] { { 3f, 0f, 1.5f, 6f, 1f, 3f } };
+            var tree = new Tree(boxes: boxes, low_across: 0, high_across: 6, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
+            var body = new DeskHuman(boxes: boxes, x: 0.5f, y: 1f + DeskHuman.FEET, z: 1.5f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
+            var guide = new Guide(tree: tree, home_x: 5.5f, home_z: 1.5f);
+            var places = new float[64 * 3];
+            Assert.That(guide.WayPlaces(into: places), Is.EqualTo(0));
+            int count = 0;
+            for (int frame = 0; frame < 200 && count == 0; frame++) {
+                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
+                body.Step(held: held);
+                count = guide.WayPlaces(into: places);
+            }
+            Assert.That(count, Is.GreaterThan(0));
+            for (int n = 0; n < count; n++) {
+                Assert.That(places[(n * 3) + 1], Is.EqualTo(1f).Within(0.001f));
+            }
+            Assert.That(places[(count - 1) * 3], Is.EqualTo(5.5f).Within(0.51f));
+            Assert.That(places[((count - 1) * 3) + 2], Is.EqualTo(1.5f).Within(0.51f));
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            guide.WayPlaces(into: places);
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+            Assert.That(guide.WayPlaces(into: new float[3]), Is.EqualTo(1));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
         /// <summary>The tree of the boxes of a desk level, with the range from the boxes.</summary>

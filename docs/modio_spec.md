@@ -4192,3 +4192,18 @@ The logs are kept in the repository, with one page for each group that names the
 | 2 | `Measures~/2026-12-19_2/` | The 9 logs of this time |
 
 The name of the folder ends in `~` so that Unity does not take it in. A log is as the PC made it; each was sent with its SHA-256 and was the same here. The 18 logs are 13.6 MB. The master said they may be taken out later.
+
+### 13.36 The panels under the way that was taken, in orange
+
+The master said on 2026-12-19 that the seen panels are yellow, and that the panel that was taken and the panels of the way to it are to be orange. It is for the one who looks only; the NPC never reads it.
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The way | The way that the guide took last, all of it: the leaves of its steps. The last one is where the way ends (Home, or the edge that was taken). `Guide.WayPlaces` puts the middle of each leaf and the height of its floor into an array that is made once; with more leaves than room, the last ones are kept. Before a way is taken it gives 0. |
+| 2 | The panels | `Panels.MarkWay` marks a top square when a place of the way is over its cell (the square and its margin) and the square is not more than 0.1 m over the floor of the place (`WAY_OVER`). A side square is never marked. A new mark takes the old ones off, and squares that are made again have no mark. `Panels.OnWay` reads the mark. |
+| 3 | The view | `UnseenTint` draws the marked squares as a third set, orange (1, 0.45, 0) with 0.75 for the fourth number, after the two yellow ones. A marked square is not drawn in yellow. `CellWalkEdge.RefreshWay` makes the marks every 6 frames, after `RefreshView`. |
+| 4 | Memory | No memory is taken by the two methods of the core (tests). The set of squares of the view is made as the two yellow ones are. |
+
+Tests: `PanelsTests` (5 new: no place, a place over one cell, another height and a new mark, a side square and squares made again, no memory) and `GuideTests` (1 new: no place before a way, the places are on the floor and end at Home, no memory, the last ones when the room is small). Each rule of row 2 was taken out once and a test failed. `UnseenTint` has no desk test; it was read by the compiler on the desk with stand-ins for the parts of Unity, and it is to be seen on the PC.
+
+Not yet seen on the PC: the build, and the look of the orange in a run.

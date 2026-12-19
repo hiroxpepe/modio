@@ -36,13 +36,16 @@ namespace Modio.Runtime {
         const int MARKS_MOST = 6000;
 
         /// <summary>The place of the marks in the order of drawing: after the transparent boxes, so that no box paints over a mark; the marks in view come last.</summary>
-        const int QUEUE_MARKS = 3500, QUEUE_VIEW = 3501;
+        const int QUEUE_MARKS = 3500, QUEUE_VIEW = 3501, QUEUE_WAY = 3502;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
         /// <summary>The dark grey.</summary>
         static readonly Color GREY = new Color(0.12f, 0.12f, 0.12f, 1f);
+
+        /// <summary>The yellow of a seen panel, and the orange of a panel under the way that was taken (docs/modio_spec.md 13.36).</summary>
+        static readonly Color YELLOW = new Color(1f, 0.9f, 0.2f, 1f), ORANGE = new Color(1f, 0.45f, 0f, 1f);
 
         /// <summary>The part that holds the map.</summary>
         CellWalkEdge? _edge;
@@ -54,6 +57,8 @@ namespace Modio.Runtime {
         readonly List<int> _triangles = new List<int>();
         readonly List<Vector3> _view_vertices = new List<Vector3>();
         readonly List<int> _view_triangles = new List<int>();
+        readonly List<Vector3> _way_vertices = new List<Vector3>();
+        readonly List<int> _way_triangles = new List<int>();
 
         /// <summary>The colour that is put on a renderer.</summary>
         MaterialPropertyBlock? _block;
@@ -67,6 +72,11 @@ namespace Modio.Runtime {
         GameObject? _view_marks;
         Mesh? _view_mesh;
         Material? _view_material;
+
+        /// <summary>The object, the mesh and the material of the marks of the panels under the way.</summary>
+        GameObject? _way_marks;
+        Mesh? _way_mesh;
+        Material? _way_material;
 
         /// <summary>The frames counted.</summary>
         int _frame;
@@ -113,6 +123,7 @@ namespace Modio.Runtime {
             if (_frame % MARKS_EVERY == 0) {
                 if (_edge != null) {
                     _edge.RefreshView();
+                    _edge.RefreshWay();
                 }
                 buildMarks(panels: world.Panels);
             }
@@ -144,7 +155,7 @@ namespace Modio.Runtime {
             renderer.SetPropertyBlock(_block);
         }
 
-        // Builds two meshes with the squares of the panels (docs/modio_spec.md 13.12): the squares in view now in one, and the other squares in the other.
+        // Builds three meshes with the squares of the panels (docs/modio_spec.md 13.12, 13.36): the squares under the way in one, the other squares in view now in one, and the rest in the last.
         void buildMarks(Panels panels) {
             List<Vector3> vertices = _vertices;
             List<int> triangles = _triangles;
@@ -154,11 +165,14 @@ namespace Modio.Runtime {
             triangles.Clear();
             view_vertices.Clear();
             view_triangles.Clear();
+            _way_vertices.Clear();
+            _way_triangles.Clear();
             float[] corners = panels.Corners;
             for (int square = 0; square < panels.Count; square++) {
                 bool in_view = panels.InView(square: square);
-                List<Vector3> into = in_view ? view_vertices : vertices;
-                List<int> into_triangles = in_view ? view_triangles : triangles;
+                bool on_way = panels.OnWay(square: square);
+                List<Vector3> into = on_way ? _way_vertices : in_view ? view_vertices : vertices;
+                List<int> into_triangles = on_way ? _way_triangles : in_view ? view_triangles : triangles;
                 if (into.Count >= MARKS_MOST * 4) {
                     continue;
                 }
@@ -171,20 +185,24 @@ namespace Modio.Runtime {
                 into_triangles.Add(at); into_triangles.Add(at + 2); into_triangles.Add(at + 3);
             }
             if (_marks == null) {
-                _marks = makeMarks(name: "UnseenTintMarks", alpha: 0.18f, queue: QUEUE_MARKS, mesh: out _mesh, material: out _material);
+                _marks = makeMarks(name: "UnseenTintMarks", colour: YELLOW, alpha: 0.18f, queue: QUEUE_MARKS, mesh: out _mesh, material: out _material);
             }
             if (_view_marks == null) {
-                _view_marks = makeMarks(name: "UnseenTintView", alpha: 0.5f, queue: QUEUE_VIEW, mesh: out _view_mesh, material: out _view_material);
+                _view_marks = makeMarks(name: "UnseenTintView", colour: YELLOW, alpha: 0.5f, queue: QUEUE_VIEW, mesh: out _view_mesh, material: out _view_material);
+            }
+            if (_way_marks == null) {
+                _way_marks = makeMarks(name: "UnseenTintWay", colour: ORANGE, alpha: 0.75f, queue: QUEUE_WAY, mesh: out _way_mesh, material: out _way_material);
             }
             fill(mesh: _mesh, vertices: vertices, triangles: triangles);
             fill(mesh: _view_mesh, vertices: view_vertices, triangles: view_triangles);
+            fill(mesh: _way_mesh, vertices: _way_vertices, triangles: _way_triangles);
         }
 
-        // Makes an object with a mesh and a material of the yellow, with the fourth number given.
-        static GameObject makeMarks(string name, float alpha, int queue, out Mesh mesh, out Material material) {
+        // Makes an object with a mesh and a material of the colour given, with the fourth number given.
+        static GameObject makeMarks(string name, Color colour, float alpha, int queue, out Mesh mesh, out Material material) {
             var marks = new GameObject(name);
             mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            material = new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.9f, 0.2f, alpha) };
+            material = new Material(Shader.Find("Sprites/Default")) { color = new Color(colour.r, colour.g, colour.b, alpha) };
             material.renderQueue = queue;
             marks.AddComponent<MeshFilter>().sharedMesh = mesh;
             marks.AddComponent<MeshRenderer>().sharedMaterial = material;
@@ -233,6 +251,18 @@ namespace Modio.Runtime {
             if (_view_material != null) {
                 Destroy(_view_material);
                 _view_material = null;
+            }
+            if (_way_marks != null) {
+                Destroy(_way_marks);
+                _way_marks = null;
+            }
+            if (_way_mesh != null) {
+                Destroy(_way_mesh);
+                _way_mesh = null;
+            }
+            if (_way_material != null) {
+                Destroy(_way_material);
+                _way_material = null;
             }
         }
     }

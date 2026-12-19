@@ -34,6 +34,9 @@ namespace Modio.Core.World {
         /// <summary>How far a square of a cell in view stands off the face (m), so that the two sets do not fight.</summary>
         public const float VIEW_LIFT = 0.03f;
 
+        /// <summary>The most that a top square is over the floor of a place of the way to be under it (m).</summary>
+        public const float WAY_OVER = 0.1f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -52,6 +55,9 @@ namespace Modio.Core.World {
         /// <summary>True for a square that is on a cell that is in view now.</summary>
         readonly bool[] _view;
 
+        /// <summary>True for a square that is under a place of the way that was marked last.</summary>
+        readonly bool[] _on_way;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
@@ -63,6 +69,7 @@ namespace Modio.Core.World {
             _walls = new WallCells(boxes: boxes);
             Corners = new float[room * NUMBERS];
             _view = new bool[room];
+            _on_way = new bool[room];
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -83,6 +90,37 @@ namespace Modio.Core.World {
         /// <summary>True when the square is on a cell that is in view now.</summary>
         public bool InView(int square) {
             return square >= 0 && square < Count && _view[square];
+        }
+
+        /// <summary>True when the square is under a place of the way that was marked last (docs/modio_spec.md 13.36).</summary>
+        public bool OnWay(int square) {
+            return square >= 0 && square < Count && _on_way[square];
+        }
+
+        /// <summary>
+        /// Marks the top squares that are under the places given (3 numbers for each: across, the height of the floor, ahead), and takes
+        /// the mark off every other square; gives how many are marked. A side square is never marked. No memory is taken.
+        /// </summary>
+        public int MarkWay(float[] places, int count) {
+            int marked = 0;
+            for (int square = 0; square < Count; square++) {
+                int first = square * NUMBERS;
+                float low_x = Corners[first], height = Corners[first + 1], low_z = Corners[first + 2];
+                float high_x = Corners[first + 6], high_z = Corners[first + 8];
+                bool on = false;
+                if (Corners[first + 7] == height && high_x > low_x && high_z > low_z) {
+                    float pad = MARGIN * (high_x - low_x) / (1f - (2f * MARGIN));
+                    for (int place = 0; place < count && !on; place++) {
+                        float x = places[place * 3], y = places[(place * 3) + 1], z = places[(place * 3) + 2];
+                        on = x >= low_x - pad && x <= high_x + pad && z >= low_z - pad && z <= high_z + pad && height - y >= 0f && height - y <= WAY_OVER;
+                    }
+                }
+                _on_way[square] = on;
+                if (on) {
+                    marked++;
+                }
+            }
+            return marked;
         }
 
         /// <summary>Makes the squares again from what is seen.</summary>
@@ -166,6 +204,7 @@ namespace Modio.Core.World {
                 return -1;
             }
             _view[Count] = in_view;
+            _on_way[Count] = false;
             return Count++;
         }
 

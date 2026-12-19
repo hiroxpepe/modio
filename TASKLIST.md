@@ -139,6 +139,7 @@ change in as a commit.
 + [ ] TASK-132 [PHASE-06]: Make `Ways.Steps` quicker and keep every frame of the guide under 0.020 s (13.28, still to do)
 + [x] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
 + [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
++ [ ] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
 
 ## Detail
 
@@ -4643,3 +4644,13 @@ Still to do:
 + Row 2 of 13.31.5 (no two runs with the same order): the pick of the way over the tops by the seed.
 + The 20 jumps that are left: 6 fall past a landing with little room, 14 come to rest away from the landing.
 + `Ways.cs` is now 776 lines, `Walk.cs` 504 and `Tree.cs` 669: to be cut in parts.
+
+### TASK-135
+
+The panels under the way that was taken, in orange (`docs/modio_spec.md` 13.36), by the word of the master on 2026-12-19.
+
+Made on 2026-12-19, on the desk: `Guide.WayPlaces`, `Panels.MarkWay` and `Panels.OnWay`, `CellWalkEdge.RefreshWay`, and a third set of squares in `UnseenTint`. Tests first: 6 new tests, all the core tests go through.
+
+Still to do:
+
++ The build on the PC, and the look of the orange in a run.

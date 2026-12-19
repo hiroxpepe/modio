@@ -163,6 +163,28 @@ namespace Modio.Core.Mind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
+        /// <summary>
+        /// Puts the places of the leaves of the way that was taken last into the array given (3 numbers for each: across, the height of
+        /// the floor, ahead), the place where the way ends last; gives how many. For the view of the panels only (docs/modio_spec.md
+        /// 13.36). No memory is taken.
+        /// </summary>
+        public int WayPlaces(float[] into) {
+            if (!_have_way) {
+                return 0;
+            }
+            int count = 0;
+            int first = _way.Count - (into.Length / 3);
+            for (int n = first > 0 ? first : 0; n < _way.Count; n++) {
+                int leaf = _way[n].Leaf;
+                _tree.Middle(leaf: leaf, x: out float x, z: out float z);
+                into[count * 3] = x;
+                into[(count * 3) + 1] = _tree.LowUp(leaf: leaf);
+                into[(count * 3) + 2] = z;
+                count++;
+            }
+            return count;
+        }
+
         /// <summary>Home is seen at (home_x, home_z): the guide goes to it, by a new way.</summary>
         public void SeeHome(float home_x, float home_z) {
             _trail.HomeX = home_x;
