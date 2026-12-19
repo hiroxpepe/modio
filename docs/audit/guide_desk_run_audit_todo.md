@@ -3,7 +3,7 @@
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
 >
-> Done in part on 2026-12-19: the group `Long` is there (`GuideLongTests.cs`) with the walk of every jump. The walk of the guide to Home is not yet in it.
+> Done in part on 2026-12-19: the group `Long` is there (`GuideLevelTests.cs`) with the walk of every jump. The walk of the guide to Home is not yet in it.
 
 ## What stands
 
@@ -25,7 +25,7 @@ Rows 4 and 5 are the reason the guide is there. A change that makes the guide st
 
 The word of the master stands: no slow test in the run that is made every time.
 
-1. Add `Tests~/CoreTests/GuideLongTests.cs` with `[Category("Long")]`: `Next_OnEachDeskLevel_ReachesHome(1..3)`, and one case for each of the 3 edge ways and the 3 habits on `Level_2`. Each case ends as failed after 60 s.
+1. Add `Tests~/CoreTests/GuideLevelTests.cs` with `[Category("Long")]`: `Next_OnEachDeskLevel_ReachesHome(1..3)`, and one case for each of the 3 edge ways and the 3 habits on `Level_2`. Each case ends as failed after 60 s.
 2. The run of every time leaves them out: `dotnet test --filter "TestCategory!=Long"`. Write the two commands in `HANDOFF.md`.
 3. They are run before a push that changes a file of `Scripts/Core/Route` or `Scripts/Core/Mind`: `dotnet test --filter "TestCategory=Long"`.
 4. After step 2 of `plan_time_audit_todo.md`, measure them. Under 2 s each, they go back into the run of every time.

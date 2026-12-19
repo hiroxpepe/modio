@@ -4580,7 +4580,7 @@ Spec written 2026-12-19. Made on 2026-12-19 (the GO of the master): `Ways.Steps`
 
 The flight of a jump at the two speeds of a run (`docs/modio_spec.md` 13.26), from the points `jump_air_speed`, `jump_flight_two_places` and `spec_rows` of `docs/audit/`. The master said GO on 2026-12-19.
 
-Made on 2026-12-19: `Scripts/Core/Route/Push.cs` (`PUSH`, `RUN_LIMIT`, `MOST`, `AirSpeed`); `Ways.flightClear` walks the flight at `LOW_SPEED` and at `Push.MOST`, and `FLIGHT_ROOM` is taken out; the desk body takes the numbers of the push from `Push`; `Tests~/CoreTests/GuideLongTests.cs` walks every jump of `Steps` on the three desk levels (the group `Long`, run with `dotnet test Tests~/CoreTests/CoreTests.csproj --filter "TestCategory=Long"`, 1 to 3 s a level); 3 new tests in `WaysJumpTests.cs`.
+Made on 2026-12-19: `Scripts/Core/Route/Push.cs` (`PUSH`, `RUN_LIMIT`, `MOST`, `AirSpeed`); `Ways.flightClear` walks the flight at `LOW_SPEED` and at `Push.MOST`, and `FLIGHT_ROOM` is taken out; the desk body takes the numbers of the push from `Push`; `Tests~/CoreTests/GuideLevelTests.cs` walks every jump of `Steps` on the three desk levels (the group `Long`, run with `dotnet test Tests~/CoreTests/CoreTests.csproj --filter "TestCategory=Long"`, 1 to 3 s a level); 3 new tests in `WaysJumpTests.cs`.
 
 Result: the jumps that do not get to their landing on the desk body went from 274 of 23857 to 74 of 20387. The core tests are 1020 and 3 set off, and 5 full runs in 5 pass; the convention tests are 110.
 
@@ -4590,7 +4590,7 @@ Still to do: the 74, so the long test is red; one number for the two `JUMP_RUN`;
 
 Different ways to Home (`docs/modio_spec.md` 13.27). The master said on 2026-12-19 to make the NPC take different ways, to the root.
 
-Made on 2026-12-19: `Tree.TopKey`, `Search.LINK_MOST` (30 s) and the chance of a link in `Search.feel`; `Tests~/CoreTests/SearchWaysTests.cs` (7 tests); in `GuideLongTests.cs` the run of the guide with 8 seeds on each desk level (the group `Long`).
+Made on 2026-12-19: `Tree.TopKey`, `Search.LINK_MOST` (30 s) and the chance of a link in `Search.feel`; `Tests~/CoreTests/SearchWaysTests.cs` (7 tests); in `GuideLevelTests.cs` the run of the guide with 8 seeds on each desk level (the group `Long`).
 
 Result on the desk: every run got to Home (24 of 24, no fall); the different ways over the tops in 8 runs went from 3, 3 and 1 to 6, 5 and 4. With the chance at 0 the long test is red on `Level_3` (1 way). The core tests are 1027 and 3 set off, 3 full runs in 3 pass; the convention tests are 110.
 
@@ -4600,9 +4600,11 @@ Still to do: the same runs on the PC.
 
 A search that is short and small (`docs/modio_spec.md` 13.28). The master said GO on 2026-12-19.
 
-Made on 2026-12-19: `Scripts/Core/Route/Kept.cs`; `Search` with tables of 32768 places and `Search.Full`; `Tree.Middle` and `Tree.Sides`; `Guide.Thinking`, `Guide.Kept`, the reason `G11`, `WARM` 1 and `THINK` 4; `Tests~/CoreTests/KeptTests.cs` (9 tests) and `GuideCalls.cs`; in `GuideLongTests.cs` the check of the kept steps against the ways while the tree learns.
+Made on 2026-12-19: `Scripts/Core/Route/Kept.cs`; `Search` with tables of 32768 places and `Search.Full`; `Tree.Middle` and `Tree.Sides`; `Guide.Thinking`, `Guide.Kept`, the reason `G11`, `WARM` 1 and `THINK` 4; `Tests~/CoreTests/KeptTests.cs` (9 tests) and `GuideCalls.cs`; in `GuideLevelTests.cs` the check of the kept steps against the ways while the tree learns.
 
 Result on the desk: the longest call of `Guide.Next` went from 2.9, 6.1 and 5.2 s to 0.041, 0.110 and 0.056 s; a new `Search` from 30.6 to 63.5 MB to 2.5 MB; 24 runs of 24 at Home with 6, 5 and 4 different ways; the mean seconds to Home went up by 2.0, 5.7 and 5.6 (the guide thinks at rest). The core tests are 1036 and 3 set off, 3 full runs in 3 pass; the convention tests are 110. A map of the tops was not needed for this and is not made.
+
+Added on 2026-12-19 (13.29, the word of the master): the long group is gone. Its tests are fast tests in `GuideLevelTests.cs`, in the run of every time, and the whole run is 37 s.
 
 Still to do: `TASK-132`, and the runs on the PC.
 

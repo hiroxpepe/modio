@@ -3690,7 +3690,7 @@ The tests:
 | 1 | A top of 1.5 m, the start 2.5 m from its wall | A jump up to the top |
 | 2 | The same top, the start 1.5 m from its wall | No jump up: at 5.05 m/s the body is at the wall before it is up |
 | 3 | `Push.AirSpeed` | 3.6 for 0, 5.047 for 3.247, 3.3 for 3.3 |
-| 4 | Every jump of `Steps` on the three desk levels, walked on the desk body (`GuideLongTests`, the group `Long`, not in the run of every time) | Each gets to its landing. Not yet: 74 of 20387 do not (it was 274 of 23857) |
+| 4 | Every jump of `Steps` on the three desk levels, walked on the desk body (`GuideLevelTests`, the group `Long`, not in the run of every time) | Each gets to its landing. Not yet: 74 of 20387 do not (it was 274 of 23857) |
 | 5 | A leaf of `Level_3` with more jumps than 64 (row 8 of the tests of 13.25) | 64 are given; with room for one less, the dearest is the one left out |
 
 Tried and not taken, with the numbers:
@@ -3733,7 +3733,7 @@ The tests:
 | 3 | The same world, 6 seeds | The straight way one time or more, and the long way one time or more |
 | 4 | The same world, one seed, two searches | The same way |
 | 5 | The same world, a search with a seed after the first | 0 bytes of garbage |
-| 6 | The three desk levels, the guide with only what it has seen, 8 runs with 8 seeds (`GuideLongTests`, the group `Long`, 4 minutes) | Every run gets to Home with no fall, and the runs of a level take 3 different ways over the tops or more |
+| 6 | The three desk levels, the guide with only what it has seen, 8 runs with 8 seeds (`GuideLevelTests`, the group `Long`, 4 minutes) | Every run gets to Home with no fall, and the runs of a level take 3 different ways over the tops or more |
 
 The tests of rows 2 to 5 make a `Search` for a small world, and that takes some of 0.1 s the first time; they are 10 to 75 ms after it.
 
@@ -3795,7 +3795,7 @@ The tests (`KeptTests.cs`, 9 tests, 85 ms together):
 | 8 | A new `Search` for the tree of `Level_3` | Under 4 MB |
 | 9 | The guide on two floors | It thinks with no button, then it gives a way; the line is empty |
 
-The long tests (`GuideLongTests`): on `Level_2` and `Level_3`, while the guide walks and the tree learns, each second every leaf that is kept is set against the ways (26967 and 41477 leaves, all the same); the 8 runs of each level of 13.27 still get to Home by 3 ways or more.
+The long tests (`GuideLevelTests`): on `Level_2` and `Level_3`, while the guide walks and the tree learns, each second every leaf that is kept is set against the ways (26967 and 41477 leaves, all the same); the 8 runs of each level of 13.27 still get to Home by 3 ways or more.
 
 The result on the desk, 8 runs a level, the same seeds:
 
@@ -3820,3 +3820,17 @@ Still to do, with the numbers:
 | 1 | `Ways.Steps` is slow | 2 to 5 ms for a leaf on `Level_2` and `Level_3`, so 5 leaves are a frame, and the guide thinks for seconds | Make `Steps` quicker (the jumps are the cost); then more leaves in a frame |
 | 2 | Some frames are still over 0.020 s | Up to 0.110 s: 3 to 7 searches in one frame, each 15 to 60 ms | One search in a frame; or the map of the tops, so that a search is of two tops only |
 | 3 | The PC | Nothing of 13.23 to 13.28 has been run there | The runs on the PC come first |
+
+### 13.29 The tests are one run under a minute (2026-12-19)
+
+The master said on 2026-12-19: the slow tests go out, the whole of the tests is within 1 minute, and what the tests held is still held. So there is no group `Long` any more. What 13.26 to 13.28 say of that group, of its 4 minutes and of its command is old; `GuideLongTests` is now `GuideLevelTests`, in the run of every time.
+
+| No. | The long test that went out | Time | What holds it now | Time |
+| --- | --- | --- | --- | --- |
+| 1 | 8 runs of the guide on each level: every run at Home, no fall, 3 ways or more | 20, 58 and 64 s | `Find_OnEachDeskLevel_WithEachSeed_GivesAWayToHome_AndTheSeedsTakeDifferentWays`: with all tops known, 12 seeds each give a way to Home, and they take 3 ways or more. And `Next_OnEachDeskLevel_SeeingOnly_GetsToHome_AndTheKeptStepsAreThoseOfTheWays`: one run of the guide on each level, with only what it has seen, to Home with no fall | 1 s a level; 3, 8 and 9 s |
+| 2 | Each second of a run on `Level_2` and `Level_3`, every kept leaf set against the ways | 55 and 79 s | In the same one run of each level: at each frame in which the tree got a new box, one kept leaf in 3 is set against the ways (434, 532 and 570 leaves, all the same) | In the run of row 1 |
+| 3 | Every jump of `Steps` walked on the desk body, with 0 looked for (red with 74) | 1, 2 and 3 s | The same walk, in the run of every time: `Walk_EveryJumpOfSteps_GetsToItsLanding_ButForTheKnownOnes`. The count may not go over the known 30, 23 and 21; the aim is still 0 (13.26) | The same |
+
+What is held less than before, said plainly: the guide is walked to Home by one seed a level and not by 8, and the kept steps are checked at the frames of a new box and not each second.
+
+The time of the whole, 3 runs: the core tests 37 s (1045 pass, 3 set off), the convention tests 5 s. With the link chance at 0 the test of the 12 seeds is red on the three levels (1, 2 and 1 ways).

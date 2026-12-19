@@ -140,7 +140,7 @@
     <Compile Include="KeptTests.cs" />
     <Compile Include="GuideCalls.cs" />
     <Compile Include="SearchWaysTests.cs" />
-    <Compile Include="GuideLongTests.cs" />
+    <Compile Include="GuideLevelTests.cs" />
     <Compile Include="FlatTests.cs" />
     <Compile Include="WalkWhyTests.cs" />
     <Compile Include="MoveLogTests.cs" />

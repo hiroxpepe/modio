@@ -3,7 +3,7 @@
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
 >
-> Done in part on 2026-12-19 (13.26, `TASK-129`): the long test is in `GuideLongTests.cs` and is red with 74 of 20387. One number for `JUMP_RUN` and the rule of the margin were tried and not taken; the numbers are in 13.26.
+> Done in part on 2026-12-19 (13.26, `TASK-129`): the long test is in `GuideLevelTests.cs` and is red with 74 of 20387. One number for `JUMP_RUN` and the rule of the margin were tried and not taken; the numbers are in 13.26.
 
 ## What stands
 
@@ -37,7 +37,7 @@ The fix made the two agree for one case, by hand. No test says that they agree f
 
 1. One number: take `JUMP_RUN` out of `Walk` and `Ways` and put `JumpFlight.RUN_UP` in their place, with the value that `Walk` uses (0.15).
 2. Add `JumpFlight.Plan(float length, float rise, float speed, out float hold, out float air_time)`: the hold and the time in the air of the jump that `Walk` makes. `Ways.flightClear` and `Ways.LandSpeed` call it and keep no rule of their own.
-3. Add the test `Walk_EveryJumpOfSteps_GetsToItsLanding` in `GuideLongTests.cs` (the group `Long`): every jump that `Steps` gives on the three desk levels is walked on the desk body. It is red now with 274. The aim: 0 of 23857.
+3. Add the test `Walk_EveryJumpOfSteps_GetsToItsLanding` in `GuideLevelTests.cs` (the group `Long`): every jump that `Steps` gives on the three desk levels is walked on the desk body. It is red now with 274. The aim: 0 of 23857.
 4. Give no jump whose margin is under the most that a landing is off. Now that is 0.59 m, so a landing with a margin under 0.6 m is not given; the number is measured again after step 2.
 5. Keep `Walk_EachJumpOfTheWayToHome_LandsOnTheLeafItWasMadeFor` as it is.
 
