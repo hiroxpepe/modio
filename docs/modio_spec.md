@@ -3566,3 +3566,49 @@ The first form of this rule took the jump out of the search when the room was sh
 | 9 | A gap with floor to 8 m, the goal 1.5 m on | The search takes a jump of 3 steps and a run, and not a jump of 4 steps |
 | 10 | 100 calls of `Room` | 0 bytes of garbage |
 | 11 | Each new test | under 100 ms, with data made by the test |
+
+### 13.24 The speed at a landing that has short room (2026-12-19)
+
+The run of `Level_3` of 2026-12-19 on the PC with the cost of 13.23 fell again at the same jump (the log `modio_move_20261218_234659.log`, the fall at 16.02 s of the log). The boxes of its head line were put in the search on the desk, and the search was read.
+
+| No. | What was read | Number |
+| --- | --- | --- |
+| 1 | The only jump out of the start place | From the leaf at (-4.5, 2.5) to the leaf at (-6.25, 1.5, 4.75), on the corner of a box 5 m wide. There is no other jump in that place, and no climb |
+| 2 | The cost of that jump | 7.00 s: 1.70 s of its own and 5.30 s of the risk of 13.23, for a room of 1.22 m. The whole way to Home costs 26.47 s, and it still goes over that jump. The cost cannot send the body another way, as there is none |
+| 3 | The landing on the PC | 5.05 m/s, 1.894 m from the edge in the way of its speed, with no button after it (`W03`). The speed fell at about 5.9 m/s a second, the rub of the floor, and the body was 0.046 m from the edge at 1.28 m/s. It went off the edge at 0.7 m/s |
+| 4 | Why the speed is 5.05 | The jump holds `Run` and `Up` in the air (codes 23 and 25 of `Walk`), and the run-up is 0.15 m. The body was at 1.7 m/s at the start and 5 m/s 0.1 s later: the push of `Run` in the air makes the speed. The flight was 0.54 s for 2.7 m |
+| 5 | The flight that a long hold gives | For a rise of 1.5 m, the time in the air is 0.35 s (the least hold) to 0.873 s (the full hold of 0.5616 s), by `JumpFlight` |
+| 6 | The least speed of this jump | (2.9 m less `JUMP_RUN` 0.2 m) / 0.873 s = 3.1 m/s. The way to stop from 3.1 m/s is 1.0 m, and the room is 1.22 m (the plan) and 1.894 m (the PC). So the jump can be done with room to stop |
+
+The wrong thing is the speed, not the jump. The master said that the jump is not to be forbidden. The plan has asked for the room as if every landing were at `HIGH_SPEED`, and the walk has made it so, as it pushes `Run` to the landing.
+
+#### The rule of the speed at a landing
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The least speed of a jump | `Ways.LandSpeed(length, rise)` is (the length less `JUMP_RUN`) divided by `JumpFlight.AirTime(FULL_HOLD, rise)`: the speed of the longest flight. The jump is in the search only when `reach` is true, so this speed is one that a flight of that length can be made at |
+| 2 | The room that is needed | `StopWay(LandSpeed)` plus `EDGE_ROOM`, in place of `StopWay(HIGH_SPEED)` plus `EDGE_ROOM` (13.23 row 2). `RiskCost` gets the speed: `RiskCost(room, speed)`. For the jump of row 1 above the needed room is 1.1 m, the room is 1.22 m, and the risk is 0 |
+| 3 | The cap | For a jump the plan gives the walk a cap of the speed at the landing: `sqrt(2 * STOP_SLOW * (room - EDGE_ROOM))`, not over `HIGH_SPEED` and not under `LandSpeed`. With the room of `StopWay(HIGH_SPEED)` plus `EDGE_ROOM` or more it is `HIGH_SPEED`, as before. For the room of 1.22 m it is 3.28 m/s |
+| 4 | The walk | In the air, when the speed is at the cap or over it, the walk lets go of `Run` and holds `Up`. A new code `W26` (speed at the cap). The rule of the hold of the jump stays: `b` is held till the body would come down at the target, by the speed that it has, so a body at a lower speed holds `b` longer |
+| 5 | What is not known | What `Up` alone does to the speed in the air. The desk (`DeskWorld`, `AIR_PUSH`) has the push of `Run` only. A run on the PC is to read it: the speed in the 10 frames after the let go of `Run`. If the speed still rises, the walk lets go of `Up` too (row 4 is then changed, by the numbers) |
+| 6 | The start of a move | The cap is a new argument of the call that starts a move of the walk, with `HIGH_SPEED` for no cap (the old calls keep their meaning). The place that reads the step and the room is the guide; the call is read in step 1 of the work |
+| 7 | The log | The cap goes in the record of a move (a new field, in `docs/npc_log_spec.md` 16), so that a landing is read with the speed it was asked for |
+| 8 | Zero garbage | Floats only, as in 13.23 row 8 |
+| 9 | The check on the desk | The guide tests of the levels 1 to 3 still reach Home, and a jump with short room lands at a speed under the cap plus 0.3 m/s in the desk model of the jump |
+| 10 | The check on the PC | `Level_3`, 3 runs, with the log: no fall at the landing of a jump is the aim, and the speed at each `W22` is read against the cap of its record |
+
+#### The tests of the speed at a landing
+
+| No. | Case | Expected |
+| --- | --- | --- |
+| 1 | `LandSpeed` of a jump of 2.9 m up 1.5 m | 3.1 m/s, in 0.05 |
+| 2 | `LandSpeed` of a jump on the same floor | Over 0 and under `HIGH_SPEED` |
+| 3 | `RiskCost` with the room 1.22 m and the speed 3.1 m/s | 0 |
+| 4 | `RiskCost` with the room 1.0 m and the speed 4.9 m/s | As in 13.23 row 3 of its tests |
+| 5 | The cap for the room 1.22 m, 0.5 m, 3.5 m, and 0 m | 3.28 m/s, `LandSpeed` (the least), `HIGH_SPEED`, `LandSpeed` |
+| 6 | The walk in the air at a speed under the cap, and at the cap | `Run` and `Up` held (`W23` or `W25`); then `Up` only (`W26`) |
+| 7 | The walk with the cap of `HIGH_SPEED` | The same codes as before this section (every old test of `Walk` passes) |
+| 8 | A jump of the desk model, with a cap of 3.3 m/s | The speed at the landing is under 3.6 m/s, and the body is on the target leaf |
+| 9 | The way of the box of the log (the corner, room 1.22 m) | The search keeps the jump, at its own cost, with no risk |
+| 10 | 100 calls of `LandSpeed` and of the cap | 0 bytes of garbage |
+| 11 | Each new test | under 100 ms, with data made by the test |
