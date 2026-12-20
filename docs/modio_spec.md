@@ -4620,7 +4620,7 @@ The master said that a human knows a level is something to go ahead through, and
 | 4 | A top on a box (a climb or a jump up) is a goal like an edge, and counts as forward when its progress is not behind by more than `M`. |
 | 5 | The rule is on the goal, not on the way. A way to a goal ahead may turn back for a while (to a floor to run up from). |
 | 6 | When no goal passes row 2, the guide takes the goal that is the least behind, and writes the note `back;` so that the log shows it. |
-| 7 | When Home is seen and a way to it is known, the rule is off and the way to Home is taken (13.34.2). When Home is seen and no way to it is known, the rule stays on for the edges and tops that are sought (13.40.11). |
+| 7 | When Home is seen and a way to it is known, the way to Home is taken as it is (13.34.2), and the rule is on for the trips to a top or an edge that are made before it (13.40.12). When Home is seen and no way to it is known, the rule stays on for the edges and tops that are sought (13.40.11). |
 | 8 | The rule is in the NPC part only. The buttons of a human, and the tool runs of Webio, are not changed by it. |
 
 #### 13.40.4 Decision table
@@ -4633,8 +4633,9 @@ C1 is Home seen, C2 is the place of the goal against the highest ahead place of 
 | 2 | no | behind by more than `M` | yes | Do not take it. |
 | 3 | no | behind by more than `M`, and no goal passes | no | Take the least behind and write `back;`. |
 | 4 | no | a top ahead or at the side | yes | Take it as a goal (it was not a candidate before this rule when the edge came first; to be read in 13.40.1 row 5). |
-| 5 | yes, with a way to Home | any | any | The rule is off. |
-| 6 | yes, with no way to Home | behind by more than `M` | yes | Do not take it (as rows 2 and 3). |
+| 5 | yes, with a way to Home | goal of a trip: behind by more than `M` | yes | The trip is not taken, and the way to Home is kept. |
+| 6 | yes, with a way to Home | the way to Home itself | any | The rule is not looked at. |
+| 7 | yes, with no way to Home | behind by more than `M` | yes | Do not take it (as rows 2 and 3). |
 
 #### 13.40.5 Edge cases
 
@@ -4699,6 +4700,17 @@ C1 is Home seen, C2 is the place of the goal against the highest ahead place of 
 | 2 | The change | `Trail.NoHomeWay` is set by `Guide` when the search for a way to Home fails, and dropped when it is found. `Trail.ForwardOn` is true when forward is kept and Home is not known, or Home is known with no way to it. `Edges` and `Tops` use `ForwardOn`. |
 | 3 | The tests | 4 new tests of `ForwardTests` (edge, top, flag set and dropped, a way found later); 5 changes of the code each made tests fail. |
 | 4 | Not seen | The runs on the PC with this change; that Home was known at the time of the go back (read from the code and the goals, not from a line of the log). |
+
+#### 13.40.12 Trips with a way to Home (2026-12-20)
+
+| No. | Point | State |
+| --- | --- | --- |
+| 1 | What was seen | In the run `modio_move_20261220_083421.log` (`Level_1`, run 1, 43.7 s) the body went from ahead 18.6 m to 14.0 m and 13.5 m at 29 s to 31 s, with the wish 3 (a trip). A trip is made when a way to Home is known, so the rule of 13.40.11 did not look at it. |
+| 2 | The change | While the guide plans a trip to a top or to an edge, the rule is on whenever forward is kept (`Trail.OnTrip` is true). A top or an edge that is behind the highest ahead place by more than `M` is not a trip goal. |
+| 3 | No back goal | A trip has no least behind goal: when no goal passes, no trip is made and the way to Home is kept. The note `back;` is not written for a trip. |
+| 4 | Not changed | The way to Home is not checked by the rule. The seeking of an edge when there is no way to Home is as in 13.40.11. |
+| 5 | The tests | 4 new tests of `ForwardTests` (a top behind on a trip, an edge ahead on a trip, only edges behind on a trip with no note `back;`, the flag dropped by the guide); 6 changes of the code each made tests fail. |
+| 6 | Not seen | The runs on the PC with this change; that the trip at 29 s of the run was to a place behind (read from the wish 3 and the ahead going down, not from the target of the trip). |
 
 ### 13.41 The memory of the tops that were stood on (2026-12-20)
 

@@ -139,7 +139,10 @@ namespace Modio.Core.Mind {
         /// no top that can be climbed to.
         /// </summary>
         public bool Trip(int leaf, List<Step> way) {
-            if (!Find(leaf: leaf, goal: out int top)) {
+            _trail.OnTrip = true;
+            bool found = Find(leaf: leaf, goal: out int top);
+            _trail.OnTrip = false;
+            if (!found) {
                 return false;
             }
             way.Clear();

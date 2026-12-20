@@ -163,6 +163,9 @@ namespace Modio.Core.Mind {
         /// <summary>True when Home is known and no way to it is found (docs/modio_spec.md 13.40.11).</summary>
         public bool NoHomeWay => _trail.NoHomeWay;
 
+        /// <summary>True while a trip to a top or to an edge is planned (docs/modio_spec.md 13.40.12).</summary>
+        public bool OnTrip => _trail.OnTrip;
+
         /// <summary>The keys of the tops that the body has stood on (docs/modio_spec.md 13.41).</summary>
         public TopSet StoodTops => _trail.StoodTops;
 
@@ -429,7 +432,7 @@ namespace Modio.Core.Mind {
         /// way to Home when the habit says so; at most GoalWay.MOST_TRIPS times in a run.
         /// </summary>
         void tripToEdge(int leaf) {
-            if (_use.GoalWay == 0 || _trips >= Modio.Core.GoalWay.MOST_TRIPS || _edges.PickEdge(leaf: leaf) != Edges.Pick.Edge) {
+            if (_use.GoalWay == 0 || _trips >= Modio.Core.GoalWay.MOST_TRIPS || _edges.PickTrip(leaf: leaf) != Edges.Pick.Edge) {
                 return;
             }
             List<Step> view_way = _trail.ViewWay;

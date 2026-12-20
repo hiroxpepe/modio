@@ -264,6 +264,50 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The trips with a way to Home (13.40.12)
+
+        [Test]
+        public void Trip_ToATopBehind_WithHomeKnown_IsNotTaken() {
+            using var rig = new TopRig();
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.HomeKnown = true;
+            Assert.That(rig.Tops.Trip(leaf: rig.Body, way: new System.Collections.Generic.List<Step>()), Is.False);
+            Assert.That(rig.Trail.OnTrip, Is.False, "the flag is dropped");
+        }
+
+        [Test]
+        public void PickTrip_WithHomeKnown_TakesTheEdgeAhead_AndNotTheNearerEdgeBehind() {
+            using var rig = new EdgeRig(back: true, ahead: true);
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.HomeKnown = true;
+            Assert.That(rig.Edges.PickTrip(leaf: rig.Body), Is.EqualTo(Edges.Pick.Edge));
+            Assert.That(rig.SeekZ, Is.GreaterThanOrEqualTo(rig.BodyZ - Forward.BACK - NEAR));
+        }
+
+        [Test]
+        public void PickTrip_WithHomeKnown_WithOnlyEdgesBehind_TakesNone_AndWritesNoNoteBack() {
+            using var rig = new EdgeRig(back: true, ahead: false);
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.HomeKnown = true;
+            rig.DoneTheAllowed();
+            Assert.That(rig.Edges.PickTrip(leaf: rig.Body), Is.EqualTo(Edges.Pick.None));
+            Assert.That(rig.Trail.Note.ToString(), Does.Not.Contain("back;"));
+            Assert.That(rig.Trail.OnTrip, Is.False, "the flag is dropped");
+        }
+
+        [Test]
+        public void Next_WithATripWay_AndTheNearEdgeBehindTheForward_AndHomeKnown_DropsOnTripAtTheEndOfTheCall() {
+            float[,] boxes = { { 0f, 0f, 20f, 6f, 1f, 40f } };
+            Known know = GuideMindTests.Make(boxes: boxes);
+            var guide = new Guide(known: know);
+            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            guide.SeeHome(home_x: 0f, home_z: 12f);
+            guide.Next(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            Assert.That(guide.Forward.Has, Is.True);
+            Assert.That(guide.OnTrip, Is.False, "the flag is dropped when the call ends");
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // The first call of the guide
 
         [Test]

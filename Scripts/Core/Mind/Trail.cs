@@ -93,8 +93,11 @@ namespace Modio.Core.Mind {
         /// <summary>True when Home is known and the search for a way to it has found none (docs/modio_spec.md 13.40.11).</summary>
         public bool NoHomeWay { get; set; }
 
-        /// <summary>True when the rule of forward is in force: Home is not known, or it is known and no way to it is found.</summary>
-        public bool ForwardOn => Forward.Has && (!HomeKnown || NoHomeWay);
+        /// <summary>True while the guide plans a trip to a top or to an edge (docs/modio_spec.md 13.40.12).</summary>
+        public bool OnTrip { get; set; }
+
+        /// <summary>True when the rule of forward is in force: Home is not known, or it is known and no way to it is found, or a trip is planned (13.40.12).</summary>
+        public bool ForwardOn => Forward.Has && (!HomeKnown || NoHomeWay || OnTrip);
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]

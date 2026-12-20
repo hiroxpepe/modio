@@ -95,13 +95,13 @@ namespace Modio.Core.Mind {
         /// <summary>
         /// The edge leaf that is nearest by cost, leaving out the leaves that are done or blocked. Edge: it is another leaf, kept in SeekLeaf.
         /// Here: it is the leaf of the body, which is not yet looked round. A leaf that is looked round is made done and the search is made again.
-        /// Before Home is seen the edges that are behind the body by more than Forward.BACK are left out (13.40); when no edge is left, the one that
+        /// A trip (13.40.12) takes no least behind edge. Before Home is seen the edges that are behind the body by more than Forward.BACK are left out (13.40); when no edge is left, the one that
         /// is the least behind is taken, and the note has back.
         /// </summary>
         public Pick PickEdge(int leaf) {
             _forward_rule = _trail.ForwardOn && _tree.Stand(leaf: leaf, x: out _body_x, z: out _body_z);
             Pick pick = pickOnce(leaf: leaf);
-            if (pick == Pick.None && _forward_rule) {
+            if (pick == Pick.None && _forward_rule && !_trail.OnTrip) {
                 _forward_rule = false;
                 _least_back = true;
                 pick = pickOnce(leaf: leaf);
@@ -110,6 +110,14 @@ namespace Modio.Core.Mind {
                     _trail.Note.Write(text: "back; ");
                 }
             }
+            return pick;
+        }
+
+        /// <summary>The edge of a trip (13.40.12): PickEdge with the rule of forward on, and with no least behind edge.</summary>
+        public Pick PickTrip(int leaf) {
+            _trail.OnTrip = true;
+            Pick pick = PickEdge(leaf: leaf);
+            _trail.OnTrip = false;
             return pick;
         }
 
