@@ -35,8 +35,8 @@ namespace Modio.Tests.Core {
         /// <summary>A floor level with the start, the first leaf of it at a cost between 1.5 and 2 times the cost of the block.</summary>
         static readonly float[] FAR_LEVEL = { 0f, 0f, 8f, 6f, 1f, 3f };
 
-        /// <summary>A block of 1 m near the edge of the start, whose climb costs a part of the level top that the band holds (13.44).</summary>
-        static readonly float[] BLOCK_EDGE = { 1.5f, 1f, 4f, 1f, 1f, 1f };
+        /// <summary>A block of 1 m near the edge of the start, whose climb costs a part of the level top that the band holds (13.47).</summary>
+        static readonly float[] BLOCK_EDGE = { 1.5f, 1f, 5.75f, 1f, 1f, 1f };
 
         /// <summary>A block of 1 m at the far side of the start, so that a climb to it costs near the level top (13.44).</summary>
         static readonly float[] BLOCK_FAR = { 1.5f, 1f, 4.5f, 1f, 1f, 1f };

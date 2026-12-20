@@ -4953,3 +4953,40 @@ Read from the move logs of the PoC of 13.44 (the commit `ea7bfc8`; the runs of 3
 1. The rises of the first two climbs are about 0.25 m and 1.0 m (the height of the body in the line before and after each). The formula of 13.44 gives 0.37 and 0.87 seconds for them, and the log gives 0.79 and 1.12 seconds: the climb takes longer than its cost. The third climb (1.91 seconds, about 0.9 m) comes after a jump and is not a clean measure.
 2. So the costs are not lower than the times of the body, and a way that goes round a block costs less than the climb. The costs are not changed by this change: to make the NPC climb a block that it can go round, a cost that is lower than the time is needed, and that is a decision of the master (it is a wish and not a time).
 3. Not measured: the seconds of a run for each 1 m, and the seconds of a turn.
+
+### 13.47 A block of 1 m or less on the way is climbed: the want to climb is in the cost (2026-12-20)
+
+This is the spec of TASK-147. The master: a block of 1 m or less on the way is climbed, and not jumped over or walked round. The measure of 13.46.3 shows that the cost of a climb (13.44) is already not lower than the time of a climb, and a way round a block costs less, so the search walks round. To have the NPC climb, the cost of a climb has to be lower than its time. This is a want of the master and not a time, so it has a name of its own, and it is the only place where a cost is not a time.
+
+#### 13.47.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The constant | `Ways.CLIMB_LIKE` = 0.25. It is the part of its time that a climb costs in the search. The time of a climb (`CLIMB_LEAD` + the rise over `CLIMB_SPEED`, 13.44) is not changed. |
+| 2 | The cost | The cost of a `Climb` step is `CLIMB_LIKE` times (`CLIMB_LEAD` + the rise over `CLIMB_SPEED`): 0.22 seconds for a rise of 1 m, and 0.09 seconds for a rise of 0.25 m. A run costs `RUN_COST` for each 1 m, 0.28 seconds, so a climb of 1 m costs less than a run of 1 m. |
+| 3 | The limit | The rise of a climb is at most `CLIMB_MOST` (13.44), and a jump over a block on the way is not made (13.45): both are as they are. |
+| 4 | What is the same | The steps, the other costs, the forward rule (13.40), the tops (13.38) and the faces of the way (13.46). The way to a goal, with the new cost, is the way that goes over a face and is shown in orange. |
+| 5 | The counts | The climbs in a run (now 0 in two of three runs): the aim is 3 or more in each of 3 runs of Level_1, with no fall and a time that is not more than 50 seconds. |
+| 6 | Not seen | The PC runs with the new cost. The time of the runs (a climb takes about 0.8 to 1.1 seconds, and more climbs can make a run longer). The effect on the tops: a block top costs less, so more block tops are in the band of 13.38.8, and the pick of a top can change. The effect on MindReport, which sets the seconds of a step against its cost, is not read. The value 0.25 is a first value and is set by the tests of rows 1 to 3 of 13.47.2. |
+| 7 | If it is not enough | If the runs still have no climb, the cause is not in the cost of a climb, and the work stops and the finding is reported. |
+
+#### 13.47.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | A block 1 m across and 1 m high on the line to the goal, with the free way round it | The way has a `Climb` and no run round the block |
+| 2 | The same with a block 4 m across | The way has a `Climb` |
+| 3 | The same with a block of 1.5 m | No `Climb`, as in 13.44 |
+| 4 | A block 3 m to the side of the line | The way runs and has no `Climb` |
+| 5 | The cost of a `Climb` of 1 m and of 0.25 m | `CLIMB_LIKE` times (`CLIMB_LEAD` + the rise over `CLIMB_SPEED`) |
+| 6 | `TopsPickTests` and `WaysTests` | Changed for the new cost (the table of the changed tests is made in the change) |
+
+#### 13.47.3 The tests that were changed
+
+| No. | Test | Change |
+| --- | --- | --- |
+| 1 | `WaysTests` (a wall of 1 m, a wall of a quarter) | The cost is `CLIMB_LIKE` times the cost of 13.44 |
+| 2 | `ClimbCostTests` (the rise of 1 m, the rise of 0.5 m) | The same; the test of a block with a way round of 3 m now has a climb |
+| 3 | `TopsPickTests` (two near tops of a like cost) | The block is at 5.75 ahead (0.25 m past the edge of the start), because the cheaper climb broke the premise that the cost of the level top is 1.5 to 2 times the cost of the block (it is 1.80 now) |
+
+With `CLIMB_LIKE` at 1 (the cost of 13.44) 3 tests fail, at 0.6 2 tests fail, and at 0.1 2 tests fail (the tops). The whole set is 1298 passed, 3 skipped, 50 seconds.

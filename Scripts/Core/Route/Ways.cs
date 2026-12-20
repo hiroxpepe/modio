@@ -75,6 +75,9 @@ namespace Modio.Core.Route {
         /// <summary>The speed of a climb, the time to face the side and to touch it, and the most rise of a climb (13.44).</summary>
         public const float CLIMB_SPEED = 1.5f, CLIMB_LEAD = 0.2f, CLIMB_MOST = 1f;
 
+        /// <summary>The part of its time that a climb costs in the search: the want to climb a block and not go round it (docs/modio_spec.md 13.47).</summary>
+        public const float CLIMB_LIKE = 0.25f;
+
         /// <summary>The cost of a drop, and the cost for each m of the fall; and the most fall, in m.</summary>
         public const float DROP_BASE = 1f, DROP_PER = 0.3f, DROP_MOST = 3f;
 
@@ -461,7 +464,7 @@ namespace Modio.Core.Route {
                 return count;
             }
             steps[count] = new Step(move: CellMove.Climb, leaf: target, length: 0f);
-            costs[count] = CLIMB_LEAD + (rise / CLIMB_SPEED);
+            costs[count] = CLIMB_LIKE * (CLIMB_LEAD + (rise / CLIMB_SPEED));
             return count + 1;
         }
 

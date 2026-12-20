@@ -15,7 +15,7 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The cost of a climb is its real time, and a rise over the most is a wall (docs/modio_spec.md 13.44).
+    /// The cost of a climb is a part of its real time, so that a block on the way is climbed and not gone round, and a rise over the most is a wall (docs/modio_spec.md 13.44 and 13.47).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
@@ -37,8 +37,36 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Find_OverABlockOf1m_WhenTheWayRoundIsAbout3mLonger_GoesRound() {
+        public void Find_OverABlockOf1m_WhenTheWayRoundIsAbout3mLonger_BeginsWithAClimb() {
             using var rig = new Rig(rise: 1f, width: 3f);
+            Assert.That(rig.Search.FindLeaf(leaf: rig.Body, goal_leaf: rig.Goal, way: rig.Way), Is.True);
+            Assert.That(rig.HasClimb(), Is.True);
+        }
+
+        [Test]
+        public void Find_OverABlockOf1mAcross_BeginsWithAClimb() {
+            using var rig = new Rig(rise: 1f, width: 1f);
+            Assert.That(rig.Search.FindLeaf(leaf: rig.Body, goal_leaf: rig.Goal, way: rig.Way), Is.True);
+            Assert.That(rig.HasClimb(), Is.True);
+        }
+
+        [Test]
+        public void Find_OverABlockOf4mAcross_BeginsWithAClimb() {
+            using var rig = new Rig(rise: 1f, width: 4f);
+            Assert.That(rig.Search.FindLeaf(leaf: rig.Body, goal_leaf: rig.Goal, way: rig.Way), Is.True);
+            Assert.That(rig.HasClimb(), Is.True);
+        }
+
+        [Test]
+        public void Find_ABlockOf1m3mToTheSideOfTheLine_HasNoClimb() {
+            using var rig = new Rig(rise: 1f, width: 1f, across: 3f);
+            Assert.That(rig.Search.FindLeaf(leaf: rig.Body, goal_leaf: rig.Goal, way: rig.Way), Is.True);
+            Assert.That(rig.HasClimb(), Is.False);
+        }
+
+        [Test]
+        public void Find_ABlockOf15mAcross_HasNoClimb() {
+            using var rig = new Rig(rise: 1.5f, width: 1f);
             Assert.That(rig.Search.FindLeaf(leaf: rig.Body, goal_leaf: rig.Goal, way: rig.Way), Is.True);
             Assert.That(rig.HasClimb(), Is.False);
         }
@@ -54,13 +82,13 @@ namespace Modio.Tests.Core {
             using var low = new Rig(rise: 0.5f, width: 16f);
             using var high = new Rig(rise: 1f, width: 16f);
             Assert.That(low.ClimbCost(), Is.GreaterThan(0f));
-            Assert.That(high.ClimbCost() - low.ClimbCost(), Is.EqualTo(0.5f / Ways.CLIMB_SPEED).Within(NEAR_COST));
+            Assert.That(high.ClimbCost() - low.ClimbCost(), Is.EqualTo(Ways.CLIMB_LIKE * 0.5f / Ways.CLIMB_SPEED).Within(NEAR_COST));
         }
 
         [Test]
-        public void Steps_AtAClimbOf1m_CostTheLeadAndTheRiseOverTheSpeed() {
+        public void Steps_AtAClimbOf1m_CostAPartOfTheLeadAndTheRiseOverTheSpeed() {
             using var rig = new Rig(rise: 1f, width: 16f);
-            Assert.That(rig.ClimbCost(), Is.EqualTo(Ways.CLIMB_LEAD + (1f / Ways.CLIMB_SPEED)).Within(NEAR_COST));
+            Assert.That(rig.ClimbCost(), Is.EqualTo(Ways.CLIMB_LIKE * (Ways.CLIMB_LEAD + (1f / Ways.CLIMB_SPEED))).Within(NEAR_COST));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -74,8 +102,8 @@ namespace Modio.Tests.Core {
             public int Body { get; }
             public int Goal { get; }
 
-            public Rig(float rise, float width) {
-                float[,] boxes = { { 0f, 1f, 5f, 16f, 0.5f, 10f }, { 0f, 1.5f, 4.5f, width, rise, 1f } };
+            public Rig(float rise, float width, float across = 0f) {
+                float[,] boxes = { { 0f, 1f, 5f, 16f, 0.5f, 10f }, { across, 1.5f, 4.5f, width, rise, 1f } };
                 Known know = GuideMindTests.Make(boxes: boxes);
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 2f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 8f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);

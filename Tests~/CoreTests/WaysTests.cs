@@ -71,7 +71,7 @@ namespace Modio.Tests.Core {
         public void Steps_WallOneHigh_HasAClimbOfTheLeadAndTheRiseOverTheSpeed() {
             var tree = WallWorld(size: 1f);
             Assert.That(climb(tree: tree, cost: out float cost), Is.EqualTo(tree.Find(x: 3.5f, y: 2.5f, z: 1.5f)));
-            Assert.That(cost, Is.EqualTo(Ways.CLIMB_LEAD + (1f / Ways.CLIMB_SPEED)).Within(TOLERANCE));
+            Assert.That(cost, Is.EqualTo(Ways.CLIMB_LIKE * (Ways.CLIMB_LEAD + (1f / Ways.CLIMB_SPEED))).Within(TOLERANCE));
         }
 
         [Test]
@@ -90,7 +90,7 @@ namespace Modio.Tests.Core {
         public void Steps_WallOfAQuarter_HasAClimbToTheLeafOnItsTop() {
             var tree = WallWorld(size: 0.25f);
             Assert.That(climb(tree: tree, cost: out float cost), Is.EqualTo(tree.Find(x: 3.375f, y: 1.3f, z: 1.5f)));
-            Assert.That(cost, Is.EqualTo(Ways.CLIMB_LEAD + (0.25f / Ways.CLIMB_SPEED)).Within(TOLERANCE));
+            Assert.That(cost, Is.EqualTo(Ways.CLIMB_LIKE * (Ways.CLIMB_LEAD + (0.25f / Ways.CLIMB_SPEED))).Within(TOLERANCE));
         }
 
         [Test]
