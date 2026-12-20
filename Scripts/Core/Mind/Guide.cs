@@ -32,7 +32,7 @@ namespace Modio.Core.Mind {
         const int WISH_HOME = 1, WISH_EDGE = 2, WISH_TRIP = 3, WISH_TOP = 4, WISH_NONE = 5;
 
         /// <summary>The codes of the places where Next returns with no step walked (docs/npc_log_spec.md 5.1, the letter G).</summary>
-        const int WHY_ENDED = 1, WHY_AT_HOME = 2, WHY_IN_AIR = 3, WHY_NO_FLOOR = 4, WHY_LOOK = 5, WHY_NO_WAY = 6, WHY_LOOK_EDGE = 7, WHY_NO_EDGE = 8, WHY_EDGE_BLOCKED = 9, WHY_AT_EDGE = 10, WHY_THINK = 11;
+        const int WHY_ENDED = 1, WHY_AT_HOME = 2, WHY_IN_AIR = 3, WHY_NO_FLOOR = 4, WHY_LOOK = 5, WHY_NO_WAY = 6, WHY_LOOK_EDGE = 7, WHY_NO_EDGE = 8, WHY_EDGE_BLOCKED = 9, WHY_AT_EDGE = 10, WHY_THINK = 11, WHY_CLIMB = 12;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
@@ -52,6 +52,7 @@ namespace Modio.Core.Mind {
         readonly Trail _trail;
         readonly MindUse _use;
         readonly Tops _tops;
+        readonly Climber _climber;
         readonly Edges _edges;
 
         /// <summary>How many trips to an edge were made.</summary>
@@ -106,6 +107,7 @@ namespace Modio.Core.Mind {
             _trail = new Trail(tree: tree, known: known);
             _use = new MindUse();
             _tops = new Tops(trail: _trail, tree: tree, search: _search);
+            _climber = new Climber(ways: _ways);
             _edges = new Edges(trail: _trail, tree: tree, search: _search, tops: _tops, use: _use);
         }
 
@@ -168,6 +170,12 @@ namespace Modio.Core.Mind {
 
         /// <summary>True while a trip to a top or to an edge is planned (docs/modio_spec.md 13.40.12).</summary>
         public bool OnTrip => _trail.OnTrip;
+
+        /// <summary>True while the climb of a block is made by the part of its own (docs/modio_spec.md 13.48).</summary>
+        public bool Climbing => _climber.On;
+
+        /// <summary>True (the first value) when a block of 1 m or less on the line ahead is climbed by the part of its own; a test of the search puts it off.</summary>
+        public bool BlockClimb { get; set; } = true;
 
         /// <summary>The keys of the tops that the body has stood on (docs/modio_spec.md 13.41).</summary>
         public TopSet StoodTops => _trail.StoodTops;
@@ -300,6 +308,11 @@ namespace Modio.Core.Mind {
             }
             if (Ended) {
                 return because(code: WHY_ENDED, value: 0f, held: WalkButtons.None);
+            }
+            if (BlockClimb && !_touching && (!_walking || _step_move == CellMove.Run) && _climber.Next(x: x, y: y, z: z, heading: heading, grounded: grounded, time: time, held: out WalkButtons climbing)) {
+                _walking = false;
+                _have_way = false;
+                return because(code: WHY_CLIMB, value: _climber.Top, held: climbing);
             }
             WalkButtons held = WalkButtons.None;
             if (_walking) {

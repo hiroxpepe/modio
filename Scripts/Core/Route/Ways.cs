@@ -705,6 +705,23 @@ namespace Modio.Core.Route {
 
         /// <summary>True when the line from the take-off meets a block on the way: a piece that the body can climb (13.45).</summary>
         bool blockOn(float from_x, float from_z, float across, float ahead, float length, float feet) {
+            return blockTop(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, whole: false, face: out _) != Tree.NO_LEAF;
+        }
+
+        /// <summary>
+        /// True when, on the line along the heading (0 is ahead, 90 is across) from the place, the first solid column is a block that can be
+        /// climbed (13.45) and is at most length away, with floor all the way to it: top is the height of its top, face how far the block is (13.48).
+        /// </summary>
+        public bool BlockAhead(float x, float z, float heading, float length, float feet, out float top, out float face) {
+            double turn = heading * (System.Math.PI / 180.0);
+            int leaf = blockTop(from_x: x, from_z: z, across: (float)System.Math.Sin(turn), ahead: (float)System.Math.Cos(turn), length: length, feet: feet, whole: true, face: out face);
+            top = leaf == Tree.NO_LEAF ? 0f : _tree.LowUp(leaf: leaf);
+            return leaf != Tree.NO_LEAF;
+        }
+
+        /// <summary>The floor leaf on the top of a block that the line meets and that the body can climb (13.45), or none; face is how far along the line the block is; whole says that the floor must be all the way to it.</summary>
+        int blockTop(float from_x, float from_z, float across, float ahead, float length, float feet, bool whole, out float face) {
+            face = 0f;
             bool ground = true;
             for (float at = LINE_STEP; at <= length; at += LINE_STEP) {
                 float x = from_x + (across * at);
@@ -712,14 +729,21 @@ namespace Modio.Core.Route {
                 int here = _tree.Find(x: x, y: feet + LEVEL, z: z);
                 if (here != Tree.NO_LEAF && _tree.Solid(leaf: here)) {
                     if (!ground) {
-                        return false;
+                        return Tree.NO_LEAF;
                     }
                     int top = topOver(x: x, z: z, feet: feet);
-                    return top != Tree.NO_LEAF && _tree.LowUp(leaf: top) - feet <= CLIMB_MOST + NEAR;
+                    if (top != Tree.NO_LEAF && _tree.LowUp(leaf: top) - feet <= CLIMB_MOST + NEAR) {
+                        face = at;
+                        return top;
+                    }
+                    return Tree.NO_LEAF;
                 }
                 ground = _joins.FloorAt(x: x, z: z, feet: feet) != Tree.NO_LEAF;
+                if (whole && !ground) {
+                    return Tree.NO_LEAF;
+                }
             }
-            return false;
+            return Tree.NO_LEAF;
         }
 
         /// <summary>Puts the jumps to the floor leaves in the column at (x, z), from JUMP_UP over the feet down to DROP_MOST under them, and gives the new count.</summary>

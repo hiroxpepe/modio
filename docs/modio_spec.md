@@ -4990,3 +4990,39 @@ This is the spec of TASK-147. The master: a block of 1 m or less on the way is c
 | 3 | `TopsPickTests` (two near tops of a like cost) | The block is at 5.75 ahead (0.25 m past the edge of the start), because the cheaper climb broke the premise that the cost of the level top is 1.5 to 2 times the cost of the block (it is 1.80 now) |
 
 With `CLIMB_LIKE` at 1 (the cost of 13.44) 3 tests fail, at 0.6 2 tests fail, and at 0.1 2 tests fail (the tops). The whole set is 1298 passed, 3 skipped, 50 seconds.
+
+### 13.48 The climb of a block, by itself and not by the search (2026-12-20)
+
+This is the spec of TASK-148. The master: the search has not made the NPC climb a block (the PoC of 13.47 had no climb), so the climb of a block is made by a part of its own, that is not the search: when a block of 1 m or less is on the line ahead of the body, the body goes straight at it with the button B held, hits it and climbs. The part is only for this, and the log has its own code so that what the body does can be read.
+
+#### 13.48.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | `Ways.BlockAhead` | True when, on the line along the heading from the body, the first solid column is a block that can be climbed (13.45: the column before it is ground, and the floor over it is at most `CLIMB_MOST` over the feet), the floor is all the way to it (no gap on the line), and it is at most `Climber.AHEAD` (3 m) away. It gives the height of the top and the distance to the face. The check of 13.45 and this one are one piece of code. |
+| 2 | `Climber` | A part of the mind with no search and no way. When the body is on the ground, `BlockAhead` is true, and the pause is over, it begins: it keeps the heading of that time. |
+| 3 | The buttons | While it is on: when the heading is more than 8 degrees from the kept heading, the turn buttons (left or right) alone; if not, B and up (`Run` and `Up`). |
+| 4 | The end | It ends when the feet are within 0.1 m of the top (a climb that is done, counted in `Climbs`), or after 4 seconds (counted in `Failures`, and a pause of 2 seconds before it begins again). |
+| 5 | The guide | `Guide.Next` asks the `Climber` first, before the walk of a step and before any plan. When it gives buttons, those are the buttons of the call, with the code `G12` and the height of the top as the value; a way that was walked is let go, and a new way is planned when the climb ends. It is not asked in a jump, a climb or a drop that is walked. |
+| 6 | The log | `G12` is a new row of the table of the guide in `docs/npc_log_spec.md` 5.1. |
+| 7 | Not changed | The search, the costs, the jumps (13.45), the faces of the way (13.46) and the cost of 13.47. |
+| 8 | The switch | `Guide.BlockClimb` is true at the start. The tests of the search on the desk levels (`GuideLevelTests` for the way to Home, and the G10 test of `GuideMindTests`) put it off, because they are about the search and the desk body is not the real body. |
+| 9 | Not seen | The PC runs. What the body does at the top (it plans again from there). A block that is not on the line of the heading is not climbed by this part. Whether the climb of a block makes the body fall in a level (the desk run that fell, level 1, run 4, was not looked into: it was put off). The rule that the part is not asked in a jump, a climb or a drop that is walked has no test. |
+
+#### 13.48.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | `BlockAhead` with a block of 1 m 2 m ahead | True, the top at the height of the block, the distance of the face |
+| 2 | `BlockAhead` with a block of 1.5 m, a block 4 m ahead, a block behind, a block to the side, and a floor only | False |
+| 3 | `Climber` with a block ahead, on the ground | Gives `Run` and `Up`, and is on |
+| 4 | `Climber` in the air, or in the pause | Does not begin |
+| 5 | `Climber` when the heading is 20 degrees from the kept heading | Gives a turn button alone |
+| 6 | `Climber` when the feet are at the top | Ends, `Climbs` is 1 |
+| 7 | `Climber` after 4 seconds | Ends, `Failures` is 1, and no new climb for 2 seconds |
+| 8 | `Climber` called 100 times | No memory is taken |
+| 9 | `BlockAhead` with a gap of 1 m before the block, and with floor all the way | False, and true |
+| 10 | `Guide` with a block 2 m ahead and Home to the side | The call gives `Run` and `Up`, and `Climbing` is true |
+| 11 | `Guide` with no block ahead, and with `BlockClimb` put off | The part does not climb |
+
+The tests are in `Tests~/CoreTests/ClimberTests.cs`. Changes of the code that make a test fail: no turn button, no end by time, no pause, a climb that begins in the air, an end by a wrong room, no call from the guide, no floor all the way. The whole set is 1312 passed, 3 skipped, 52 seconds.

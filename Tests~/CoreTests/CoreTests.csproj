@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\Scripts\Core\CellMap.cs" />
+    <Compile Include="..\..\Scripts\Core\Mind\Climber.cs" />
     <Compile Include="..\..\Scripts\Core\CellWay.cs" />
     <Compile Include="..\..\Scripts\Core\WallFace.cs" />
     <Compile Include="..\..\Scripts\Core\BoxSteps.cs" />
@@ -208,6 +209,7 @@
     <Compile Include="TopsNearTests.cs" />
     <Compile Include="ForwardTests.cs" />
     <Compile Include="WayFacesTests.cs" />
+    <Compile Include="ClimberTests.cs" />
     <Compile Include="TopsPickTests.cs" />
     <Compile Include="TreeSmallTopTests.cs" />
     <Compile Include="PanelsTests.cs" />

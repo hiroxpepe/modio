@@ -338,7 +338,7 @@ namespace Modio.Tests.Core {
             DeskLevel level = DeskLevel.Of(number: 2);
             float[,] boxes = level.Boxes;
             Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = 0u } };
+            var guide = new Guide(known: know) { Mind = new StubMind { Seed = 0u }, BlockClimb = false };
             var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
             int at_edge = 0;
             for (int frame = 0; frame < THINK_FRAMES; frame++) {

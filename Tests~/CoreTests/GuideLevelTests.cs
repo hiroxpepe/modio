@@ -197,7 +197,7 @@ namespace Modio.Tests.Core {
             Known know = Make(boxes: boxes);
             var mind = new StubMind { Seed = run * SEED_STEP };
             mind.Start(entry: (int)(run % 4u));
-            var guide = new Guide(known: know) { Mind = mind };
+            var guide = new Guide(known: know) { Mind = mind, BlockClimb = false };
             var fresh_ways = new Ways(tree: know.Map, joins: new Joins(tree: know.Map));
             var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
             var tops = new List<int>();
