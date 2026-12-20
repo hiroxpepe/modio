@@ -37,8 +37,17 @@ namespace Modio.Core.World {
         /// <summary>The most that a top square is over the floor of a place of the way to be under it (m).</summary>
         public const float WAY_OVER = 0.1f;
 
+        /// <summary>How many numbers a face of the way has (docs/modio_spec.md 13.46).</summary>
+        public const int FACE_NUMBERS = 6;
+
+        /// <summary>How far, in m, the start of a face of the way may be from the plane of its squares.</summary>
+        public const float FACE_NEAR = 0.6f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
+
+        /// <summary>No face: for the mark of a way that has none.</summary>
+        static readonly float[] NO_FACES = new float[0];
 
         /// <summary>The seen flags and the true tree.</summary>
         readonly Known _know;
@@ -78,6 +87,9 @@ namespace Modio.Core.World {
         /// <summary>How many squares there are.</summary>
         public int Count { get; private set; }
 
+        /// <summary>How many of the squares that were marked last are sides.</summary>
+        public int WaySides { get; private set; }
+
         /// <summary>The corners of the squares: 12 numbers for each square.</summary>
         public float[] Corners { get; }
 
@@ -102,22 +114,41 @@ namespace Modio.Core.World {
         /// the mark off every other square; gives how many are marked. A side square is never marked. No memory is taken.
         /// </summary>
         public int MarkWay(float[] places, int count) {
+            return MarkWay(places: places, count: count, faces: NO_FACES, face_count: 0);
+        }
+
+        /// <summary>
+        /// As the other MarkWay, and a side square is marked too when it is on a face of the way (6 numbers for each face, as WayFaces of
+        /// the guide gives them: the stand of the start, the stand of the end, the lower height and the higher height); docs/modio_spec.md
+        /// 13.46. No memory is taken.
+        /// </summary>
+        public int MarkWay(float[] places, int count, float[] faces, int face_count) {
             int marked = 0;
+            WaySides = 0;
             for (int square = 0; square < Count; square++) {
                 int first = square * NUMBERS;
                 float low_x = Corners[first], height = Corners[first + 1], low_z = Corners[first + 2];
                 float high_x = Corners[first + 6], high_z = Corners[first + 8];
                 bool on = false;
+                bool side = false;
                 if (Corners[first + 7] == height && high_x > low_x && high_z > low_z) {
                     float pad = MARGIN * (high_x - low_x) / (1f - (2f * MARGIN));
                     for (int place = 0; place < count && !on; place++) {
                         float x = places[place * 3], y = places[(place * 3) + 1], z = places[(place * 3) + 2];
                         on = x >= low_x - pad && x <= high_x + pad && z >= low_z - pad && z <= high_z + pad && height - y >= 0f && height - y <= WAY_OVER;
                     }
+                } else {
+                    for (int face = 0; face < face_count && !on; face++) {
+                        on = onFace(square: square, faces: faces, at: face * FACE_NUMBERS);
+                    }
+                    side = on;
                 }
                 _on_way[square] = on;
                 if (on) {
                     marked++;
+                    if (side) {
+                        WaySides++;
+                    }
                 }
             }
             return marked;
@@ -195,6 +226,30 @@ namespace Modio.Core.World {
                 corner(at: at, n: 2, x: end, y: y1, z: stand);
                 corner(at: at, n: 3, x: start, y: y1, z: stand);
             }
+        }
+
+        // True when the side square is on the face (6 numbers at 'at' in the faces): its plane is between the two stands and not far from the
+        // start, the line of the stands meets the plane inside the square, and the heights of the square are inside the heights of the face.
+        bool onFace(int square, float[] faces, int at) {
+            int first = square * NUMBERS;
+            float from_x = faces[at], from_z = faces[at + 1], to_x = faces[at + 2], to_z = faces[at + 3];
+            float low = faces[at + 4], high = faces[at + 5];
+            float low_y = Corners[first + 1], high_y = Corners[first + 7];
+            if (high_y <= low || low_y >= high) {
+                return false;
+            }
+            bool of_x = Corners[first] == Corners[first + 6];
+            float plane = of_x ? Corners[first] : Corners[first + 2];
+            float start = of_x ? from_x : from_z, end = of_x ? to_x : to_z;
+            float other_start = of_x ? from_z : from_x, other_end = of_x ? to_z : to_x;
+            float low_along = of_x ? Corners[first + 2] : Corners[first];
+            float high_along = of_x ? Corners[first + 5] : Corners[first + 3];
+            if (((start - plane) * (end - plane)) > 0f || end == start || System.Math.Abs(start - plane) > FACE_NEAR) {
+                return false;
+            }
+            float meet = other_start + ((other_end - other_start) * (plane - start) / (end - start));
+            float pad = MARGIN * (high_along - low_along) / (1f - (2f * MARGIN));
+            return meet >= low_along - pad && meet <= high_along + pad;
         }
 
         // Takes the next square and says if it is in view; gives -1 and sets Full when there is no room.

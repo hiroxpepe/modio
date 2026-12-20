@@ -55,6 +55,9 @@ namespace Modio.Runtime {
         /// <summary>The most places of the way that the debug view marks.</summary>
         const int WAY_PLACES = 512;
 
+        /// <summary>The most faces of the way that are marked (docs/modio_spec.md 13.46).</summary>
+        const int WAY_FACES = 64;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -126,6 +129,9 @@ namespace Modio.Runtime {
         /// <summary>The places of the way for the debug view: 3 numbers for each, made once.</summary>
         readonly float[] _way_places = new float[WAY_PLACES * 3];
 
+        /// <summary>The faces of the way for the debug view: 6 numbers for each, made once (docs/modio_spec.md 13.46).</summary>
+        readonly float[] _way_faces = new float[WAY_FACES * Panels.FACE_NUMBERS];
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
@@ -158,7 +164,8 @@ namespace Modio.Runtime {
             if (_world == null || _guide == null) {
                 return;
             }
-            _world.Panels.MarkWay(places: _way_places, count: _guide.WayPlaces(into: _way_places));
+            int places = _guide.WayPlaces(into: _way_places);
+            _world.Panels.MarkWay(places: _way_places, count: places, faces: _way_faces, face_count: _guide.WayFaces(into: _way_faces));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

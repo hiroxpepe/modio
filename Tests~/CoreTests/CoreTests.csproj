@@ -207,6 +207,7 @@
     <Compile Include="GuideMindTests.cs" />
     <Compile Include="TopsNearTests.cs" />
     <Compile Include="ForwardTests.cs" />
+    <Compile Include="WayFacesTests.cs" />
     <Compile Include="TopsPickTests.cs" />
     <Compile Include="TreeSmallTopTests.cs" />
     <Compile Include="PanelsTests.cs" />

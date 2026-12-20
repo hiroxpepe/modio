@@ -265,7 +265,7 @@ namespace Modio.Tests.Core {
         // private static Methods [verb]
 
         /// <summary>Marks every leaf of the true tree as seen.</summary>
-        static void markEverything(Known know) {
+        internal static void markEverything(Known know) {
             Tree tree = know.Truth;
             var scan = new int[Tree.LEAVES_IN_ROOT];
             for (int across = tree.FirstAcross; across < tree.FirstAcross + tree.RootsAcross; across++) {
@@ -281,7 +281,7 @@ namespace Modio.Tests.Core {
         }
 
         /// <summary>The least and the most of a square: low x, low y, low z, high x, high y, high z.</summary>
-        static float[] Bounds(Panels panels, int square) {
+        internal static float[] Bounds(Panels panels, int square) {
             var box = new[] { float.MaxValue, float.MaxValue, float.MaxValue, float.MinValue, float.MinValue, float.MinValue };
             for (int corner = 0; corner < 4; corner++) {
                 for (int axis = 0; axis < 3; axis++) {
@@ -316,7 +316,7 @@ namespace Modio.Tests.Core {
         }
 
         /// <summary>Makes the true tree over the boxes and the known tree with none, over the same range of roots.</summary>
-        static Known Make(float[,] boxes) {
+        internal static Known Make(float[,] boxes) {
             float low_across = float.MaxValue, low_up = float.MaxValue, low_ahead = float.MaxValue;
             float high_across = float.MinValue, high_up = float.MinValue, high_ahead = float.MinValue;
             for (int at = 0; at < boxes.GetLength(0); at++) {

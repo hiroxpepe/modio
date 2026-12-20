@@ -4906,3 +4906,50 @@ This is the spec of TASK-145. The master: do not jump over a block that is on th
 | 7 | The same, with the far floor 0.5 m higher | The jump over the gap is still a step (there is no ground before the higher floor) |
 
 7 tests in `BlockJumpTests.cs`. The block on the way, the ground before it, and the most rise were each taken out once, and a test failed each time. Not seen: the runs on the PC with this change.
+
+### 13.46 The costs of the ways are the times of the body, and the faces of the way are orange (2026-12-20)
+
+This is the spec of TASK-146. The master: a block of 1 m or less on the path is climbed and not walked round, and a side face that is orange is a place the NPC goes to. A check of the first spec found that a side face as a stop is used only when Home is known and the mind wants a top (Guide, Tops.Trip), and that it does not change the ways to Home and to the edges, where the blocks are walked round and not climbed. So the cause is in the costs of the search, and this change is for all the ways: the costs are the times that the body takes, and the way that goes over a face is shown in orange.
+
+#### 13.46.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The order | First the times are measured (row 2), then the costs are set to them (row 3), then the faces are shown (rows 4 and 5). No cost is set before the measure. |
+| 2 | The measure | From the move logs of the runs: the seconds of each climb (the stretches of W16) with its rise, the seconds of each run (W13) with its length, and the seconds of a turn. The numbers go in 13.46.3 with the names of the logs. A number that is not measured is written as not measured. |
+| 3 | The costs | `CLIMB_LEAD`, `CLIMB_SPEED`, `RUN_COST` and the cost of a turn in `Ways` and `Search` are set to the measured times. A cost that the measure does not support is left as it is, and the reason is written in 13.46.3. |
+| 4 | `Guide.WayFaces(into)` | Puts 6 numbers for each `Climb` or `Drop` step of the way that is taken: the stand point of the start (across, ahead), the stand point of the end (across, ahead), the lower height and the higher height. It gives how many faces, and 0 before a way. The array is made once, and no memory is taken. With more faces than room, the last ones are kept. |
+| 5 | `Panels.MarkWay(places, count, faces, face_count)` | The top squares are marked as in 13.36. A side square that is seen is marked when its plane is between the two stand points of a face and no more than 0.6 m from the start point, the line from the start point to the end point meets the plane inside the length of the square (with its margin), and its height is over the lower height and under the higher height of the face. A face that is not seen has no square and no mark. `Panels.WaySides` gives how many marked squares are sides. `UnseenTint` draws them in the orange of 13.36, and `CellWalkEdge.RefreshWay` gives the faces. |
+| 6 | Not changed | The jumps (13.45), the forward rule (13.40), the rejection counts (13.42) and the tops (13.38): there is no stop on a face. |
+| 7 | The counts | The climbs in a run (now 0) and the side squares that are orange (now 0). The aim is 3 climbs or more in each of 3 runs of Level_1. |
+| 8 | Not seen | The PC runs after the costs are set; the time of a run with the new costs (more climbs can make a run longer); the climb of the body from a run at speed, which is not checked here. If the measure shows that the way round the same place costs more than the climb now, the cause is not in the costs: the work stops and the finding is reported. |
+
+#### 13.46.2 The tests
+
+This change has rows 4 and 5 of 13.46.1 (the faces and the orange). The tests of the costs (rows 1 to 3 of 13.46.1) are not written: the costs are not changed (13.46.3). The new tests are in `Tests~/CoreTests/WayFacesTests.cs`.
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | `WayFaces` after a way over a wall of 1 m | At least 1 face, with the lower height 1 and the higher height 2, the start before the wall and the end on it |
+| 2 | `WayFaces` after a way of runs only, before a way, and with room for no face | 0 |
+| 3 | `WayFaces` called 100 times | No memory is taken |
+| 4 | `MarkWay` with a face across the block | Only the squares of the face are marked, and `WaySides` is their number |
+| 5 | `MarkWay` with a face ahead of the block | Only the squares of that face are marked |
+| 6 | `MarkWay` with the heights over the block, or a start 2 m from the plane | 0 marked |
+| 7 | `MarkWay` with both stands past the plane, or a line that meets the plane beside the block | 0 marked |
+| 8 | `MarkWay` with no face | A side square is never marked, as in 13.36 |
+| 9 | A new mark takes the old ones off, side squares too, and marking 100 times takes no memory | 0 marked, 0 bytes |
+
+#### 13.46.3 The measure
+
+Read from the move logs of the PoC of 13.44 (the commit `ea7bfc8`; the runs of 39.6, 37.1 and 22.6 seconds). The seconds are the lines of the code W16 times the mean seconds of a line, so they are not exact.
+
+| No. | Log | Climbs (W16) | Seconds of the run (W13) |
+| --- | --- | --- | --- |
+| 1 | 095426 | 3: 0.79, 1.12 and 1.91 seconds | 9.8 |
+| 2 | 095517 | 0 | 9.1 |
+| 3 | 095606 | 0 | 5.2 |
+
+1. The rises of the first two climbs are about 0.25 m and 1.0 m (the height of the body in the line before and after each). The formula of 13.44 gives 0.37 and 0.87 seconds for them, and the log gives 0.79 and 1.12 seconds: the climb takes longer than its cost. The third climb (1.91 seconds, about 0.9 m) comes after a jump and is not a clean measure.
+2. So the costs are not lower than the times of the body, and a way that goes round a block costs less than the climb. The costs are not changed by this change: to make the NPC climb a block that it can go round, a cost that is lower than the time is needed, and that is a decision of the master (it is a wish and not a time).
+3. Not measured: the seconds of a run for each 1 m, and the seconds of a turn.

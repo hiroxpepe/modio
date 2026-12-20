@@ -60,6 +60,9 @@ namespace Modio.Core.Mind {
         /// <summary>The place in the way that is next, and the leaf the step that is walked goes to.</summary>
         int _at, _want = Tree.NO_LEAF;
 
+        /// <summary>The leaf the body was on when the way that is taken was planned.</summary>
+        int _way_from = Tree.NO_LEAF;
+
         bool _have_way, _walking, _touching, _waited;
         CellMove _step_move;
         double _step_time;
@@ -192,6 +195,49 @@ namespace Modio.Core.Mind {
                 into[count * 3] = x;
                 into[(count * 3) + 1] = _tree.LowUp(leaf: leaf);
                 into[(count * 3) + 2] = z;
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// Puts 6 numbers for each Climb or Drop step of the way that was taken last: the stand of the start (across, ahead), the stand of
+        /// the end (across, ahead), the lower height and the higher height; gives how many faces (docs/modio_spec.md 13.46). No memory is taken.
+        /// </summary>
+        public int WayFaces(float[] into) {
+            if (!_have_way) {
+                return 0;
+            }
+            int faces = 0;
+            for (int n = 0; n < _way.Count; n++) {
+                if (_way[n].Move == CellMove.Climb || _way[n].Move == CellMove.Drop) {
+                    faces++;
+                }
+            }
+            int skip = faces - (into.Length / Panels.FACE_NUMBERS);
+            int count = 0;
+            for (int n = 0; n < _way.Count; n++) {
+                CellMove move = _way[n].Move;
+                if (move != CellMove.Climb && move != CellMove.Drop) {
+                    continue;
+                }
+                if (skip > 0) {
+                    skip--;
+                    continue;
+                }
+                int start = n == 0 ? _way_from : _way[n - 1].Leaf;
+                int end = _way[n].Leaf;
+                if (start == Tree.NO_LEAF || !_tree.Stand(leaf: start, x: out float from_x, z: out float from_z) || !_tree.Stand(leaf: end, x: out float to_x, z: out float to_z)) {
+                    continue;
+                }
+                float low = _tree.LowUp(leaf: start), high = _tree.LowUp(leaf: end);
+                int at = count * Panels.FACE_NUMBERS;
+                into[at] = from_x;
+                into[at + 1] = from_z;
+                into[at + 2] = to_x;
+                into[at + 3] = to_z;
+                into[at + 4] = low < high ? low : high;
+                into[at + 5] = low < high ? high : low;
                 count++;
             }
             return count;
@@ -358,6 +404,7 @@ namespace Modio.Core.Mind {
                 }
                 _waited = false;
                 _have_way = true;
+                _way_from = leaf;
                 _at = 0;
                 if (_way.Count == 0 && to_edge) {
                     _trail.Done.Set(leaf: _edges.SeekLeaf);
