@@ -28,8 +28,20 @@ namespace Modio.Core.Mind {
         /// <summary>How near the top the feet must be for the climb to be done, in m.</summary>
         public const float ROOM = 0.1f;
 
-        /// <summary>How long a climb may take, in seconds.</summary>
-        public const double TIME = 4.0;
+        /// <summary>How long all the tries of a climb may take together, in seconds.</summary>
+        public const double TIME = 8.0;
+
+        /// <summary>How long one try at the face may take, how long it may go with no rise, and the rise that shows the body goes up, in seconds and m (13.50).</summary>
+        public const double TRY = 2.0, STALL = 1.0;
+        public const float RISE_LEAST = 0.1f;
+
+        /// <summary>How far the body goes back after a try that failed, how long that may take, and how many times it goes back (13.50).</summary>
+        public const float BACK = 0.5f;
+        public const double BACK_TIME = 1.0;
+        public const int RETRIES = 2;
+
+        /// <summary>How far under the feet of the start the body may be before the climb ends: it has fallen (13.50), in m.</summary>
+        public const float FALL = 0.5f;
 
         /// <summary>How long it waits after a climb that did not end, in seconds.</summary>
         public const double PAUSE = 2.0;
@@ -49,6 +61,12 @@ namespace Modio.Core.Mind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
+        /// <summary>The phases: none, on the way to the place of the shift, at the face, and going back.</summary>
+        const int OFF = 0, GO = 1, HIT = 2, BACKING = 3;
+
+        /// <summary>How far past the face the middle of the block is looked at, in m (13.50).</summary>
+        const float SIDE_IN = 0.1f;
+
         /// <summary>The ways of the body, for the look ahead.</summary>
         readonly Ways _ways;
 
@@ -56,9 +74,15 @@ namespace Modio.Core.Mind {
         float _aim, _top;
         double _begun, _rest_until;
 
-        /// <summary>The place of the shift that is gone to, and whether the body is on the way to it.</summary>
-        float _to_x, _to_z;
-        bool _going;
+        /// <summary>The place of the shift that is gone to, the place where the going back began, and the feet at the start and at the try.</summary>
+        float _to_x, _to_z, _back_x, _back_z, _start_feet, _try_feet;
+
+        /// <summary>The phase, the time of the start of all the tries, the time of the try and the time of the going back.</summary>
+        int _phase;
+        double _first, _back_begun;
+
+        /// <summary>How many times the body went back.</summary>
+        int _retries;
 
         /// <summary>The calls since the last look.</summary>
         int _calls;
@@ -75,7 +99,7 @@ namespace Modio.Core.Mind {
         // public Properties [noun, adjective]
 
         /// <summary>True while a climb is made.</summary>
-        public bool On { get; private set; }
+        public bool On => _phase != OFF;
 
         /// <summary>The height of the top that is climbed to (0 when no climb is made).</summary>
         public float Top => On ? _top : 0f;
@@ -83,7 +107,7 @@ namespace Modio.Core.Mind {
         /// <summary>How many climbs were done.</summary>
         public int Climbs { get; private set; }
 
-        /// <summary>How many climbs did not end in 4 seconds.</summary>
+        /// <summary>How many climbs were given up.</summary>
         public int Failures { get; private set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -96,33 +120,45 @@ namespace Modio.Core.Mind {
         public bool Next(float x, float y, float z, float heading, bool grounded, double time, bool seek, out WalkButtons held) {
             held = WalkButtons.None;
             float feet = y - Guide.FEET;
-            if (On) {
-                if (!_going && feet >= _top - ROOM) {
-                    On = false;
-                    Climbs++;
-                    return false;
-                }
-                if (time - _begun > TIME) {
-                    On = false;
-                    _going = false;
-                    Failures++;
-                    _rest_until = time + PAUSE;
-                    return false;
-                }
-            } else {
+            if (_phase == OFF) {
                 if (!grounded || time < _rest_until || !begin(x: x, z: z, heading: heading, feet: feet, time: time, seek: seek)) {
                     return false;
                 }
+            } else {
+                if (_phase == HIT && feet >= _top - ROOM) {
+                    _phase = OFF;
+                    Climbs++;
+                    return false;
+                }
+                if (time - _first > TIME || feet < _start_feet - FALL) {
+                    return giveUp(time: time);
+                }
             }
-            if (_going) {
+            if (_phase == GO) {
                 if (Flat.Distance(from_x: x, from_z: z, to_x: _to_x, to_z: _to_z) < THERE) {
-                    _going = false;
-                    _begun = time;
+                    startTry(feet: feet, time: time);
                 } else {
                     float turn_to = Flat.Turn(from: heading, to: Flat.Bearing(from_x: x, from_z: z, to_x: _to_x, to_z: _to_z));
                     held = System.Math.Abs(turn_to) > STEER ? (turn_to > 0f ? WalkButtons.Right : WalkButtons.Left) : WalkButtons.Run;
                     return true;
                 }
+            }
+            if (_phase == HIT && (time - _begun > TRY || (time - _begun > STALL && feet < _try_feet + RISE_LEAST))) {
+                if (_retries >= RETRIES) {
+                    return giveUp(time: time);
+                }
+                _retries++;
+                _phase = BACKING;
+                _back_x = x;
+                _back_z = z;
+                _back_begun = time;
+            }
+            if (_phase == BACKING) {
+                if (Flat.Distance(from_x: x, from_z: z, to_x: _back_x, to_z: _back_z) < BACK && time - _back_begun <= BACK_TIME) {
+                    held = WalkButtons.Down;
+                    return true;
+                }
+                startTry(feet: feet, time: time);
             }
             float turn = Flat.Turn(from: heading, to: _aim);
             held = System.Math.Abs(turn) > STEER ? (turn > 0f ? WalkButtons.Right : WalkButtons.Left) : WalkButtons.Run | WalkButtons.Up;
@@ -141,15 +177,15 @@ namespace Modio.Core.Mind {
                 if (!_ways.BlockAhead(x: x, z: z, heading: heading, length: AHEAD, feet: feet, top: out float top, face: out _)) {
                     return false;
                 }
-                start(aim: heading, top: top, time: time);
-                _going = false;
+                start(aim: heading, top: top, feet: feet, time: time);
+                startTry(feet: feet, time: time);
                 return true;
             }
             _calls++;
             if (_calls % LOOK_EVERY != 1) {
                 return false;
             }
-            float best = float.MaxValue, best_aim = 0f, best_top = 0f, best_x = 0f, best_z = 0f;
+            float best = float.MaxValue, best_aim = 0f, best_top = 0f, best_x = 0f, best_z = 0f, best_face = 0f, best_across = 0f, best_ahead = 0f;
             for (int axis = 0; axis < 360; axis += 90) {
                 float off = System.Math.Abs(Flat.Turn(from: heading, to: axis));
                 if (off > FAN) {
@@ -169,25 +205,53 @@ namespace Modio.Core.Mind {
                         best_top = top;
                         best_x = from_x;
                         best_z = from_z;
+                        best_face = face;
+                        best_across = across;
+                        best_ahead = ahead;
                     }
                 }
             }
             if (best == float.MaxValue) {
                 return false;
             }
-            start(aim: best_aim, top: best_top, time: time);
+            if (_ways.BlockSide(x: best_x, z: best_z, heading: best_aim, at: best_face + SIDE_IN, feet: feet, middle: out float middle)) {
+                best_x += best_across * middle;
+                best_z += best_ahead * middle;
+            }
+            start(aim: best_aim, top: best_top, feet: feet, time: time);
             _to_x = best_x;
             _to_z = best_z;
-            _going = Flat.Distance(from_x: x, from_z: z, to_x: best_x, to_z: best_z) > SHIFT_LEAST;
+            if (Flat.Distance(from_x: x, from_z: z, to_x: best_x, to_z: best_z) > SHIFT_LEAST) {
+                _phase = GO;
+            } else {
+                startTry(feet: feet, time: time);
+            }
             return true;
         }
 
         /// <summary>Starts a climb at the aim and the top given.</summary>
-        void start(float aim, float top, double time) {
-            On = true;
+        void start(float aim, float top, float feet, double time) {
+            _phase = GO;
             _aim = aim;
             _top = top;
+            _first = time;
+            _start_feet = feet;
+            _retries = 0;
+        }
+
+        /// <summary>Starts a try at the face.</summary>
+        void startTry(float feet, double time) {
+            _phase = HIT;
             _begun = time;
+            _try_feet = feet;
+        }
+
+        /// <summary>Ends the climb as one that was given up: a failure, and the pause. Gives false.</summary>
+        bool giveUp(double time) {
+            _phase = OFF;
+            Failures++;
+            _rest_until = time + PAUSE;
+            return false;
         }
     }
 }

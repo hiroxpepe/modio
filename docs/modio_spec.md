@@ -5060,3 +5060,40 @@ This is the spec of TASK-149. The master: while Home is not known the body goes 
 The tests are in `Tests~/CoreTests/ClimberTests.cs`.
 
 Changes of the code that make a test fail: a fan of 300 degrees (a block behind is climbed), no shift (a block aside is not found), the guide that gives `seek` false, B and up on the way to the place of the shift, and a place that is never reached. The tests of the search on the desk level that wants a top (`GuideMindTests`) put `BlockClimb` off, as in 13.48 rule 8. The whole set is 1319 passed, 3 skipped, 52 seconds.
+
+### 13.50 The middle of a block, the try again with a step back, and the fall (2026-12-20)
+
+This is the spec of TASK-150. The PoC of 13.49 (3 runs of level 1: 50.0 s over, 31.6 s fell, 14.5 s fell) read from the log: of 17 climbs (`G12`) only 4 rose (and 9 went 4 s with no rise at all), and 2 falls were in a climb. The master: a block is climbed only when the body is straight on the middle of its face; the side of a floor need not be the middle; when a try fails the body goes back one step with the button back, with no turn, and tries again.
+
+#### 13.50.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | `Ways.BlockSide` | For the face that `BlockAhead` met, it looks across the face from a point 0.1 m past it, every 0.125 m up to 1.25 m each side, while the column is solid. True with the middle of that run (across the line, right is positive) when the run is 1 m wide or less: a block (1 m or 0.5 m). False when it is wider: the side of a floor. |
+| 2 | The place to stand | With `seek` on, the part stands at the middle of a block: the place of the shift is moved across by that middle, so the body is straight on the middle of the face (the turn to the head-on direction is as 13.49). For the side of a floor there is no move: the body faces it where it is. |
+| 3 | A try | A try is the phase at the face (B and up). It is over when the feet are within 0.1 m of the top (done), or after `TRY` (2 s), or after `STALL` (1 s) with the feet less than `RISE_LEAST` (0.1 m) over the feet at the start of the try. |
+| 4 | Back | When a try is over and the body has gone back less than `RETRIES` (2) times, it goes back: the button `Down` alone (no turn button, no B), until it is `BACK` (0.5 m) from where the going back began, or after `BACK_TIME` (1 s). Then a new try begins (the turn to the face if the heading is more than 8 degrees off, if not B and up). |
+| 5 | Give up | When a try is over and the body has gone back 2 times, or all the tries take more than `TIME` (8 s): the climb is given up, `Failures` is counted and the pause of 2 s begins (it was 4 s for one climb in 13.48). |
+| 6 | The fall | When the feet are more than `FALL` (0.5 m) under the feet at the start, the climb is given up (rule 5). |
+| 7 | The rule for `seek` false | The tries, the going back and the fall (rules 3 to 6) are the same for the line of 13.48. The middle (rules 1 and 2) is only with `seek` on. |
+| 8 | Not changed | The search, the costs, the guide, the log code `G12`. |
+| 9 | Not seen | The PC runs, and whether `Down` alone makes the real body walk back. The edge of a floor in the walk to the place of the shift (no check of floor there). The face of a block that is not 1 m or 0.5 m. How wide the face is, is read at the height of the feet, with a look every 0.125 m, so the middle is right to about 0.06 m. |
+
+#### 13.50.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | `BlockSide` for a block of 1 m and one of 0.5 m | True, and the middle across the line |
+| 2 | `BlockSide` for a face 3 m wide | False |
+| 3 | `seek` on, a face 3 m wide, the body off its middle | Faces it where it is: B and up |
+| 4 | `seek` on, a block of 1 m, the body 0.3 m off its middle | Goes to the middle first (turn button) |
+| 5 | `seek` on, a block of 0.5 m aside | Goes to its middle, and turns to the face there |
+| 6 | A try with no rise for 1 s | `Down` alone, no turn, until 0.5 m back, then it turns to the face again |
+| 7 | A try that rises slowly | Goes on until 2 s, then goes back |
+| 8 | Two times back and a third failed try | Gives up, `Failures` is 1, and the pause |
+| 9 | The feet 0.6 m under the start | Ends as a failure |
+| 10 | The changed tests of 13.48 and 13.49 | The limit of all the tries is 8 s (it was 4 s); the body that goes to the place of a 1 m block arrives at its middle |
+
+The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+
+Changes of the code that make a test fail: no limit for a try with no rise, no going back, going back with B held, no check of the fall, a middle that is always 0, a wide face taken as a block, no limit of 2 s for a try, and a going back of 0 m. The whole set is 1328 passed, 3 skipped, 50 seconds.

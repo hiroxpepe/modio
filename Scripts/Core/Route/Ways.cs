@@ -36,6 +36,9 @@ namespace Modio.Core.Route {
         /// <summary>The pitch of the columns that landings are looked for in, and the pitch of the walk along a line, in m (docs/modio_spec.md 13.25).</summary>
         const float COLUMN = 0.5f, LINE_STEP = 0.25f;
 
+        /// <summary>The step of the look across the face of a block, how far it goes each side, and the widest face that is a block (13.50).</summary>
+        const float SIDE_STEP = 0.125f, SIDE_MOST = 1.25f, BLOCK_WIDE = 1f;
+
         /// <summary>The pitch of the points of the flight that are tested, in m, the rise under which two floors are of one height, and the holds of b that are taken as one.</summary>
         const float FLIGHT_STEP = 0.0625f, SAME_HEIGHT = 0.25f, SAME_HOLD = 0.001f;
 
@@ -717,6 +720,40 @@ namespace Modio.Core.Route {
             int leaf = blockTop(from_x: x, from_z: z, across: (float)System.Math.Sin(turn), ahead: (float)System.Math.Cos(turn), length: length, feet: feet, whole: true, face: out face);
             top = leaf == Tree.NO_LEAF ? 0f : _tree.LowUp(leaf: leaf);
             return leaf != Tree.NO_LEAF;
+        }
+
+        /// <summary>
+        /// The middle of the face of the block that is met along the heading from the place (13.50), across the line, in m (right is positive,
+        /// as the heading turns right): true when the face is a block, 1 m wide or less; false for a wider face, which is a side of a floor, and
+        /// when there is no solid column at the distance given (a little past the face).
+        /// </summary>
+        public bool BlockSide(float x, float z, float heading, float at, float feet, out float middle) {
+            middle = 0f;
+            double turn = heading * (System.Math.PI / 180.0);
+            float ahead = (float)System.Math.Cos(turn), across = (float)System.Math.Sin(turn);
+            float side_x = ahead, side_z = -across;
+            float cx = x + (across * at), cz = z + (ahead * at);
+            if (!solidAt(x: cx, z: cz, feet: feet)) {
+                return false;
+            }
+            float low = 0f, high = 0f;
+            for (float t = SIDE_STEP; t <= SIDE_MOST && solidAt(x: cx + (side_x * t), z: cz + (side_z * t), feet: feet); t += SIDE_STEP) {
+                high = t;
+            }
+            for (float t = SIDE_STEP; t <= SIDE_MOST && solidAt(x: cx - (side_x * t), z: cz - (side_z * t), feet: feet); t += SIDE_STEP) {
+                low = -t;
+            }
+            if (high - low > BLOCK_WIDE + (SIDE_STEP / 2f)) {
+                return false;
+            }
+            middle = (high + low) / 2f;
+            return true;
+        }
+
+        /// <summary>True when the column at the place has solid at the height of the feet.</summary>
+        bool solidAt(float x, float z, float feet) {
+            int here = _tree.Find(x: x, y: feet + LEVEL, z: z);
+            return here != Tree.NO_LEAF && _tree.Solid(leaf: here);
         }
 
         /// <summary>The floor leaf on the top of a block that the line meets and that the body can climb (13.45), or none; face is how far along the line the block is; whole says that the floor must be all the way to it.</summary>
