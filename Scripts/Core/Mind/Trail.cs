@@ -63,6 +63,9 @@ namespace Modio.Core.Mind {
         /// <summary>The leaves that the body has stood in.</summary>
         public Marks Stood { get; }
 
+        /// <summary>The keys of the tops that the body has stood on (docs/modio_spec.md 13.41).</summary>
+        public TopSet StoodTops { get; } = new TopSet();
+
         /// <summary>The leaves that are left out because no way was found to them.</summary>
         public Marks Blocked { get; }
 

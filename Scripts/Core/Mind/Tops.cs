@@ -216,7 +216,7 @@ namespace Modio.Core.Mind {
                     return false;
                 }
                 int key = tree.TopKey(leaf: leaf);
-                if (key == _key) {
+                if (key == _key || trail.StoodTops.Has(key: key)) {
                     return false;
                 }
                 for (int at = 0; at < _taken_count; at++) {

@@ -143,7 +143,7 @@ change in as a commit.
 + [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, steps 1 and 2 and the cut of the tree made on the desk, not yet seen on the PC)
 + [ ] TASK-138 [PHASE-06]: Find why the new jumps from small floors to small low blocks do not land (13.38.12)
 + [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests; the repair with WatchRun is not yet seen on the PC)
-+ [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13)
++ [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13; spec 13.41, made with tests, not yet seen on the PC)
 + [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests, not yet seen on the PC)
 + [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
 

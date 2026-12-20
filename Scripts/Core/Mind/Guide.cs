@@ -163,6 +163,9 @@ namespace Modio.Core.Mind {
         /// <summary>True when Home is known and no way to it is found (docs/modio_spec.md 13.40.11).</summary>
         public bool NoHomeWay => _trail.NoHomeWay;
 
+        /// <summary>The keys of the tops that the body has stood on (docs/modio_spec.md 13.41).</summary>
+        public TopSet StoodTops => _trail.StoodTops;
+
         /// <summary>The way of the habit for the look round.</summary>
         public int LookWay => _use.LookWay;
 
@@ -281,6 +284,7 @@ namespace Modio.Core.Mind {
                 return because(code: WHY_NO_FLOOR, value: y - FEET, held: held);
             }
             _trail.Stood.Set(leaf: leaf);
+            _trail.StoodTops.Set(key: _tree.TopKey(leaf: leaf));
             _search.Kept.Warm(leaf: leaf, most: THINK);
             if (_search.Kept.Waiting > 0) {
                 Thinking = true;

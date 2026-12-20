@@ -4699,3 +4699,76 @@ C1 is Home seen, C2 is the place of the goal against the highest ahead place of 
 | 2 | The change | `Trail.NoHomeWay` is set by `Guide` when the search for a way to Home fails, and dropped when it is found. `Trail.ForwardOn` is true when forward is kept and Home is not known, or Home is known with no way to it. `Edges` and `Tops` use `ForwardOn`. |
 | 3 | The tests | 4 new tests of `ForwardTests` (edge, top, flag set and dropped, a way found later); 5 changes of the code each made tests fail. |
 | 4 | Not seen | The runs on the PC with this change; that Home was known at the time of the go back (read from the code and the goals, not from a line of the log). |
+
+### 13.41 The memory of the tops that were stood on (2026-12-20)
+
+This is the spec of TASK-139 (the facts are in 13.38.13). On the PC the run of `Level_1` that was cut at 50 s (`modio_move_20261220_081855.log`) took the same targets again and again: the target (0.875, 12.375) at 12 s, 23 s and 43 s, and a target near (3.5, 9.5) at 16 s, 22 s and 26 s, with the body between ahead 3.6 m and 16 m. The memory of the stand (`Trail.Stood`) marks a leaf, and a top has many leaves.
+
+#### 13.41.1 Words
+
+| No. | Word | Meaning |
+| --- | --- | --- |
+| 1 | Top key | The number that `Tree.TopKey` gives for the top that a floor leaf is on (13.27); 0 when the leaf is on no top. |
+| 2 | Kept tops | The top keys of the places that the body has stood on in the run, in `Trail.StoodTops`. |
+| 3 | Stop | A leaf that `Tops` takes as a goal (a place to climb or jump to). |
+
+#### 13.41.2 The rules
+
+| No. | Rule |
+| --- | --- |
+| 1 | At each call of the guide with the body on a floor leaf, the top key of that leaf is kept. A key of 0 is not kept. |
+| 2 | A leaf whose top key is kept is not a stop, whatever leaf of that top it is. |
+| 3 | The kept tops hold 64 keys at most. When they are full, the keys that are kept stay and a new key is not kept. |
+| 4 | A key is kept once; keeping it again changes nothing. |
+| 5 | The kept tops live with the `Trail`, so they start empty in each run and are not cleared in a run. |
+| 6 | `Stood`, `Done`, `Looked` and `Blocked` (the marks of leaves) are not changed. |
+| 7 | The rule is for the tops in the NPC part only; the buttons of a human and the tool runs are not changed. |
+| 8 | No garbage after the start: the keys are in a fixed array. |
+
+#### 13.41.3 Decision table
+
+C1 is that the top key of the leaf is kept, C2 is that the leaf passes the other checks of `TopGoal.IsGoal` (a seen floor, not done, not blocked, near, forward rule of 13.40).
+
+| No. | C1 | C2 | Action |
+| --- | --- | --- | --- |
+| 1 | no | yes | The leaf is a stop, as it is today. |
+| 2 | yes | yes | The leaf is not a stop. |
+| 3 | no | no | The leaf is not a stop. |
+| 4 | yes | no | The leaf is not a stop. |
+
+#### 13.41.4 Edge cases
+
+| No. | Case | What is done |
+| --- | --- | --- |
+| 1 | The body stands on the floor of the start | Its top key is kept at the first call. That top was never a stop (it is the top of the body), so nothing changes. |
+| 2 | The body falls to a lower top and stands on it | The key of the lower top is kept; the lower top is not a stop again from another leaf. |
+| 3 | A top has the same height as the one the body is on | The key has the place of the box, so two tops of the same height give two keys. |
+| 4 | The body is in the air | No key is kept (the call returns before the stand, as for `Stood`). |
+| 5 | A leaf of a top with the key 0 | It is on no top, so it is not a stop already; nothing to keep. |
+| 6 | A level with more than 64 tops | The first 64 keys stay; the rest are not kept (the memory is less, as before this rule). The levels of the game have 22 boxes. |
+| 7 | A top that was stood on is the only way on | It is not a stop; the edge ways of `Edges` and the way to Home are not changed by this rule. Not seen on the PC. |
+
+#### 13.41.5 The parts of the code
+
+| No. | Part | Work |
+| --- | --- | --- |
+| 1 | `Scripts/Core/Mind/TopSet.cs` (new) | The fixed array of 64 keys: `Has`, `Set`, `Count`. |
+| 2 | `Trail.StoodTops` | A `TopSet`. |
+| 3 | `Guide.Next` | Keeps the key at the place where `Stood.Set` is called. `Guide.StoodTops` shows it. |
+| 4 | `Tops.TopGoal.IsGoal` | Leaves out a leaf whose key is kept. |
+
+#### 13.41.6 Checks
+
+| No. | Check |
+| --- | --- |
+| 1 | Tests first (`StoodTopsTests`): the set (keep, twice, 0, full), a top that was stood on is not found by `Tops.Find`, a top that was not stood on is, and the first call of the guide keeps one key and a second call at the same place keeps one. |
+| 2 | The whole set of the core is under 1 minute; the new tests are 100 ms or less each; `ZeroGarbageGuideTests` passes. |
+| 3 | After GREEN, changes of the code (no keep at the guide, no check in `IsGoal`, key 0 kept, full set takes new) each make a test fail. |
+| 4 | On the PC: 3 runs of `Level_1`, and the logs are read for the same target taken again (13.41.7). |
+
+#### 13.41.7 State (2026-12-20)
+
+| No. | Point | State |
+| --- | --- | --- |
+| 1 | Spec | Written (this section). The master said GO for the code. |
+| 2 | Not known | That this is the whole cause of the go backs on the PC. The route that goes back for a run up (13.40.3 row 5) is by design and is not changed. |
