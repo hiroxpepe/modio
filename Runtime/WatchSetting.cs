@@ -41,6 +41,9 @@ namespace Modio.Runtime {
         /// <summary>What the choices gave at the start of this play (nothing changes before the first play, and for a tool run).</summary>
         public static WatchPlan Run { get; private set; } = WatchPlan.None;
 
+        /// <summary>True when the watch run was ended by the tick of NPC play being taken off; the log tells it (13.39.11).</summary>
+        public static bool TickOff { get; set; }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
@@ -49,13 +52,21 @@ namespace Modio.Runtime {
         /// (docs/modio_spec.md 13.39.4). It is kept in <see cref="Run"/> until the next play.
         /// </summary>
         public static WatchPlan Decide(bool present) {
+            TickOff = false;
             Run = WatchPlan.Of(play: Play, log: Log, present: present);
             return Run;
         }
 
         /// <summary>The start of a play with no NPC part to put on (no body found): nothing is changed.</summary>
         public static void Clear() {
+            TickOff = false;
             Run = WatchPlan.None;
+        }
+
+        /// <summary>The folder of the repository of modio (found from the package of the code), or null when it is not found.</summary>
+        public static string? RepositoryFolder() {
+            UnityEditor.PackageManager.PackageInfo? package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(WatchSetting).Assembly);
+            return package != null && !string.IsNullOrEmpty(package.resolvedPath) ? package.resolvedPath : null;
         }
 
         /// <summary>
@@ -65,9 +76,11 @@ namespace Modio.Runtime {
         public static string LogFolder(string project_folder) {
             string folder = project_folder;
             if (Run.LogToRepository) {
-                UnityEditor.PackageManager.PackageInfo? package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(WatchSetting).Assembly);
-                if (package != null && !string.IsNullOrEmpty(package.resolvedPath)) {
-                    folder = System.IO.Path.Combine(package.resolvedPath, WatchPlan.Folder(clock: System.DateTime.Now.Ticks));
+                string? repository = RepositoryFolder();
+                if (repository != null) {
+                    folder = System.IO.Path.Combine(repository, WatchPlan.Folder(clock: System.DateTime.Now.Ticks));
+                } else {
+                    UnityEngine.Debug.LogWarning("[Modio Watch] The folder of the repository is not found; the log goes to the folder of the project.");
                 }
             }
             System.IO.Directory.CreateDirectory(folder);

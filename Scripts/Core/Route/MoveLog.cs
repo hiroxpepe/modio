@@ -85,6 +85,18 @@ namespace Modio.Core.Route {
         /// <summary>The boxes of the level, put in the head of the file; null when none.</summary>
         public MoveWorld? World { get; set; }
 
+        /// <summary>The name of the scene, for the head of the file (13.39.11); null when not set.</summary>
+        public string? Level { get; set; }
+
+        /// <summary>The word for the way the run ended (<c>RunWord</c>), for the head of the file; null when not set, and then the head has no end words.</summary>
+        public string? Result { get; set; }
+
+        /// <summary>The seconds of the run, for the head of the file.</summary>
+        public float Seconds { get; set; }
+
+        /// <summary>The falls of the run, for the head of the file.</summary>
+        public int Falls { get; set; }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -163,7 +175,13 @@ namespace Modio.Core.Route {
                 }
                 text.Append(_watched_role[at]);
             }
-            text.Append(" symbol=").Append(symbol ? "on" : "off").Append('\n');
+            text.Append(" symbol=").Append(symbol ? "on" : "off");
+            if (Result != null) {
+                text.Append(" level=").Append(Level ?? "none").Append(" result=").Append(Result).Append(" seconds=");
+                number(text: text, value: Seconds, places: 1);
+                text.Append(" falls=").Append(Falls);
+            }
+            text.Append('\n');
             if (boxes) {
                 text.Append("boxes ").Append(World!.Count);
                 for (int at = 0; at < World.Count; at++) {

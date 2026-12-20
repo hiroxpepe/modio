@@ -52,6 +52,34 @@ namespace Modio.Tests.Core {
             Assert.That(lines[lines.Length - 1], Is.EqualTo(""));
         }
 
+        [Test, Description("With the end words set, the head has them after the symbol, and the end line does not change (13.39.11)")]
+        public void ToText_WithTheEndWords_HasThemInTheHead() {
+            var log = new MoveLog();
+            log.Watch(npc: 1, role: 2);
+            log.Add(record: at(npc: 1, frame: 1));
+            log.Level = "Level_1";
+            log.Result = "clear";
+            log.Seconds = 57.34f;
+            log.Falls = 0;
+            string[] lines = log.ToText(symbol: true).Split('\n');
+            Assert.That(lines[0], Is.EqualTo("head records=1 total=1 ring=12000 npcs=1 roles=2 symbol=on level=Level_1 result=clear seconds=57.3 falls=0"));
+            Assert.That(lines[lines.Length - 2], Is.EqualTo("end records 1 lines 1"));
+        }
+
+        [TestCase(0f, "0.0")]
+        [TestCase(12.96f, "13.0")]
+        [TestCase(50.04f, "50.0")]
+        public void ToText_TheSecondsOfTheHead_HaveOnePlace(float seconds, string text) {
+            var log = new MoveLog { Level = "Level_2", Result = "over", Seconds = seconds, Falls = 3 };
+            Assert.That(log.ToText(symbol: false).Split('\n')[0], Does.EndWith("level=Level_2 result=over seconds=" + text + " falls=3"));
+        }
+
+        [Test, Description("A level that is not set is told as none, so the head always has the four words")]
+        public void ToText_WithNoLevel_SaysNone() {
+            var log = new MoveLog { Result = "stopped" };
+            Assert.That(log.ToText(symbol: false).Split('\n')[0], Does.EndWith("level=none result=stopped seconds=0.0 falls=0"));
+        }
+
         [Test, Description("The head says the symbol is on when the caller says so")]
         public void ToText_WithTheSymbol_SaysOn() {
             Assert.That(new MoveLog().ToText(symbol: true), Does.StartWith("head records=0 total=0 ring=12000 npcs=0 roles= symbol=on\n"));

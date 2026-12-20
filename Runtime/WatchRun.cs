@@ -50,6 +50,9 @@ namespace Modio.Runtime {
         /// <summary>True when the watch run is over.</summary>
         bool _over;
 
+        /// <summary>The time (the clock that time scale does not touch) when the clear was first seen; -1 before.</summary>
+        float _clear_at = -1f;
+
         /// <summary>The frames since the start.</summary>
         int _frame;
 
@@ -86,8 +89,16 @@ namespace Modio.Runtime {
             if (!ended && _frame % READ_EVERY == 0) {
                 play = WatchSetting.Play;
             }
-            if (WatchPlan.Over(ended: ended, play: play)) {
-                finish(ended: ended);
+            float waited = 0f;
+            if (ended) {
+                if (_clear_at < 0f) {
+                    _clear_at = Time.unscaledTime;
+                }
+                waited = Time.unscaledTime - _clear_at;
+            }
+            bool part_gone = _edge == null;
+            if (WatchPlan.Over(ended: ended, end: RunMark.End, play: play, part_gone: part_gone, waited: waited)) {
+                finish(ended: ended, tick_off: !play);
             }
         }
 
@@ -122,8 +133,9 @@ namespace Modio.Runtime {
 
         // The end of the watch run: the buttons go back to the human first, then the parts that the mode put on are taken off.
         // The log of the run is written when the NPC part is switched off.
-        void finish(bool ended) {
+        void finish(bool ended, bool tick_off) {
             _over = true;
+            WatchSetting.TickOff = tick_off && !ended;
             foreach (InputMapper mapper in FindObjectsByType<InputMapper>(FindObjectsSortMode.None)) {
                 mapper.UseButtonSet(set: null);
             }
@@ -137,7 +149,7 @@ namespace Modio.Runtime {
                 Destroy(_sight);
             }
             putBack();
-            Debug.Log("[Modio Watch] watch run over (" + (ended ? "the run ended" : "the tick of NPC play is off") + "): the buttons are given back to the human");
+            Debug.Log("[Modio Watch] watch run over (" + (ended ? "the run ended: " + RunWord.Of(end: RunMark.End, tick_off: false) : tick_off ? "the tick of NPC play is off" : "the NPC part is gone") + "): the buttons are given back to the human");
         }
 
         // Puts the limit of seconds back, when the mode took it away and nobody has set it since.

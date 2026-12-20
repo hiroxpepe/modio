@@ -55,6 +55,11 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void Records_OfAHeadWithTheEndWords_LeaveOutTheHead() {
+            Assert.That(RunLog.Records(lines: new[] { "head records=1 total=1 ring=12000 npcs=1 roles=2 symbol=on level=Level_1 result=clear seconds=57.3 falls=0", "end records 0 lines 0" }), Is.Empty);
+        }
+
+        [Test]
         public void Records_OfAPartWithNoPlace_AreLeftOut() {
             Assert.That(RunLog.Records(lines: new[] { "n1 f1 r1 dt0.0200" }), Is.Empty);
         }

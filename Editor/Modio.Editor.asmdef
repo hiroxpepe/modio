@@ -2,6 +2,7 @@
   "name": "Modio.Editor",
   "rootNamespace": "Modio.Editor",
   "references": [
+    "Modio",
     "Modio.Runtime"
   ],
   "includePlatforms": [

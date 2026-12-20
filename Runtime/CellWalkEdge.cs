@@ -98,6 +98,10 @@ namespace Modio.Runtime {
         /// <summary>True once the end is put in the console.</summary>
         bool _told;
 
+        /// <summary>The name of the scene at the start, and the time of the start (the clock that time scale does not touch), for the head of the log (13.39.11).</summary>
+        string _level = "none";
+        float _began;
+
         /// <summary>The game system, for the clear flag.</summary>
         GameSystem? _game;
 
@@ -178,6 +182,8 @@ namespace Modio.Runtime {
                 _sight = gameObject.AddComponent<Sight>();
             }
             startLog();
+            _level = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            _began = Time.unscaledTime;
         }
 
         void OnDisable() {
@@ -357,10 +363,23 @@ namespace Modio.Runtime {
 #if UNITY_EDITOR
             folder = WatchSetting.LogFolder(project_folder: folder);
 #endif
+            _moves.Level = _level;
+            _moves.Result = RunWord.Of(end: RunMark.End, tick_off: tickOff());
+            _moves.Seconds = RunMark.End != 0 ? RunMark.Seconds : Time.unscaledTime - _began;
+            _moves.Falls = RunMark.Falls;
             string path = System.IO.Path.Combine(folder, MoveLogs.FileName);
             System.IO.Directory.CreateDirectory(folder);
             System.IO.File.WriteAllText(path, _moves.ToText(symbol: true));
             log(text: MARK + "move log " + _moves.Count + " records in " + path);
+        }
+
+        // True when the watch run was ended by the tick of NPC play (13.39.11). In a build there is no tick.
+        static bool tickOff() {
+#if UNITY_EDITOR
+            return WatchSetting.TickOff;
+#else
+            return false;
+#endif
         }
 
         static int heldOf(WalkButtons buttons) {

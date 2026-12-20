@@ -52,13 +52,19 @@ namespace Modio.Tests.Core {
             Assert.That(plan.Watch || plan.Panels || plan.NoLimit || plan.LogToRepository, Is.False);
         }
 
-        // Rows 11 and 12 of 13.39.7: a watch run ends when the run has ended or the tick of NPC play is off.
-        [TestCase(false, true, false)]
-        [TestCase(true, true, true)]
-        [TestCase(false, false, true)]
-        [TestCase(true, false, true)]
-        public void Over_IsTrueWhenTheRunEndedOrTheTickIsOff(bool ended, bool play, bool over) {
-            Assert.That(WatchPlan.Over(ended: ended, play: play), Is.EqualTo(over));
+        // Rows 11 to 14 of 13.39.7 and 13.39.5: ended, end, play (the tick), part gone, seconds waited, then over.
+        [TestCase(false, 0, true, false, 0f, false)]
+        [TestCase(false, 0, false, false, 0f, true)]
+        [TestCase(true, 2, true, false, 0f, true)]
+        [TestCase(true, 3, true, false, 0f, true)]
+        [TestCase(true, 1, true, false, 0f, false)]
+        [TestCase(true, 1, true, false, 4.9f, false)]
+        [TestCase(true, 1, true, false, 5f, true)]
+        [TestCase(true, 1, true, true, 0.2f, true)]
+        [TestCase(true, 1, false, false, 0f, true)]
+        [TestCase(false, 0, true, true, 0f, true)]
+        public void Over_IsTrueWhenTheWatchRunIsToEnd(bool ended, int end, bool play, bool part_gone, float waited, bool over) {
+            Assert.That(WatchPlan.Over(ended: ended, end: end, play: play, part_gone: part_gone, waited: waited), Is.EqualTo(over));
         }
 
         [Test]
@@ -88,12 +94,12 @@ namespace Modio.Tests.Core {
         [Test]
         public void Of_AskedManyTimes_TakesNoMemory() {
             WatchPlan.Of(play: true, log: true, present: false);
-            WatchPlan.Over(ended: false, play: true);
+            WatchPlan.Over(ended: false, end: 0, play: true, part_gone: false, waited: 0f);
             long before = GC.GetAllocatedBytesForCurrentThread();
             bool any = false;
             for (int at = 0; at < 1000; at++) {
                 WatchPlan plan = WatchPlan.Of(play: (at & 1) == 0, log: (at & 2) == 0, present: (at & 4) != 0);
-                any |= plan.Panels | WatchPlan.Over(ended: (at & 8) != 0, play: (at & 16) != 0);
+                any |= plan.Panels | WatchPlan.Over(ended: (at & 8) != 0, end: at & 3, play: (at & 16) != 0, part_gone: (at & 32) != 0, waited: at * 0.01f);
             }
             long taken = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(any, Is.True);

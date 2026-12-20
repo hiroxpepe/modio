@@ -4517,21 +4517,23 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 | 9 | The mode is asked 1000 times | no memory is taken in the decision (`WatchPlan` is a value) | to test |
 | 10 | The play runs over 50 s with no limit | it ends by a clear or a fall, or by the hand; no end by time | Unity |
 | 11 | The tick of `NPC play` is taken off and put on again in the same play | the NPC is not put on again; the next play does it | to test |
-| 12 | The decision to end: `Ended` is true, or the tick is off | the watch run ends when one of the two is true (`WatchPlan.Over`) | to test |
+| 12 | The decision to end (`WatchPlan.Over(ended, end, play, part_gone, waited)`) | it is true when the tick is off, or the NPC part is gone, or the run ended with a fall or over; a clear waits until the scene changes (the part is gone) and at most `WatchPlan.WAIT` (5 s) | tested here |
 | 13 | The clear comes, but the game does not move on (for example `is_beat` is not true, so Start does nothing) | after 5 s the watch run ends as in 13.39.5 row 2; the human has the buttons | to test |
 | 14 | The watch part lives on over the change of the scene (it is made with `HideAndDontSave`) | it must end by itself: when the NPC part is gone with the old scene, or after 5 s | Unity |
 | 15 | The log is written twice at a clear (the end of the guide, and the switch off at the change of the scene) | the second write is on the same file and holds the final values of 13.39.11 | to test |
+| 16 | The NPC part is gone before any end (for example the game loads another scene by the Select button) | the watch run ends at once, and the log says `stopped` | to test |
 
 #### 13.39.8 The parts of the code
 
 | No. | Part | Place | What it does |
 | --- | --- | --- | --- |
-| 1 | `WatchPlan` | `Scripts/Core/WatchPlan.cs` | The decision of 13.39.4 (`Of(play, log, present)`: watch run, panels, no limit, log to the repository), the end of 13.39.5 (`Over(ended, play)`), `None` (changes nothing), and the folder name of 13.39.6. No Unity, tested here (20 tests). |
+| 1 | `WatchPlan` | `Scripts/Core/WatchPlan.cs` | The decision of 13.39.4 (`Of(play, log, present)`), the end of 13.39.5 (`Over`), `None`, `WAIT`, and the folder name of 13.39.6. No Unity, tested here. |
 | 2 | `WatchSetting` | `Runtime/WatchSetting.cs` | The two choices in `EditorPrefs`, `Decide(present)` and `Run` (the plan of this play, kept until the next play), and the repository folder of the log (`LogFolder`). Editor only. |
 | 3 | `WatchMenu` | `Editor/WatchMenu.cs` | The two menu items with ticks. |
 | 4 | `WatchRun` | `Runtime/WatchRun.cs` | Editor only. Starts after the scene is loaded (`Boot`), finds `Human`, asks `WatchSetting.Decide`. In a watch run it puts `CellWalkEdge` on `Human` (and `UnseenTint`), takes the limit away, reads `RunMark.Ended` and, once in 15 frames, the tick of `NPC play`; at the end it calls `UseButtonSet(null)` on every `InputMapper`, takes off the parts that it put on, and puts the limit back. `CellWalkEdge` no longer asks the choices (the panels and the limit were taken out of it). |
 | 5 | `PushList` | `Scripts/Core/PushList.cs` | From the lines of `git status --porcelain` it gives the new files under `Measures~/` that are not `.meta` files (13.39.12). No Unity, tested here. |
 | 6 | `WatchPushWindow` | `Editor/WatchPushWindow.cs` | The window of 13.39.12 and the menu item `Tools/Modio/Push new logs...`. Editor only; tested on the PC. |
+| 7 | `RunWord` | `Scripts/Core/RunWord.cs` | The word `result` of the head of the log (13.39.11) from the end number and the tick. No Unity, tested here. |
 
 #### 13.39.9 Not decided and not done
 
@@ -4562,7 +4564,7 @@ The log of a play is kept as it is (docs/npc_log_spec.md 7), and the first line 
 | --- | --- | --- |
 | 1 | `level=<scene>` | The name of the scene, for example `Level_1`. |
 | 2 | `result=<word>` | `clear`, `fell` or `over` (the number `RunMark.End` of 1, 2 or 3), `tick-off` (the tick of `NPC play` was taken off), or `stopped` (the play was stopped by hand, or no end was marked). |
-| 3 | `seconds=<number>` | The seconds of the run (`RunMark.Seconds`; 1 place after the point). |
+| 3 | `seconds=<number>` | The seconds of the run (`RunMark.Seconds`; 1 place after the point). When the run has no end mark (a stop by hand, the tick off) it is the seconds from the start of the NPC part. |
 | 4 | `falls=<number>` | The falls of the run (`RunMark.Falls`). |
 
 The words are filled when the file is written. A log that is written twice in a play (13.39.7 row 15) is written again with the last values. A play that was not a watch run gets the same words. The decision of the word `result` is a part with no Unity and is tested here.

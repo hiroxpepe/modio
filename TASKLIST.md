@@ -4679,11 +4679,11 @@ Made on 2026-12-20: step 1 (the goal of `Tops` is wide), step 2 (the stop is tak
 
 The mode to watch the NPC (`docs/modio_spec.md` 13.39). Made on 2026-12-20: `Scripts/Core/WatchPlan.cs` (20 tests; 6 changes of the code each make a test fail), `Runtime/WatchSetting.cs`, `Runtime/WatchRun.cs`, `Editor/WatchMenu.cs` with `Editor/Modio.Editor.asmdef`.
 
-The first change did not start the NPC on a play of `Level_1` (the part was not put on `Human`) and let the choices act on a tool run. The spec was written again (tables and edge cases), the way to give the buttons back was read on the PC (`InputMapper.UseButtonSet(null)`), and the repair is `WatchRun`.
+The first change did not start the NPC on a play of `Level_1` (the part was not put on `Human`) and let the choices act on a tool run. The spec was written again (tables and edge cases), the way to give the buttons back was read on the PC (`InputMapper.UseButtonSet(null)`), and the repair is `WatchRun`. The same day: the clear waits for the scene to change (the NPC presses Start by itself), the head of the move log has `level` `result` `seconds` `falls`, and the window `Tools/Modio/Push new logs...` pushes only the new logs (13.39.11, 13.39.12; `RunWord`, `PushList` with tests).
 
 Still to do:
 
-+ On the PC: compile; a play of `Level_1` with NPC play on (the NPC walks, the panels are shown, no end at 50 s); the end by a clear, a fall, the tick taken off in the middle, and a stop by hand (the buttons are the human's again, the parts are gone, no error in the console); NPC log on (one file in `Measures~/<day>_watch` of the repository); a tool run is as before. The result goes to 13.39.10.
++ On the PC: compile; the window of the push (the list, the message, Cancel, Go push, a failure that shows and does not hang); a clear in a watch run goes on to the next scene by itself; the head of the log has the four words; a play of `Level_1` with NPC play on (the NPC walks, the panels are shown, no end at 50 s); the end by a clear, a fall, the tick taken off in the middle, and a stop by hand (the buttons are the human's again, the parts are gone, no error in the console); NPC log on (one file in `Measures~/<day>_watch` of the repository); a tool run is as before. The result goes to 13.39.10.
 + A longer log for a long watch (the ring holds about 96 s).
 
 ### TASK-139

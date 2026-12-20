@@ -69,6 +69,8 @@
     <Compile Include="..\..\Scripts\Core\Cost.cs" />
     <Compile Include="..\..\Scripts\Core\SightLimit.cs" />
     <Compile Include="..\..\Scripts\Core\WatchPlan.cs" />
+    <Compile Include="..\..\Scripts\Core\RunWord.cs" />
+    <Compile Include="..\..\Scripts\Core\PushList.cs" />
     <Compile Include="..\..\Scripts\Core\Line.cs" />
     <Compile Include="..\..\Scripts\Core\Chance.cs" />
     <Compile Include="..\..\Scripts\Core\RunEnd.cs" />
@@ -235,6 +237,8 @@
     <Compile Include="CostTests.cs" />
     <Compile Include="SightLimitTests.cs" />
     <Compile Include="WatchPlanTests.cs" />
+    <Compile Include="RunWordTests.cs" />
+    <Compile Include="PushListTests.cs" />
     <Compile Include="LineTests.cs" />
     <Compile Include="CellSearchLineTests.cs" />
     <Compile Include="ChanceTests.cs" />

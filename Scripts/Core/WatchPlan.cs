@@ -21,6 +21,9 @@ namespace Modio.Core {
         /// <summary>The end of the name of the folder of a day.</summary>
         public const string TAIL = "_watch";
 
+        /// <summary>The seconds that a clear waits for the scene to change.</summary>
+        public const float WAIT = 5f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -67,9 +70,18 @@ namespace Modio.Core {
             return new WatchPlan(watch: play && !present, log: log);
         }
 
-        /// <summary>True when a watch run is to end: the run has ended, or the tick of NPC play is off.</summary>
-        public static bool Over(bool ended, bool play) {
-            return ended || !play;
+        /// <summary>
+        /// True when a watch run is to end: the tick of NPC play is off, or the NPC part is gone, or the run has ended. A clear (end 1) waits until
+        /// the scene changes (the NPC part is gone), and at most <see cref="WAIT"/> seconds, so that the NPC presses Start by itself.
+        /// </summary>
+        public static bool Over(bool ended, int end, bool play, bool part_gone, float waited) {
+            if (!play || part_gone) {
+                return true;
+            }
+            if (!ended) {
+                return false;
+            }
+            return end != 1 || waited >= WAIT;
         }
 
         /// <summary>The folder of the day of the clock (in ticks of the local time).</summary>
