@@ -181,6 +181,16 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void PickEdge_WhenHomeIsKnownButNoWayToIt_TheRuleStaysOn_AndAnEdgeAheadIsTaken() {
+            using var rig = new EdgeRig(back: true, ahead: true);
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.HomeKnown = true;
+            rig.Trail.NoHomeWay = true;
+            Assert.That(rig.Edges.PickEdge(leaf: rig.Body), Is.EqualTo(Edges.Pick.Edge));
+            Assert.That(rig.SeekZ, Is.GreaterThanOrEqualTo(rig.BodyZ - Forward.BACK - NEAR), "the goal is behind the body");
+        }
+
+        [Test]
         public void PickEdge_WhenHomeIsKnown_TheRuleIsOff_AndTheNearerEdgeBehindIsTaken() {
             using var rig = new EdgeRig(back: true, ahead: true);
             rig.Trail.Forward.Set(heading_degrees: 0f);
@@ -223,6 +233,15 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void Find_ATopBehind_WhenHomeIsKnownButNoWayToIt_IsNotAStop() {
+            using var rig = new TopRig();
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.HomeKnown = true;
+            rig.Trail.NoHomeWay = true;
+            Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out _), Is.False);
+        }
+
+        [Test]
         public void Find_ATopBehindTheHighestAheadPlace_ThoughNotBehindTheBody_IsNotAStop() {
             using var rig = new TopRig();
             rig.Trail.Forward.Set(heading_degrees: 180f);
@@ -258,6 +277,43 @@ namespace Modio.Tests.Core {
             Assert.That(guide.Forward.Has, Is.True);
             guide.Next(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.02);
             Assert.That(guide.Forward.Progress(x: 2f, z: 5f), Is.EqualTo(2f).Within(NEAR));
+        }
+
+        [Test]
+        public void Next_WhenHomeIsSeenButNoWayToItIsKnown_KeepsNoHomeWay_AndWhenAWayIsKnown_DropsIt() {
+            float[,] boxes = { { 0f, 0f, 20f, 6f, 1f, 40f } };
+            Known know = GuideMindTests.Make(boxes: boxes);
+            var far = new Guide(known: know);
+            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            far.SeeHome(home_x: 0f, home_z: 100f);
+            for (int frame = 0; frame < 30; frame++) {
+                far.Next(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
+            }
+            Assert.That(far.NoHomeWay, Is.True, "Home is 100 m away, off the floor that is known");
+            Known know_near = GuideMindTests.Make(boxes: boxes);
+            var near = new Guide(known: know_near);
+            know_near.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            near.SeeHome(home_x: 0f, home_z: 12f);
+            near.Next(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            Assert.That(near.NoHomeWay, Is.False, "Home is on the floor that is known");
+        }
+
+        [Test]
+        public void Next_WhenAWayToHomeIsKnownLater_TheSameGuideDropsNoHomeWay() {
+            float[,] boxes = { { 0f, 0f, 20f, 6f, 1f, 40f } };
+            Known know = GuideMindTests.Make(boxes: boxes);
+            var guide = new Guide(known: know);
+            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            guide.SeeHome(home_x: 0f, home_z: 36f);
+            for (int frame = 0; frame < 30; frame++) {
+                guide.Next(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
+            }
+            Assert.That(guide.NoHomeWay, Is.True, "the floor that is known does not reach Home");
+            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 30f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            for (int frame = 30; frame < 90; frame++) {
+                guide.Next(x: 0.5f, y: 1.055f, z: 30f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
+            }
+            Assert.That(guide.NoHomeWay, Is.False, "the floor that is known now reaches Home");
         }
 
         [Test]

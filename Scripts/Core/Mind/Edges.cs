@@ -99,7 +99,7 @@ namespace Modio.Core.Mind {
         /// is the least behind is taken, and the note has back.
         /// </summary>
         public Pick PickEdge(int leaf) {
-            _forward_rule = _trail.Forward.Has && !_trail.HomeKnown && _tree.Stand(leaf: leaf, x: out _body_x, z: out _body_z);
+            _forward_rule = _trail.ForwardOn && _tree.Stand(leaf: leaf, x: out _body_x, z: out _body_z);
             Pick pick = pickOnce(leaf: leaf);
             if (pick == Pick.None && _forward_rule) {
                 _forward_rule = false;

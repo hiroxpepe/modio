@@ -208,7 +208,7 @@ namespace Modio.Core.Mind {
                 if (!tree.Stand(leaf: leaf, x: out float x, z: out float z)) {
                     return false;
                 }
-                if (!trail.HomeKnown && !trail.Forward.Allows(body_x: _x, body_z: _z, goal_x: x, goal_z: z)) {
+                if (trail.ForwardOn && !trail.Forward.Allows(body_x: _x, body_z: _z, goal_x: x, goal_z: z)) {
                     return false;
                 }
                 float across = x - _x, ahead = z - _z;

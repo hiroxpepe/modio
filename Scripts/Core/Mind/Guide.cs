@@ -160,6 +160,9 @@ namespace Modio.Core.Mind {
         /// <summary>The sense of forward of the run, kept at the first call (docs/modio_spec.md 13.40).</summary>
         public Forward Forward => _trail.Forward;
 
+        /// <summary>True when Home is known and no way to it is found (docs/modio_spec.md 13.40.11).</summary>
+        public bool NoHomeWay => _trail.NoHomeWay;
+
         /// <summary>The way of the habit for the look round.</summary>
         public int LookWay => _use.LookWay;
 
@@ -296,6 +299,7 @@ namespace Modio.Core.Mind {
                 float goal_x = _trail.HomeX, goal_z = _trail.HomeZ;
                 if (!to_edge) {
                     if (_search.Find(leaf: leaf, goal_x: _trail.HomeX, goal_z: _trail.HomeZ, way: _way)) {
+                        _trail.NoHomeWay = false;
                         int wish = WISH_HOME;
                         float home_cost = _search.WayCost;
                         float cost = home_cost;
@@ -314,6 +318,7 @@ namespace Modio.Core.Mind {
                         }
                         wishOf(code: wish, cost: cost);
                     } else if (_trail.Known is not null) {
+                        _trail.NoHomeWay = true;
                         to_edge = true;
                     } else {
                         return endNoWay(leaf: leaf);

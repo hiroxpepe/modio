@@ -87,6 +87,12 @@ namespace Modio.Core.Mind {
         /// <summary>The sense of forward of the run (docs/modio_spec.md 13.40).</summary>
         public Forward Forward { get; } = new Forward();
 
+        /// <summary>True when Home is known and the search for a way to it has found none (docs/modio_spec.md 13.40.11).</summary>
+        public bool NoHomeWay { get; set; }
+
+        /// <summary>True when the rule of forward is in force: Home is not known, or it is known and no way to it is found.</summary>
+        public bool ForwardOn => Forward.Has && (!HomeKnown || NoHomeWay);
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
