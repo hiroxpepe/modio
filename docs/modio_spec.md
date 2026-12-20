@@ -4448,7 +4448,7 @@ The master wants a mode in which he watches the NPC as long as he likes. It star
 | 2 | The move of the NPC is never touched. The mode only puts parts on, takes them off, sets the limit, and picks the place of the log. |
 | 3 | The mode writes nothing into the scene. All is put on at the start of a play and is gone at its end. |
 | 4 | With `NPC play` off the play is the play of the human with his own buttons, as it was before the mode. |
-| 5 | `NPC log` and the place of the log are read once, at the start of a play. `NPC play` is read at the start, and in a watch run it is read again in each frame: taking its tick off ends the watch run at once (13.39.5 row 2). |
+| 5 | `NPC log` and the place of the log are read once, at the start of a play. `NPC play` is read at the start, and in a watch run it is read again in each frame: taking its tick off ends the watch run at once (13.39.5 row 3). |
 
 #### 13.39.3 The menu
 
@@ -4479,10 +4479,11 @@ Rows 3, 4, 7 and 8 are the rows that keep a tool run as it is.
 
 | No. | How the play ends | The log | Own parts | The limit | The panels | The buttons of `Human` |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Watch run: clear, fall or over (`RunMark.Ended`) | written before the parts are taken off | taken off, once | put back to the value before | stay as they were at the end | `UseButtonSet(null)` on every `InputMapper`, before the part is taken off: the human plays with his own buttons (13.39.9 row 2) |
-| 2 | Watch run: the tick of `NPC play` is taken off in the middle of the play | written before the parts are taken off (the part is switched off at the end of the frame) | taken off, once | put back to the value before | stay as they were at that time | `UseButtonSet(null)` on every `InputMapper`, before the part is taken off: the human plays with his own buttons at once |
-| 3 | Watch run: stopped by hand | written when the part is switched off (`OnDisable`) | gone with the play | put back to the value before | gone with the play | the next play is a play of the human |
-| 4 | Not a watch run | as it is | not touched | not touched | not touched | not touched |
+| 1 | Watch run: clear (`RunMark.End` is 1) | written when the NPC part is switched off, which is at the change of the scene | the NPC part is kept until the scene changes, so that it presses Start by itself as it always does (`StartPress.Due`; the game moves on with `signal_btn_start_pressed`); at most 5 s on the clock that time scale does not touch. Then the parts are taken off, once | put back to the value before | gone with the old scene | the buttons of the new scene are the human's; if the scene did not change in 5 s, `UseButtonSet(null)` is called as in row 2 |
+| 2 | Watch run: fall or over (`RunMark.End` is 2 or 3) | written before the parts are taken off | taken off, once | put back to the value before | stay as they were at the end | `UseButtonSet(null)` on every `InputMapper`, before the part is taken off: the human plays with his own buttons (13.39.9 row 2) |
+| 3 | Watch run: the tick of `NPC play` is taken off in the middle of the play | written before the parts are taken off (the part is switched off at the end of the frame) | taken off, once | put back to the value before | stay as they were at that time | `UseButtonSet(null)` on every `InputMapper`, before the part is taken off: the human plays with his own buttons at once |
+| 4 | Watch run: stopped by hand | written when the part is switched off (`OnDisable`) | gone with the play | put back to the value before | gone with the play | the next play is a play of the human |
+| 5 | Not a watch run | as it is | not touched | not touched | not touched | not touched |
 
 The limit is put back only when the mode set it to 0 and nobody changed it since.
 
@@ -4517,6 +4518,9 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 | 10 | The play runs over 50 s with no limit | it ends by a clear or a fall, or by the hand; no end by time | Unity |
 | 11 | The tick of `NPC play` is taken off and put on again in the same play | the NPC is not put on again; the next play does it | to test |
 | 12 | The decision to end: `Ended` is true, or the tick is off | the watch run ends when one of the two is true (`WatchPlan.Over`) | to test |
+| 13 | The clear comes, but the game does not move on (for example `is_beat` is not true, so Start does nothing) | after 5 s the watch run ends as in 13.39.5 row 2; the human has the buttons | to test |
+| 14 | The watch part lives on over the change of the scene (it is made with `HideAndDontSave`) | it must end by itself: when the NPC part is gone with the old scene, or after 5 s | Unity |
+| 15 | The log is written twice at a clear (the end of the guide, and the switch off at the change of the scene) | the second write is on the same file and holds the final values of 13.39.11 | to test |
 
 #### 13.39.8 The parts of the code
 
@@ -4526,15 +4530,19 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 | 2 | `WatchSetting` | `Runtime/WatchSetting.cs` | The two choices in `EditorPrefs`, `Decide(present)` and `Run` (the plan of this play, kept until the next play), and the repository folder of the log (`LogFolder`). Editor only. |
 | 3 | `WatchMenu` | `Editor/WatchMenu.cs` | The two menu items with ticks. |
 | 4 | `WatchRun` | `Runtime/WatchRun.cs` | Editor only. Starts after the scene is loaded (`Boot`), finds `Human`, asks `WatchSetting.Decide`. In a watch run it puts `CellWalkEdge` on `Human` (and `UnseenTint`), takes the limit away, reads `RunMark.Ended` and, once in 15 frames, the tick of `NPC play`; at the end it calls `UseButtonSet(null)` on every `InputMapper`, takes off the parts that it put on, and puts the limit back. `CellWalkEdge` no longer asks the choices (the panels and the limit were taken out of it). |
+| 5 | `PushList` | `Scripts/Core/PushList.cs` | From the lines of `git status --porcelain` it gives the new files under `Measures~/` that are not `.meta` files (13.39.12). No Unity, tested here. |
+| 6 | `WatchPushWindow` | `Editor/WatchPushWindow.cs` | The window of 13.39.12 and the menu item `Tools/Modio/Push new logs...`. Editor only; tested on the PC. |
 
 #### 13.39.9 Not decided and not done
 
 | No. | Point | State |
 | --- | --- | --- |
-| 1 | The master said that taking off the tick of `NPC play` brings back the play of the human with his own buttons. At the next play this holds (13.39.2 row 4). The tick taken off in the middle of a watch run ends the NPC at once (13.39.5 row 2). | decided (2026-12-20) |
+| 1 | The master said that taking off the tick of `NPC play` brings back the play of the human with his own buttons. At the next play this holds (13.39.2 row 4). The tick taken off in the middle of a watch run ends the NPC at once (13.39.5 row 3). | decided (2026-12-20) |
 | 2 | Giving the buttons back to the human at the end of a watch run. `CellWalkEdge.Start` gives its `ButtonSet` to every `InputMapper` of the scene, and taking the part off does not give it back: the last buttons of the NPC would stay. The source of `InputMapper` was read on the PC (2026-12-20, `germio/Scripts/InputMapper.cs`): `UseButtonSet(null)` points the 19 fields at the devices again, and `mapGamepad()` reads the devices again from then on. So the watch part calls `UseButtonSet(null)` on every `InputMapper` of the scene before it takes `CellWalkEdge` off. | decided: the way is known |
 | 3 | The ring of the log holds 12000 records, about 96 s of one NPC; in a long watch the first records are lost (the log of a play is written at its end). A longer ring or a log written in parts is not part of this. | later |
 | 4 | Ticks or a note on the screen that tell that a watch run is going. | later |
+| 5 | The NPC keeps watching in the next level after a clear (a chain of levels). The start hook runs once for a play, and `RunMark`, the log and `RunResult` are made for one level, so this is a bigger work. | later |
+| 6 | Whether `git push` from the editor of Unity gets the same sign-in as the command prompt. Not tried. The window must show a failure and not hang (13.39.12 row 6). | to try on the PC |
 
 #### 13.39.10 State and checks
 
@@ -4545,3 +4553,32 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 | 3 | A play of `Level_1` with `NPC play` on (first change) | the NPC did not start: the first change did not put `CellWalkEdge` on `Human`. Repaired by `WatchRun` (written 2026-12-20, to be seen on the PC). |
 | 4 | The first change also let the choices act on a tool run (the limit was taken off in `Begin` before the scene is loaded, and the panels and the log place read the choices) | repaired: `Begin` is gone, the panels and the limit are set by `WatchRun` for a watch run only, and the log place reads `WatchSetting.Run` (13.39.4 rows 3, 4, 7, 8; tested in `WatchPlanTests`). |
 | 5 | To check on the PC after the repair | the ticks; panels in a watch run; no end at 50 s; the log in `Measures~/<day>_watch`; the end by a clear, a fall and a stop by hand; the parts are gone and nothing is left in the scene; a tool run is as before |
+
+#### 13.39.11 The log carries its end
+
+The log of a play is kept as it is (docs/npc_log_spec.md 7), and the first line gets four more words, so the way it ended is in the file. The readers skip the first line (`Tools~/Measure/RunLog.cs`), and the last line `end records <number> lines <number>` does not change.
+
+| No. | Word | Meaning |
+| --- | --- | --- |
+| 1 | `level=<scene>` | The name of the scene, for example `Level_1`. |
+| 2 | `result=<word>` | `clear`, `fell` or `over` (the number `RunMark.End` of 1, 2 or 3), `tick-off` (the tick of `NPC play` was taken off), or `stopped` (the play was stopped by hand, or no end was marked). |
+| 3 | `seconds=<number>` | The seconds of the run (`RunMark.Seconds`; 1 place after the point). |
+| 4 | `falls=<number>` | The falls of the run (`RunMark.Falls`). |
+
+The words are filled when the file is written. A log that is written twice in a play (13.39.7 row 15) is written again with the last values. A play that was not a watch run gets the same words. The decision of the word `result` is a part with no Unity and is tested here.
+
+#### 13.39.12 The push window
+
+The master pushes the new logs of the watch runs by hand. The window makes this one action in the editor, with the files and the message in front of his eyes.
+
+| No. | Part | Rule |
+| --- | --- | --- |
+| 1 | The menu | `Tools/Modio/Push new logs...` opens the window. |
+| 2 | The files | The new files under `Measures~/` of the repository (not tracked yet, and not `.meta` files), from `git status --porcelain -uall -- Measures~`. They are shown in a list. Nothing else is listed or touched. |
+| 3 | The message | One line to write, with a first text that fits the rules of the hook of the repository, the number of its characters, and the answer of the hook after a try. The master may write it again. |
+| 4 | The buttons | `Cancel` closes the window and changes nothing. `Go push` does the next row. |
+| 5 | What `Go push` does | `git add` of the listed files, then `git commit -m <message> -- <the same files>` (so that only those files are in the commit), then `git push`. Each step shows its output in the window. A step that fails stops the rest, and the window says which. |
+| 6 | The sign-in | The push runs with no question put to the person (`GIT_TERMINAL_PROMPT=0`). When it cannot sign in, the window shows the failure and does not wait. Not yet tried on the PC (13.39.9 row 6). |
+| 7 | No new files | The list is empty and `Go push` cannot be pressed. |
+| 8 | A file that is open or half written | A log is written at the end of a play; while a play goes on its file may not be there yet. The list is read when the window opens and again with a button `Read again`. |
+| 9 | The time of the work | The window works when the button is pressed; it does nothing in a frame of a play. The part `PushList` makes strings; this is not a path of the frame. |
