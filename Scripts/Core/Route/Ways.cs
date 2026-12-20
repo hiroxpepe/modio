@@ -750,6 +750,11 @@ namespace Modio.Core.Route {
             return true;
         }
 
+        /// <summary>True when a floor is under the place at the height of the top given (the body is over the top of a block, 13.52).</summary>
+        public bool OnTop(float x, float z, float top) {
+            return _joins.FloorAt(x: x, z: z, feet: top) != Tree.NO_LEAF;
+        }
+
         /// <summary>True when the column at the place has solid at the height of the feet.</summary>
         bool solidAt(float x, float z, float feet) {
             int here = _tree.Find(x: x, y: feet + LEVEL, z: z);

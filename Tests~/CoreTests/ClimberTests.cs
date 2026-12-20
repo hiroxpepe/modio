@@ -355,6 +355,32 @@ namespace Modio.Tests.Core {
             Assert.That(rig.Climber.On, Is.False);
             Assert.That(rig.Climber.Failures, Is.EqualTo(1));
         }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The top is under the body, and the run that goes too far (13.52)
+
+        [Test]
+        public void Next_TheFeetAtTheTop_OnTheGround_ButAgainstTheWall_IsNotTheEnd() {
+            using var rig = new Rig(rise: 1f);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 3.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 1f, z: 3.9f, heading: 0f, grounded: true, time: 0.5, seek: false, held: out WalkButtons held), Is.True, "against the wall");
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up));
+            Assert.That(rig.Climber.Climbs, Is.EqualTo(0));
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 1f, z: 4.3f, heading: 0f, grounded: true, time: 0.8, seek: false, held: out _), Is.False, "over the top");
+            Assert.That(rig.Climber.Climbs, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Next_ARunOf4mFromTheStartOfTheTry_GivesUp_AndOf35m_DoesNot() {
+            using var near = new Rig(rise: 1f);
+            near.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            Assert.That(near.Climber.Next(x: 0f, y: Stand(), z: 6.0f, heading: 0f, grounded: true, time: 0.5, seek: false, held: out _), Is.True, "3.5 m");
+            using var far = new Rig(rise: 1f);
+            far.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            Assert.That(far.Climber.Next(x: 0f, y: Stand(), z: 7.0f, heading: 0f, grounded: true, time: 0.5, seek: false, held: out _), Is.False, "4.5 m");
+            Assert.That(far.Climber.Failures, Is.EqualTo(1));
+            Assert.That(far.Climber.On, Is.False);
+        }
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 

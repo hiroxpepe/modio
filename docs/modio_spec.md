@@ -5130,3 +5130,28 @@ This is the spec of TASK-151. The PoC of 13.50 after the fix of B and up (3 runs
 The test of the limit of 2 s (13.50 test 7) is taken out. The tests are in `Tests~/CoreTests/ClimberTests.cs`.
 
 Changes of the code that make a test fail: an end of the climb in the air, a move that does not put the mark again, a rise that does not put the mark again, no limit of 1 s, and a move of 9 m. The whole set is 1330 passed, 3 skipped, 49 seconds.
+
+### 13.52 The climb is done over the top, and a run that goes too far is given up (2026-12-20)
+
+This is the spec of TASK-152. The PoC of 13.51 (one run came back: 14.4 s, fell) read from the log: the body rose to the height of the top of the block (0.987 and 1.016) but stayed at the wall (z 1.83 to 1.85), the buttons were none, and it fell down the wall. Then in the next climb the body ran 8 m straight on (z from 1.83 to 10.0, 6 s of B and up) with nothing in front of it, because a body that moves was taken as one that goes on (13.51 rule 2), and it ran off the edge of the floor.
+
+#### 13.52.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The end of a climb | The climb is done when the body is on the ground, the feet are within `ROOM` (0.1 m) of the top, and a floor of that height is under the body and under a point `TOP_AHEAD` (0.15 m) ahead of it along the aim (`Ways.OnTop`). A body that is at the wall at the height of the top is not done: B and up are held. |
+| 2 | A run that goes too far | When the body is more than `TRY_MOST` (4 m) from the place where the try began, the climb is given up (`Failures` is counted and the pause of 2 s begins). The face is at most 3 m (`AHEAD`) from the place, so 4 m is a run past it. |
+| 3 | Not changed | The going back, the fall, the middle of a block, the log code `G12`. |
+| 4 | Not seen | The PC runs. The log has no count of the climbs that were done, so it is not known if the end of the climb at the wall was the only cause. How far from the edge of the block the body stands when the floor is under it (the margin is 0.15 m). |
+
+#### 13.52.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | The feet at the top, on the ground, at the wall | The part goes on with B and up, `Climbs` is 0; over the top the climb is done |
+| 2 | A run of 3.5 m from the start of the try | The part goes on |
+| 3 | A run of 4.5 m from the start of the try | Given up, `Failures` is 1 |
+
+The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+
+Changes of the code that make a test fail: no check that the body is over the top, a limit of 99 m, a limit of 1 m, and a point 5 m ahead. The whole set is 1332 passed, 3 skipped, 50 seconds.
