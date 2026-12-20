@@ -142,6 +142,7 @@ change in as a commit.
 + [x] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
 + [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, steps 1 and 2 and the cut of the tree made on the desk, not yet seen on the PC)
 + [ ] TASK-138 [PHASE-06]: Find why the new jumps from small floors to small low blocks do not land (13.38.12)
++ [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests, the menu is not yet seen on the PC)
 + [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13)
 + [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
 
@@ -4673,6 +4674,15 @@ Still to do:
 + Step 1, then the measure of 13.38.6; step 2 only if the ways are not more different.
 
 Made on 2026-12-20: step 1 (the goal of `Tops` is wide), step 2 (the stop is taken by the seed) and the cut of the tree (13.38.10), with tests first; the whole set of the core is green. Still to do: the real-machine run on the PC (3 runs per level, 13.31.5) and the aims of 13.38.6 set again with the numbers of that run.
+
+### TASK-140
+
+The mode to watch the NPC (`docs/modio_spec.md` 13.39). Made on 2026-12-20: `Scripts/Core/WatchPlan.cs` (9 tests; 5 changes of the code each make a test fail), `Runtime/WatchSetting.cs`, `Editor/WatchMenu.cs` with `Editor/Modio.Editor.asmdef`, and the calls in `Runtime/CellWalkEdge.cs`.
+
+Still to do:
+
++ On the PC: compile, see the two choices in the menu `Tools/Modio`, see the ticks, run a play with NPC play on (panels shown, no limit of 50 s) and with NPC log on (the file is in `Measures~/<day>_watch` of the repository). The result goes to 13.39.4.
++ A longer log for a long watch (the ring holds about 96 s).
 
 ### TASK-139
 

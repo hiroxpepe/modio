@@ -4427,3 +4427,42 @@ The bug. The memory that stops a repeat (`Trail.Stood`, `Done`, `Blocked`) marks
 Not confirmed: that this hole is the whole cause of the 3 runs that were cut at 50 s. The runs with the many `G11` rests (`Level_1` run 2) are not explained by it.
 
 The change that is planned (the spec is still to be written, and no code before the master says GO): remember the tops that were stood on by the key of the top (`TopKey`), and leave them out of the stops.
+
+### 13.39 The mode to watch the NPC (2026-12-20)
+
+The master asked for a way to watch the NPC as long as he likes, started from the editor of Unity, with the log kept in the repository (he pushes it by hand) and the panels of the way shown.
+
+#### 13.39.1 What is made
+
+| No. | Part | Rule |
+| --- | --- | --- |
+| 1 | Two choices in the menu `Tools` of the editor | `Tools/Modio/NPC play` and `Tools/Modio/NPC log`. Each has a tick when it is on. They are kept in `EditorPrefs` (so they stay when the editor is shut). Both are off at the start, and then nothing changes from now. |
+| 2 | NPC play on | At the start of a play: the panels of the way are shown (the part `UnseenTint` is put on the NPC if it is not there), and the limit of seconds of a run is 0 (no limit), so the run does not end at 50 s. A clear or a fall still ends the run. |
+| 3 | NPC log on | The log is on and is written into the folder of the repository of 13.39.2, not into `Logs` of the project. The master adds and pushes it by hand; nothing here sends it to the remote. |
+| 4 | NPC play off again | At the next play the limit is put back to the value it had before. |
+
+#### 13.39.2 The place of the log
+
+The folder is `Measures~/<year>-<month>-<day>_watch` of the repository of modio (the repository is found from the package of the code, not from a fixed path of a machine). The day is the day of the master (the local clock). The file name is the same as now: `modio_move_<day>_<time>.log`. The folder is made when the log is written. A day has one folder, and a new run adds a new file in it.
+
+#### 13.39.3 The decision table (the part that has no Unity, `WatchPlan`)
+
+| No. | Play | Log | Panels | No limit | Log goes to the repository |
+| --- | --- | --- | --- | --- | --- |
+| 1 | off | off | no | no | no |
+| 2 | on | off | yes | yes | no |
+| 3 | off | on | no | no | yes |
+| 4 | on | on | yes | yes | yes |
+
+| No. | Case of the folder | Answer |
+| --- | --- | --- |
+| 5 | The clock is 2026-12-20 | `Measures~/2026-12-20_watch` |
+| 6 | The clock is 2026-01-05 | `Measures~/2026-01-05_watch` (month and day of 2 digits) |
+| 7 | Two clocks of the same day | the same folder |
+| 8 | Two clocks of two days | a name for each day |
+| 9 | The plan is asked 1000 times | no memory is taken (the plan is a value; the folder name is made once, at the writing, and is not made in the frame) |
+
+#### 13.39.4 Not decided and not done
+
++ The ring of the log holds 12000 records, about 96 s of one NPC; in a long watch the first records are lost (the log of a play is written at its end). A longer ring or a log that is written in parts is not part of this change.
++ The part of the editor (the menu and `EditorPrefs`) cannot be tested here; it is tested on the PC, and the result is written here.

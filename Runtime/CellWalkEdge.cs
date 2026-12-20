@@ -165,6 +165,9 @@ namespace Modio.Runtime {
         static void beginPlay() {
             MoveLogs.Forget();
             _falls_seen = 0;
+#if UNITY_EDITOR
+            WatchSetting.Begin();
+#endif
         }
 
         void Awake() {
@@ -178,6 +181,12 @@ namespace Modio.Runtime {
                 _sight = gameObject.AddComponent<Sight>();
             }
             startLog();
+#if UNITY_EDITOR
+            // NPC play (docs/modio_spec.md 13.39): the panels of the way are shown.
+            if (WatchSetting.Plan.Panels && FindFirstObjectByType<UnseenTint>() == null) {
+                gameObject.AddComponent<UnseenTint>();
+            }
+#endif
         }
 
         void OnDisable() {
@@ -353,8 +362,12 @@ namespace Modio.Runtime {
             if (_moves == null || _moves.Count == 0) {
                 return;
             }
-            string path = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath)!.FullName, LOG_FOLDER, MoveLogs.FileName);
-            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            string folder = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath)!.FullName, LOG_FOLDER);
+#if UNITY_EDITOR
+            folder = WatchSetting.LogFolder(project_folder: folder);
+#endif
+            string path = System.IO.Path.Combine(folder, MoveLogs.FileName);
+            System.IO.Directory.CreateDirectory(folder);
             System.IO.File.WriteAllText(path, _moves.ToText(symbol: true));
             log(text: MARK + "move log " + _moves.Count + " records in " + path);
         }
