@@ -4428,41 +4428,117 @@ Not confirmed: that this hole is the whole cause of the 3 runs that were cut at 
 
 The change that is planned (the spec is still to be written, and no code before the master says GO): remember the tops that were stood on by the key of the top (`TopKey`), and leave them out of the stops.
 
-### 13.39 The mode to watch the NPC (2026-12-20)
+### 13.39 The NPC mode of the Tools menu (2026-12-20)
 
-The master asked for a way to watch the NPC as long as he likes, started from the editor of Unity, with the log kept in the repository (he pushes it by hand) and the panels of the way shown.
+The master wants a mode in which he watches the NPC as long as he likes. It starts from the menu `Tools` of the editor of Unity, shows the panels of the way, and can keep the log in the repository (he pushes it by hand). This section is the spec of that mode, and it is to grow.
 
-#### 13.39.1 What is made
+#### 13.39.1 Words
+
+| No. | Word | Meaning |
+| --- | --- | --- |
+| 1 | Watch run | A play that the mode itself started: the menu choice `NPC play` is on, and the mode put the part `CellWalkEdge` on `Human` at the start. |
+| 2 | Tool run | A play that the tools of Webio start. They put `CellWalkEdge` on `Human` before the play, and they set the limit, the panels and the log as they need. |
+| 3 | Own part | A part that the mode put on `Human` in a watch run, and nothing that was there before. Only own parts are taken off. |
+
+#### 13.39.2 Rules that hold for all of the mode
+
+| No. | Rule |
+| --- | --- |
+| 1 | A tool run is never changed by the mode: not its limit, not its panels, not its log place, not its parts. The menu choices change a watch run only. |
+| 2 | The move of the NPC is never touched. The mode only puts parts on, takes them off, sets the limit, and picks the place of the log. |
+| 3 | The mode writes nothing into the scene. All is put on at the start of a play and is gone at its end. |
+| 4 | With `NPC play` off the play is the play of the human with his own buttons, as it was before the mode. |
+| 5 | The choices are read once, at the start of a play. A change in the middle of a play is for the next play (see 13.39.9 row 1). |
+
+#### 13.39.3 The menu
 
 | No. | Part | Rule |
 | --- | --- | --- |
-| 1 | Two choices in the menu `Tools` of the editor | `Tools/Modio/NPC play` and `Tools/Modio/NPC log`. Each has a tick when it is on. They are kept in `EditorPrefs` (so they stay when the editor is shut). Both are off at the start, and then nothing changes from now. |
-| 2 | NPC play on | At the start of a play: the panels of the way are shown (the part `UnseenTint` is put on the NPC if it is not there), and the limit of seconds of a run is 0 (no limit), so the run does not end at 50 s. A clear or a fall still ends the run. |
-| 3 | NPC log on | The log is on and is written into the folder of the repository of 13.39.2, not into `Logs` of the project. The master adds and pushes it by hand; nothing here sends it to the remote. |
-| 4 | NPC play off again | At the next play the limit is put back to the value it had before. |
+| 1 | `Tools/Modio/NPC play` | A choice with a tick when it is on. It is kept in `EditorPrefs` (key `Modio.Watch.Play`), so it stays when the editor is shut. Off at the very first time. |
+| 2 | `Tools/Modio/NPC log` | The same, for the log (key `Modio.Watch.Log`). |
+| 3 | The two choices are independent | `NPC log` has an effect only in a watch run (13.39.2 row 1). |
 
-#### 13.39.2 The place of the log
+#### 13.39.4 The start of a play: the decision table
 
-The folder is `Measures~/<year>-<month>-<day>_watch` of the repository of modio (the repository is found from the package of the code, not from a fixed path of a machine). The day is the day of the master (the local clock). The file name is the same as now: `modio_move_<day>_<time>.log`. The folder is made when the log is written. A day has one folder, and a new run adds a new file in it.
+Conditions: C1 `NPC play` is on. C2 `Human` has `CellWalkEdge` before the play. C3 `NPC log` is on. The decision is made after the scene is loaded, because C2 is not known before.
 
-#### 13.39.3 The decision table (the part that has no Unity, `WatchPlan`)
+| No. | C1 play | C2 there before | C3 log | Put `CellWalkEdge` | Watch run | Limit of seconds | Panels | The log goes to |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | off | no | off | no | no | as it is | none | `Logs` of the project |
+| 2 | off | no | on | no | no | as it is | none | `Logs` of the project |
+| 3 | off | yes | off | no | no | as it is | as the tool asks | `Logs` of the project |
+| 4 | off | yes | on | no | no | as it is | as the tool asks | `Logs` of the project |
+| 5 | on | no | off | yes | yes | none (0) | shown | `Logs` of the project |
+| 6 | on | no | on | yes | yes | none (0) | shown | `Measures~/<day>_watch` of the repository |
+| 7 | on | yes | off | no | no | as it is | as the tool asks | `Logs` of the project |
+| 8 | on | yes | on | no | no | as it is | as the tool asks | `Logs` of the project |
 
-| No. | Play | Log | Panels | No limit | Log goes to the repository |
-| --- | --- | --- | --- | --- | --- |
-| 1 | off | off | no | no | no |
-| 2 | on | off | yes | yes | no |
-| 3 | off | on | no | no | yes |
-| 4 | on | on | yes | yes | yes |
+Rows 3, 4, 7 and 8 are the rows that keep a tool run as it is.
 
-| No. | Case of the folder | Answer |
+#### 13.39.5 The end of a play
+
+| No. | How the play ends | The log | Own parts | The limit | The panels | The buttons of `Human` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Watch run: clear, fall or over (`RunMark.Ended`) | written before the parts are taken off | taken off, once | put back to the value before | stay as they were at the end | the buttons of the human are given back (see 13.39.9 row 2) |
+| 2 | Watch run: stopped by hand | written when the part is switched off (`OnDisable`) | gone with the play | put back to the value before | gone with the play | the next play is a play of the human |
+| 3 | Not a watch run | as it is | not touched | not touched | not touched | not touched |
+
+The limit is put back only when the mode set it to 0 and nobody changed it since.
+
+#### 13.39.6 The place of the log
+
+The folder is `Measures~/<year>-<month>-<day>_watch` of the repository of modio. The repository is found from the package of the code, not from a fixed path of a machine. The day is the local day of the master. The file name is the same as now: `modio_move_<day>_<time>.log`. The folder is made when the log is written. A day has one folder, and a new run adds a new file in it. The master adds and pushes the files by hand; nothing here sends them to the remote.
+
+| No. | Case | Answer |
 | --- | --- | --- |
-| 5 | The clock is 2026-12-20 | `Measures~/2026-12-20_watch` |
-| 6 | The clock is 2026-01-05 | `Measures~/2026-01-05_watch` (month and day of 2 digits) |
-| 7 | Two clocks of the same day | the same folder |
-| 8 | Two clocks of two days | a name for each day |
-| 9 | The plan is asked 1000 times | no memory is taken (the plan is a value; the folder name is made once, at the writing, and is not made in the frame) |
+| 1 | The clock is 2026-12-20 | `Measures~/2026-12-20_watch` |
+| 2 | The clock is 2026-01-05 | `Measures~/2026-01-05_watch` (month and day of 2 digits) |
+| 3 | Two clocks of the same day | the same folder |
+| 4 | Two clocks of two days | a name for each day |
+| 5 | The repository is not found from the package | the file goes to `Logs` of the project, and one line is told to the console |
+| 6 | The folder cannot be made or written | the play goes on, and one line of error is told to the console |
 
-#### 13.39.4 Not decided and not done
+#### 13.39.7 Edge cases
 
-+ The ring of the log holds 12000 records, about 96 s of one NPC; in a long watch the first records are lost (the log of a play is written at its end). A longer ring or a log that is written in parts is not part of this change.
-+ The part of the editor (the menu and `EditorPrefs`) cannot be tested here; it is tested on the PC, and the result is written here.
+The column "Seen" says how each row is known: "code" is read in the code of 2026-12-20; "Unity" is to be seen on the PC.
+
+| No. | Case | Answer | Seen |
+| --- | --- | --- | --- |
+| 1 | The scene has no object named `Human` | nothing is put on, and one line of warning is told to the console | code (`GameObject.Find` is used in the same way for `Home`) |
+| 2 | `Ended` of a play before is still true | not so: `RunResult.OnEnable` calls `RunMark.Reset()` at each start | code |
+| 3 | `Ended` is told twice | the parts are taken off once | to test |
+| 4 | `ContactEdge` and `Sight` were on `Human` before | they are not taken off (own parts only); `CellWalkEdge.Awake` puts them on only when they are missing, so the mode remembers which were there | code |
+| 5 | The log is written twice in one play (the end of the guide, and the switch off) | the file name is made once for a play (`MoveLogs.Take`), so the second write is on the same file | code |
+| 6 | The panels (`UnseenTint`) after `CellWalkEdge` is gone | no error is made (`_edge != null` is read in the Unity way); the panels stop at the last state | code, then Unity |
+| 7 | A tool puts `CellWalkEdge` on in the middle of a watch run | two NPC parts; not handled, since the tools put it on before the play | not handled |
+| 8 | Two plays one after the other, or the domain is not loaded again | no state of the play before is left (limit, marks, list of own parts) | to test |
+| 9 | The mode is asked 1000 times | no memory is taken in the decision (`WatchPlan` is a value) | to test |
+| 10 | The play runs over 50 s with no limit | it ends by a clear or a fall, or by the hand; no end by time | Unity |
+
+#### 13.39.8 The parts of the code
+
+| No. | Part | Place | What it does |
+| --- | --- | --- | --- |
+| 1 | `WatchPlan` | `Scripts/Core/WatchPlan.cs` | The decision of 13.39.4 and the folder name of 13.39.6, with no Unity, tested here. It will take C2 as a third input and give: put on, watch run, no limit, panels, log to the repository. |
+| 2 | `WatchSetting` | `Runtime/WatchSetting.cs` | The two choices in `EditorPrefs`, the repository folder, the limit (set and put back). Editor only. |
+| 3 | `WatchMenu` | `Editor/WatchMenu.cs` | The two menu items with ticks. |
+| 4 | The watch part | to be made, `Runtime/`, editor only | Starts after the scene is loaded, makes the decision, puts `CellWalkEdge` on `Human`, watches `RunMark.Ended`, takes own parts off, gives the control back. |
+
+#### 13.39.9 Not decided and not done
+
+| No. | Point | State |
+| --- | --- | --- |
+| 1 | The master said that taking off the tick of `NPC play` brings back the play of the human with his own buttons. At the next play this holds (13.39.2 row 4). Whether the tick taken off in the middle of a watch run ends the NPC at once is not decided. | to decide |
+| 2 | Giving the buttons back to the human at the end of a watch run. `CellWalkEdge.Start` gives its `ButtonSet` to every `InputMapper` of the scene, and taking the part off does not give it back: the last buttons of the NPC would stay. A way to give the input back (or at least to release the buttons) is not known, since `InputMapper` is a part of another package. The source of `InputMapper` is to be read on the PC first. | to read, then decide |
+| 3 | The ring of the log holds 12000 records, about 96 s of one NPC; in a long watch the first records are lost (the log of a play is written at its end). A longer ring or a log written in parts is not part of this. | later |
+| 4 | Ticks or a note on the screen that tell that a watch run is going. | later |
+
+#### 13.39.10 State and checks
+
+| No. | Item | State |
+| --- | --- | --- |
+| 1 | Built and pushed (`9ba3189`, `bf8ccd3`): the choices, the menu, the folder, the limit, the panels | the code compiles in Unity (0 errors) |
+| 2 | The menu on the PC (2026-12-20) | seen: `Tools/Modio` with `NPC play` and `NPC log`, both with a tick |
+| 3 | A play of `Level_1` with `NPC play` on | the NPC did not start: the code does not put `CellWalkEdge` on `Human`. This is a miss of the first change; 13.39.4 is the repair. |
+| 4 | The first change also let the choices act on a tool run (the limit is taken off in `Begin` before the scene is loaded) | to be repaired by 13.39.4 rows 3, 4, 7, 8 |
+| 5 | To check on the PC after the repair | the ticks; panels in a watch run; no end at 50 s; the log in `Measures~/<day>_watch`; the end by a clear, a fall and a stop by hand; the parts are gone and nothing is left in the scene; a tool run is as before |
