@@ -4878,3 +4878,31 @@ Three blocks of `Level_1` are within 4 m of the start (the desk boxes, as refere
 `CellWay` (the older search) and its tests are not changed.
 
 5 tests in `ClimbCostTests.cs`; the whole set passes (1276). The cost without the rise, the cost without the lead, the cost that does not change with the rise, and the missing most rise were each put in once, and a test failed each time. Not seen: the runs on the PC with this change, and the real time of a climb against `CLIMB_LEAD` (rule 6).
+
+### 13.45 A block on the way is climbed, not jumped over (2026-12-20)
+
+This is the spec of TASK-145. The master: do not jump over a block that is on the way; run into it and climb it. In the runs of `ea7bfc8` the climbs were few (3 steps seen in the first run, none seen in the other two). The cause that is seen in the code: `Ways.tryJump` puts a jump over a block, or onto its top, from the floor in front of it, and a jump costs about 1.2 s and 0.25 s for each 1 m, less than the climb, the run over the top and the drop that follow it.
+
+#### 13.45.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | A block on the way | Along the line from the take-off to the landing, in steps of `LINE_STEP`, the first column whose leaf at the height of the feet over `LEVEL` is solid is the face of a piece. It is a block on the way when the column before it is ground at the height of the feet (the body can stand there), and the top of the piece (`topOver`) is no more than `CLIMB_MOST` over the feet. |
+| 2 | The jump | `tryJump` puts no jump that has a block on the way. This takes in a jump over the block and a jump onto the top of it. |
+| 3 | The way over a block | The only way over a block of rise `CLIMB_MOST` or less is the climb (13.44), then the run over the top, then the drop or the run on. |
+| 4 | Not changed | A jump over a gap with no ground before it; a jump onto a piece over `CLIMB_MOST` (up to `JUMP_UP`); the drops; the climbs; `Walk`; the cost of a climb (13.44). |
+| 5 | Not seen | A block that cannot be climbed because of a roof over it or no room (the climb is not made): then no way over it is made either, and the body goes round. |
+
+#### 13.45.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | A floor, a block of 1 m across the way, a goal behind it | The way has a `Climb`, and no `Jump` before it (a jump from the top of the block is allowed) |
+| 2 | The same, with a block of 0.5 m | The same |
+| 3 | The steps from 1.5 m before a block of 1 m | There is a `Climb` and no `Jump` |
+| 4 | The steps from 1.5 m before a block of 0.5 m | There is a `Climb` and no `Jump` |
+| 5 | The steps from 2 m before a wall of 1.5 m | There is a jump up to the wall still (a rise over `CLIMB_MOST`) |
+| 6 | Two floors with a gap of 2 m between them, and no block | The jump over the gap is still a step |
+| 7 | The same, with the far floor 0.5 m higher | The jump over the gap is still a step (there is no ground before the higher floor) |
+
+7 tests in `BlockJumpTests.cs`. The block on the way, the ground before it, and the most rise were each taken out once, and a test failed each time. Not seen: the runs on the PC with this change.

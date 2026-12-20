@@ -700,6 +700,25 @@ namespace Modio.Core.Route {
             return count;
         }
 
+        /// <summary>True when the line from the take-off meets a block on the way: a piece that the body can climb (13.45).</summary>
+        bool blockOn(float from_x, float from_z, float across, float ahead, float length, float feet) {
+            bool ground = true;
+            for (float at = LINE_STEP; at <= length; at += LINE_STEP) {
+                float x = from_x + (across * at);
+                float z = from_z + (ahead * at);
+                int here = _tree.Find(x: x, y: feet + LEVEL, z: z);
+                if (here != Tree.NO_LEAF && _tree.Solid(leaf: here)) {
+                    if (!ground) {
+                        return false;
+                    }
+                    int top = topOver(x: x, z: z, feet: feet);
+                    return top != Tree.NO_LEAF && _tree.LowUp(leaf: top) - feet <= CLIMB_MOST + NEAR;
+                }
+                ground = _joins.FloorAt(x: x, z: z, feet: feet) != Tree.NO_LEAF;
+            }
+            return false;
+        }
+
         /// <summary>Puts the jumps to the floor leaves in the column at (x, z), from JUMP_UP over the feet down to DROP_MOST under them, and gives the new count.</summary>
         int jumpsIn(int leaf, float from_x, float from_z, float x, float z, float away, float feet, int first, int capacity, Step[] steps, float[] costs, int count) {
             // A floor is on the top of a box: the tops of the boxes of the column are looked at from the highest down, and the
@@ -746,6 +765,9 @@ namespace Modio.Core.Route {
             float ahead = (to_z - from_z) / length;
             bool same = rise < SAME_HEIGHT && rise > -SAME_HEIGHT;
             if (same && floorAlong(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length)) {
+                return count;
+            }
+            if (blockOn(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet)) {
                 return count;
             }
             float lower = JUMP_BASE + (JUMP_PER * length);

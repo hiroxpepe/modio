@@ -265,6 +265,7 @@
     <Compile Include="StoodTopsTests.cs" />
     <Compile Include="LeafWayTests.cs" />
     <Compile Include="ClimbCostTests.cs" />
+    <Compile Include="BlockJumpTests.cs" />
     <Compile Include="ReachMeasureTests.cs" />
   </ItemGroup>
 
