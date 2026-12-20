@@ -5039,7 +5039,7 @@ This is the spec of TASK-149. The master: while Home is not known the body goes 
 | 2 | Facing | The faces of the blocks lie square to the world, so a head-on heading is 0, 90, 180 or 270 degrees. With `seek` true the part looks along each of these four that is at most 100 degrees from the heading of the body. |
 | 3 | The shift | For each such direction it also looks from places that are shifted across it by 0, 0.5, 1, 1.5 m on both sides (`SHIFT`, `SHIFT_MOST`). A look is `Ways.BlockAhead` (13.48 rule 1, at most `AHEAD`, with floor all the way). |
 | 4 | The pick | The look that has the lowest value of: the shift in m, plus half the distance of the face in m, plus the turn from the body in degrees over 90. The look is made at most once in 6 calls while the part is not on (`LOOK_EVERY`). |
-| 5 | The phases | With a shift over 0.2 m the part first goes to the place of the shift: the turn button alone when the heading is more than 8 degrees from the direction of that place, if not B alone. It is there at 0.25 m. Then it turns to the head-on heading with the turn buttons alone, and with B and up goes at the face. When the shift is 0.2 m or less the first phase is not made. |
+| 5 | The phases | With a shift over 0.2 m the part first goes to the place of the shift: the turn button alone when the heading is more than 8 degrees from the direction of that place, if not B and up (B alone does not move the body). It is there at 0.25 m. Then it turns to the head-on heading with the turn buttons alone, and with B and up goes at the face. When the shift is 0.2 m or less the first phase is not made. |
 | 6 | The end | As 13.48 rule 4: done when the feet are within 0.1 m of the top; 4 seconds for the phase that goes at the face (the time starts with that phase), and a time of 4 seconds for the phase that goes to the place; if it is not done, `Failures` and the pause of 2 seconds. |
 | 7 | The guide | `Guide.Next` asks the part as in 13.48 rule 5, and the log code is `G12` in all the phases. |
 | 8 | Not changed | The search, the costs, and what is done when Home is known. |
@@ -5051,7 +5051,7 @@ This is the spec of TASK-149. The master: while Home is not known the body goes 
 | --- | --- | --- |
 | 1 | `seek` true, a block straight ahead | `Run` and `Up`, as with `seek` false |
 | 2 | `seek` true, the body 40 degrees from the head-on heading | The turn button alone, to the head-on heading |
-| 3 | `seek` true, a block 1 m aside | Turn button alone toward the place, then B alone, then the turn to the face, then B and up |
+| 3 | `seek` true, a block 1 m aside | Turn button alone toward the place, then B and up, then the turn to the face, then B and up |
 | 4 | `seek` true, a block behind, a block of 1.5 m | The part does not begin |
 | 5 | `seek` false, a block 1 m aside | The part does not begin |
 | 6 | `seek` true, called 100 times | No memory is taken |
@@ -5097,3 +5097,7 @@ This is the spec of TASK-150. The PoC of 13.49 (3 runs of level 1: 50.0 s over, 
 The tests are in `Tests~/CoreTests/ClimberTests.cs`.
 
 Changes of the code that make a test fail: no limit for a try with no rise, no going back, going back with B held, no check of the fall, a middle that is always 0, a wide face taken as a block, no limit of 2 s for a try, and a going back of 0 m. The whole set is 1328 passed, 3 skipped, 50 seconds.
+
+#### 13.50.3 A mistake found in the PoC of 13.50
+
+The log of the PoC (3 runs of level 1, all 50.0 s over, no fall) showed 12 of 13 climbs with the body at the same place for 8 s: the button held was B alone, and B alone does not move the body (the speed was 0). The walk to the place of the shift (13.49 rule 5) now holds B and up. Two tests (a block 1 m aside, a block 0.5 m aside) held B alone as the expected value, and now hold B and up. The whole set is 1328 passed, 3 skipped, 51 seconds.

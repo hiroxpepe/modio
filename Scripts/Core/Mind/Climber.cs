@@ -139,7 +139,7 @@ namespace Modio.Core.Mind {
                     startTry(feet: feet, time: time);
                 } else {
                     float turn_to = Flat.Turn(from: heading, to: Flat.Bearing(from_x: x, from_z: z, to_x: _to_x, to_z: _to_z));
-                    held = System.Math.Abs(turn_to) > STEER ? (turn_to > 0f ? WalkButtons.Right : WalkButtons.Left) : WalkButtons.Run;
+                    held = System.Math.Abs(turn_to) > STEER ? (turn_to > 0f ? WalkButtons.Right : WalkButtons.Left) : WalkButtons.Run | WalkButtons.Up;
                     return true;
                 }
             }

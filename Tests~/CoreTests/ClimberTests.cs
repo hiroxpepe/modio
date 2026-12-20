@@ -194,7 +194,7 @@ namespace Modio.Tests.Core {
             Assert.That(rig.Climber.Next(x: 1.25f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: true, held: out WalkButtons held), Is.True);
             Assert.That(held, Is.EqualTo(WalkButtons.Left), "turns to the place of the shift");
             Assert.That(rig.Climber.Next(x: 1.25f, y: Stand(), z: 2.5f, heading: -90f, grounded: true, time: 0.1, seek: true, held: out held), Is.True);
-            Assert.That(held, Is.EqualTo(WalkButtons.Run), "goes to the place, B alone");
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "goes to the place, B and up: B alone does not move the body");
             Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: -90f, grounded: true, time: 1.0, seek: true, held: out held), Is.True);
             Assert.That(held, Is.EqualTo(WalkButtons.Right), "turns to the face");
             Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 1.2, seek: true, held: out held), Is.True);
@@ -280,7 +280,7 @@ namespace Modio.Tests.Core {
             Assert.That(rig.Climber.Next(x: 3.25f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: true, held: out WalkButtons held), Is.True);
             Assert.That(held, Is.EqualTo(WalkButtons.Left));
             Assert.That(rig.Climber.Next(x: 2.65f, y: Stand(), z: 2.5f, heading: -90f, grounded: true, time: 0.5, seek: true, held: out held), Is.True);
-            Assert.That(held, Is.EqualTo(WalkButtons.Run), "not at the middle yet");
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "not at the middle yet");
             Assert.That(rig.Climber.Next(x: 2.25f, y: Stand(), z: 2.5f, heading: -90f, grounded: true, time: 1.0, seek: true, held: out held), Is.True);
             Assert.That(held, Is.EqualTo(WalkButtons.Right), "at the middle: turns to the face");
         }
