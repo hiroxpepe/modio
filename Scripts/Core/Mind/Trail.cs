@@ -84,6 +84,9 @@ namespace Modio.Core.Mind {
         /// <summary>The heading of the body at the last call.</summary>
         public float Heading { get; set; }
 
+        /// <summary>The sense of forward of the run (docs/modio_spec.md 13.40).</summary>
+        public Forward Forward { get; } = new Forward();
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 

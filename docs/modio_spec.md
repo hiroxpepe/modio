@@ -4585,3 +4585,95 @@ The master pushes the new logs of the watch runs by hand. The window makes this 
 | 7 | No new files | The list is empty and `Go push` cannot be pressed. |
 | 8 | A file that is open or half written | A log is written at the end of a play; while a play goes on its file may not be there yet. The list is read when the window opens and again with a button `Read again`. |
 | 9 | The time of the work | The window works when the button is pressed; it does nothing in a frame of a play. The part `PushList` makes strings; this is not a path of the frame. |
+
+### 13.40 The sense of forward before Home is seen (2026-12-20)
+
+The master said that a human knows a level is something to go ahead through, and that the NPC must have it too, clearly. He forbids a going back that has no sense. This part writes the rule. No code is written before the master says GO on this part.
+
+#### 13.40.1 What was seen
+
+| No. | Point | Fact |
+| --- | --- | --- |
+| 1 | The levels | `Level_1`, `Level_2` and `Level_3` have the start at (0, 0) and Home 28.75 ahead, at across 0. In the log of the PC the heading at the start is 0 degrees. |
+| 2 | The runs of 2026-12-19 | In 8 of 18 runs the body went back more than 1 m in the first 25 s from the place of most progress that it had been at. In 7 of the 8 the target was at ahead 2.5 to 3.5 while the body was at ahead 4.4 to 10.3. |
+| 3 | One run | `Level_1` run 2 (`modio_move_20261219_100448.log`): about 6 s of turns and steps within 0.5 m of the start; then round the 1 m box at (2.5, 4): to its far side, to its east side, and back from ahead 4.6 to 2.5 at 11.6 s; then west to the next box. |
+| 4 | The rule that is there | Before Home is seen the body goes to edges to see more (13.34.1). The edge is taken by a habit of the seed (`Edges.cs`, ways 0 to 4). The way "nearest to Home" is put out when Home is not known. The only way that reads a direction is "the least turn from the heading of the body". No way reads the direction of the level. |
+| 5 | Not found yet | Whether a top on a box ahead was a candidate in the run and lost, or was not a candidate. |
+
+#### 13.40.2 Words
+
+| No. | Word | Meaning |
+| --- | --- | --- |
+| 1 | Forward | The heading of the body at its first call of the guide, kept for the run. |
+| 2 | Progress | How far a place is along forward from the start, in m: across and ahead are turned by the heading, and the part along forward is taken. |
+| 3 | Back limit `M` | How far behind the body (in progress) a goal may be. The first value is 1 m. |
+| 4 | Goal | An edge or a top that the guide takes to go to. The way to it is not the goal. |
+
+#### 13.40.3 The rules
+
+| No. | Rule |
+| --- | --- |
+| 1 | Forward is read once, at the first call of the guide, and does not change in the run. |
+| 2 | Before Home is seen, a goal whose progress is less than the progress of the body less `M` is not taken. |
+| 3 | A goal that is ahead, at the side, or behind by `M` or less, is taken as it is today: the habit of the seed decides among them. |
+| 4 | A top on a box (a climb or a jump up) is a goal like an edge, and counts as forward when its progress is not behind by more than `M`. |
+| 5 | The rule is on the goal, not on the way. A way to a goal ahead may turn back for a while (to a floor to run up from). |
+| 6 | When no goal passes row 2, the guide takes the goal that is the least behind, and writes the note `back;` so that the log shows it. |
+| 7 | When Home is seen, the rule is off and the way to Home is taken (13.34.2). |
+| 8 | The rule is in the NPC part only. The buttons of a human, and the tool runs of Webio, are not changed by it. |
+
+#### 13.40.4 Decision table
+
+C1 is Home seen, C2 is the place of the goal against the body, C3 is that a goal passes row 2 of 13.40.3.
+
+| No. | C1 | C2 | C3 | Action |
+| --- | --- | --- | --- | --- |
+| 1 | no | ahead, side, or behind by `M` or less | yes | Take it, by the habit of the seed. |
+| 2 | no | behind by more than `M` | yes | Do not take it. |
+| 3 | no | behind by more than `M`, and no goal passes | no | Take the least behind and write `back;`. |
+| 4 | no | a top ahead or at the side | yes | Take it as a goal (it was not a candidate before this rule when the edge came first; to be read in 13.40.1 row 5). |
+| 5 | yes | any | any | The rule is off. |
+
+#### 13.40.5 Edge cases
+
+| No. | Case | What is done |
+| --- | --- | --- |
+| 1 | The body falls and is put back at the start | Its progress is that of the place it stands on now, so the goals are looked at again from there. |
+| 2 | The way goes first to the side (the floor at the left of `Level_3`) | The side is not behind, so it is not stopped. |
+| 3 | No goal ahead, at the side, or behind by `M` or less | Row 3 of 13.40.4. |
+| 4 | A top on a box ahead can be climbed only from a floor behind the body | The goal is ahead, so it is taken. The way may go through the floor behind. |
+| 5 | A goal exactly `M` behind | Taken (the rule stops only goals that are more than `M` behind). |
+| 6 | The start heading is not 0 | Forward is the heading at the start, so the rule holds the same. |
+| 7 | The play is a human play, or a tool run with the rule not asked for | Nothing is changed. |
+| 8 | The guide is called before it has a heading | Forward is read at the first call that has one, and no goal is held back before that. |
+
+#### 13.40.6 The parts of the code (not written yet)
+
++ A small part in `Scripts/Core`, with no Unity: it keeps forward, gives the progress of a place, and says if a goal is allowed. No heap in a call (ZeroGC). The name is to be decided with the master.
++ `Edges` (the pick of an edge) and `Tops` (the stops) leave out the goals that the part does not allow. The note `back;` is written by the guide.
++ Tests first (RED), then the code, then the proof that a change of the code makes the tests fail. Every new test takes 100 ms at the most, and the whole set stays under a minute.
++ The tests use plain numbers for the places. The desk run of the guide on the levels is frozen by the master (2026-12-20) and is not used as a proof.
+
+#### 13.40.7 Checks
+
++ A reader in `Tools~/Measure` (C#, with the tests of the conventions) counts, in a move log, the goes back of more than 1 m in the first 25 s. It is not written yet; the first count (8 of 18) was made with a one-off script.
++ On the PC: 3 runs on each level with the rule. The aim is 0 goes back of more than `M` that the rule stops, 0 falls, and no more seconds than before.
++ The values of the three runs of each level are written in this part after the runs.
+
+#### 13.40.8 Not decided
+
+| No. | Point | State |
+| --- | --- | --- |
+| 1 | The value of `M` | 1 m is the first value (the height of the boxes of the start). The PC runs decide it. |
+| 2 | Only to stop, or also to prefer forward | This part only stops the goals behind. To prefer the goals that are more ahead is another change. |
+| 3 | The memory of tops by `TopKey` (13.38.13) | Not changed by this part. It is still a task of its own. |
+
+#### 13.40.9 State and checks (2026-12-20)
+
+| No. | Point | State |
+| --- | --- | --- |
+| 1 | The code | `Scripts/Core/Mind/Forward.cs` (the part), `Trail.Forward`, the first call in `Guide.Next`, the pick in `Edges.PickEdge` (with the pick of the least behind and the note `back;`) and the stops in `Tops` (`TopGoal.IsGoal`). Written with tests first. |
+| 2 | The tests | `ForwardTests` (27): the part, the pick of an edge, the stops on tops and the first call of the guide. The whole set of the core is green (1225 passed, 3 skipped, 42 s) and the convention tests are green (111). Every change of the code that was tried (11) makes a test fail. |
+| 3 | The first change that no test caught | `Allows` with no kept forward: it was true by the zero progress as well, so the check of `Has` was taken out as extra. |
+| 4 | Not seen on the PC | The runs on the PC (3 for each level) have not been made. The count of goes back of more than 1 m in the first 25 s must be made again with the new logs; before the rule it was 8 of 18. |
+| 5 | Not done | The reader of the count in `Tools~/Measure`; the value of `M`; the rule that prefers goals more ahead (13.40.8). |

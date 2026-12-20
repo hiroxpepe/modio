@@ -48,6 +48,7 @@
     <Compile Include="..\..\Scripts\Core\Mind\Tops.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\MindUse.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Trail.cs" />
+    <Compile Include="..\..\Scripts\Core\Mind\Forward.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Note.cs" />
     <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
     <Compile Include="..\..\Scripts\Core\ICellGoal.cs" />
@@ -204,6 +205,7 @@
     <Compile Include="GuideSeekTests.cs" />
     <Compile Include="GuideMindTests.cs" />
     <Compile Include="TopsNearTests.cs" />
+    <Compile Include="ForwardTests.cs" />
     <Compile Include="TopsPickTests.cs" />
     <Compile Include="TreeSmallTopTests.cs" />
     <Compile Include="PanelsTests.cs" />

@@ -157,6 +157,9 @@ namespace Modio.Core.Mind {
         /// <summary>The way of the habit for the edge: 0 is the nearest by cost.</summary>
         public int EdgeWay => _use.EdgeWay;
 
+        /// <summary>The sense of forward of the run, kept at the first call (docs/modio_spec.md 13.40).</summary>
+        public Forward Forward => _trail.Forward;
+
         /// <summary>The way of the habit for the look round.</summary>
         public int LookWay => _use.LookWay;
 
@@ -232,6 +235,7 @@ namespace Modio.Core.Mind {
             _why = 0;
             _why_value = 0f;
             _trail.Heading = heading;
+            _trail.Forward.Set(heading_degrees: heading);
             _search.Heading = heading;
             _search.Kept.Warm(leaf: Tree.NO_LEAF, most: WARM);
             StubMind? mind = Mind;

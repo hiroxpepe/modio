@@ -144,6 +144,7 @@ change in as a commit.
 + [ ] TASK-138 [PHASE-06]: Find why the new jumps from small floors to small low blocks do not land (13.38.12)
 + [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests; the repair with WatchRun is not yet seen on the PC)
 + [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13)
++ [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests, not yet seen on the PC)
 + [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
 
 ## Detail
@@ -4718,3 +4719,12 @@ Done on 2026-12-19:
 + `ReachMeasureTests` makes the lines of `Measures~/2026-12-19_3/`; it is `[Explicit]`, so it is not in the run of every time.
 + `ConventionScan.TARGET_DIRS` has `Tools~`, so every rule reads the tools, and a rule of the namespace for `Tools~` was added.
 + Tests: `MeasureRunTests` and `MeasureReachTests` (30 tests, 0.5 s in all); 5 changes of the code each made a test fail.
+
+### TASK-141
+
+The sense of forward before Home is seen (`docs/modio_spec.md` 13.40). The master saw the NPC go round the boxes of the start and back; the logs of 2026-12-19 show a go back of more than 1 m in the first 25 s in 8 of 18 runs. Made on 2026-12-20, tests first: `Scripts/Core/Mind/Forward.cs`, `Trail.Forward`, `Guide.Next` (the heading of the first call is forward), `Edges.PickEdge` and `Tops` (a goal behind the body by more than 1 m is left out before Home is seen; with no goal left the edge that is the least behind is taken and the note has `back;`). `ForwardTests` 27; 11 changes of the code each make a test fail.
+
+Still to do:
+
++ On the PC, 3 runs for each level; count the goes back of more than 1 m in the first 25 s (a reader in `Tools~/Measure`); set the value of `M` from the numbers.
++ The rule that prefers the goals that are more ahead (13.40.8 row 2), if the runs show that it is needed.

@@ -48,6 +48,11 @@ namespace Modio.Core.Mind {
 
         bool _fresh_only, _own, _first_turn;
 
+        /// <summary>The forward rule of one pick (docs/modio_spec.md 13.40): on or off, the place of the body, and the pick that takes the edge that is the least behind.</summary>
+        bool _forward_rule, _least_back;
+
+        float _body_x, _body_z;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
@@ -90,29 +95,22 @@ namespace Modio.Core.Mind {
         /// <summary>
         /// The edge leaf that is nearest by cost, leaving out the leaves that are done or blocked. Edge: it is another leaf, kept in SeekLeaf.
         /// Here: it is the leaf of the body, which is not yet looked round. A leaf that is looked round is made done and the search is made again.
+        /// Before Home is seen the edges that are behind the body by more than Forward.BACK are left out (13.40); when no edge is left, the one that
+        /// is the least behind is taken, and the note has back.
         /// </summary>
         public Pick PickEdge(int leaf) {
-            for (int tries = 0; tries < 8; tries++) {
-                _fresh_only = true;
-                bool found = edgeFind(leaf: leaf, goal: out int goal);
-                _fresh_only = false;
-                if (!found) {
-                    found = edgeFind(leaf: leaf, goal: out goal);
+            _forward_rule = _trail.Forward.Has && !_trail.HomeKnown && _tree.Stand(leaf: leaf, x: out _body_x, z: out _body_z);
+            Pick pick = pickOnce(leaf: leaf);
+            if (pick == Pick.None && _forward_rule) {
+                _forward_rule = false;
+                _least_back = true;
+                pick = pickOnce(leaf: leaf);
+                _least_back = false;
+                if (pick == Pick.Edge) {
+                    _trail.Note.Write(text: "back; ");
                 }
-                if (!found) {
-                    return Pick.None;
-                }
-                if (goal == leaf) {
-                    if (!_trail.Looked.Has(leaf: leaf)) {
-                        return Pick.Here;
-                    }
-                    _trail.Done.Set(leaf: leaf);
-                    continue;
-                }
-                SeekLeaf = goal;
-                return Pick.Edge;
             }
-            return Pick.None;
+            return pick;
         }
 
         /// <summary>
@@ -164,6 +162,31 @@ namespace Modio.Core.Mind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
+        /// <summary>One try of PickEdge, with the rule that is set now.</summary>
+        Pick pickOnce(int leaf) {
+            for (int tries = 0; tries < 8; tries++) {
+                _fresh_only = true;
+                bool found = edgeFind(leaf: leaf, goal: out int goal);
+                _fresh_only = false;
+                if (!found) {
+                    found = edgeFind(leaf: leaf, goal: out goal);
+                }
+                if (!found) {
+                    return Pick.None;
+                }
+                if (goal == leaf) {
+                    if (!_trail.Looked.Has(leaf: leaf)) {
+                        return Pick.Here;
+                    }
+                    _trail.Done.Set(leaf: leaf);
+                    continue;
+                }
+                SeekLeaf = goal;
+                return Pick.Edge;
+            }
+            return Pick.None;
+        }
+
         /// <summary>The edge that the way of Edge of the habit takes (rule G): the top first when it is wanted, then the nearest by cost or the best by the score of the way.</summary>
         bool edgeFind(int leaf, out int goal) {
             _tops.Drop();
@@ -171,7 +194,7 @@ namespace Modio.Core.Mind {
                 _tops.Choose(goal: goal);
                 return true;
             }
-            int way = _use.EdgeWay == 2 && !_trail.HomeKnown ? 0 : _use.EdgeWay;
+            int way = _least_back ? EdgeScore.LEAST_BACK : _use.EdgeWay == 2 && !_trail.HomeKnown ? 0 : _use.EdgeWay;
             if (way == 0) {
                 return _search.Nearest(leaf: leaf, goal: _edge_goal, goal_leaf: out goal);
             }
@@ -229,6 +252,12 @@ namespace Modio.Core.Mind {
         /// <summary>The score of an edge for the ways 1 to 4 of Edge of the habit (the least score is taken).</summary>
         sealed class EdgeScore : IScore {
             ///////////////////////////////////////////////////////////////////////////////////////////
+            // Const [nouns]
+
+            /// <summary>The way that takes the edge that is the least behind (13.40).</summary>
+            public const int LEAST_BACK = 5;
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
             // Fields
 
             /// <summary>The edges whose Home, heading and known world are read.</summary>
@@ -267,6 +296,9 @@ namespace Modio.Core.Mind {
             public double Of(int leaf, double cost) {
                 if (_way == 1) {
                     return -cost;
+                }
+                if (_way == LEAST_BACK) {
+                    return _edges._tree.Stand(leaf: leaf, x: out float back_x, z: out float back_z) ? -_edges._trail.Forward.Progress(x: back_x, z: back_z) : 0.0;
                 }
                 Tree tree = _edges._tree;
                 Trail trail = _edges._trail;
@@ -322,8 +354,14 @@ namespace Modio.Core.Mind {
             /// <summary>True when the leaf is an edge to go to.</summary>
             public bool IsGoal(int leaf) {
                 Trail trail = _edges._trail;
-                return _edges._tree.Floor(leaf: leaf) && trail.IsEdge(leaf: leaf) && !trail.Done.Has(leaf: leaf) && !trail.Blocked.Has(leaf: leaf)
-                    && !(_edges._fresh_only && trail.Stood.Has(leaf: leaf));
+                if (!(_edges._tree.Floor(leaf: leaf) && trail.IsEdge(leaf: leaf) && !trail.Done.Has(leaf: leaf) && !trail.Blocked.Has(leaf: leaf)
+                    && !(_edges._fresh_only && trail.Stood.Has(leaf: leaf)))) {
+                    return false;
+                }
+                if (!_edges._forward_rule) {
+                    return true;
+                }
+                return !_edges._tree.Stand(leaf: leaf, x: out float x, z: out float z) || trail.Forward.Allows(body_x: _edges._body_x, body_z: _edges._body_z, goal_x: x, goal_z: z);
             }
         }
     }
