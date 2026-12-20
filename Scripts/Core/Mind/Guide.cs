@@ -236,6 +236,7 @@ namespace Modio.Core.Mind {
             _why_value = 0f;
             _trail.Heading = heading;
             _trail.Forward.Set(heading_degrees: heading);
+            _trail.Forward.Reach(x: x, z: z);
             _search.Heading = heading;
             _search.Kept.Warm(leaf: Tree.NO_LEAF, most: WARM);
             StubMind? mind = Mind;

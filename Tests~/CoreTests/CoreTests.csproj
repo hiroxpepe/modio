@@ -260,6 +260,7 @@
     <Compile Include="CellSearchDoorsTests.cs" />
     <Compile Include="MeasureRunTests.cs" />
     <Compile Include="MeasureReachTests.cs" />
+    <Compile Include="MeasureBackTests.cs" />
     <Compile Include="ReachMeasureTests.cs" />
   </ItemGroup>
 

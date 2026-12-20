@@ -22,6 +22,15 @@ namespace Modio.Measure {
         /// <summary>The reason code when a long jump starts, when a short jump starts, and the one that comes before a short jump that is not new.</summary>
         const string LONG_JUMP = "W27", SHORT_JUMP = "W23", AFTER_SHORT = "W26";
 
+        /// <summary>The seconds at the start of a run that the goes back are looked at in (docs/modio_spec.md 13.40.7).</summary>
+        const float BACK_SECONDS = 25f;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>How far behind the highest ahead place, in m, a go back is counted for a run.</summary>
+        public const float BACK_LIMIT = 1f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
@@ -30,10 +39,15 @@ namespace Modio.Measure {
             LongSpeeds = new List<float>();
             var seconds = new Dictionary<string, float>();
             Least = records.Count == 0 ? 0f : float.MaxValue;
+            float highest = float.MinValue, back = 0f;
             for (int at = 0; at < records.Count; at++) {
                 TraceRecord record = records[at];
                 Seconds += record.Time;
                 Least = Math.Min(Least, record.Y);
+                if (Seconds <= BACK_SECONDS && record.Grounded) {
+                    highest = Math.Max(highest, record.Z);
+                    back = Math.Max(back, highest - record.Z);
+                }
                 if (at == 0) {
                     continue;
                 }
@@ -46,6 +60,7 @@ namespace Modio.Measure {
                     ShortJumps++;
                 }
             }
+            BackMost = back;
             Reasons = seconds.OrderByDescending(pair => pair.Value).Select(pair => (pair.Key, pair.Value)).ToList();
         }
 
@@ -63,6 +78,9 @@ namespace Modio.Measure {
 
         /// <summary>The lowest height of the body in the run.</summary>
         public float Least { get; }
+
+        /// <summary>The most that the body was behind the highest ahead place it had been at, in the first seconds of the run (docs/modio_spec.md 13.40.7).</summary>
+        public float BackMost { get; }
 
         /// <summary>The reasons and the seconds for each, the most seconds first.</summary>
         public List<(string Code, float Seconds)> Reasons { get; }

@@ -85,6 +85,53 @@ namespace Modio.Tests.Core {
             Assert.That(forward.Allows(body_x: 0f, body_z: 0f, goal_x: 0f, goal_z: -9f), Is.True);
         }
 
+        [Test]
+        public void Allows_AfterReach_MeasuresFromTheHighestAheadPlace_NotFromTheBody() {
+            var forward = new Forward();
+            forward.Set(heading_degrees: 0f);
+            forward.Reach(x: 0f, z: 10f);
+            Assert.That(forward.Allows(body_x: 0f, body_z: 9f, goal_x: 0f, goal_z: 8.9f), Is.False, "1.1 behind the highest place");
+            Assert.That(forward.Allows(body_x: 0f, body_z: 9f, goal_x: 0f, goal_z: 9.5f), Is.True);
+            Assert.That(forward.Allows(body_x: 0f, body_z: 9f, goal_x: 0f, goal_z: 9f), Is.True, "exactly BACK behind the highest place");
+        }
+
+        [Test]
+        public void Allows_WhenTheBodyWentBackAStep_DoesNotLetTheNextGoalGoBackAnotherStep() {
+            var forward = new Forward();
+            forward.Set(heading_degrees: 0f);
+            forward.Reach(x: 0f, z: 7.5f);
+            Assert.That(forward.Allows(body_x: 0f, body_z: 7.5f, goal_x: 0f, goal_z: 6.5f), Is.True);
+            forward.Reach(x: 0f, z: 6.45f);
+            Assert.That(forward.Allows(body_x: 0f, body_z: 6.45f, goal_x: 0f, goal_z: 5.5f), Is.False, "a second step back");
+            Assert.That(forward.Allows(body_x: 0f, body_z: 6.45f, goal_x: 0f, goal_z: 6.5f), Is.True);
+        }
+
+        [Test]
+        public void Reach_OfAPlaceBehind_DoesNotLowerWhatWasReached() {
+            var forward = new Forward();
+            forward.Set(heading_degrees: 0f);
+            forward.Reach(x: 0f, z: 8f);
+            forward.Reach(x: 0f, z: 2f);
+            Assert.That(forward.Reached, Is.EqualTo(8f).Within(NEAR));
+        }
+
+        [Test]
+        public void Reach_BeforeTheHeadingIsKept_ChangesNothing() {
+            var forward = new Forward();
+            forward.Reach(x: 0f, z: 100f);
+            forward.Set(heading_degrees: 0f);
+            Assert.That(forward.Reached, Is.EqualTo(float.NegativeInfinity));
+            Assert.That(forward.Allows(body_x: 0f, body_z: -5f, goal_x: 0f, goal_z: -5.5f), Is.True);
+        }
+
+        [Test]
+        public void Reach_OnAHeadingNinety_ReadsTheProgressAcross() {
+            var forward = new Forward();
+            forward.Set(heading_degrees: 90f);
+            forward.Reach(x: 6f, z: 0f);
+            Assert.That(forward.Reached, Is.EqualTo(6f).Within(NEAR));
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The pick of an edge
 
@@ -114,6 +161,15 @@ namespace Modio.Tests.Core {
             Assert.That(rig.Edges.PickEdge(leaf: rig.Body), Is.EqualTo(Edges.Pick.Edge));
             Assert.That(rig.SeekZ, Is.GreaterThan(rig.BodyZ - 2.1f), "the edge is deeper than the least behind");
             Assert.That(rig.SeekZ, Is.LessThan(rig.BodyZ - Forward.BACK));
+        }
+
+        [Test]
+        public void PickEdge_WhenEveryEdgeIsBehindTheHighestAheadPlace_TakesOne_AndWritesTheNoteBack() {
+            using var rig = new EdgeRig(back: true, ahead: true);
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.Forward.Reach(x: 0f, z: rig.BodyZ + 100f);
+            Assert.That(rig.Edges.PickEdge(leaf: rig.Body), Is.EqualTo(Edges.Pick.Edge));
+            Assert.That(rig.Trail.Note.ToString(), Does.Contain("back;"));
         }
 
         [Test]
@@ -167,6 +223,14 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void Find_ATopBehindTheHighestAheadPlace_ThoughNotBehindTheBody_IsNotAStop() {
+            using var rig = new TopRig();
+            rig.Trail.Forward.Set(heading_degrees: 180f);
+            rig.Trail.Forward.Reach(x: 0f, z: -100f);
+            Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out _), Is.False);
+        }
+
+        [Test]
         public void Find_ATopBehind_WithNoForwardKept_IsAStop() {
             using var rig = new TopRig();
             Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out _), Is.True);
@@ -194,6 +258,18 @@ namespace Modio.Tests.Core {
             Assert.That(guide.Forward.Has, Is.True);
             guide.Next(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.02);
             Assert.That(guide.Forward.Progress(x: 2f, z: 5f), Is.EqualTo(2f).Within(NEAR));
+        }
+
+        [Test]
+        public void Next_KeepsTheHighestAheadPlaceOfTheBody_ThoughTheBodyGoesBack() {
+            float[,] boxes = { { 0f, 0f, 20f, 6f, 1f, 40f } };
+            Known know = GuideMindTests.Make(boxes: boxes);
+            var guide = new Guide(known: know);
+            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            guide.Next(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Next(x: 0.5f, y: 1.055f, z: 6f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.02);
+            guide.Next(x: 0.5f, y: 1.055f, z: 4f, heading: 180f, speed: 0f, speed_up: 0f, grounded: true, time: 0.04);
+            Assert.That(guide.Forward.Reached, Is.EqualTo(6f).Within(NEAR));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

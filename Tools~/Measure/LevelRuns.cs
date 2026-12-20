@@ -50,6 +50,9 @@ namespace Modio.Measure {
         /// <summary>How many runs there are.</summary>
         public int Count => _orders.Count;
 
+        /// <summary>How many runs went back more than 1 m in the first 25 seconds (docs/modio_spec.md 13.40.7).</summary>
+        public int BackRuns => _facts.Count(facts => facts.BackMost > RunFacts.BACK_LIMIT);
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -80,7 +83,7 @@ namespace Modio.Measure {
                 RunFacts facts = _facts[run];
                 string reasons = string.Join(", ", facts.Reasons.Take(REASONS_SHOWN).Select(reason => reason.Code + " " + reason.Seconds.ToString("0.0", CultureInfo.InvariantCulture)));
                 text.AppendLine(_name + " run" + (run + 1) + " | log sec " + facts.Seconds.ToString("0.0", CultureInfo.InvariantCulture)
-                    + " | order " + string.Join(">", _orders[run]));
+                    + " | order " + string.Join(">", _orders[run]) + " | back most " + facts.BackMost.ToString("0.0", CultureInfo.InvariantCulture));
                 text.AppendLine("   long " + facts.LongSpeeds.Count + " speeds " + string.Join(" ", facts.LongSpeeds.Select(speed => speed.ToString("0.00", CultureInfo.InvariantCulture)))
                     + " | other jumps " + facts.ShortJumps + " | least y " + facts.Least.ToString("0.00", CultureInfo.InvariantCulture) + " | time by reason: " + reasons);
             }
@@ -88,7 +91,8 @@ namespace Modio.Measure {
             text.AppendLine(_name + " mean same " + mean.ToString("0.000", CultureInfo.InvariantCulture) + " pairs " + pairsText() + " | same pairs " + same
                 + " | log sec quickest " + _facts.Min(facts => facts.Seconds).ToString("0.0", CultureInfo.InvariantCulture)
                 + " mean " + _facts.Average(facts => facts.Seconds).ToString("0.0", CultureInfo.InvariantCulture)
-                + " ratio " + SecondsOverQuickest().ToString("0.00", CultureInfo.InvariantCulture));
+                + " ratio " + SecondsOverQuickest().ToString("0.00", CultureInfo.InvariantCulture)
+                + " | went back more than 1 m: " + BackRuns + " of " + Count);
             return text.ToString();
         }
 
