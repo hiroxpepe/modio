@@ -99,6 +99,7 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_WantingTheTop_WithABlock_HomeNotKnown_GoesToTheTop() {
             Guide guide = Build(boxes: BLOCK, mind: wanting(), home_known: false);
+            guide.BlockClimb = false;
             first(guide: guide);
             Assert.That(guide.Note, Does.Contain("top;"), guide.Note);
         }

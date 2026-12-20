@@ -74,7 +74,7 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_ABlockAhead_OnTheGround_GivesRunAndUp_AndIsOn() {
             using var rig = new Rig(rise: 1f);
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, held: out WalkButtons held), Is.True);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out WalkButtons held), Is.True);
             Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up));
             Assert.That(rig.Climber.On, Is.True);
             Assert.That(rig.Climber.Top, Is.EqualTo(FLOOR + 1f).Within(0.01f));
@@ -83,28 +83,28 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_NoBlockAhead_OrInTheAir_DoesNotBegin() {
             using var floor = new Rig(rise: 0f);
-            Assert.That(floor.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, held: out _), Is.False);
+            Assert.That(floor.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _), Is.False);
             using var rig = new Rig(rise: 1f);
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: false, time: 0.0, held: out _), Is.False);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: false, time: 0.0, seek: false, held: out _), Is.False);
             Assert.That(rig.Climber.On, Is.False);
         }
 
         [Test]
         public void Next_WhenTheHeadingIs20DegreesOff_GivesATurnButtonAlone() {
             using var rig = new Rig(rise: 1f);
-            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, held: out _);
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 20f, grounded: true, time: 0.1, held: out WalkButtons left), Is.True);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 20f, grounded: true, time: 0.1, seek: false, held: out WalkButtons left), Is.True);
             Assert.That(left, Is.EqualTo(WalkButtons.Left));
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: -20f, grounded: true, time: 0.2, held: out WalkButtons right), Is.True);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: -20f, grounded: true, time: 0.2, seek: false, held: out WalkButtons right), Is.True);
             Assert.That(right, Is.EqualTo(WalkButtons.Right));
         }
 
         [Test]
         public void Next_WhenTheFeetAreAtTheTop_Ends_AndCountsTheClimb() {
             using var rig = new Rig(rise: 1f);
-            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, held: out _);
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 0.5f, z: 3.9f, heading: 0f, grounded: false, time: 0.4, held: out _), Is.True, "still on the way up");
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 1f, z: 4.3f, heading: 0f, grounded: true, time: 0.9, held: out _), Is.False);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 0.5f, z: 3.9f, heading: 0f, grounded: false, time: 0.4, seek: false, held: out _), Is.True, "still on the way up");
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 1f, z: 4.3f, heading: 0f, grounded: true, time: 0.9, seek: false, held: out _), Is.False);
             Assert.That(rig.Climber.On, Is.False);
             Assert.That(rig.Climber.Climbs, Is.EqualTo(1));
             Assert.That(rig.Climber.Failures, Is.EqualTo(0));
@@ -113,20 +113,20 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_After4Seconds_Ends_CountsAFailure_AndWaits2Seconds() {
             using var rig = new Rig(rise: 1f);
-            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, held: out _);
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.9f, heading: 0f, grounded: true, time: 4.5, held: out _), Is.False);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.9f, heading: 0f, grounded: true, time: 4.5, seek: false, held: out _), Is.False);
             Assert.That(rig.Climber.Failures, Is.EqualTo(1));
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 5.0, held: out _), Is.False, "in the pause");
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 6.6, held: out _), Is.True, "after the pause");
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 5.0, seek: false, held: out _), Is.False, "in the pause");
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 6.6, seek: false, held: out _), Is.True, "after the pause");
         }
 
         [Test]
         public void Next_TakesNoMemory() {
             using var rig = new Rig(rise: 1f);
-            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, held: out _);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int n = 1; n <= 100; n++) {
-                rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: n % 2 == 0 ? 0f : 20f, grounded: true, time: n * 0.01, held: out _);
+                rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: n % 2 == 0 ? 0f : 20f, grounded: true, time: n * 0.01, seek: false, held: out _);
             }
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
         }
@@ -168,6 +168,78 @@ namespace Modio.Tests.Core {
             Assert.That(guide.Climbing, Is.False);
         }
 
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Climber with seek (13.49)
+
+        [Test]
+        public void Seek_ABlockStraightAhead_GivesRunAndUp() {
+            using var rig = new Rig(rise: 1f);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: true, held: out WalkButtons held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up));
+        }
+
+        [Test]
+        public void Seek_TheBodyIs40DegreesFromTheFace_GivesTheTurnButtonAlone() {
+            using var rig = new Rig(rise: 1f);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 40f, grounded: true, time: 0.0, seek: true, held: out WalkButtons held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Left));
+            using var line = new Rig(rise: 1f);
+            Assert.That(line.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 40f, grounded: true, time: 0.0, seek: false, held: out _), Is.False, "the line of 13.48 does not see it");
+        }
+
+        [Test]
+        public void Seek_ABlock1mAside_GoesToTheShiftThenFacesThenClimbs() {
+            using var rig = new Rig(rise: 1f);
+            Assert.That(rig.Climber.Next(x: 1.25f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: true, held: out WalkButtons held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Left), "turns to the place of the shift");
+            Assert.That(rig.Climber.Next(x: 1.25f, y: Stand(), z: 2.5f, heading: -90f, grounded: true, time: 0.1, seek: true, held: out held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Run), "goes to the place, B alone");
+            Assert.That(rig.Climber.Next(x: 0.25f, y: Stand(), z: 2.5f, heading: -90f, grounded: true, time: 1.0, seek: true, held: out held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Right), "turns to the face");
+            Assert.That(rig.Climber.Next(x: 0.25f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 1.2, seek: true, held: out held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "goes at the face");
+        }
+
+        [Test]
+        public void Seek_ABlockBehind_AndABlockOf15m_DoNotBegin() {
+            using var behind = new Rig(rise: 1f);
+            Assert.That(behind.Climber.Next(x: 0f, y: Stand(), z: 6.5f, heading: 0f, grounded: true, time: 0.0, seek: true, held: out _), Is.False, "behind");
+            using var high = new Rig(rise: 1.5f);
+            Assert.That(high.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: true, held: out _), Is.False, "1.5 m");
+        }
+
+        [Test]
+        public void Seek_False_ABlock1mAside_DoesNotBegin() {
+            using var rig = new Rig(rise: 1f);
+            Assert.That(rig.Climber.Next(x: 1.25f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _), Is.False);
+        }
+
+        [Test]
+        public void Seek_TakesNoMemory() {
+            using var rig = new Rig(rise: 1f);
+            rig.Climber.Next(x: 1.25f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: true, held: out _);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int n = 1; n <= 100; n++) {
+                rig.Climber.Next(x: 1.25f, y: Stand(), z: 2.5f, heading: n % 2 == 0 ? 0f : -90f, grounded: true, time: n * 0.01, seek: true, held: out _);
+            }
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Seek_AGuideWithHomeNotKnown_AndABlock1mAside_Climbs_AndWithHomeKnown_DoesNot() {
+            float[,] boxes = { { 0f, 1f, 5f, 24f, 0.5f, 10f }, { 0f, 1.5f, 4.5f, 1f, 1f, 1f } };
+            Known know = GuideMindTests.Make(boxes: boxes);
+            know.Look(eye_x: 1.25f, eye_y: 6f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
+            know.Look(eye_x: 1.25f, eye_y: 6f, eye_z: 8f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
+            var unknown = new Guide(known: know);
+            unknown.Plan(x: 1.25f, y: Stand(), z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            Assert.That(unknown.Climbing, Is.True, "Home not known");
+            var known = new Guide(known: know);
+            known.SeeHome(home_x: 10f, home_z: 2.5f);
+            known.Plan(x: 1.25f, y: Stand(), z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            Assert.That(known.Climbing, Is.False, "Home known");
+        }
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 

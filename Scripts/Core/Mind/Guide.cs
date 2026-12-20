@@ -309,7 +309,7 @@ namespace Modio.Core.Mind {
             if (Ended) {
                 return because(code: WHY_ENDED, value: 0f, held: WalkButtons.None);
             }
-            if (BlockClimb && !_touching && (!_walking || _step_move == CellMove.Run) && _climber.Next(x: x, y: y, z: z, heading: heading, grounded: grounded, time: time, held: out WalkButtons climbing)) {
+            if (BlockClimb && !_touching && (!_walking || _step_move == CellMove.Run) && _climber.Next(x: x, y: y, z: z, heading: heading, grounded: grounded, time: time, seek: !_trail.HomeKnown, held: out WalkButtons climbing)) {
                 _walking = false;
                 _have_way = false;
                 return because(code: WHY_CLIMB, value: _climber.Top, held: climbing);

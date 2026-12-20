@@ -5026,3 +5026,37 @@ This is the spec of TASK-148. The master: the search has not made the NPC climb 
 | 11 | `Guide` with no block ahead, and with `BlockClimb` put off | The part does not climb |
 
 The tests are in `Tests~/CoreTests/ClimberTests.cs`. Changes of the code that make a test fail: no turn button, no end by time, no pause, a climb that begins in the air, an end by a wrong room, no call from the guide, no floor all the way. The whole set is 1312 passed, 3 skipped, 52 seconds.
+
+### 13.49 With Home not known, a block is faced head-on and climbed (2026-12-20)
+
+This is the spec of TASK-149. The master: while Home is not known the body goes at a block face on, with B held (the part of 13.48 only looked along the heading, so a block beside the start was not climbed). The part now looks in a fan, goes to the place from where a block is straight ahead of a face, turns to the face, and climbs.
+
+#### 13.49.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The switch | `Climber.Next` has the argument `seek`. The guide gives `seek` true while Home is not known (`HomeKnown` is false), and false when it is known. With `seek` false the part is the part of 13.48, not changed. |
+| 2 | Facing | The faces of the blocks lie square to the world, so a head-on heading is 0, 90, 180 or 270 degrees. With `seek` true the part looks along each of these four that is at most 100 degrees from the heading of the body. |
+| 3 | The shift | For each such direction it also looks from places that are shifted across it by 0, 0.5, 1, 1.5 m on both sides (`SHIFT`, `SHIFT_MOST`). A look is `Ways.BlockAhead` (13.48 rule 1, at most `AHEAD`, with floor all the way). |
+| 4 | The pick | The look that has the lowest value of: the shift in m, plus half the distance of the face in m, plus the turn from the body in degrees over 90. The look is made at most once in 6 calls while the part is not on (`LOOK_EVERY`). |
+| 5 | The phases | With a shift over 0.2 m the part first goes to the place of the shift: the turn button alone when the heading is more than 8 degrees from the direction of that place, if not B alone. It is there at 0.25 m. Then it turns to the head-on heading with the turn buttons alone, and with B and up goes at the face. When the shift is 0.2 m or less the first phase is not made. |
+| 6 | The end | As 13.48 rule 4: done when the feet are within 0.1 m of the top; 4 seconds for the phase that goes at the face (the time starts with that phase), and a time of 4 seconds for the phase that goes to the place; if it is not done, `Failures` and the pause of 2 seconds. |
+| 7 | The guide | `Guide.Next` asks the part as in 13.48 rule 5, and the log code is `G12` in all the phases. |
+| 8 | Not changed | The search, the costs, and what is done when Home is known. |
+| 9 | Not seen | The PC runs. Whether the place of the shift is free to walk to (the floor is looked at from the place of the shift, not along the way to it). A block whose face is not square to the world. What is done when no block is in view (the edge search of 13.22 goes on). |
+
+#### 13.49.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | `seek` true, a block straight ahead | `Run` and `Up`, as with `seek` false |
+| 2 | `seek` true, the body 40 degrees from the head-on heading | The turn button alone, to the head-on heading |
+| 3 | `seek` true, a block 1 m aside | Turn button alone toward the place, then B alone, then the turn to the face, then B and up |
+| 4 | `seek` true, a block behind, a block of 1.5 m | The part does not begin |
+| 5 | `seek` false, a block 1 m aside | The part does not begin |
+| 6 | `seek` true, called 100 times | No memory is taken |
+| 7 | `Guide` with Home not known and a block 1 m aside | `Climbing` is true, and with Home known it is not |
+
+The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+
+Changes of the code that make a test fail: a fan of 300 degrees (a block behind is climbed), no shift (a block aside is not found), the guide that gives `seek` false, B and up on the way to the place of the shift, and a place that is never reached. The tests of the search on the desk level that wants a top (`GuideMindTests`) put `BlockClimb` off, as in 13.48 rule 8. The whole set is 1319 passed, 3 skipped, 52 seconds.
