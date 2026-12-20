@@ -5155,3 +5155,29 @@ This is the spec of TASK-152. The PoC of 13.51 (one run came back: 14.4 s, fell)
 The tests are in `Tests~/CoreTests/ClimberTests.cs`.
 
 Changes of the code that make a test fail: no check that the body is over the top, a limit of 99 m, a limit of 1 m, and a point 5 m ahead. The whole set is 1332 passed, 3 skipped, 50 seconds.
+
+### 13.53 A go that is held at a wall becomes a try (2026-12-20)
+
+This is the spec of TASK-153. The PoC of 13.52 (3 runs of level 1: over 50.0, over 50.0, clear 48.4, no fall) read from the log: the going back (`bdown`) was in no line of the 3 logs, and the longest stretches of `G12` (about 7 s) show the body at the same place with B and up held and the speed 0: in the first run at x −1.670 on the floor (feet 0.055), in the second run on a floor of 1.555 at z 9.330. The cause is in `Climber.Next`: the check for a body that stands still (13.51 rule 2) is made only in the try; the going to the place of the shift (the phase `GO`) ends only when the body is within `THERE` (0.25 m) of the place, so a body that is held at a wall on the way is never checked and holds B and up till the limit of `TIME` (8 s).
+
+#### 13.53.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The mark in the going | The mark (13.51 rule 3) is put when the going begins, at every call that gives a turn button, and when the feet rise more than `RISE_LEAST` or the body moves more than `MOVED` from the mark |
+| 2 | A going that is held | When B and up are held and for `STALL` (1 s) from the mark the feet did not rise and the body did not move, the going ends and a try begins at the place of the body (the mark of the try is put again). The going back of 13.50 then works as before after 1 s more |
+| 3 | A turn is not a hold | The time of a turn is not counted: the mark is put at every call that gives a turn button |
+| 4 | Not changed | The try, the going back, `TIME`, `FALL`, `TRY_MOST`, the middle of a block, the log code `G12` |
+| 5 | Not seen | The PC runs after this part. Whether the try at that place climbs is not known: it depends on the face that the body is at |
+
+#### 13.53.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | A going held at a wall, 0.9 s and 1.2 s | At 0.9 s B and up; at 1.2 s the try turns to the face; 1.3 s more: `Down` alone; `Failures` is 0 |
+| 2 | A going that turns for 3 s | Left every time; 0.5 s after the last turn it is not held |
+| 3 | A going that moves 0.15 m every 0.5 s | B and up every time, never a try |
+
+The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+
+Changes of the code that make a test fail: no limit of 1 s in the going, a turn that does not put the mark, and a move that does not put the mark. Not caught: no mark at the start of the going when the first call already faces the place (the code keeps the mark; a test for it is not made yet). The whole set is 1335 passed, 3 skipped, 49 seconds.

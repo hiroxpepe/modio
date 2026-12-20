@@ -145,8 +145,20 @@ namespace Modio.Core.Mind {
                     startTry(x: x, z: z, feet: feet, time: time);
                 } else {
                     float turn_to = Flat.Turn(from: heading, to: Flat.Bearing(from_x: x, from_z: z, to_x: _to_x, to_z: _to_z));
-                    held = System.Math.Abs(turn_to) > STEER ? (turn_to > 0f ? WalkButtons.Right : WalkButtons.Left) : WalkButtons.Run | WalkButtons.Up;
-                    return true;
+                    if (System.Math.Abs(turn_to) > STEER) {
+                        mark(x: x, z: z, feet: feet, time: time);
+                        held = turn_to > 0f ? WalkButtons.Right : WalkButtons.Left;
+                        return true;
+                    }
+                    if (feet > _mark_feet + RISE_LEAST || Flat.Distance(from_x: x, from_z: z, to_x: _mark_x, to_z: _mark_z) > MOVED) {
+                        mark(x: x, z: z, feet: feet, time: time);
+                    }
+                    if (time - _mark_time > STALL) {
+                        startTry(x: x, z: z, feet: feet, time: time);
+                    } else {
+                        held = WalkButtons.Run | WalkButtons.Up;
+                        return true;
+                    }
                 }
             }
             if (_phase == HIT && Flat.Distance(from_x: x, from_z: z, to_x: _try_x, to_z: _try_z) > TRY_MOST) {
@@ -237,6 +249,7 @@ namespace Modio.Core.Mind {
             _to_z = best_z;
             if (Flat.Distance(from_x: x, from_z: z, to_x: best_x, to_z: best_z) > SHIFT_LEAST) {
                 _phase = GO;
+                mark(x: x, z: z, feet: feet, time: time);
             } else {
                 startTry(x: x, z: z, feet: feet, time: time);
             }
