@@ -175,6 +175,27 @@ namespace Modio.Core.Route {
             return false;
         }
 
+        /// <summary>
+        /// The way from the floor leaf to the floor leaf goal_leaf itself (docs/modio_spec.md 13.43), put in the list (cleared first; it may be null
+        /// to ask only if there is one). True when there is a way, or when the start is the goal.
+        /// </summary>
+        public bool FindLeaf(int leaf, int goal_leaf, List<Step>? way) {
+            if (!_tree.Stand(leaf: goal_leaf, x: out float goal_x, z: out float goal_z)) {
+                way?.Clear();
+                return false;
+            }
+            WayCost = 0f;
+            for (int give = 0; give <= Line.MOST_GIVE; give++) {
+                _give = give;
+                if (findAt(leaf: leaf, goal_x: goal_x, goal_z: goal_z, way: way, goal_leaf: goal_leaf)) {
+                    Given = give;
+                    return true;
+                }
+            }
+            Given = Line.MOST_GIVE;
+            return false;
+        }
+
         /// <summary>The goal leaf with the least score, and the least cost on a tie; false when there is none.</summary>
         public bool Best(int leaf, IGoal goal, IScore score, out int goal_leaf) {
             goal_leaf = Tree.NO_LEAF;
@@ -239,7 +260,8 @@ namespace Modio.Core.Route {
         // private Methods [verb]
 
         // One search at the give that is in _give.
-        bool findAt(int leaf, float goal_x, float goal_z, List<Step>? way) {
+        // The goal is the point, or the leaf goal_leaf itself when it is a leaf (13.43).
+        bool findAt(int leaf, float goal_x, float goal_z, List<Step>? way, int goal_leaf = Tree.NO_LEAF) {
             way?.Clear();
             if (!begin(start: leaf)) {
                 return false;
@@ -253,7 +275,7 @@ namespace Modio.Core.Route {
                 if (key > now + farFrom(leaf: here, goal_x: goal_x, goal_z: goal_z) + SAME) {
                     continue;
                 }
-                if (holds(leaf: here, goal_x: goal_x, goal_z: goal_z)) {
+                if (goal_leaf == Tree.NO_LEAF ? holds(leaf: here, goal_x: goal_x, goal_z: goal_z) : here == goal_leaf) {
                     if (way != null) {
                         collect(state: current, way: way);
                     }

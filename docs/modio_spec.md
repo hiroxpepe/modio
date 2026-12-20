@@ -4811,3 +4811,31 @@ This is the spec of TASK-142. In the run `modio_move_20261220_085747.log` (`Leve
 | 7 | A top far from the body | The count of far is more than 0. |
 
 Each count, the set to 0, and the two places of the note were taken out once, and a test failed each time.
+
+### 13.43 The way to a top leaf, not to a point (2026-12-20)
+
+This is the spec of TASK-143. On the desk, with the boxes of `Level_1` near the place where the body stood still in the run `modio_move_20261220_085747.log` (a block of 1 m high at the edge of a floor, the body 0.8 m from it): `Search.Find` to the point of the block top (across -5.75, ahead 9.75) gave a way of 0 steps, because a floor leaf of a lower floor holds that point seen from above. `Tops.Find` takes a way of 0 steps as no way, so the block top was left out, and a top that is more than a step away (a way of 22.8 s) was taken. To the point (-5.75, 9.9) the same search gave 2 steps, a run and a climb, 2.49 s.
+
+#### 13.43.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | `Search.FindLeaf(leaf, goal_leaf, way)` | The way from the floor leaf to the floor leaf `goal_leaf` itself. The point of the middle of the goal leaf is used only to order the search. True when there is a way, or when the start is the goal. |
+| 2 | `Tops.Find` | The way to the top that is picked is made with `FindLeaf` to the top leaf. |
+| 3 | Not changed | The way to Home keeps the point (Home has no leaf of its own). `Search.Find` is as before. The tops and the edges that are picked, and the notes, are the same. |
+| 4 | The ways to an edge | They keep the point too: the body is at the edge when its leaf holds the point (the code G10). When they were changed to `FindLeaf`, 2 desk tests failed (the run `Next_OnEachDeskLevel_SeeingOnly_GetsToHome` with seed 1 fell away, and the G10 test saw no G10), so they were not changed. An edge leaf above another floor may have the same hole as the tops; it is not seen in a run. |
+
+#### 13.43.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | A block of 1 m on a floor, `FindLeaf` to the block top | A way of 2 steps that begins with a `Climb` and ends at the block top leaf |
+| 2 | `FindLeaf` to the leaf of the start | True with 0 steps |
+| 3 | `FindLeaf` to a leaf that cannot be reached | False |
+| 4 | `Tops.Find` with the block top as the only top | True, with a way that has a step, and the goal is the block top |
+| 5 | `Tops.Find` with a floor that is the same top as the body | False, as before |
+| 6 | `FindLeaf` with no way, and with a list that is not empty | False, and the list is empty |
+| 7 | `FindLeaf` with no way after a way | The cost is 0 |
+| 8 | `FindLeaf` to no leaf | False, and the list is empty |
+
+8 tests in `LeafWayTests.cs`; the whole set passes (1271). The point goal of `FindLeaf`, the use in `Tops.Find`, the clearing of the list and the cost were each taken out once, and a test failed each time. Not seen: the runs on the PC with this change.

@@ -109,10 +109,7 @@ namespace Modio.Core.Mind {
                 pick = Math.Min(count - 1, (int)(Chance.Unit(seed: _search.Seed, cell: leaf, step: Stops) * count));
             }
             goal = _near[pick];
-            if (!_tree.Stand(leaf: goal, x: out float top_x, z: out float top_z)) {
-                return false;
-            }
-            return _search.Find(leaf: leaf, goal_x: top_x, goal_z: top_z, way: _trail.ViewWay) && _trail.ViewWay.Count > 0;
+            return _search.FindLeaf(leaf: leaf, goal_leaf: goal, way: _trail.ViewWay) && _trail.ViewWay.Count > 0;
         }
 
         /// <summary>The top is picked: the way that is taken goes to it.</summary>
