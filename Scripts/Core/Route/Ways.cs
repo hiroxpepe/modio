@@ -72,8 +72,8 @@ namespace Modio.Core.Route {
         /// <summary>The cost of a run of 1 m.</summary>
         public const float RUN_COST = 0.28f;
 
-        /// <summary>The rise up to which a climb costs CLIMB_COST, the cost of such a climb, and the speed of the climb over it.</summary>
-        public const float CLIMB_FLAT = 1f, CLIMB_COST = 1.6f, CLIMB_SPEED = 1.5f;
+        /// <summary>The speed of a climb, the time to face the side and to touch it, and the most rise of a climb (13.44).</summary>
+        public const float CLIMB_SPEED = 1.5f, CLIMB_LEAD = 0.2f, CLIMB_MOST = 1f;
 
         /// <summary>The cost of a drop, and the cost for each m of the fall; and the most fall, in m.</summary>
         public const float DROP_BASE = 1f, DROP_PER = 0.3f, DROP_MOST = 3f;
@@ -457,8 +457,11 @@ namespace Modio.Core.Route {
                 }
             }
             float rise = top - feet;
+            if (rise > CLIMB_MOST + NEAR) {
+                return count;
+            }
             steps[count] = new Step(move: CellMove.Climb, leaf: target, length: 0f);
-            costs[count] = rise <= CLIMB_FLAT + NEAR ? CLIMB_COST : CLIMB_COST + ((rise - CLIMB_FLAT) / CLIMB_SPEED);
+            costs[count] = CLIMB_LEAD + (rise / CLIMB_SPEED);
             return count + 1;
         }
 

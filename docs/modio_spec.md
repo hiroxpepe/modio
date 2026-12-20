@@ -4839,3 +4839,42 @@ This is the spec of TASK-143. On the desk, with the boxes of `Level_1` near the 
 | 8 | `FindLeaf` to no leaf | False, and the list is empty |
 
 8 tests in `LeafWayTests.cs`; the whole set passes (1271). The point goal of `FindLeaf`, the use in `Tops.Find`, the clearing of the list and the cost were each taken out once, and a test failed each time. Not seen: the runs on the PC with this change.
+
+### 13.44 A climb is a move of its real time (2026-12-20)
+
+This is the spec of TASK-144. The master: a block is a way, and to go over it in a straight line is good; to go round it is bad. In the three runs of `8d53e92` (`Level_1`) the body climbed 6.0 s, 0 s and 1.3 s of 28.8 s, 50.0 s and 40.5 s (the code `W16`), and in the run of 50.0 s never. The cause that is seen in the code: a climb costs `CLIMB_COST` 1.6 s whatever the rise, up to a rise of 1 m, while a run costs `RUN_COST` 0.28 s for each 1 m. So a way round that is up to 5.7 m longer was taken in place of the climb. The real climb goes up at `CLIMB_SPEED` 1.5 m a second (5.7, "The climb, by the RayBox"), so a rise of 1 m takes 0.67 s, less than half of 1.6 s.
+
+Three blocks of `Level_1` are within 4 m of the start (the desk boxes, as reference only): 1 m high at (-1.0, 2.5) and (2.5, 4.0), and 0.5 m high at (2.75, 3.25). Each is a climb of a rise that the real body can do.
+
+#### 13.44.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The cost of a climb (`Ways`) | `CLIMB_LEAD` + the rise over `CLIMB_SPEED`. The constants `CLIMB_FLAT` and `CLIMB_COST` are taken away. |
+| 2 | `CLIMB_LEAD` | `0.2` s: the time to face the side and for the `RayBox` to go into the piece. This value is not measured; it is to be checked on the PC (rule 6). |
+| 3 | The costs that follow | A rise of 0.5 m costs 0.53 s (the same as a run of 1.9 m), a rise of 1 m costs 0.87 s (a run of 3.1 m). A way round that is more than 3.1 m longer than a block of 1 m loses to the climb. |
+| 4 | The most rise | A climb is made only when the rise is no more than `CLIMB_MOST` (1 m) and `NEAR`. Over that, the side is a wall (5.7 row 4) and there is no climb step. Before this, `Ways` had no most rise: a wall of 3 m was a climb of 2.2 s in the plan. With the cost of rule 1 that would be bad, so the most rise is part of this change. |
+| 5 | Not changed | `Walk` (the buttons of a climb), the jump that takes hold (5.7), `CellWay` (the older search), the tops, the edges and the forward rule. |
+| 6 | To check on the PC | The time of each stretch of `W16` in the move log, against the rise over `CLIMB_SPEED`. If the stretch is longer, `CLIMB_LEAD` is made to fit it. Not done yet. |
+
+#### 13.44.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | A floor, a block of 1 m across the way, a goal beyond it, and a way round that is 4.9 m longer | The way begins with a `Climb` (the old cost took the way round) |
+| 2 | The same, with a way round that is 2.8 m longer | The way goes round, with no `Climb` |
+| 3 | A wall of 1.5 m across the way, with no way round | No way over it, and no `Climb` step in any way (the old search climbed it) |
+| 4 | The cost of the climb of a rise of 0.5 m and of 1 m | The first is less, by 0.5 m over `CLIMB_SPEED`; the old cost was the same for both |
+| 5 | The cost of the climb of a rise of 1 m | Equal to `CLIMB_LEAD` and 1 m over `CLIMB_SPEED` |
+
+#### 13.44.3 The tests that were changed
+
+| No. | Test | Change |
+| --- | --- | --- |
+| 1 | `WaysTests`: wall of 1 m, wall of a quarter | The cost is `CLIMB_LEAD` and the rise over `CLIMB_SPEED` (it was 1.6) |
+| 2 | `WaysTests`: wall of 2 m, wall of 3 m | No climb (it was a climb of 2.27 s and 2.93 s) |
+| 3 | `TopsPickTests`: two near tops of a like cost | The block is at (1.5, 4.0) and the level top is 8.0 away (it was (1.5, 3.5) and 8.5): the climb is cheaper now, and the ratio of the costs must stay over 1.5 and under 2.0 |
+
+`CellWay` (the older search) and its tests are not changed.
+
+5 tests in `ClimbCostTests.cs`; the whole set passes (1276). The cost without the rise, the cost without the lead, the cost that does not change with the rise, and the missing most rise were each put in once, and a test failed each time. Not seen: the runs on the PC with this change, and the real time of a climb against `CLIMB_LEAD` (rule 6).

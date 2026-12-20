@@ -33,7 +33,13 @@ namespace Modio.Tests.Core {
         static readonly float[] SIDE = { 6f, 0f, 2.5f, 3f, 1f, 5f };
 
         /// <summary>A floor level with the start, the first leaf of it at a cost between 1.5 and 2 times the cost of the block.</summary>
-        static readonly float[] FAR_LEVEL = { 0f, 0f, 8.5f, 6f, 1f, 3f };
+        static readonly float[] FAR_LEVEL = { 0f, 0f, 8f, 6f, 1f, 3f };
+
+        /// <summary>A block of 1 m near the edge of the start, whose climb costs a part of the level top that the band holds (13.44).</summary>
+        static readonly float[] BLOCK_EDGE = { 1.5f, 1f, 4f, 1f, 1f, 1f };
+
+        /// <summary>A block of 1 m at the far side of the start, so that a climb to it costs near the level top (13.44).</summary>
+        static readonly float[] BLOCK_FAR = { 1.5f, 1f, 4.5f, 1f, 1f, 1f };
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Rows 1, 2, 3 and 4: which tops can be the stop
@@ -47,7 +53,7 @@ namespace Modio.Tests.Core {
 
         [Test, Description("13.38.9 row 2: two near tops of a like cost are both a stop for some seed")]
         public void Find_TwoNearTopsOfALikeCost_AreBothAStop() {
-            using var rig = new TopsNearTests.Rig(boxes: TopsNearTests.Of(TopsNearTests.START, TopsNearTests.BLOCK, FAR_LEVEL), see: true);
+            using var rig = new TopsNearTests.Rig(boxes: TopsNearTests.Of(TopsNearTests.START, BLOCK_EDGE, FAR_LEVEL), see: true);
             rig.Search.Seed = 0u;
             rig.Tops.Find(leaf: rig.Body, goal: out int near);
             float near_cost = rig.Search.WayCost;

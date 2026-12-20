@@ -68,31 +68,29 @@ namespace Modio.Tests.Core {
         // Steps: climbs
 
         [Test]
-        public void Steps_WallOneHigh_HasAClimbOfCostOnePointSix() {
+        public void Steps_WallOneHigh_HasAClimbOfTheLeadAndTheRiseOverTheSpeed() {
             var tree = WallWorld(size: 1f);
             Assert.That(climb(tree: tree, cost: out float cost), Is.EqualTo(tree.Find(x: 3.5f, y: 2.5f, z: 1.5f)));
-            Assert.That(cost, Is.EqualTo(1.6f).Within(TOLERANCE));
+            Assert.That(cost, Is.EqualTo(Ways.CLIMB_LEAD + (1f / Ways.CLIMB_SPEED)).Within(TOLERANCE));
         }
 
         [Test]
-        public void Steps_WallTwoHigh_HasAClimbToTheTop() {
+        public void Steps_WallTwoHigh_HasNoClimb() {
             var tree = WallWorld(size: 2f);
-            Assert.That(climb(tree: tree, cost: out float cost), Is.EqualTo(tree.Find(x: 3.5f, y: 3.5f, z: 1.5f)));
-            Assert.That(cost, Is.EqualTo(2.26667f).Within(TOLERANCE));
+            Assert.That(climb(tree: tree, cost: out _), Is.EqualTo(Tree.NO_LEAF));
         }
 
         [Test]
-        public void Steps_WallThreeHigh_HasAClimbToTheTop() {
+        public void Steps_WallThreeHigh_HasNoClimb() {
             var tree = WallWorld(size: 3f);
-            Assert.That(climb(tree: tree, cost: out float cost), Is.EqualTo(tree.Find(x: 3.5f, y: 4.5f, z: 1.5f)));
-            Assert.That(cost, Is.EqualTo(2.93333f).Within(TOLERANCE));
+            Assert.That(climb(tree: tree, cost: out _), Is.EqualTo(Tree.NO_LEAF));
         }
 
         [Test]
         public void Steps_WallOfAQuarter_HasAClimbToTheLeafOnItsTop() {
             var tree = WallWorld(size: 0.25f);
             Assert.That(climb(tree: tree, cost: out float cost), Is.EqualTo(tree.Find(x: 3.375f, y: 1.3f, z: 1.5f)));
-            Assert.That(cost, Is.EqualTo(1.6f).Within(TOLERANCE));
+            Assert.That(cost, Is.EqualTo(Ways.CLIMB_LEAD + (0.25f / Ways.CLIMB_SPEED)).Within(TOLERANCE));
         }
 
         [Test]
