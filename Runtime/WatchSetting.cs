@@ -5,7 +5,6 @@
 
 #if UNITY_EDITOR
 using UnityEditor;
-using UnityEditor.PackageManager;
 using Modio.Core;
 
 namespace Modio.Runtime {
@@ -77,7 +76,7 @@ namespace Modio.Runtime {
         public static string LogFolder(string project_folder) {
             string folder = project_folder;
             if (Plan.LogToRepository) {
-                PackageInfo? package = PackageInfo.FindForAssembly(typeof(WatchSetting).Assembly);
+                UnityEditor.PackageManager.PackageInfo? package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(WatchSetting).Assembly);
                 if (package != null && !string.IsNullOrEmpty(package.resolvedPath)) {
                     folder = System.IO.Path.Combine(package.resolvedPath, WatchPlan.Folder(clock: System.DateTime.Now.Ticks));
                 }
