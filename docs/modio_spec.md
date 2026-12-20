@@ -4544,7 +4544,7 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 | 3 | The ring of the log holds 12000 records, about 96 s of one NPC; in a long watch the first records are lost (the log of a play is written at its end). A longer ring or a log written in parts is not part of this. | later |
 | 4 | Ticks or a note on the screen that tell that a watch run is going. | later |
 | 5 | The NPC keeps watching in the next level after a clear (a chain of levels). The start hook runs once for a play, and `RunMark`, the log and `RunResult` are made for one level, so this is a bigger work. | later |
-| 6 | Whether `git push` from the editor of Unity gets the same sign-in as the command prompt. Not tried. The window must show a failure and not hang (13.39.12 row 6). | to try on the PC |
+| 6 | Whether `git push` from the editor of Unity gets the same sign-in as the command prompt. | tried on 2026-12-20: it does (`5badb90`) |
 
 #### 13.39.10 State and checks
 
@@ -4554,7 +4554,8 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 | 2 | The menu on the PC (2026-12-20) | seen: `Tools/Modio` with `NPC play` and `NPC log`, both with a tick |
 | 3 | A play of `Level_1` with `NPC play` on (first change) | the NPC did not start: the first change did not put `CellWalkEdge` on `Human`. Repaired by `WatchRun` (written 2026-12-20, to be seen on the PC). |
 | 4 | The first change also let the choices act on a tool run (the limit was taken off in `Begin` before the scene is loaded, and the panels and the log place read the choices) | repaired: `Begin` is gone, the panels and the limit are set by `WatchRun` for a watch run only, and the log place reads `WatchSetting.Run` (13.39.4 rows 3, 4, 7, 8; tested in `WatchPlanTests`). |
-| 5 | To check on the PC after the repair | the ticks; panels in a watch run; no end at 50 s; the log in `Measures~/<day>_watch`; the end by a clear, a fall and a stop by hand; the parts are gone and nothing is left in the scene; a tool run is as before |
+| 5 | The repair on the PC (2026-12-20, `97cf30a` and before) | seen by the master: the NPC walks in `Level_1` with the panels, no end at 50 s (the run took 57.4 s and cleared); the clear goes on to `Level_2` by itself; in `Level_2` he moves `Human` with his own buttons; the window `Push new logs...` pushed one log file as `5badb90` (so `git push` from the editor gets a sign-in); the head of the new log has `level=Level_1 result=clear seconds=57.4 falls=0`; the code compiles with 0 errors |
+| 6 | Not yet seen on the PC | the end by a fall and by over (`result=fell`, `result=over`); the tick taken off in the middle of a run (`result=tick-off`, the buttons come back at once); a stop by hand (`result=stopped`); `Cancel` and a failure of the push (the window must show it and not wait); `NPC log` off (the log goes to `Logs` of the project); a tool run with the two ticks on (it must be as before: the limit of 50 s, no panels, the log in `Logs`); no red line in the console during these |
 
 #### 13.39.11 The log carries its end
 
@@ -4580,7 +4581,7 @@ The master pushes the new logs of the watch runs by hand. The window makes this 
 | 3 | The message | One line to write, with a first text that fits the rules of the hook of the repository, the number of its characters, and the answer of the hook after a try. The master may write it again. |
 | 4 | The buttons | `Cancel` closes the window and changes nothing. `Go push` does the next row. |
 | 5 | What `Go push` does | `git add` of the listed files, then `git commit -m <message> -- <the same files>` (so that only those files are in the commit), then `git push`. Each step shows its output in the window. A step that fails stops the rest, and the window says which. |
-| 6 | The sign-in | The push runs with no question put to the person (`GIT_TERMINAL_PROMPT=0`). When it cannot sign in, the window shows the failure and does not wait. Not yet tried on the PC (13.39.9 row 6). |
+| 6 | The sign-in | The push runs with no question put to the person (`GIT_TERMINAL_PROMPT=0`). When it cannot sign in, the window shows the failure and does not wait. Tried on the PC on 2026-12-20: the push of `5badb90` went through. A failure of the sign-in is not yet seen. |
 | 7 | No new files | The list is empty and `Go push` cannot be pressed. |
 | 8 | A file that is open or half written | A log is written at the end of a play; while a play goes on its file may not be there yet. The list is read when the window opens and again with a button `Read again`. |
 | 9 | The time of the work | The window works when the button is pressed; it does nothing in a frame of a play. The part `PushList` makes strings; this is not a path of the frame. |
