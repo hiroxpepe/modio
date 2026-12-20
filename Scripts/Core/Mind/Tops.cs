@@ -70,6 +70,21 @@ namespace Modio.Core.Mind {
         /// <summary>How many tops have been taken as the stop in this run: the pick by the seed moves with it.</summary>
         public int Stops { get; private set; }
 
+        /// <summary>The floor leaves that the search of the last Find asked about, the leaves that the search reaches (13.42).</summary>
+        public int Asked => _goal.Asked;
+
+        /// <summary>The floor leaves that the last Find left out because they are stood in, done or blocked (13.42).</summary>
+        public int LeftMarked => _goal.Marked;
+
+        /// <summary>The floor leaves that the last Find left out because of the forward rule (13.42).</summary>
+        public int LeftForward => _goal.Forward;
+
+        /// <summary>The floor leaves that the last Find left out because they are far from the body (13.42).</summary>
+        public int LeftFar => _goal.Far;
+
+        /// <summary>The floor leaves that the last Find left out because of their top number (13.42).</summary>
+        public int LeftKey => _goal.Key;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -130,7 +145,7 @@ namespace Modio.Core.Mind {
             if (Picked) {
                 Picked = false;
                 On = true;
-                _trail.Note.Write(text: "top; ");
+                writeTop();
             }
         }
 
@@ -152,8 +167,26 @@ namespace Modio.Core.Mind {
             Leaf = top;
             Stops++;
             On = true;
-            _trail.Note.Write(text: "top; ");
+            writeTop();
             return true;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private Methods [verb]
+
+        /// <summary>Puts in the note that a way goes to a top, with the counts of the leaves that the last Find left out (docs/modio_spec.md 13.42).</summary>
+        void writeTop() {
+            _trail.Note.Write(text: "top; asked ");
+            _trail.Note.Put(value: _goal.Asked);
+            _trail.Note.Write(text: " marked ");
+            _trail.Note.Put(value: _goal.Marked);
+            _trail.Note.Write(text: " forward ");
+            _trail.Note.Put(value: _goal.Forward);
+            _trail.Note.Write(text: " far ");
+            _trail.Note.Put(value: _goal.Far);
+            _trail.Note.Write(text: " key ");
+            _trail.Note.Put(value: _goal.Key);
+            _trail.Note.Write(text: "; ");
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -172,6 +205,9 @@ namespace Modio.Core.Mind {
 
             /// <summary>How many top numbers are taken.</summary>
             int _taken_count;
+
+            /// <summary>The floor leaves asked about, and those left out by the first reason (13.42): marked, the forward rule, far, the top number.</summary>
+            public int Asked, Marked, Forward, Far, Key;
 
             /// <summary>The top number of the body.</summary>
             int _key;
@@ -197,6 +233,7 @@ namespace Modio.Core.Mind {
             public void Begin(int key, float x, float z) {
                 _key = key;
                 _taken_count = 0;
+                Asked = Marked = Forward = Far = Key = 0;
                 _x = x;
                 _z = z;
             }
@@ -205,21 +242,32 @@ namespace Modio.Core.Mind {
             public bool IsGoal(int leaf) {
                 Trail trail = _tops._trail;
                 Tree tree = _tops._tree;
-                if (!tree.Floor(leaf: leaf) || !trail.SeenMiddle(leaf: leaf) || trail.Stood.Has(leaf: leaf) || trail.Done.Has(leaf: leaf) || trail.Blocked.Has(leaf: leaf)) {
+                if (!tree.Floor(leaf: leaf)) {
+                    return false;
+                }
+                Asked++;
+                if (!trail.SeenMiddle(leaf: leaf)) {
+                    return false;
+                }
+                if (trail.Stood.Has(leaf: leaf) || trail.Done.Has(leaf: leaf) || trail.Blocked.Has(leaf: leaf)) {
+                    Marked++;
                     return false;
                 }
                 if (!tree.Stand(leaf: leaf, x: out float x, z: out float z)) {
                     return false;
                 }
                 if (trail.ForwardOn && !trail.Forward.Allows(body_x: _x, body_z: _z, goal_x: x, goal_z: z)) {
+                    Forward++;
                     return false;
                 }
                 float across = x - _x, ahead = z - _z;
                 if ((across * across) + (ahead * ahead) > NEAR_TOP * NEAR_TOP) {
+                    Far++;
                     return false;
                 }
                 int key = tree.TopKey(leaf: leaf);
                 if (key == _key || trail.StoodTops.Has(key: key)) {
+                    Key++;
                     return false;
                 }
                 for (int at = 0; at < _taken_count; at++) {

@@ -308,6 +308,71 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The tops that were left out (13.42)
+
+        [Test]
+        public void Find_ATopBehind_WithForwardKept_CountsTheLeavesLeftOutByForward() {
+            using var rig = new TopRig();
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.HomeKnown = true;
+            rig.Trail.NoHomeWay = true;
+            rig.Tops.Find(leaf: rig.Body, goal: out _);
+            Assert.That(rig.Tops.LeftForward, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void Find_ATopWhoseNumberWasStoodOn_CountsTheLeavesLeftOutByKey() {
+            using var rig = new TopRig();
+            Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out int goal), Is.True);
+            rig.Trail.StoodTops.Set(key: rig.Tree.TopKey(leaf: goal));
+            rig.Tops.Find(leaf: rig.Body, goal: out _);
+            Assert.That(rig.Tops.LeftKey, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void Find_ALeafThatIsDone_CountsTheLeavesLeftOutByMark() {
+            using var rig = new TopRig();
+            Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out int goal), Is.True);
+            rig.Trail.Done.Set(leaf: goal);
+            rig.Tops.Find(leaf: rig.Body, goal: out _);
+            Assert.That(rig.Tops.LeftMarked, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void Find_WithFloorsThatTheSearchReaches_CountsTheLeavesThatItAskedAbout() {
+            using var rig = new TopRig();
+            rig.Tops.Find(leaf: rig.Body, goal: out _);
+            Assert.That(rig.Tops.Asked, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void Find_ATopThatIsFarFromTheBody_CountsTheLeavesLeftOutByFar() {
+            using var rig = new TopRig(far: true);
+            rig.Tops.Find(leaf: rig.Body, goal: out _);
+            Assert.That(rig.Tops.LeftFar, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void Trip_WhenAWayToATopIsTaken_WritesTheCountsInTheNote() {
+            using var rig = new TopRig();
+            Assert.That(rig.Tops.Trip(leaf: rig.Body, way: new System.Collections.Generic.List<Step>()), Is.True);
+            Assert.That(rig.Trail.Note.ToString(), Does.Contain("top; asked "));
+            Assert.That(rig.Trail.Note.ToString(), Does.Contain(" marked ").And.Contain(" forward ").And.Contain(" far ").And.Contain(" key "));
+        }
+
+        [Test]
+        public void Find_Twice_GivesTheCountsOfTheLastFindAlone() {
+            using var rig = new TopRig();
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.HomeKnown = true;
+            rig.Trail.NoHomeWay = true;
+            rig.Tops.Find(leaf: rig.Body, goal: out _);
+            int once = rig.Tops.LeftForward;
+            rig.Tops.Find(leaf: rig.Body, goal: out _);
+            Assert.That(rig.Tops.LeftForward, Is.EqualTo(once));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // The first call of the guide
 
         [Test]
@@ -438,12 +503,14 @@ namespace Modio.Tests.Core {
         sealed class TopRig : System.IDisposable {
             public Trail Trail { get; }
             public Tops Tops { get; }
+            public Tree Tree { get; }
             public int Body { get; }
 
-            public TopRig() {
-                Known know = GuideMindTests.Make(boxes: new float[,] { { START[0], START[1], START[2], START[3], START[4], START[5] }, { BEHIND[0], BEHIND[1], BEHIND[2], BEHIND[3], BEHIND[4], BEHIND[5] } });
+            public TopRig(bool far = false) {
+                Known know = GuideMindTests.Make(boxes: new float[,] { { START[0], START[1], START[2], START[3], START[4], START[5] }, { BEHIND[0], BEHIND[1], far ? BEHIND[2] - 3f : BEHIND[2], BEHIND[3], BEHIND[4], far ? BEHIND[5] + 6f : BEHIND[5] } });
                 know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 45f);
                 Tree tree = know.Map;
+                Tree = tree;
                 var joins = new Joins(tree: tree);
                 var search = new Search(tree: tree, ways: new Ways(tree: tree, joins: joins));
                 Trail = new Trail(tree: tree, known: know);

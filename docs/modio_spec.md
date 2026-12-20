@@ -4784,3 +4784,30 @@ C1 is that the top key of the leaf is kept, C2 is that the leaf passes the other
 | --- | --- | --- |
 | 1 | Spec | Written (this section). The master said GO for the code. |
 | 2 | Not known | That this is the whole cause of the go backs on the PC. The route that goes back for a run up (13.40.3 row 5) is by design and is not changed. |
+
+### 13.42 The note of the tops that were left out (2026-12-20)
+
+This is the spec of TASK-142. In the run `modio_move_20261220_085747.log` (`Level_1`) the body stood 0.2 m from a block of 0.75 m high for 9 s (17 s to 26 s), with a plan to a top that cost 22.8 s and went away from the block. The block top was not a goal of `Tops.Find`, and no line says why.
+
+#### 13.42.1 The change
+
+| No. | Point | What is done |
+| --- | --- | --- |
+| 1 | The count | `TopGoal.IsGoal` counts the floor leaves that the search asks about (asked), and the ones that it says false for, by the first reason that holds: marked (stood in, done or blocked), behind by the forward rule, far (more than `NEAR_TOP`), and a top number that is the body's or one that was stood on (13.41). The leaves that the search does not reach are not asked about. |
+| 2 | When it is reset | The counts are set to 0 at the start of each `Tops.Find`. The search is made again with a wider give, so the counts add up over those passes; only the relation of the counts is read. |
+| 3 | The note | When a way to a top is taken, the note is `top; asked N marked N forward N far N key N;` (N is a whole number). |
+| 4 | Not changed | Which leaves are goals, and the way that is picked, are the same as before. |
+
+#### 13.42.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | A top behind with forward kept | The count of forward is more than 0. |
+| 2 | A top whose number was stood on | The count of key is more than 0. |
+| 3 | A leaf that is done | The count of marked is more than 0 at the next find. |
+| 4 | Floors that the search reaches | The count of asked is more than 0. |
+| 5 | A way to a top is taken | The note has `top; asked`. |
+| 6 | The counts are set to 0 | A find after a find gives counts of that find alone. |
+| 7 | A top far from the body | The count of far is more than 0. |
+
+Each count, the set to 0, and the two places of the note were taken out once, and a test failed each time.
