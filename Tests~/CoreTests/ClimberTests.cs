@@ -286,42 +286,63 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Next_ATryWithNoRise_After1Second_GoesBackWithDownAlone_AndGoesAtTheFaceAgain() {
+        public void Next_ATryThatStandsStillWithNoRise_For1Second_GoesBackWithDownAlone_AndGoesAtTheFaceAgain() {
             using var rig = new Rig(rise: 1f);
-            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.9f, heading: 20f, grounded: true, time: 0.9, seek: false, held: out WalkButtons held), Is.True);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 3.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.5f, heading: 20f, grounded: true, time: 0.9, seek: false, held: out WalkButtons held), Is.True);
             Assert.That(held, Is.Not.EqualTo(WalkButtons.Down), "not yet 1 second");
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.9f, heading: 20f, grounded: true, time: 1.2, seek: false, held: out held), Is.True);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.5f, heading: 20f, grounded: true, time: 1.2, seek: false, held: out held), Is.True);
             Assert.That(held, Is.EqualTo(WalkButtons.Down), "back, with no turn");
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.6f, heading: 20f, grounded: true, time: 1.3, seek: false, held: out held), Is.True);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.3f, heading: 20f, grounded: true, time: 1.3, seek: false, held: out held), Is.True);
             Assert.That(held, Is.EqualTo(WalkButtons.Down), "not 0.5 m back yet");
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.3f, heading: 20f, grounded: true, time: 1.5, seek: false, held: out held), Is.True);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.0f, heading: 20f, grounded: true, time: 1.5, seek: false, held: out held), Is.True);
             Assert.That(held, Is.EqualTo(WalkButtons.Left), "0.5 m back: turns to the face again");
             Assert.That(rig.Climber.Failures, Is.EqualTo(0));
         }
 
         [Test]
-        public void Next_ATryThatRisesSlowly_Ends_After2Seconds() {
+        public void Next_ABodyThatMovesToTheFace_IsNotSentBack() {
             using var rig = new Rig(rise: 1f);
             rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 0.3f, z: 3.9f, heading: 0f, grounded: false, time: 1.9, seek: false, held: out WalkButtons held), Is.True);
-            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "it rises: no stall");
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 0.4f, z: 3.9f, heading: 0f, grounded: false, time: 2.1, seek: false, held: out held), Is.True);
-            Assert.That(held, Is.EqualTo(WalkButtons.Down), "2 seconds are over");
+            for (int n = 1; n <= 6; n++) {
+                Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f + (0.25f * n), heading: 0f, grounded: true, time: n * 0.5, seek: false, held: out WalkButtons held), Is.True);
+                Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "call " + n);
+            }
+        }
+
+        [Test]
+        public void Next_ABodyThatKeepsRising_IsNotSentBack() {
+            using var rig = new Rig(rise: 1f);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 3.9f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            for (int n = 1; n <= 6; n++) {
+                Assert.That(rig.Climber.Next(x: 0f, y: Stand() + (0.12f * n), z: 3.9f, heading: 0f, grounded: false, time: n * 0.5, seek: false, held: out WalkButtons held), Is.True);
+                Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "call " + n);
+            }
+        }
+
+        [Test]
+        public void Next_TheFeetAtTheTopInTheAir_IsNotTheEnd_OnTheTopItIs() {
+            using var rig = new Rig(rise: 1f);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 3.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 1f, z: 3.9f, heading: 0f, grounded: false, time: 0.5, seek: false, held: out WalkButtons held), Is.True, "in the air");
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up));
+            Assert.That(rig.Climber.Climbs, Is.EqualTo(0));
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand() + 1f, z: 4.3f, heading: 0f, grounded: true, time: 0.8, seek: false, held: out _), Is.False, "on the top");
+            Assert.That(rig.Climber.Climbs, Is.EqualTo(1));
         }
 
         [Test]
         public void Next_AfterTwoTimesBack_AThirdFailedTry_GivesUp_WithAPause() {
             using var rig = new Rig(rise: 1f);
-            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
-            rig.Climber.Next(x: 0f, y: Stand(), z: 3.9f, heading: 0f, grounded: true, time: 1.2, seek: false, held: out _);
-            rig.Climber.Next(x: 0f, y: Stand(), z: 3.3f, heading: 0f, grounded: true, time: 1.3, seek: false, held: out WalkButtons held);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 3.5f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 3.5f, heading: 0f, grounded: true, time: 1.2, seek: false, held: out _);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 3.0f, heading: 0f, grounded: true, time: 1.3, seek: false, held: out WalkButtons held);
             Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "second try");
-            rig.Climber.Next(x: 0f, y: Stand(), z: 3.9f, heading: 0f, grounded: true, time: 2.5, seek: false, held: out held);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 3.0f, heading: 0f, grounded: true, time: 2.5, seek: false, held: out held);
             Assert.That(held, Is.EqualTo(WalkButtons.Down), "second back");
-            rig.Climber.Next(x: 0f, y: Stand(), z: 3.3f, heading: 0f, grounded: true, time: 2.6, seek: false, held: out held);
+            rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 2.6, seek: false, held: out held);
             Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "third try");
-            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 3.9f, heading: 0f, grounded: true, time: 3.8, seek: false, held: out _), Is.False, "given up");
+            Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 3.8, seek: false, held: out _), Is.False, "given up");
             Assert.That(rig.Climber.Failures, Is.EqualTo(1));
             Assert.That(rig.Climber.Next(x: 0f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 4.0, seek: false, held: out _), Is.False, "in the pause");
         }

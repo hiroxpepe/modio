@@ -31,9 +31,9 @@ namespace Modio.Core.Mind {
         /// <summary>How long all the tries of a climb may take together, in seconds.</summary>
         public const double TIME = 8.0;
 
-        /// <summary>How long one try at the face may take, how long it may go with no rise, and the rise that shows the body goes up, in seconds and m (13.50).</summary>
-        public const double TRY = 2.0, STALL = 1.0;
-        public const float RISE_LEAST = 0.1f;
+        /// <summary>How long a try may go with the body neither rising nor moving, the rise that shows the body goes up, and the move that shows it goes on, in seconds and m (13.51).</summary>
+        public const double STALL = 1.0;
+        public const float RISE_LEAST = 0.1f, MOVED = 0.1f;
 
         /// <summary>How far the body goes back after a try that failed, how long that may take, and how many times it goes back (13.50).</summary>
         public const float BACK = 0.5f;
@@ -72,14 +72,14 @@ namespace Modio.Core.Mind {
 
         /// <summary>The heading kept, the height of the top, the time of the start and the time before which no climb begins.</summary>
         float _aim, _top;
-        double _begun, _rest_until;
+        double _rest_until;
 
         /// <summary>The place of the shift that is gone to, the place where the going back began, and the feet at the start and at the try.</summary>
-        float _to_x, _to_z, _back_x, _back_z, _start_feet, _try_feet;
+        float _to_x, _to_z, _back_x, _back_z, _start_feet, _mark_x, _mark_z, _mark_feet;
 
         /// <summary>The phase, the time of the start of all the tries, the time of the try and the time of the going back.</summary>
         int _phase;
-        double _first, _back_begun;
+        double _first, _back_begun, _mark_time;
 
         /// <summary>How many times the body went back.</summary>
         int _retries;
@@ -125,7 +125,7 @@ namespace Modio.Core.Mind {
                     return false;
                 }
             } else {
-                if (_phase == HIT && feet >= _top - ROOM) {
+                if (_phase == HIT && grounded && feet >= _top - ROOM) {
                     _phase = OFF;
                     Climbs++;
                     return false;
@@ -136,14 +136,19 @@ namespace Modio.Core.Mind {
             }
             if (_phase == GO) {
                 if (Flat.Distance(from_x: x, from_z: z, to_x: _to_x, to_z: _to_z) < THERE) {
-                    startTry(feet: feet, time: time);
+                    startTry(x: x, z: z, feet: feet, time: time);
                 } else {
                     float turn_to = Flat.Turn(from: heading, to: Flat.Bearing(from_x: x, from_z: z, to_x: _to_x, to_z: _to_z));
                     held = System.Math.Abs(turn_to) > STEER ? (turn_to > 0f ? WalkButtons.Right : WalkButtons.Left) : WalkButtons.Run | WalkButtons.Up;
                     return true;
                 }
             }
-            if (_phase == HIT && (time - _begun > TRY || (time - _begun > STALL && feet < _try_feet + RISE_LEAST))) {
+            if (_phase == HIT) {
+                if (feet > _mark_feet + RISE_LEAST || Flat.Distance(from_x: x, from_z: z, to_x: _mark_x, to_z: _mark_z) > MOVED) {
+                    mark(x: x, z: z, feet: feet, time: time);
+                }
+            }
+            if (_phase == HIT && time - _mark_time > STALL) {
                 if (_retries >= RETRIES) {
                     return giveUp(time: time);
                 }
@@ -158,7 +163,7 @@ namespace Modio.Core.Mind {
                     held = WalkButtons.Down;
                     return true;
                 }
-                startTry(feet: feet, time: time);
+                startTry(x: x, z: z, feet: feet, time: time);
             }
             float turn = Flat.Turn(from: heading, to: _aim);
             held = System.Math.Abs(turn) > STEER ? (turn > 0f ? WalkButtons.Right : WalkButtons.Left) : WalkButtons.Run | WalkButtons.Up;
@@ -178,7 +183,7 @@ namespace Modio.Core.Mind {
                     return false;
                 }
                 start(aim: heading, top: top, feet: feet, time: time);
-                startTry(feet: feet, time: time);
+                startTry(x: x, z: z, feet: feet, time: time);
                 return true;
             }
             _calls++;
@@ -224,7 +229,7 @@ namespace Modio.Core.Mind {
             if (Flat.Distance(from_x: x, from_z: z, to_x: best_x, to_z: best_z) > SHIFT_LEAST) {
                 _phase = GO;
             } else {
-                startTry(feet: feet, time: time);
+                startTry(x: x, z: z, feet: feet, time: time);
             }
             return true;
         }
@@ -240,10 +245,17 @@ namespace Modio.Core.Mind {
         }
 
         /// <summary>Starts a try at the face.</summary>
-        void startTry(float feet, double time) {
+        void startTry(float x, float z, float feet, double time) {
             _phase = HIT;
-            _begun = time;
-            _try_feet = feet;
+            mark(x: x, z: z, feet: feet, time: time);
+        }
+
+        /// <summary>Marks the place, the feet and the time from which the body is seen to rise or move (13.51).</summary>
+        void mark(float x, float z, float feet, double time) {
+            _mark_x = x;
+            _mark_z = z;
+            _mark_feet = feet;
+            _mark_time = time;
         }
 
         /// <summary>Ends the climb as one that was given up: a failure, and the pause. Gives false.</summary>

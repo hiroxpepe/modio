@@ -5101,3 +5101,32 @@ Changes of the code that make a test fail: no limit for a try with no rise, no g
 #### 13.50.3 A mistake found in the PoC of 13.50
 
 The log of the PoC (3 runs of level 1, all 50.0 s over, no fall) showed 12 of 13 climbs with the body at the same place for 8 s: the button held was B alone, and B alone does not move the body (the speed was 0). The walk to the place of the shift (13.49 rule 5) now holds B and up. Two tests (a block 1 m aside, a block 0.5 m aside) held B alone as the expected value, and now hold B and up. The whole set is 1328 passed, 3 skipped, 51 seconds.
+
+### 13.51 The climb ends on the top, and the body is sent back only when it has failed (2026-12-20)
+
+This is the spec of TASK-151. The PoC of 13.50 after the fix of B and up (3 runs of level 1, all 50.0 s over, no fall) read from the log: the body went to the face and rose 0.5 to 0.9 m, then the buttons were none (the code `G03`, in the air) and it fell. In 1 log the button back (`Down`) was held when the body was at 0.65 m from the start and the face was 1.83 m away. The master: the climb is not done, B and up were not held enough (do not stop at 1 m), and the body must not go back when the climb has not failed.
+
+#### 13.51.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The end of a climb | The climb is done when the feet are within `ROOM` (0.1 m) of the top and the body is on the ground (it was: in the air too). In the air the part goes on holding B and up. |
+| 2 | A try that has failed | A try has failed when, for `STALL` (1 s), the feet did not rise more than `RISE_LEAST` (0.1 m) and the body did not move more than `MOVED` (0.1 m). A rise of 0.1 m or a move of 0.1 m puts the mark (place, feet, time) at the body again, so a body that runs to the face, or goes up, is not sent back. |
+| 3 | The mark | The mark is put at the start of every try: when the body is at the place of the shift, when a climb begins, and when it has gone back. |
+| 4 | The limit of 2 s | The limit of 2 s for a try (13.50 rule 3) is not made. The limits that stay are the 8 s for all the tries (`TIME`), the fall (`FALL`) and the 2 going back (`RETRIES`). |
+| 5 | Not changed | The going back (rule 4 of 13.50), the middle of a block, the fall, the log code `G12`. |
+| 6 | Not seen | The PC runs. The height of the block of the start of level 1 is not in the log, so it is not known if the early end of the climb (rule 1) is the only cause of the fall. A body that is held by a wall and moves 0.1 m by itself is taken as one that goes on. |
+
+#### 13.51.2 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | The feet at the top, in the air | The part goes on with B and up, `Climbs` is 0; on the ground the climb ends, `Climbs` is 1 |
+| 2 | A body that moves to the face for 3 s | Never sent back |
+| 3 | A body that keeps rising for 3 s | Never sent back |
+| 4 | A body that stands still with no rise for 1 s | Sent back with `Down` alone (as 13.50) |
+| 5 | Two times back and a third failed try | Gives up (as 13.50, with the places that the new rule needs) |
+
+The test of the limit of 2 s (13.50 test 7) is taken out. The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+
+Changes of the code that make a test fail: an end of the climb in the air, a move that does not put the mark again, a rise that does not put the mark again, no limit of 1 s, and a move of 9 m. The whole set is 1330 passed, 3 skipped, 49 seconds.
