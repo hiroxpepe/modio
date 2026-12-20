@@ -24,15 +24,6 @@ namespace Modio.Runtime {
         const string PLAY_KEY = "Modio.Watch.Play", LOG_KEY = "Modio.Watch.Log";
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private static Fields
-
-        /// <summary>The limit of seconds that a play had before NPC play took it away; valid when <see cref="_limit_kept"/> is true.</summary>
-        static float _limit_before;
-
-        /// <summary>True when the limit of seconds was taken away and is to be put back.</summary>
-        static bool _limit_kept;
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Properties [noun, adjective]
 
         /// <summary>True when NPC play is on.</summary>
@@ -47,26 +38,24 @@ namespace Modio.Runtime {
             set => EditorPrefs.SetBool(LOG_KEY, value);
         }
 
-        /// <summary>What the two choices give now.</summary>
-        public static WatchPlan Plan => WatchPlan.Of(play: Play, log: Log);
+        /// <summary>What the choices gave at the start of this play (nothing changes before the first play, and for a tool run).</summary>
+        public static WatchPlan Run { get; private set; } = WatchPlan.None;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
         /// <summary>
-        /// At the start of a play: with NPC play on the limit of seconds is taken away; with it off the limit that was there before is put back.
+        /// At the start of a play, after the scene is loaded: the plan of this play from the two choices and from whether the NPC part was on the body before
+        /// (docs/modio_spec.md 13.39.4). It is kept in <see cref="Run"/> until the next play.
         /// </summary>
-        public static void Begin() {
-            if (Plan.NoLimit) {
-                if (!_limit_kept) {
-                    _limit_before = RunMark.Limit;
-                    _limit_kept = true;
-                }
-                RunMark.Limit = 0f;
-            } else if (_limit_kept) {
-                RunMark.Limit = _limit_before;
-                _limit_kept = false;
-            }
+        public static WatchPlan Decide(bool present) {
+            Run = WatchPlan.Of(play: Play, log: Log, present: present);
+            return Run;
+        }
+
+        /// <summary>The start of a play with no NPC part to put on (no body found): nothing is changed.</summary>
+        public static void Clear() {
+            Run = WatchPlan.None;
         }
 
         /// <summary>
@@ -75,7 +64,7 @@ namespace Modio.Runtime {
         /// </summary>
         public static string LogFolder(string project_folder) {
             string folder = project_folder;
-            if (Plan.LogToRepository) {
+            if (Run.LogToRepository) {
                 UnityEditor.PackageManager.PackageInfo? package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(WatchSetting).Assembly);
                 if (package != null && !string.IsNullOrEmpty(package.resolvedPath)) {
                     folder = System.IO.Path.Combine(package.resolvedPath, WatchPlan.Folder(clock: System.DateTime.Now.Ticks));

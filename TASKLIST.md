@@ -142,7 +142,7 @@ change in as a commit.
 + [x] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
 + [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, steps 1 and 2 and the cut of the tree made on the desk, not yet seen on the PC)
 + [ ] TASK-138 [PHASE-06]: Find why the new jumps from small floors to small low blocks do not land (13.38.12)
-+ [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests, the menu is not yet seen on the PC)
++ [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests; the repair with WatchRun is not yet seen on the PC)
 + [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13)
 + [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
 
@@ -4677,11 +4677,13 @@ Made on 2026-12-20: step 1 (the goal of `Tops` is wide), step 2 (the stop is tak
 
 ### TASK-140
 
-The mode to watch the NPC (`docs/modio_spec.md` 13.39). Made on 2026-12-20: `Scripts/Core/WatchPlan.cs` (9 tests; 5 changes of the code each make a test fail), `Runtime/WatchSetting.cs`, `Editor/WatchMenu.cs` with `Editor/Modio.Editor.asmdef`, and the calls in `Runtime/CellWalkEdge.cs`.
+The mode to watch the NPC (`docs/modio_spec.md` 13.39). Made on 2026-12-20: `Scripts/Core/WatchPlan.cs` (20 tests; 6 changes of the code each make a test fail), `Runtime/WatchSetting.cs`, `Runtime/WatchRun.cs`, `Editor/WatchMenu.cs` with `Editor/Modio.Editor.asmdef`.
+
+The first change did not start the NPC on a play of `Level_1` (the part was not put on `Human`) and let the choices act on a tool run. The spec was written again (tables and edge cases), the way to give the buttons back was read on the PC (`InputMapper.UseButtonSet(null)`), and the repair is `WatchRun`.
 
 Still to do:
 
-+ On the PC: compile, see the two choices in the menu `Tools/Modio`, see the ticks, run a play with NPC play on (panels shown, no limit of 50 s) and with NPC log on (the file is in `Measures~/<day>_watch` of the repository). The result goes to 13.39.4.
++ On the PC: compile; a play of `Level_1` with NPC play on (the NPC walks, the panels are shown, no end at 50 s); the end by a clear, a fall, the tick taken off in the middle, and a stop by hand (the buttons are the human's again, the parts are gone, no error in the console); NPC log on (one file in `Measures~/<day>_watch` of the repository); a tool run is as before. The result goes to 13.39.10.
 + A longer log for a long watch (the ring holds about 96 s).
 
 ### TASK-139

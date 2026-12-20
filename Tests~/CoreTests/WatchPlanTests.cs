@@ -22,15 +22,43 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
-        [TestCase(false, false, false, false, false)]
-        [TestCase(true, false, true, true, false)]
-        [TestCase(false, true, false, false, true)]
-        [TestCase(true, true, true, true, true)]
-        public void Of_GivesThePanelsTheLimitAndThePlaceOfTheLog(bool play, bool log, bool panels, bool no_limit, bool to_repository) {
-            WatchPlan plan = WatchPlan.Of(play: play, log: log);
+        // The decision table of docs/modio_spec.md 13.39.4: play, log, present, then watch, panels, no limit, log to the repository.
+        [TestCase(false, false, false, false, false, false, false)]
+        [TestCase(false, true, false, false, false, false, false)]
+        [TestCase(false, false, true, false, false, false, false)]
+        [TestCase(false, true, true, false, false, false, false)]
+        [TestCase(true, false, false, true, true, true, false)]
+        [TestCase(true, true, false, true, true, true, true)]
+        [TestCase(true, false, true, false, false, false, false)]
+        [TestCase(true, true, true, false, false, false, false)]
+        public void Of_GivesTheWatchRunThePanelsTheLimitAndThePlaceOfTheLog(bool play, bool log, bool present, bool watch, bool panels, bool no_limit, bool to_repository) {
+            WatchPlan plan = WatchPlan.Of(play: play, log: log, present: present);
+            Assert.That(plan.Watch, Is.EqualTo(watch), "watch run");
             Assert.That(plan.Panels, Is.EqualTo(panels), "panels");
             Assert.That(plan.NoLimit, Is.EqualTo(no_limit), "no limit");
             Assert.That(plan.LogToRepository, Is.EqualTo(to_repository), "log to the repository");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Of_WhenTheNpcPartWasThereBefore_ChangesNothingOfAToolRun(bool log) {
+            WatchPlan plan = WatchPlan.Of(play: true, log: log, present: true);
+            Assert.That(plan.Watch || plan.Panels || plan.NoLimit || plan.LogToRepository, Is.False);
+        }
+
+        [Test]
+        public void None_ChangesNothing() {
+            WatchPlan plan = WatchPlan.None;
+            Assert.That(plan.Watch || plan.Panels || plan.NoLimit || plan.LogToRepository, Is.False);
+        }
+
+        // Rows 11 and 12 of 13.39.7: a watch run ends when the run has ended or the tick of NPC play is off.
+        [TestCase(false, true, false)]
+        [TestCase(true, true, true)]
+        [TestCase(false, false, true)]
+        [TestCase(true, false, true)]
+        public void Over_IsTrueWhenTheRunEndedOrTheTickIsOff(bool ended, bool play, bool over) {
+            Assert.That(WatchPlan.Over(ended: ended, play: play), Is.EqualTo(over));
         }
 
         [Test]
@@ -59,12 +87,13 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Of_AskedManyTimes_TakesNoMemory() {
-            WatchPlan.Of(play: true, log: true);
+            WatchPlan.Of(play: true, log: true, present: false);
+            WatchPlan.Over(ended: false, play: true);
             long before = GC.GetAllocatedBytesForCurrentThread();
             bool any = false;
             for (int at = 0; at < 1000; at++) {
-                WatchPlan plan = WatchPlan.Of(play: (at & 1) == 0, log: (at & 2) == 0);
-                any |= plan.Panels;
+                WatchPlan plan = WatchPlan.Of(play: (at & 1) == 0, log: (at & 2) == 0, present: (at & 4) != 0);
+                any |= plan.Panels | WatchPlan.Over(ended: (at & 8) != 0, play: (at & 16) != 0);
             }
             long taken = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(any, Is.True);

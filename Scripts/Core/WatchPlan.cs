@@ -24,8 +24,8 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        /// <summary>True when NPC play is on.</summary>
-        readonly bool _play;
+        /// <summary>True when this play is a watch run: NPC play is on and the NPC part was not there before.</summary>
+        readonly bool _watch;
 
         /// <summary>True when NPC log is on.</summary>
         readonly bool _log;
@@ -33,29 +33,43 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
-        WatchPlan(bool play, bool log) {
-            _play = play;
+        WatchPlan(bool watch, bool log) {
+            _watch = watch;
             _log = log;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public static Properties [noun, adjective]
+
+        /// <summary>The plan that changes nothing: no watch run, no panels, a limit as it is, the log where it was.</summary>
+        public static WatchPlan None => default;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
+        /// <summary>True when this play is a watch run (the mode puts the NPC part on, and takes it off at the end).</summary>
+        public bool Watch => _watch;
+
         /// <summary>True when the panels of the way are shown.</summary>
-        public bool Panels => _play;
+        public bool Panels => _watch;
 
         /// <summary>True when the run has no limit of seconds.</summary>
-        public bool NoLimit => _play;
+        public bool NoLimit => _watch;
 
         /// <summary>True when the log is written into the folder of the repository.</summary>
-        public bool LogToRepository => _log;
+        public bool LogToRepository => _watch && _log;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
-        /// <summary>The plan for the two choices.</summary>
-        public static WatchPlan Of(bool play, bool log) {
-            return new WatchPlan(play: play, log: log);
+        /// <summary>The plan for the two choices, and for whether the NPC part was on the body before the play.</summary>
+        public static WatchPlan Of(bool play, bool log, bool present) {
+            return new WatchPlan(watch: play && !present, log: log);
+        }
+
+        /// <summary>True when a watch run is to end: the run has ended, or the tick of NPC play is off.</summary>
+        public static bool Over(bool ended, bool play) {
+            return ended || !play;
         }
 
         /// <summary>The folder of the day of the clock (in ticks of the local time).</summary>

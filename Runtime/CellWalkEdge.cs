@@ -165,9 +165,6 @@ namespace Modio.Runtime {
         static void beginPlay() {
             MoveLogs.Forget();
             _falls_seen = 0;
-#if UNITY_EDITOR
-            WatchSetting.Begin();
-#endif
         }
 
         void Awake() {
@@ -181,12 +178,6 @@ namespace Modio.Runtime {
                 _sight = gameObject.AddComponent<Sight>();
             }
             startLog();
-#if UNITY_EDITOR
-            // NPC play (docs/modio_spec.md 13.39): the panels of the way are shown.
-            if (WatchSetting.Plan.Panels && FindFirstObjectByType<UnseenTint>() == null) {
-                gameObject.AddComponent<UnseenTint>();
-            }
-#endif
         }
 
         void OnDisable() {

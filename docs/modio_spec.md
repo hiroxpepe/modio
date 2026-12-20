@@ -4448,7 +4448,7 @@ The master wants a mode in which he watches the NPC as long as he likes. It star
 | 2 | The move of the NPC is never touched. The mode only puts parts on, takes them off, sets the limit, and picks the place of the log. |
 | 3 | The mode writes nothing into the scene. All is put on at the start of a play and is gone at its end. |
 | 4 | With `NPC play` off the play is the play of the human with his own buttons, as it was before the mode. |
-| 5 | The choices are read once, at the start of a play. A change in the middle of a play is for the next play (see 13.39.9 row 1). |
+| 5 | `NPC log` and the place of the log are read once, at the start of a play. `NPC play` is read at the start, and in a watch run it is read again in each frame: taking its tick off ends the watch run at once (13.39.5 row 2). |
 
 #### 13.39.3 The menu
 
@@ -4479,9 +4479,10 @@ Rows 3, 4, 7 and 8 are the rows that keep a tool run as it is.
 
 | No. | How the play ends | The log | Own parts | The limit | The panels | The buttons of `Human` |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Watch run: clear, fall or over (`RunMark.Ended`) | written before the parts are taken off | taken off, once | put back to the value before | stay as they were at the end | the buttons of the human are given back (see 13.39.9 row 2) |
-| 2 | Watch run: stopped by hand | written when the part is switched off (`OnDisable`) | gone with the play | put back to the value before | gone with the play | the next play is a play of the human |
-| 3 | Not a watch run | as it is | not touched | not touched | not touched | not touched |
+| 1 | Watch run: clear, fall or over (`RunMark.Ended`) | written before the parts are taken off | taken off, once | put back to the value before | stay as they were at the end | `UseButtonSet(null)` on every `InputMapper`, before the part is taken off: the human plays with his own buttons (13.39.9 row 2) |
+| 2 | Watch run: the tick of `NPC play` is taken off in the middle of the play | written before the parts are taken off (the part is switched off at the end of the frame) | taken off, once | put back to the value before | stay as they were at that time | `UseButtonSet(null)` on every `InputMapper`, before the part is taken off: the human plays with his own buttons at once |
+| 3 | Watch run: stopped by hand | written when the part is switched off (`OnDisable`) | gone with the play | put back to the value before | gone with the play | the next play is a play of the human |
+| 4 | Not a watch run | as it is | not touched | not touched | not touched | not touched |
 
 The limit is put back only when the mode set it to 0 and nobody changed it since.
 
@@ -4514,22 +4515,24 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 | 8 | Two plays one after the other, or the domain is not loaded again | no state of the play before is left (limit, marks, list of own parts) | to test |
 | 9 | The mode is asked 1000 times | no memory is taken in the decision (`WatchPlan` is a value) | to test |
 | 10 | The play runs over 50 s with no limit | it ends by a clear or a fall, or by the hand; no end by time | Unity |
+| 11 | The tick of `NPC play` is taken off and put on again in the same play | the NPC is not put on again; the next play does it | to test |
+| 12 | The decision to end: `Ended` is true, or the tick is off | the watch run ends when one of the two is true (`WatchPlan.Over`) | to test |
 
 #### 13.39.8 The parts of the code
 
 | No. | Part | Place | What it does |
 | --- | --- | --- | --- |
-| 1 | `WatchPlan` | `Scripts/Core/WatchPlan.cs` | The decision of 13.39.4 and the folder name of 13.39.6, with no Unity, tested here. It will take C2 as a third input and give: put on, watch run, no limit, panels, log to the repository. |
-| 2 | `WatchSetting` | `Runtime/WatchSetting.cs` | The two choices in `EditorPrefs`, the repository folder, the limit (set and put back). Editor only. |
+| 1 | `WatchPlan` | `Scripts/Core/WatchPlan.cs` | The decision of 13.39.4 (`Of(play, log, present)`: watch run, panels, no limit, log to the repository), the end of 13.39.5 (`Over(ended, play)`), `None` (changes nothing), and the folder name of 13.39.6. No Unity, tested here (20 tests). |
+| 2 | `WatchSetting` | `Runtime/WatchSetting.cs` | The two choices in `EditorPrefs`, `Decide(present)` and `Run` (the plan of this play, kept until the next play), and the repository folder of the log (`LogFolder`). Editor only. |
 | 3 | `WatchMenu` | `Editor/WatchMenu.cs` | The two menu items with ticks. |
-| 4 | The watch part | to be made, `Runtime/`, editor only | Starts after the scene is loaded, makes the decision, puts `CellWalkEdge` on `Human`, watches `RunMark.Ended`, takes own parts off, gives the control back. |
+| 4 | `WatchRun` | `Runtime/WatchRun.cs` | Editor only. Starts after the scene is loaded (`Boot`), finds `Human`, asks `WatchSetting.Decide`. In a watch run it puts `CellWalkEdge` on `Human` (and `UnseenTint`), takes the limit away, reads `RunMark.Ended` and, once in 15 frames, the tick of `NPC play`; at the end it calls `UseButtonSet(null)` on every `InputMapper`, takes off the parts that it put on, and puts the limit back. `CellWalkEdge` no longer asks the choices (the panels and the limit were taken out of it). |
 
 #### 13.39.9 Not decided and not done
 
 | No. | Point | State |
 | --- | --- | --- |
-| 1 | The master said that taking off the tick of `NPC play` brings back the play of the human with his own buttons. At the next play this holds (13.39.2 row 4). Whether the tick taken off in the middle of a watch run ends the NPC at once is not decided. | to decide |
-| 2 | Giving the buttons back to the human at the end of a watch run. `CellWalkEdge.Start` gives its `ButtonSet` to every `InputMapper` of the scene, and taking the part off does not give it back: the last buttons of the NPC would stay. A way to give the input back (or at least to release the buttons) is not known, since `InputMapper` is a part of another package. The source of `InputMapper` is to be read on the PC first. | to read, then decide |
+| 1 | The master said that taking off the tick of `NPC play` brings back the play of the human with his own buttons. At the next play this holds (13.39.2 row 4). The tick taken off in the middle of a watch run ends the NPC at once (13.39.5 row 2). | decided (2026-12-20) |
+| 2 | Giving the buttons back to the human at the end of a watch run. `CellWalkEdge.Start` gives its `ButtonSet` to every `InputMapper` of the scene, and taking the part off does not give it back: the last buttons of the NPC would stay. The source of `InputMapper` was read on the PC (2026-12-20, `germio/Scripts/InputMapper.cs`): `UseButtonSet(null)` points the 19 fields at the devices again, and `mapGamepad()` reads the devices again from then on. So the watch part calls `UseButtonSet(null)` on every `InputMapper` of the scene before it takes `CellWalkEdge` off. | decided: the way is known |
 | 3 | The ring of the log holds 12000 records, about 96 s of one NPC; in a long watch the first records are lost (the log of a play is written at its end). A longer ring or a log written in parts is not part of this. | later |
 | 4 | Ticks or a note on the screen that tell that a watch run is going. | later |
 
@@ -4539,6 +4542,6 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 | --- | --- | --- |
 | 1 | Built and pushed (`9ba3189`, `bf8ccd3`): the choices, the menu, the folder, the limit, the panels | the code compiles in Unity (0 errors) |
 | 2 | The menu on the PC (2026-12-20) | seen: `Tools/Modio` with `NPC play` and `NPC log`, both with a tick |
-| 3 | A play of `Level_1` with `NPC play` on | the NPC did not start: the code does not put `CellWalkEdge` on `Human`. This is a miss of the first change; 13.39.4 is the repair. |
-| 4 | The first change also let the choices act on a tool run (the limit is taken off in `Begin` before the scene is loaded) | to be repaired by 13.39.4 rows 3, 4, 7, 8 |
+| 3 | A play of `Level_1` with `NPC play` on (first change) | the NPC did not start: the first change did not put `CellWalkEdge` on `Human`. Repaired by `WatchRun` (written 2026-12-20, to be seen on the PC). |
+| 4 | The first change also let the choices act on a tool run (the limit was taken off in `Begin` before the scene is loaded, and the panels and the log place read the choices) | repaired: `Begin` is gone, the panels and the limit are set by `WatchRun` for a watch run only, and the log place reads `WatchSetting.Run` (13.39.4 rows 3, 4, 7, 8; tested in `WatchPlanTests`). |
 | 5 | To check on the PC after the repair | the ticks; panels in a watch run; no end at 50 s; the log in `Measures~/<day>_watch`; the end by a clear, a fall and a stop by hand; the parts are gone and nothing is left in the scene; a tool run is as before |
