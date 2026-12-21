@@ -4,100 +4,326 @@
 
 The HOW layer of the STUDIO MeowToon game stack.
 
+[![Unity](https://img.shields.io/badge/Unity-6%20LTS-black?logo=unity)](https://unity.com/)
+![Package](https://img.shields.io/badge/package-0.0.1-orange)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+---
+
+## In thirty seconds
+
+1. **What it is.** A Unity package that gives a game character a past, and a
+   way to carry out one want as one deed.
+2. **What it holds.** Plain numbers only. No LLM, no server, no key.
+3. **What it is made for.** The aim, in the master's word of 2026-11-14: a
+   game should go after how wise and how natural its enemies and other
+   characters are, before how fine its pictures are.
+4. **Where it stands.** An NPC that goes to its goal by itself is built and
+   run on the PC. It is not yet whole: the climb of a block is the open work
+   (see "Where it stands today").
+
+---
+
 ## The three questions
 
-| Repository  | Question | Holds        |
-| ----------- | -------- | ------------ |
-| `germio`    | WHAT     | the world    |
-| `animo`     | WHY      | the want     |
-| **`modio`** | **HOW**  | **the deed** |
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
+flowchart TB
+    classDef normal fill:#EEF0F4,stroke:#343A4A,color:#343A4A
+    classDef here fill:#FFE0C2,stroke:#F7893B,color:#343A4A
 
-`animo` gives back one Behavior each tick — a plain string, holding
-no place, no object, no other agent. `germio` holds the world, but
-knows nothing of want. **Modio takes one Behavior and carries it out
-as one Deed: a thing with a start, a middle, and one of three ends.**
+    GERMIO["germio: WHAT<br/>holds the world"]:::normal
+    ANIMO["animo: WHY<br/>holds the want"]:::normal
+    MODIO["modio: HOW<br/>holds the deed"]:::here
+
+    GERMIO --> ANIMO --> MODIO
+```
+
+`animo` gives back one Behavior each tick: a plain string, holding no place,
+no object, no other agent. `germio` holds the world, but knows nothing of
+want. **Modio takes one Behavior and carries it out as one Deed: a thing with
+a start, a middle, and one of three ends.**
+
+---
 
 ## Why a memory layer at all
 
-`animo` holds the state of now. `germio` holds the state of now.
-**Neither holds the past.**
+`animo` holds the state of now. `germio` holds the state of now. **Neither
+holds the past.**
 
-So a want for new places cannot work — no one knows which place is
-new. A want to give cannot work — no one knows who was given to
-already.
+So a want for new places cannot work, because no one knows which place is
+new. A want to give cannot work, because no one knows who was given to
+already. **Modio is the only layer with a past.**
 
-**Modio is the only layer with a past.**
+What enemies and other characters in most games do not have, and what Modio
+gives in its place:
 
-**The aim, the master's word, 2026-11-14: a game should go after how
-wise and how natural its enemies and other characters are, before how
-fine its pictures are.** What enemies and other characters in most
-games do not have, and what Modio gives in its place:
+| No. | What most games do | What Modio does (`docs/modio_spec.md`) |
+| --- | --- | --- |
+| 1 | a character notes the player in a cone of sight, looks a while, and gives up by a clock | seeking comes from a want, and is done on purpose (section 3.1) |
+| 2 | a character knows where the player is, through walls | it knows only what it has seen and what it keeps in memory |
+| 3 | a character has no past of its own | it holds what this one character did (section 2.2) |
+| 4 | a new level or scene wipes its memory | places and other characters are kept into the next level, and saved |
+| 5 | a character never loses its way | it puts the same signs together that a person does, and may go wrong as a person does |
 
-| # | What most games do                                                                      | What Modio does (`docs/modio_spec.md`)                                                                                 |
-| - | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 1 | a character notes the player in a cone of sight, looks a while, and gives up by a clock | seeking comes from a want, and is done on purpose (§3.1)                                                               |
-| 2 | a character knows where the player is, through walls                                    | it knows only what it has seen and what it keeps in memory (§3.7.1)                                                    |
-| 3 | a character has no past of its own                                                      | it holds what this one character did (§2.2)                                                                            |
-| 4 | a new level or scene wipes its memory                                                   | places and other characters are kept into the next level, and saved (§4.5.1)                                           |
-| 5 | a character never loses its way                                                         | it puts the same signs together that a person does, and may go wrong the same way (`docs/place_memory_design.md`, §10) |
+Why games do little of this: a wise enemy is hard to test and may make a
+player angry, it costs time to work out, and a picture sells better than a
+wise enemy. Modio goes wrong only the way a person does, so a mistake does
+not make a player angry. It keeps few places, so memory stays small. It makes
+no garbage at run time.
 
-Why games do little of this, and how Modio meets it: a wise enemy is
-hard to test and may make a player angry, it costs time to work out, and a
-picture sells better than a wise enemy. Modio goes wrong only the way a
-person does, so a mistake does not make a player angry; it keeps few places, so
-memory stays small; and it makes no garbage at run time.
+---
 
-## Seeing ahead comes free
+## The three powers
 
-Tulving held that the true point of the memory of living is not
-remembering. It is that **the same paths let a mind picture what is
-to come.**
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
+mindmap
+  root((Modio))
+    Perceive
+      to know the world
+      seeking
+      reports, never judges
+    Remember
+      to hold a past
+      place
+      edge
+      letting go
+    Enact
+      to carry a thing through
+      Deed
+      three ends
+```
 
-So `Recall` faces two ways:
+Tulving held that the true point of the memory of living is not remembering.
+It is that **the same paths let a mind picture what is to come.** So `Recall`
+faces two ways: back ("have I touched that block?") and ahead ("where will my
+Needs sit in 30 seconds?"). Facing ahead works because `animo`'s own `rates`
+are fixed and plain. The future of a want can be worked out; it need not be
+guessed.
 
-+ **back** — "have I touched that block?"
-+ **ahead** — "where will my Needs sit in 30 seconds?"
+---
 
-Facing ahead works because `animo`'s own `rates` are fixed and plain.
-**The future of a want can be worked out; it need not be guessed.**
+## One tick, from a want to a body that moves
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
+sequenceDiagram
+    participant Animo as animo
+    participant Mind as Modio mind
+    participant Mem as Memory
+    participant Body as Body in Unity
+
+    Animo->>Mind: one Behavior (a plain string)
+    Mind->>Mem: what is new, what is gone, what has moved
+    Mem-->>Mind: the past of this one character
+    Mind->>Body: the buttons of the walk
+    Body-->>Mind: place, heading, speed, on the ground or not
+    Mind-->>Animo: the deed goes on, or it ends
+```
+
+---
+
+## A Deed ends in one of three ways
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
+stateDiagram-v2
+    [*] --> Started
+    Started --> Going
+    Going --> Going: a step is done
+    Going --> Done: the end is met
+    Going --> Failed: nothing found, or the time ran out
+    Going --> Dropped: let go part way
+    Done --> [*]
+    Failed --> [*]
+    Dropped --> [*]
+```
+
+A failed deed is a move, not a fault (`docs/modio_spec.md` section 5.5).
+Only Done writes to memory and to the world (section 5.1 of that spec).
+
+---
 
 ## What sets this apart
 
-NPCs that remember are no longer new. But every one found runs on an
-LLM with a search by meaning — a server, a key, a sum paid per call,
-and an answer that shifts run to run.
+NPCs that remember are no longer new. But every one found runs on an LLM with
+a search by meaning: a server, a key, a sum paid per call, and an answer that
+shifts run to run.
 
-|                         | LLM-backed NPC memory | **Modio**        |
-| ----------------------- | --------------------- | ---------------- |
-| What runs it            | an LLM, by meaning    | plain numbers    |
-| Where it runs           | a server              | all on its own   |
-| Same input, same answer | no                    | **yes**          |
-| Mobile                  | no                    | **yes, zero-GC** |
+| No. | | LLM-backed NPC memory | **Modio** |
+| --- | --- | --- | --- |
+| 1 | What runs it | an LLM, by meaning | plain numbers |
+| 2 | Where it runs | a server | all on its own |
+| 3 | Same input, same answer | no | **yes** |
+| 4 | Mobile | no | **yes, with no garbage at run time** |
+
+---
 
 ## Seeking sits here, beside memory
 
-Seeking — finding a thing still far off — is the ground the whole
-layer rests on. A meeting (two bodies touching) is proof of arrival,
-never a way of seeking.
+Seeking, finding a thing still far off, is the ground the whole layer rests
+on. A meeting (two bodies touching) is proof of arrival, never a way of
+seeking.
 
-Real sums, on a field 30 steps across: seeking brings two
-characters together in **8 seconds**; waiting to be run into takes
-**316 seconds**. `loneliness` climbs at 1.0 a second and stops at
-100 — so waiting means it is pinned at the top long before arrival,
-and never falls again.
+Sums from the spec, on a field 30 steps across: seeking brings two characters
+together in **8 seconds**; waiting to be run into takes **316 seconds**.
+These are worked out on paper in the spec. They are not a run in a game.
 
-Seeking was first planned for `germio`. It broke in three places, all
-from one cause: **"find a Block not yet met" is one act, and cannot
-be split across two apart builds.** See `docs/modio_spec.md` §3.3.
+Seeking was first planned for `germio`. It broke in three places, all from
+one cause: "find a Block not yet met" is one act, and cannot be split across
+two apart builds (`docs/modio_spec.md` section 3.3).
+
+---
+
+## How the NPC goes to its goal
+
+Chapter 11 and chapter 13 of the spec set the NPC in a world of 1 m cubes,
+cut into cells. The NPC sees only what its eye has seen.
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
+flowchart TB
+    classDef normal fill:#EEF0F4,stroke:#343A4A,color:#343A4A
+    classDef yes fill:#CFF0D6,stroke:#343A4A,color:#343A4A
+    classDef no fill:#FBD0D5,stroke:#DD4656,color:#343A4A
+
+    EYE["The eye: the cells and the boxes that have been seen"]:::normal
+    HOME{"Is Home known?"}:::normal
+    SEARCH["yes: Search plans a way to Home over the tops"]:::yes
+    EDGES["no: go to the edges of what has been seen, and look round"]:::no
+    WALK["Walk: the steps of the way, as buttons"]:::normal
+    BLOCK{"Is a block of 1 m or less on the line ahead?"}:::normal
+    CLIMB["yes: Climber climbs it, with no search"]:::yes
+    GO["no: keep walking the way"]:::no
+    BODY["The body moves, and the log writes the frame"]:::normal
+
+    EYE --> HOME
+    HOME -->|yes| SEARCH
+    HOME -->|no| EDGES
+    SEARCH --> WALK
+    EDGES --> WALK
+    WALK --> BLOCK
+    BLOCK -->|yes| CLIMB
+    BLOCK -->|no| GO
+    CLIMB --> BODY
+    GO --> BODY
+```
+
+The parts, by the names in `Scripts/Core/`:
+
+| No. | Part | What it does |
+| --- | --- | --- |
+| 1 | `Guide` (`Mind/Guide.cs`) | finds the leaf the body is in, plans a way with `Search`, gives the buttons step by step |
+| 2 | `Search` (`Route/Search.cs`) | plans the way over the tops, and puts a cost on each link, so the runs go over different tops |
+| 3 | `Walk` (`Route/Walk.cs`) | turns the steps of a way into buttons |
+| 4 | `Climber` (`Mind/Climber.cs`) | climbs a block of 1 m or less by itself (section 13.48 to 13.53) |
+| 5 | `Edges`, `Tops`, `Forward` (`Mind/`) | what to go to when Home is not known, and the sense of forward |
+| 6 | `MoveLog` (`Route/MoveLog.cs`) | the full record of the moves, for the check on the PC |
+
+---
+
+## The climb of a block, step by step
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
+stateDiagram-v2
+    [*] --> OFF
+    OFF --> GO: a block is ahead, and the body is not at it yet
+    OFF --> HIT: a block is ahead, and the body is at it
+    GO --> HIT: the body is at the place, or it is held 1 second
+    HIT --> OFF: the body is over the top
+    HIT --> BACKING: 1 second with no rise and no move
+    BACKING --> HIT: the body has stepped back
+    HIT --> OFF: given up after 2 tries back, 8 seconds, or a fall
+    GO --> OFF: given up after 8 seconds, or a fall
+```
+
+The constants are in `Climber.cs`. After a climb that did not end, the part
+waits 2 seconds.
+
+---
+
+## Where it stands today
+
+Measured on 2026-12-21, on the master branch.
+
+| No. | What | Result |
+| --- | --- | --- |
+| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1335 passed, 3 skipped, 0 failed (1 minute 7 seconds) |
+| 2 | `Tests~/ConventionTests` | 106 passed, **5 failed**; all 5 are about `Climber.cs` (name, order, spacing and header rules) |
+| 3 | C# files in `Scripts/Core` | 105 |
+| 4 | C# files in `Runtime` | 13 |
+| 5 | Chapters of `docs/modio_spec.md` | 14, in 5183 lines |
+
+The runs on the PC, in `Level_1` of `stemic`, for the climb of a block. The
+aim is 3 climbs or more in each of 3 runs, no fall, 50 seconds or less.
+
+| No. | Spec | Result of 3 runs |
+| --- | --- | --- |
+| 1 | 13.52 | 2 runs went over 50 seconds, 1 cleared in 48.4; no fall |
+| 2 | 13.53 | 1 cleared in 34.0; 2 went over 50 seconds; no fall |
+
+**The aim is not met yet.** In the runs of 13.53 the climbs were 3, 2 and 2.
+`Level_2` and `Level_3` have not been run with the climb. A try that fails
+and is sent back has not been seen on the PC.
+
+---
+
+## The code, in its places
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
+flowchart TB
+    classDef normal fill:#EEF0F4,stroke:#343A4A,color:#343A4A
+
+    CORE["Scripts/Core<br/>plain C#, no Unity<br/>World · Route · Mind and the rest"]:::normal
+    RUNTIME["Runtime<br/>the thin edges: SightEdge · HeadingEdge · RayEdge<br/>CellWalkEdge · UnseenTint · WatchRun"]:::normal
+    EDITOR["Editor<br/>WatchMenu · WatchPushWindow"]:::normal
+    TESTS["Tests~<br/>CoreTests · ConventionTests"]:::normal
+    TOOLS["Tools~/Measure<br/>C# tools that read the logs"]:::normal
+
+    CORE --> RUNTIME
+    RUNTIME --> EDITOR
+    CORE --> TESTS
+    CORE --> TOOLS
+```
+
+`Scripts/Core` holds the sums and the choices. `Runtime` calls Unity's own
+`Physics` straight and hands back a plain list. `Scripts/` judges that list.
+
+---
+
+## How a run is measured on the PC
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
+sequenceDiagram
+    participant Claude as Claude
+    participant Webio as Webio
+    participant Unity as Unity editor
+    participant Log as Logs folder
+
+    Claude->>Webio: an ask: build, then play Level_1 three times
+    Webio->>Unity: the ask is run
+    Unity->>Log: modio_move_date_time.log
+    Webio-->>Claude: the answer, with the log
+    Claude->>Claude: read the seconds of each code, the climbs, the falls
+```
+
+---
 
 ## Where to read next
 
-+ `docs/modio_spec.md` — the full reference spec
-+ `ROADMAP.md` — the phases
-+ `TASKLIST.md` — the open work
-+ `docs/route_points_spec.md` — the points where one NPC walks a different way each run
-+ `docs/level_values_2026-12-13.md` — the real values of the three levels, read from the editor
-+ `HANDOFF.md` — where things stand now
++ `docs/modio_spec.md`: the full reference spec
++ `ROADMAP.md`: the phases
++ `TASKLIST.md`: the open work
++ `docs/route_points_spec.md`: the points where one NPC walks a different way each run
++ `docs/npc_log_spec.md`: the full record of what an NPC does and why
++ `docs/level_values_2026-12-13.md`: the real values of the three levels, read from the editor
++ `HANDOFF.md`: where things stand now
+
+---
 
 ## Rights to use
 
