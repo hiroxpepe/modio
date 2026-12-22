@@ -130,7 +130,7 @@ namespace Modio.Core.Mind {
                             if (_trail.SeenMiddle(leaf: leaf)) {
                                 known++;
                             }
-                            if (_trail.IsEdge(leaf: leaf) && !_trail.Done.Has(leaf: leaf) && !_trail.Blocked.Has(leaf: leaf)) {
+                            if (_trail.IsEdge(leaf: leaf) && !_trail.Closed(leaf: leaf)) {
                                 edges++;
                                 if (!_trail.Stood.Has(leaf: leaf)) {
                                     fresh++;

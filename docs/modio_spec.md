@@ -5237,7 +5237,7 @@ A wrong type or call in `Runtime` and `Editor`, and how the body moves, are seen
 
 ### 13.56 Where the turns on the spot come from (2026-12-22)
 
-This is a measure, and no rule is changed. It answers row 2 of the next work in `HANDOFF.md`: how much of `W06` is needed.
+This is a measure, and no rule is changed. It says how much of `W06` is needed.
 
 What was read: 12 logs of the PC with a clear (`Measures~/2026-12-19_2`, `Measures~/2026-12-20_watch`, and one run of `Level_1` of 2026-12-20 at 12:04). The turns that `Climb` makes (`G12`) are in none of them: the full logs of those runs are not kept here.
 
@@ -5258,3 +5258,40 @@ What it says:
 3. The one log after the first form of 13.40 has 3.4 s of turns in 20.1 s. One run does not show that the fault is gone.
 
 So no spec is written for `W06` now. The next step is on the PC: 3 runs of each level with the code of now, and the same reading. If the turns of row 4 are still 3 s a run or more, the pick of the goal (`Edges`, `Tops`) is looked at, and not the turn.
+
+### 13.57 One place for each rule of the goals and the climb (2026-12-22)
+
+This is the spec of TASK-154, step 1 of the work that puts the blocks in the way. The master: look for the same work done in two places first, and do not add by chance. This step changes nothing that the body does.
+
+#### 13.57.1 What was made two times
+
+| No. | The work | Where it was | Where it is now |
+| --- | --- | --- | --- |
+| 1 | A leaf that is done or blocked is no goal | `Tops`, `Edges`, `EdgeNotes` | `Trail.Closed` |
+| 2 | The way that was tried takes the place of the way that is taken | `Tops.Trip`, `Guide` (the trip to an edge) | `Trail.TakeView` |
+| 3 | The height of the body over its feet | `Guide.FEET`, `Walk.FEET` | `Walk.FEET`; `Guide.FEET` reads it |
+| 4 | A heading made into the parts across and ahead | `Ways` (2), `Climb` (2), `Forward` | `Flat.Ray` |
+
+#### 13.57.2 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | `Trail.Closed(leaf)` | True when the leaf is in `Done` or in `Blocked`. No other test is put in it: `Tops` and `Edges` ask different things of the stand, the seen leaves and the distance |
+| 2 | `Trail.TakeView(way)` | The list given is emptied, and the steps of `ViewWay` are put in it in their order. `ViewWay` is not changed |
+| 3 | `Flat.Ray(heading, out across, out ahead)` | The part to the right and the part ahead of a line of 1 m along the heading, from the same sum as before, so that every number stays the same to the last bit |
+| 4 | Memory | No garbage |
+
+#### 13.57.3 The tests that were not there
+
+Each place of 13.57.1 was broken once (16 breaks). 9 breaks were seen by no test: the line of `BlockAhead` to the side, `BlockSide` to the side, the shift of `Climb` along the ahead line, `Climb` at the top (2), a blocked edge, and the two ways that are put in place of another. The last of them is the count of `EdgeNotes`, which was found while the change was made. 8 tests were written for them, and each break makes a test fail now.
+
+#### 13.57.4 What is left for the steps after this
+
+| No. | Point | State |
+| --- | --- | --- |
+| 1 | Two parts climb (`Climb`, and the climb of `Walk`) and two parts pick what to climb (`Tops`, and the look of `Climb`) | Step 2. It changes what the body does, so it is judged on the PC |
+| 2 | The body that stands still is found in two ways (`Walk` 0.03 m and 0.6 s, `Climb` 0.1 m and 1 s) | Step 2 |
+| 3 | `Climb` goes to its place with no look at the floor on the way | Step 2 |
+| 4 | A climb that is given up is not told to `Tops`, and a climb that is done is not told to the mind | Step 2 |
+| 5 | `Tops` does not know a block from a wide floor, and works only when the mind wants a top | Step 3 |
+| 6 | The older crossing by pieces (`Crossing`, `Pieces`, `PieceCrossing`, `CrossingEdge`; 2305 lines) | To be taken out when it is seen on the PC that no game uses it. `ContactEdge` and `Touch` stay: `CellWalkEdge` uses them |

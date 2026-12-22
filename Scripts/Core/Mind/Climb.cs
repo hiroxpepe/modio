@@ -230,8 +230,8 @@ namespace Modio.Core.Mind {
                 if (off > FAN) {
                     continue;
                 }
-                double angle = way * (System.Math.PI / 180.0);
-                float across = (float)System.Math.Cos(angle), ahead = -(float)System.Math.Sin(angle);
+                Flat.Ray(heading: way, across: out float aim_across, ahead: out float aim_ahead);
+                float across = aim_ahead, ahead = -aim_across;
                 for (float shift = -SHIFT_MOST; shift <= SHIFT_MOST + 0.01f; shift += SHIFT) {
                     float from_x = x + (across * shift), from_z = z + (ahead * shift);
                     if (!_ways.BlockAhead(x: from_x, z: from_z, heading: way, length: AHEAD, feet: feet, top: out float top, face: out float face)) {
@@ -289,8 +289,8 @@ namespace Modio.Core.Mind {
 
         /// <summary>True when the body, and a point a little ahead of it along the aim, are over the top of the block (13.52).</summary>
         bool onTop(float x, float z) {
-            double angle = _aim * (System.Math.PI / 180.0);
-            return _ways.OnTop(x: x, z: z, top: _top) && _ways.OnTop(x: x + ((float)System.Math.Sin(angle) * TOP_AHEAD), z: z + ((float)System.Math.Cos(angle) * TOP_AHEAD), top: _top);
+            Flat.Ray(heading: _aim, across: out float across, ahead: out float ahead);
+            return _ways.OnTop(x: x, z: z, top: _top) && _ways.OnTop(x: x + (across * TOP_AHEAD), z: z + (ahead * TOP_AHEAD), top: _top);
         }
 
         /// <summary>Marks the place, the feet and the time from which the body is seen to rise or move (13.51).</summary>

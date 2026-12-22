@@ -42,6 +42,29 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Ray
+
+        [Test, Description("The parts of a heading: 0 is ahead, 90 is to the right, 180 is behind, -90 is to the left")]
+        public void Ray_FourSides_AreTheParts() {
+            float[,] cases = { { 0f, 0f, 1f }, { 90f, 1f, 0f }, { 180f, 0f, -1f }, { -90f, -1f, 0f } };
+            for (int n = 0; n < cases.GetLength(0); n++) {
+                Flat.Ray(heading: cases[n, 0], across: out float across, ahead: out float ahead);
+                Assert.That(across, Is.EqualTo(cases[n, 1]).Within(0.0001f), "across at " + cases[n, 0]);
+                Assert.That(ahead, Is.EqualTo(cases[n, 2]).Within(0.0001f), "ahead at " + cases[n, 0]);
+            }
+        }
+
+        [Test, Description("13.57 rule 3: the parts are the same to the last bit as the sum that was in each place before")]
+        public void Ray_EachDegree_IsTheSameToTheLastBit() {
+            for (float heading = -360f; heading <= 360f; heading += 0.7f) {
+                double turn = heading * (Math.PI / 180.0);
+                Flat.Ray(heading: heading, across: out float across, ahead: out float ahead);
+                Assert.That(across, Is.EqualTo((float)Math.Sin(turn)));
+                Assert.That(ahead, Is.EqualTo((float)Math.Cos(turn)));
+            }
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // Bearing
 
         [Test, Description("The bearing is 0 ahead, 90 to the right, 180 behind and -90 to the left")]

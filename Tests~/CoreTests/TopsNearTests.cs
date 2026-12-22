@@ -65,6 +65,16 @@ namespace Modio.Tests.Core {
             Assert.That(rig.Trail.ViewWay.Count, Is.GreaterThan(0));
         }
 
+        [Test, Description("13.57: the way of a trip takes the place of the steps that were in the way")]
+        public void Trip_WithStepsInTheWay_PutsTheWayToTheTopInTheirPlace() {
+            using var rig = new Rig(boxes: Of(START, LEVEL), see: true);
+            var way = new List<Step> { new Step(move: CellMove.Drop, leaf: rig.Body, length: 0f) };
+            Assert.That(rig.Tops.Trip(leaf: rig.Body, way: way), Is.True);
+            Assert.That(way.Count, Is.EqualTo(rig.Trail.ViewWay.Count));
+            Assert.That(way[0].Move, Is.EqualTo(rig.Trail.ViewWay[0].Move));
+            Assert.That(way[0].Leaf, Is.EqualTo(rig.Trail.ViewWay[0].Leaf));
+        }
+
         [Test, Description("13.38.5 row 3: a lower top that the search reaches by a drop is a stop, with no new drop limit")]
         public void Find_ALowerTopByADrop_IsAStop() {
             using var rig = new Rig(boxes: Of(START, LOWER), see: true);

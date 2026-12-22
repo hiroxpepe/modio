@@ -255,6 +255,19 @@ namespace Modio.Tests.Core {
             Assert.That(record.WishSecond, Is.GreaterThan(0f));
         }
 
+        [Test, Description("13.57: the way of the trip to an edge takes the place of the way to Home, so it has fewer steps")]
+        public void Fill_WithTheTripToAnEdge_HasFewerStepsThanTheWayToHome() {
+            Guide trip = firstOver(boxes: TWO_GAPS, way: 2);
+            Assert.That(trip.Note, Does.Contain("trip;"), trip.Note);
+            Guide home = firstOver(boxes: TWO_GAPS, way: 0);
+            Assert.That(home.Note, Does.Not.Contain("trip;"), home.Note);
+            var trip_record = new MoveRecord();
+            var home_record = new MoveRecord();
+            trip.Fill(record: ref trip_record);
+            home.Fill(record: ref home_record);
+            Assert.That(trip_record.StepCount, Is.LessThan(home_record.StepCount));
+        }
+
         [Test, Description("13.22 step 3: the wish is 4 for the way to a top")]
         public void Fill_WithTheWayToATop_GivesWishFour() {
             Guide guide = Build(boxes: BLOCK, mind: wanting(), home_known: true);

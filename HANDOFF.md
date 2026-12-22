@@ -26,13 +26,14 @@ One thing at a time; the spec first, then the GO of the master, then the code.
 
 | No. | Task | What to do |
 | --- | --- | --- |
-| 1 | The stop to think (`G11`) | The spec is `docs/modio_spec.md` 13.54, made from the logs of 12 runs. It waits for the GO of the master, then the tests, then the code. Not taken: to plan with no stop, since the whole game would stand still for 0.2 to 1 s |
-| 2 | The turn on the spot (`W06`) | Measured from 12 logs (13.56): 11.5 s a run. The turn itself is right; the time comes from the ways, and 3.4 s of it is going back by 120 degrees or more. The logs are from before 13.40 and 13.41 were done, so read it again on the PC (3 runs of each level) before a spec |
-| 3 | The going back | `bdown` is in no line of the 6 runs of 13.52 and 13.53. See it on the PC |
-| 4 | The aim | 3 climbs or more in each of 3 runs of `Level_1`, no fall, 50 s or less |
-| 5 | The levels | `Level_2` and `Level_3` are not run with the climb |
-| 6 | The log tools | Make the reading of the stretches of `G12`, the seconds of each code and `bdown` C# in `Tools~/Measure`, with tests; take the seconds of a line from its `dt` |
-| 7 | **Only after rows 1 to 6 are done**: the part that takes a deed and carries it out (`TASK-039` `DeedRunner`, `TASK-015`) | On the word of the master (2026-12-22): the way of the NPC comes first. Today no code hears `DeedRequested` or `NeedRequested` of `germio`, so a want of an NPC does nothing in a game. The first aim then: in `stemic`, one NPC with the body of Pete wants a new place, goes there by itself, and is content when it gets there. The spec comes first |
+| 1 | **The blocks in the way** (`TASK-154`) | On the word of the master (2026-12-22), before the rows under it. Step 1 is made (13.57). Next is the spec of step 2: one part climbs (`Climb`), one part picks what to climb (`Tops`) |
+| 2 | The stop to think (`G11`) | The spec is `docs/modio_spec.md` 13.54, made from the logs of 12 runs. The master said no to it as the next work (2026-12-22): row 1 comes first, and may change how often the guide thinks. Not taken: to plan with no stop, since the whole game would stand still for 0.2 to 1 s |
+| 3 | The turn on the spot (`W06`) | Measured from 12 logs (13.56): 11.5 s a run. The turn itself is right; the time comes from the ways, and 3.4 s of it is going back by 120 degrees or more. The logs are from before 13.40 and 13.41 were done, so read it again on the PC (3 runs of each level) before a spec |
+| 4 | The going back | `bdown` is in no line of the 6 runs of 13.52 and 13.53. See it on the PC |
+| 5 | The aim | 3 climbs or more in each of 3 runs of `Level_1`, no fall, 50 s or less |
+| 6 | The levels | `Level_2` and `Level_3` are not run with the climb |
+| 7 | The log tools | Make the reading of the stretches of `G12`, the seconds of each code and `bdown` C# in `Tools~/Measure`, with tests; take the seconds of a line from its `dt` |
+| 8 | **Only after rows 1 to 7 are done**: the part that takes a deed and carries it out (`TASK-039` `DeedRunner`, `TASK-015`) | On the word of the master (2026-12-22): the way of the NPC comes first. Today no code hears `DeedRequested` or `NeedRequested` of `germio`, so a want of an NPC does nothing in a game. The first aim then: in `stemic`, one NPC with the body of Pete wants a new place, goes there by itself, and is content when it gets there. The spec comes first |
 
 ## What is settled
 

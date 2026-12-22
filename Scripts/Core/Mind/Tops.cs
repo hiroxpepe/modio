@@ -157,10 +157,7 @@ namespace Modio.Core.Mind {
             if (!found) {
                 return false;
             }
-            way.Clear();
-            for (int at = 0; at < _trail.ViewWay.Count; at++) {
-                way.Add(_trail.ViewWay[at]);
-            }
+            _trail.TakeView(way: way);
             Leaf = top;
             Stops++;
             On = true;
@@ -249,7 +246,7 @@ namespace Modio.Core.Mind {
                 if (!trail.SeenMiddle(leaf: leaf)) {
                     return false;
                 }
-                if (trail.Stood.Has(leaf: leaf) || trail.Done.Has(leaf: leaf) || trail.Blocked.Has(leaf: leaf)) {
+                if (trail.Stood.Has(leaf: leaf) || trail.Closed(leaf: leaf)) {
                     Marked++;
                     return false;
                 }

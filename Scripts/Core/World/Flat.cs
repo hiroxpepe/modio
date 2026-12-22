@@ -38,6 +38,13 @@ namespace Modio.Core.World {
             return (float)(System.Math.Atan2(to_x - from_x, to_z - from_z) * (180.0 / System.Math.PI));
         }
 
+        /// <summary>The parts across and ahead of a line of 1 m along the heading, in degrees (docs/modio_spec.md 13.57): 0 is ahead, 90 is to the right.</summary>
+        public static void Ray(float heading, out float across, out float ahead) {
+            double turn = heading * (System.Math.PI / 180.0);
+            across = (float)System.Math.Sin(turn);
+            ahead = (float)System.Math.Cos(turn);
+        }
+
         /// <summary>An angle brought to the range from -180 to 180, of any size. An angle of exactly 180 or -180 keeps its sign.</summary>
         public static float Wrap(float angle) {
             float turn = angle % 360f;

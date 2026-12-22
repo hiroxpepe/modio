@@ -17,9 +17,6 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>How far the place of the body is over its feet.</summary>
-        const float FEET = 0.055f;
-
         /// <summary>The most a turn may be off, in degrees, to go on.</summary>
         const float TURN_ROOM = 2f;
 
@@ -91,6 +88,9 @@ namespace Modio.Core.Route {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
+
+        /// <summary>How far the place of the body is over its feet: the one place of this number (docs/modio_spec.md 13.57).</summary>
+        public const float FEET = 0.055f;
 
         /// <summary>A body that moves and is more than this off its way, in degrees, lets go and turns at rest (13.19). A turn of this or less is made while running.</summary>
         public const float RUN_OFF = 10f;

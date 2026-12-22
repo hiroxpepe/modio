@@ -3,6 +3,8 @@
 
 #nullable enable
 
+using Modio.Core.World;
+
 namespace Modio.Core.Mind {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // public Classes
@@ -47,9 +49,7 @@ namespace Modio.Core.Mind {
             if (Has) {
                 return;
             }
-            double turn = heading_degrees * (System.Math.PI / 180.0);
-            _across = (float)System.Math.Sin(turn);
-            _ahead = (float)System.Math.Cos(turn);
+            Flat.Ray(heading: heading_degrees, across: out _across, ahead: out _ahead);
             Has = true;
         }
 

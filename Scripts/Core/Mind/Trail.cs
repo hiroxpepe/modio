@@ -102,6 +102,19 @@ namespace Modio.Core.Mind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
+        /// <summary>True when the leaf is done or blocked, so that it is no goal (docs/modio_spec.md 13.57).</summary>
+        public bool Closed(int leaf) {
+            return Done.Has(leaf: leaf) || Blocked.Has(leaf: leaf);
+        }
+
+        /// <summary>Puts the steps of ViewWay in the place of the steps of the way (docs/modio_spec.md 13.57).</summary>
+        public void TakeView(List<Step> way) {
+            way.Clear();
+            for (int at = 0; at < ViewWay.Count; at++) {
+                way.Add(ViewWay[at]);
+            }
+        }
+
         /// <summary>True when the true leaf at the middle of the leaf is seen. False with nothing known.</summary>
         public bool SeenMiddle(int leaf) {
             Known? know = Known;

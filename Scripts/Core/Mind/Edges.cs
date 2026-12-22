@@ -362,7 +362,7 @@ namespace Modio.Core.Mind {
             /// <summary>True when the leaf is an edge to go to.</summary>
             public bool IsGoal(int leaf) {
                 Trail trail = _edges._trail;
-                if (!(_edges._tree.Floor(leaf: leaf) && trail.IsEdge(leaf: leaf) && !trail.Done.Has(leaf: leaf) && !trail.Blocked.Has(leaf: leaf)
+                if (!(_edges._tree.Floor(leaf: leaf) && trail.IsEdge(leaf: leaf) && !trail.Closed(leaf: leaf)
                     && !(_edges._fresh_only && trail.Stood.Has(leaf: leaf)))) {
                     return false;
                 }

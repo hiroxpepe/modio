@@ -263,6 +263,27 @@ namespace Modio.Tests.Core {
             Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out _), Is.True);
         }
 
+        [Test, Description("13.57: the note at the end counts the edges with the same rule: an edge that is done or blocked is not in the number")]
+        public void PutEnd_WithOneEdgeDoneAndOneBlocked_CountsTwoEdgesFewer() {
+            using var rig = new EdgeRig(back: true, ahead: true);
+            int all = edgesIn(rig: rig);
+            rig.Edges.PickEdge(leaf: rig.Body);
+            rig.Trail.Done.Set(leaf: rig.Edges.SeekLeaf);
+            rig.Edges.PickEdge(leaf: rig.Body);
+            rig.Trail.Blocked.Set(leaf: rig.Edges.SeekLeaf);
+            Assert.That(edgesIn(rig: rig), Is.EqualTo(all - 2));
+        }
+
+        [Test, Description("13.57: an edge that is blocked is not picked again")]
+        public void PickEdge_AnEdgeThatIsBlocked_IsLeftOut() {
+            using var rig = new EdgeRig(back: true, ahead: true);
+            Assert.That(rig.Edges.PickEdge(leaf: rig.Body), Is.EqualTo(Edges.Pick.Edge));
+            int first = rig.Edges.SeekLeaf;
+            rig.Trail.Blocked.Set(leaf: first);
+            Assert.That(rig.Edges.PickEdge(leaf: rig.Body), Is.EqualTo(Edges.Pick.Edge));
+            Assert.That(rig.Edges.SeekLeaf, Is.Not.EqualTo(first));
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The trips with a way to Home (13.40.12)
 
@@ -435,6 +456,17 @@ namespace Modio.Tests.Core {
             guide.Next(x: 0.5f, y: 1.055f, z: 6f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.02);
             guide.Next(x: 0.5f, y: 1.055f, z: 4f, heading: 180f, speed: 0f, speed_up: 0f, grounded: true, time: 0.04);
             Assert.That(guide.Forward.Reached, Is.EqualTo(6f).Within(NEAR));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        /// <summary>The number of edges in the note that is written at the end.</summary>
+        static int edgesIn(EdgeRig rig) {
+            rig.Trail.Note.Clear();
+            rig.Edges.PutEnd();
+            string[] words = rig.Trail.Note.ToString().Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+            return int.Parse(words[System.Array.IndexOf(words, "edges") + 1], System.Globalization.CultureInfo.InvariantCulture);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

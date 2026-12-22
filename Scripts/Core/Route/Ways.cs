@@ -322,8 +322,8 @@ namespace Modio.Core.Route {
         /// climbed (13.45) and is at most length away, with floor all the way to it: top is the height of its top, face how far the block is (13.48).
         /// </summary>
         public bool BlockAhead(float x, float z, float heading, float length, float feet, out float top, out float face) {
-            double turn = heading * (System.Math.PI / 180.0);
-            int leaf = blockTop(from_x: x, from_z: z, across: (float)System.Math.Sin(turn), ahead: (float)System.Math.Cos(turn), length: length, feet: feet, whole: true, face: out face);
+            Flat.Ray(heading: heading, across: out float across, ahead: out float ahead);
+            int leaf = blockTop(from_x: x, from_z: z, across: across, ahead: ahead, length: length, feet: feet, whole: true, face: out face);
             top = leaf == Tree.NO_LEAF ? 0f : _tree.LowUp(leaf: leaf);
             return leaf != Tree.NO_LEAF;
         }
@@ -335,8 +335,7 @@ namespace Modio.Core.Route {
         /// </summary>
         public bool BlockSide(float x, float z, float heading, float at, float feet, out float middle) {
             middle = 0f;
-            double turn = heading * (System.Math.PI / 180.0);
-            float ahead = (float)System.Math.Cos(turn), across = (float)System.Math.Sin(turn);
+            Flat.Ray(heading: heading, across: out float across, ahead: out float ahead);
             float side_x = ahead, side_z = -across;
             float at_x = x + (across * at), at_z = z + (ahead * at);
             if (!solidAt(x: at_x, z: at_z, feet: feet)) {

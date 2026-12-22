@@ -436,6 +436,43 @@ namespace Modio.Tests.Core {
             Assert.That(far.Climb.Failures, Is.EqualTo(1));
             Assert.That(far.Climb.On, Is.False);
         }
+        [Test, Description("13.57: a block to the right is met along 90 degrees, and not along -90")]
+        public void BlockAhead_ABlockToTheRight_IsMetAlong90_AndNotAlongMinus90() {
+            using var rig = new Rig(rise: 1f);
+            Assert.That(rig.Ways.BlockAhead(x: -2f, z: 4.5f, heading: 90f, length: 3f, feet: FLOOR, top: out float top, face: out float face), Is.True);
+            Assert.That(top, Is.EqualTo(FLOOR + 1f).Within(0.01f));
+            Assert.That(face, Is.EqualTo(1.5f).Within(0.3f));
+            Assert.That(rig.Ways.BlockAhead(x: -2f, z: 4.5f, heading: -90f, length: 3f, feet: FLOOR, top: out _, face: out _), Is.False);
+        }
+
+        [Test, Description("13.57: along 90 degrees the right is back, so the middle of a block that is more ahead is under 0")]
+        public void BlockSide_Along90_WithTheMiddleOfTheBlockAheadOfTheLine_IsToTheLeft() {
+            using var rig = new Rig(rise: 1f);
+            Assert.That(rig.Ways.BlockSide(x: -2f, z: 4.2f, heading: 90f, at: 1.6f, feet: FLOOR, middle: out float middle), Is.True);
+            Assert.That(middle, Is.EqualTo(-0.3f).Within(0.07f));
+        }
+
+        [Test, Description("13.57: a block to the right that is a little ahead: the part goes ahead to the middle of its side, then at it")]
+        public void Seek_ABlockToTheRightALittleAhead_GoesToTheMiddleOfItsSide() {
+            using var rig = new Rig(rise: 1f);
+            Assert.That(rig.Climb.Next(x: -2f, y: Stand(), z: 3.2f, heading: 90f, grounded: true, time: 0.0, seek: true, held: out WalkButtons held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Left), "the place is ahead, and the body looks to the right");
+            Assert.That(rig.Climb.Next(x: -2f, y: Stand(), z: 4.5f, heading: 90f, grounded: true, time: 0.5, seek: true, held: out held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "it is at the place, and faces the side");
+        }
+
+        [Test, Description("13.57: the point ahead of the body on the top is taken along the aim: just over the near edge the climb is done")]
+        public void Next_JustOverTheNearEdgeOfTheTop_IsDone_AlongEachAim() {
+            using var ahead = new Rig(rise: 1f);
+            ahead.Climb.Next(x: 0f, y: Stand(), z: 3f, heading: 0f, grounded: true, time: 0.0, seek: false, held: out _);
+            ahead.Climb.Next(x: 0f, y: Stand() + 1f, z: 4.05f, heading: 0f, grounded: true, time: 0.5, seek: false, held: out _);
+            Assert.That(ahead.Climb.Climbs, Is.EqualTo(1), "along 0 degrees");
+            using var right = new Rig(rise: 1f);
+            right.Climb.Next(x: -1.5f, y: Stand(), z: 4.5f, heading: 90f, grounded: true, time: 0.0, seek: false, held: out _);
+            right.Climb.Next(x: -0.45f, y: Stand() + 1f, z: 4.5f, heading: 90f, grounded: true, time: 0.5, seek: false, held: out _);
+            Assert.That(right.Climb.Climbs, Is.EqualTo(1), "along 90 degrees");
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 

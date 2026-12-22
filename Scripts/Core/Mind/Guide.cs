@@ -38,7 +38,7 @@ namespace Modio.Core.Mind {
         // Const [nouns]
 
         /// <summary>The height of the feet under the height of the body.</summary>
-        public const float FEET = 0.055f;
+        public const float FEET = Walk.FEET;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
@@ -509,10 +509,7 @@ namespace Modio.Core.Mind {
                 return;
             }
             _trips++;
-            _way.Clear();
-            for (int at = 0; at < view_way.Count; at++) {
-                _way.Add(view_way[at]);
-            }
+            _trail.TakeView(way: _way);
             _tops.PutTop();
             _trail.Note.Write(text: "trip; ");
         }
