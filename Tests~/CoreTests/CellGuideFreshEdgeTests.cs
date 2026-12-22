@@ -56,14 +56,14 @@ namespace Modio.Tests.Core {
             return map;
         }
 
-        static DeskHuman bodyOn(float[,] boxes) {
-            return new DeskHuman(boxes: boxes, x: 0.5f, y: DeskHuman.FEET, z: 0.5f, heading: 0f, speed_x: 0f, speed_z: 0f, speed_y: 0f);
+        static Seat bodyOn(float[,] boxes) {
+            return new Seat(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f);
         }
 
         static string firstNote(CellMap map, float[,] boxes, StubMind? mind) {
             var guide = new CellGuide(map: map);
             guide.Mind = mind;
-            DeskHuman body = bodyOn(boxes: boxes);
+            Seat body = bodyOn(boxes: boxes);
             guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0.0);
             return guide.Note;
         }
@@ -94,7 +94,7 @@ namespace Modio.Tests.Core {
         public void Next_WhenAllTheEdgesAreStoodIn_DoesNotStopDeadAndDoesNotEnd() {
             float[,] boxes = new float[,] { { 1f, -1f, 5f, 2f, 1f, 10f } };
             var guide = new CellGuide(map: stripMap());
-            DeskHuman body = bodyOn(boxes: boxes);
+            Seat body = bodyOn(boxes: boxes);
             int walked = 0;
             int acted = 0;
             for (int frame = 0; frame < 1500; frame++) {
@@ -149,7 +149,7 @@ namespace Modio.Tests.Core {
             firstNote(map: oneCellMap(), boxes: floor, mind: mind);
             var guide = new CellGuide(map: oneCellMap());
             guide.Mind = mind;
-            DeskHuman body = bodyOn(boxes: floor);
+            Seat body = bodyOn(boxes: floor);
             long before = GC.GetAllocatedBytesForCurrentThread();
             guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0.0);
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
@@ -161,7 +161,7 @@ namespace Modio.Tests.Core {
         public void Next_WhenItTurns_MakesNoGarbage() {
             firstNote(map: oneCellMap(), boxes: new float[,] { { 0.5f, -1f, 0.5f, 1f, 1f, 1f } }, mind: null);
             var guide = new CellGuide(map: oneCellMap());
-            DeskHuman body = bodyOn(boxes: new float[,] { { 0.5f, -1f, 0.5f, 1f, 1f, 1f } });
+            Seat body = bodyOn(boxes: new float[,] { { 0.5f, -1f, 0.5f, 1f, 1f, 1f } });
             long before = GC.GetAllocatedBytesForCurrentThread();
             guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0.0);
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;

@@ -4,6 +4,8 @@ Where things stand right now, for whoever picks this up next.
 
 ## State
 
+The body on the desk is taken out (2026-12-22, `docs/modio_spec.md` 11.6): no test walks or jumps a body. A run, a jump or a climb is seen only on the PC.
+
 State on 2026-12-19 (rows 3, 13 and 17 to 22). Rows 1 to 10 are as of 2026-12-13 unless they say otherwise. Rows 11 to 14 are of 2026-12-16 and were checked in the tests, not on the PC.
 
 | # | Part | State |

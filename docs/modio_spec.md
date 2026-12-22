@@ -2446,6 +2446,12 @@ of the run (`TASK-061`).
 
 ### 11.6 The NPC made again
 
+**The body on the desk is taken out (2026-12-22).** It did not move as the
+real body does, so it and the tests that stood on its moves are gone. How
+the body moves is seen only on the PC, from the move log. The tests give a
+guide its state from places that each test sets. The lines below that speak
+of runs on the desk tell of work done then.
+
 The cells of 1 m stay (§11.1). The order of the work is `TASK-060` to
 `TASK-066`: the map with room for small errors; the flight of a jump
 from the hold of `b`; a body on the desk moved by buttons, checked

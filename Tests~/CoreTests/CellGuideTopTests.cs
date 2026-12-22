@@ -58,7 +58,7 @@ namespace Modio.Tests.Core {
 
         static string firstNote(StubMind? mind, bool block, bool home) {
             CellGuide guide = guideOf(mind: mind, block: block, home: home);
-            guide.Next(x: 0.5f, y: DeskHuman.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             return guide.Note;
         }
 
@@ -102,9 +102,9 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_AfterAStepToTheTopFailed_DoesNotGoToThatTopAgain() {
             CellGuide guide = guideOf(mind: wantingMind(), block: true, home: false);
-            guide.Next(x: 0.5f, y: DeskHuman.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             Assert.That(guide.Note, Does.Contain("top;"));
-            guide.Next(x: 0.5f, y: DeskHuman.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 7.0);
+            guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 7.0);
             Assert.That(guide.Note, Does.Contain("failed;"));
             Assert.That(guide.Note, Does.Not.Contain("top"));
         }
@@ -121,7 +121,7 @@ namespace Modio.Tests.Core {
             firstNote(mind: wantingMind(), block: true, home: false);
             CellGuide guide = guideOf(mind: wantingMind(), block: true, home: false);
             long before = GC.GetAllocatedBytesForCurrentThread();
-            guide.Next(x: 0.5f, y: DeskHuman.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             long after = GC.GetAllocatedBytesForCurrentThread();
             Assert.That(after - before, Is.EqualTo(0L));
         }

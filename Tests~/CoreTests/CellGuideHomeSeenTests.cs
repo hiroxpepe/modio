@@ -45,7 +45,7 @@ namespace Modio.Tests.Core {
         public void Next_GivesNoWalkButtonWhileHomeIsNotKnown() {
             DeskLevel level = DeskLevel.Of(number: 1);
             var boxes = (float[,])level.Boxes.Clone();
-            var body = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_z: 0f, speed_y: 0f);
+            var body = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
             var guide = new CellGuide(map: new CellMap(boxes: boxes));
             for (int frame = 0; frame < 30; frame++) {
                 WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
@@ -59,8 +59,8 @@ namespace Modio.Tests.Core {
         public void SeeHome_ActsAsTheOldConstructor() {
             DeskLevel level = DeskLevel.Of(number: 1);
             var boxes = (float[,])level.Boxes.Clone();
-            var body_a = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_z: 0f, speed_y: 0f);
-            var body_b = new DeskHuman(boxes: boxes, x: 0f, y: DeskHuman.FEET, z: 0f, heading: 0f, speed_x: 0f, speed_z: 0f, speed_y: 0f);
+            var body_a = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
+            var body_b = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
             var guide_a = new CellGuide(boxes: boxes, home_x: level.HomeX, home_z: level.HomeZ);
             var guide_b = new CellGuide(map: new CellMap(boxes: boxes));
             guide_b.SeeHome(home_x: level.HomeX, home_z: level.HomeZ);
@@ -71,9 +71,7 @@ namespace Modio.Tests.Core {
                 body_a.Step(held: held_a);
                 body_b.Step(held: held_b);
             }
-            Assert.That(body_b.X, Is.EqualTo(body_a.X).Within(0.001f));
-            Assert.That(body_b.Y, Is.EqualTo(body_a.Y).Within(0.001f));
-            Assert.That(body_b.Z, Is.EqualTo(body_a.Z).Within(0.001f));
+            Assert.That(body_b.Heading, Is.EqualTo(body_a.Heading).Within(0.001f));
         }
 
         [Test]
@@ -86,14 +84,16 @@ namespace Modio.Tests.Core {
             }
             var guide = new CellGuide(map: map);
             guide.SeeHome(home_x: 0f, home_z: 28.75f);
-            var body = new DeskHuman(boxes: boxes, x: 0.5f, y: DeskHuman.FEET, z: 0.5f, heading: 0f, speed_x: 0f, speed_z: 0f, speed_y: 0f);
+            var body = new Seat(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f);
             // The nearest edge is under the feet, so the body looks round first (a turn of about 135 degrees, 1.2 s), then walks on; with no eye in this test every cell it reaches is looked round again.
+            bool walked = false;
             for (int frame = 0; frame < 900; frame++) {
                 WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
                 Assert.That(guide.Ended, Is.False, "frame " + frame);
+                walked |= (held & WalkButtons.Up) != 0;
                 body.Step(held: held);
             }
-            Assert.That(body.Z, Is.GreaterThan(1.5f));
+            Assert.That(walked, Is.True);
         }
     }
 }

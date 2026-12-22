@@ -53,11 +53,6 @@ namespace Modio.Measure {
             return table;
         }
 
-        /// <summary>A number as the log writes it, with a point.</summary>
-        public static float Number(string text) {
-            return float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
-        }
-
         /// <summary>Gives the records of the log, in the order of the frames.</summary>
         public static List<TraceRecord> Records(string[] lines) {
             var records = new List<TraceRecord>();
@@ -83,7 +78,7 @@ namespace Modio.Measure {
             string[] numbers = text.Substring(text.IndexOf(':') + 1).Split(',');
             var values = new float[BOX_NUMBERS];
             for (int at = 0; at < BOX_NUMBERS; at++) {
-                values[at] = Number(text: numbers[at]);
+                values[at] = number(text: numbers[at]);
             }
             return values;
         }
@@ -96,12 +91,12 @@ namespace Modio.Measure {
             string code = "";
             foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries)) {
                 if (word.StartsWith("dt", StringComparison.Ordinal)) {
-                    time = Number(text: word.Substring(2));
+                    time = number(text: word.Substring(2));
                 } else if (word.Length > 1 && word[0] == 'p') {
                     string[] parts = word.Substring(1).Split(',');
-                    place = new[] { Number(text: parts[0]), Number(text: parts[1]), Number(text: parts[2]) };
+                    place = new[] { number(text: parts[0]), number(text: parts[1]), number(text: parts[2]) };
                 } else if (word.Length > 1 && word[0] == 'v') {
-                    speed = Number(text: word.Substring(1));
+                    speed = number(text: word.Substring(1));
                 } else if (word.Length > 1 && word[0] == 'g') {
                     grounded = word.Substring(1) == "1";
                 } else if (word.Length > 1 && (word[0] == 'W' || word[0] == 'G') && char.IsDigit(word[1])) {
@@ -109,6 +104,11 @@ namespace Modio.Measure {
                 }
             }
             return place == null ? null : new TraceRecord(time: time, x: place[0], y: place[1], z: place[2], grounded: grounded, speed: speed, code: code);
+        }
+
+        /// <summary>A number as the log writes it, with a point.</summary>
+        static float number(string text) {
+            return float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
         }
     }
 }

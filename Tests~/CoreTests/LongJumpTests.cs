@@ -44,8 +44,6 @@ namespace Modio.Tests.Core {
         /// <summary>The near side of the far floor of the short gap, and the place ahead of the post in it.</summary>
         const float SHORT_START = 4f, POST_AHEAD = 3f;
 
-        /// <summary>How many frames a walk of one jump may take.</summary>
-        const int FRAMES = 600;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The name of a long jump
@@ -99,33 +97,29 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_OfALongJumpWhileTheBodyStillMoves_HoldsNoButtonTillItIsAtRest() {
             var walk = new Walk();
-            walk.Begin(move: CellMove.Jump, line_x: 0.25f, line_z: 1.25f, target_x: 0.25f, target_z: 6.25f, stand: TOP, x: 0.25f, y: TOP + DeskHuman.FEET, z: 1.25f, time: 0, go_on: false, cap: float.PositiveInfinity);
-            Assert.That(walk.Next(x: 0.25f, y: TOP + DeskHuman.FEET, z: 1.25f, heading: 0f, speed: 2f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.None));
+            walk.Begin(move: CellMove.Jump, line_x: 0.25f, line_z: 1.25f, target_x: 0.25f, target_z: 6.25f, stand: TOP, x: 0.25f, y: TOP + CellGuide.FEET, z: 1.25f, time: 0, go_on: false, cap: float.PositiveInfinity);
+            Assert.That(walk.Next(x: 0.25f, y: TOP + CellGuide.FEET, z: 1.25f, heading: 0f, speed: 2f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.None));
             Assert.That(walk.Why, Is.EqualTo(WHY_SLOWING));
-            Assert.That(walk.Next(x: 0.25f, y: TOP + DeskHuman.FEET, z: 1.3f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(WalkButtons.Up | WalkButtons.Run));
+            Assert.That(walk.Next(x: 0.25f, y: TOP + CellGuide.FEET, z: 1.3f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(WalkButtons.Up | WalkButtons.Run));
         }
 
         [Test]
-        public void Next_OfALongJump_GoesUpAtTheMostSpeed_HoldsTheButtonByThePlan_AndGetsToTheLanding() {
-            float[,] boxes = Boxes(wall_up: 0f);
+        public void Next_OfALongJump_HoldsTheButtonByThePlan_AndIsDoneAtTheLanding() {
             var walk = new Walk();
-            var body = new DeskHuman(boxes: boxes, x: 0.25f, y: TOP + DeskHuman.FEET, z: 1.25f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
-            walk.Begin(move: CellMove.Jump, line_x: 0.25f, line_z: 1.25f, target_x: 0.25f, target_z: 6.25f, stand: TOP, x: body.X, y: body.Y, z: body.Z, time: 0, go_on: false, cap: float.PositiveInfinity);
-            bool planned = false, was = true;
-            float off = 0f;
-            for (int frame = 0; frame < FRAMES && !walk.Done && !walk.Failed; frame++) {
-                WalkButtons held = walk.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
-                planned |= walk.Why == WHY_LONG;
-                body.Step(held: held);
-                if (was && !body.Grounded && off == 0f) {
-                    off = body.Speed;
-                }
-                was = body.Grounded;
+            float y = TOP + CellGuide.FEET;
+            walk.Begin(move: CellMove.Jump, line_x: 0.25f, line_z: 1.25f, target_x: 0.25f, target_z: 6.25f, stand: TOP, x: 0.25f, y: y, z: 1.25f, time: 0, go_on: false, cap: float.PositiveInfinity);
+            walk.Next(x: 0.25f, y: y, z: 1.25f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
+            WalkButtons up = walk.Next(x: 0.25f, y: y, z: 1.9f, heading: 0f, speed: 4.9f, speed_up: 0f, grounded: true, time: 0.2);
+            Assert.That(up, Is.EqualTo(WalkButtons.Up | WalkButtons.Run | WalkButtons.Jump));
+            WalkButtons early = walk.Next(x: 0.25f, y: y + 0.3f, z: 2.2f, heading: 0f, speed: 4.9f, speed_up: 5f, grounded: false, time: 0.25);
+            Assert.That(walk.Why, Is.EqualTo(WHY_LONG), "the walk did not hold the button by the plan of a long jump");
+            Assert.That(early, Is.EqualTo(WalkButtons.Up | WalkButtons.Run | WalkButtons.Jump));
+            WalkButtons late = walk.Next(x: 0.25f, y: y + 0.5f, z: 5f, heading: 0f, speed: 4.9f, speed_up: -3f, grounded: false, time: 1.4);
+            Assert.That(late, Is.EqualTo(WalkButtons.Up | WalkButtons.Run));
+            for (int n = 0; n < 8 && !walk.Done; n++) {
+                walk.Next(x: 0.25f, y: y, z: 6.25f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 1.6 + (n * 0.2));
             }
-            Assert.That(planned, Is.True, "the walk did not hold the button by the plan of a long jump");
-            Assert.That(off, Is.GreaterThanOrEqualTo(4.8f), "the body went up at a low speed");
-            Assert.That(walk.Done, Is.True, "the walk did not get to the landing; the body is at z " + body.Z);
-            Assert.That(body.Z, Is.EqualTo(6.25f).Within(0.6f));
+            Assert.That(walk.Done, Is.True);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

@@ -17,7 +17,7 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The guide over the leaves of a cell tree, with Home known: the NPC on the desk body gets to Home (docs/modio_spec.md 13.5; TASK-111b).
+    /// The guide over the leaves of a cell tree, with Home known: the ends of a way and the places of it (docs/modio_spec.md 13.5; TASK-111b).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
@@ -34,10 +34,10 @@ namespace Modio.Tests.Core {
         public void Next_WhenNoWayToHomeIsFound_EndsWithoutReachingHome() {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            var body = new DeskHuman(boxes: boxes, x: 1.5f, y: 1f + DeskHuman.FEET, z: 1.5f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
+            var body = new Seat(x: 1.5f, y: 1f + CellGuide.FEET, z: 1.5f, heading: 0f);
             var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
             for (int frame = 0; frame < 600 && !guide.Ended; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
+                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
                 body.Step(held: held);
             }
             Assert.That(guide.Ended, Is.True);
@@ -51,13 +51,13 @@ namespace Modio.Tests.Core {
         public void WayPlaces_OfAWayToHome_AreOnTheFloorAndEndAtHome() {
             var boxes = new float[,] { { 3f, 0f, 1.5f, 6f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 6, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            var body = new DeskHuman(boxes: boxes, x: 0.5f, y: 1f + DeskHuman.FEET, z: 1.5f, heading: 0f, speed_x: 0f, speed_y: 0f, speed_z: 0f);
+            var body = new Seat(x: 0.5f, y: 1f + CellGuide.FEET, z: 1.5f, heading: 0f);
             var guide = new Guide(tree: tree, home_x: 5.5f, home_z: 1.5f);
             var places = new float[64 * 3];
             Assert.That(guide.WayPlaces(into: places), Is.EqualTo(0));
             int count = 0;
             for (int frame = 0; frame < 200 && count == 0; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)DeskHuman.FRAME);
+                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
                 body.Step(held: held);
                 count = guide.WayPlaces(into: places);
             }

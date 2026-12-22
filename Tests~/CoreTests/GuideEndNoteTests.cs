@@ -35,11 +35,11 @@ namespace Modio.Tests.Core {
             return map;
         }
 
-        // The same floor with only its four cells seen: each of them is an edge.
-        static CellMap fourCellMap() {
-            var map = new CellMap(-32, 32, -16, 16, -16, 80);
-            map.Learn(box: new float[] { 1f, -1f, 1f, 2f, 1f, 2f });
-            for (int i = 0; i <= 1; i++) {
+        // The floor with no edge, and far from it a floor of 2 by 2 cells with only its own cells seen: four edges with no way to them.
+        static CellMap farEdgeMap() {
+            CellMap map = noEdgeMap();
+            map.Learn(box: new float[] { 11f, -1f, 1f, 2f, 1f, 2f });
+            for (int i = 10; i <= 11; i++) {
                 for (int j = 0; j <= 1; j++) {
                     map.MarkSeen(i: i, k: 0, j: j);
                 }
@@ -51,7 +51,7 @@ namespace Modio.Tests.Core {
         static string runToEnd(CellMap map, int frames, out long ending_bytes) {
             var guide = new CellGuide(map: map);
             guide.SeeHome(home_x: 0f, home_z: 28.75f);
-            var body = new DeskHuman(boxes: new float[,] { { 1f, -1f, 1f, 2f, 1f, 2f } }, x: 0.5f, y: DeskHuman.FEET, z: 0.5f, heading: 0f, speed_x: 0f, speed_z: 0f, speed_y: 0f);
+            var body = new Seat(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f);
             ending_bytes = -1;
             for (int frame = 0; frame < frames; frame++) {
                 long before = GC.GetAllocatedBytesForCurrentThread();
@@ -78,9 +78,9 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Next_WhenItEnds_CountsTheKnownCellsAndTheEdges() {
-            string note = runToEnd(map: fourCellMap(), frames: 11000, ending_bytes: out long bytes);
+            string note = runToEnd(map: farEdgeMap(), frames: 300, ending_bytes: out long bytes);
             Assert.That(bytes, Is.GreaterThanOrEqualTo(0), "the guide did not end");
-            Assert.That(note, Does.Contain("known 4 edges 4 done"));
+            Assert.That(note, Does.Contain("known 68 edges 4 done"));
             Assert.That(note, Does.Match(@"done \d+ blocked \d+ home \(0,28\)"));
         }
 

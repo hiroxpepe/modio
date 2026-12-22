@@ -129,11 +129,6 @@
     <Compile Include="..\..\Tools~\Measure\SameOrder.cs" />
     <Compile Include="..\..\Tools~\Measure\RunFacts.cs" />
     <Compile Include="..\..\Tools~\Measure\LevelRuns.cs" />
-    <Compile Include="..\..\Tools~\Measure\Reach.cs" />
-    <Compile Include="..\..\Tools~\Measure\PlayFrame.cs" />
-    <Compile Include="..\..\Tools~\Measure\PlayLog.cs" />
-    <Compile Include="..\..\Tools~\Measure\PlayAgain.cs" />
-    <Compile Include="..\..\Tools~\Measure\PlayStep.cs" />
           </ItemGroup>
 
   <ItemGroup>
@@ -142,7 +137,6 @@
     <Compile Include="CellMapViewTests.cs" />
     <Compile Include="SeenCellsViewTests.cs" />
     <Compile Include="DebugViewKeptOutTests.cs" />
-    <Compile Include="CellGuideSeekTests.cs" />
     <Compile Include="PerceiveTests.cs" />
     <Compile Include="StageGateTests.cs" />
     <Compile Include="MemoryTests.cs" />
@@ -165,9 +159,6 @@
     <Compile Include="MoveLogsTests.cs" />
     <Compile Include="MoveWorldTests.cs" />
     <Compile Include="JumpFlightTests.cs" />
-    <Compile Include="DeskHuman.cs" />
-    <Compile Include="DeskHumanTests.cs" />
-    <Compile Include="CellGuideTests.cs" />
     <Compile Include="MemoryDepthTests.cs" />
     <Compile Include="DeedTests.cs" />
     <Compile Include="MindTests.cs" />
@@ -190,6 +181,7 @@
     <Compile Include="SeekResolverTests.cs" />
     <Compile Include="CrossingTests.cs" />
     <Compile Include="DeskLevels.cs" />
+    <Compile Include="Seat.cs" />
     <Compile Include="BodyRoomTests.cs" />
     <Compile Include="ClimbReachTests.cs" />
     <Compile Include="ClimbHeightTests.cs" />
@@ -235,7 +227,6 @@
     <Compile Include="SeenBoxTests.cs" />
     <Compile Include="SeenCellsTests.cs" />
     <Compile Include="CellMapLearnTests.cs" />
-    <Compile Include="CellGuideHomeTests.cs" />
     <Compile Include="CellGuideHomeSeenTests.cs" />
     <Compile Include="CellGuideLookTests.cs" />
     <Compile Include="GuideEndNoteTests.cs" />
@@ -267,14 +258,11 @@
     <Compile Include="SharedMindBeginTests.cs" />
     <Compile Include="CellSearchDoorsTests.cs" />
     <Compile Include="MeasureRunTests.cs" />
-    <Compile Include="MeasureReachTests.cs" />
     <Compile Include="MeasureBackTests.cs" />
-    <Compile Include="MeasurePlayTests.cs" />
     <Compile Include="StoodTopsTests.cs" />
     <Compile Include="LeafWayTests.cs" />
     <Compile Include="ClimbCostTests.cs" />
     <Compile Include="BlockJumpTests.cs" />
-    <Compile Include="ReachMeasureTests.cs" />
   </ItemGroup>
 
 </Project>
