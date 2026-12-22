@@ -140,19 +140,18 @@ namespace Modio.Tests.Core {
             Known know = Make(boxes: boxes);
             var guide = new Guide(known: know) { Mind = new StubMind { Seed = SEED_STEP }, BlockClimb = false };
             var fresh_ways = new Ways(tree: know.Map, joins: new Joins(tree: know.Map));
-            var body = new Seat(x: 0f, y: CellGuide.FEET, z: 0f);
+            float x = 0f, y = CellGuide.FEET, z = 0f;
             int checks = 0;
             int thinking = 0;
             int learned = 0;
             for (int frame = 0; frame < LOOK_FRAMES; frame++) {
-                body.Put(x: 0f, y: CellGuide.FEET, z: frame * LOOK_STEP);
-                know.Look(eye_x: body.X, eye_y: body.Y + EYE_UP, eye_z: body.Z, heading_degrees: frame * LOOK_TURN, reach: REACH, half_yaw: HALF_YAW, half_pitch: HALF_PITCH);
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
+                (x, y, z) = (0f, CellGuide.FEET, frame * LOOK_STEP);
+                know.Look(eye_x: x, eye_y: y + EYE_UP, eye_z: z, heading_degrees: frame * LOOK_TURN, reach: REACH, half_yaw: HALF_YAW, half_pitch: HALF_PITCH);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame % 360, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
                 if (guide.Thinking) {
                     thinking++;
                     Assert.That(held, Is.EqualTo(WalkButtons.None), "a button while the guide thinks, at frame " + frame);
                 }
-                body.Step(held: held);
                 if (know.BoxCount != learned) {
                     // The tree has just learned a box: every leaf that is still kept must be as the ways make it now.
                     learned = know.BoxCount;

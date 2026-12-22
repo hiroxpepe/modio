@@ -35,18 +35,17 @@ namespace Modio.Tests.Core {
 
         // Runs the guide over the frames and gives the bytes the calls of Next made; notes tells how many frames gave a note.
         static long bytesOfNext(CellGuide guide, float[,] boxes, int frames, out int notes) {
-            var body = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
+            float x = 0f, y = CellGuide.FEET, z = 0f;
             long bytes = 0;
             notes = 0;
             for (int frame = 0; frame < frames; frame++) {
-                body.Put(x: body.X, y: body.Y, z: frame * 0.05f);
+                (x, y, z) = (x, y, frame * 0.05f);
                 long before = GC.GetAllocatedBytesForCurrentThread();
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame * 2.4f % 360f, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
                 bytes += GC.GetAllocatedBytesForCurrentThread() - before;
                 if (guide.NoteLength > 0) {
                     notes++;
                 }
-                body.Step(held: held);
             }
             return bytes;
         }
@@ -97,18 +96,17 @@ namespace Modio.Tests.Core {
         public void Note_KeepsItsTextAndNoteLengthIsItsLength() {
             DeskLevel level = DeskLevel.Of(number: 1);
             var boxes = (float[,])level.Boxes.Clone();
-            var body = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
+            float x = 0f, y = CellGuide.FEET, z = 0f;
             var guide = new CellGuide(boxes: boxes, home_x: level.HomeX, home_z: level.HomeZ);
             var step = new Regex(@"^way \d+ (Run|Climb|Drop|Jump)( \d+)? from \(-?\d+,-?\d+,-?\d+\) to \(-?\d+,-?\d+,-?\d+\)( on)?$");
             int steps = 0;
             for (int frame = 0; frame < 400; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame * 2.4f % 360f, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
                 Assert.That(guide.NoteLength, Is.EqualTo(guide.Note.Length), "frame " + frame);
                 if (guide.NoteLength > 0 && steps == 0) {
                     Assert.That(step.IsMatch(guide.Note), Is.True, guide.Note);
                     steps++;
                 }
-                body.Step(held: held);
             }
             Assert.That(steps, Is.EqualTo(1));
         }

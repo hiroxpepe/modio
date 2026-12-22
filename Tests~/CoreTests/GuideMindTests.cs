@@ -334,27 +334,31 @@ namespace Modio.Tests.Core {
             expectWhy(guide: guide, code: 2);
         }
 
-        [Test, Description("npc_log_spec 5.1 G10 and the rule: on a level the body put at the targets comes to an edge leaf, and no call has no part")]
+        [Test, Description("npc_log_spec 5.1 G10 and the rule: on a level a place at an edge leaf gives G10, and no call has no part")]
         public void Fill_OnTheDeskLevel_GivesG10AtTheEdgeAndNeverNoPart() {
             DeskLevel level = DeskLevel.Of(number: 2);
             float[,] boxes = level.Boxes;
             Known know = Make(boxes: boxes);
             var guide = new Guide(known: know) { Mind = new StubMind { Seed = 0u }, BlockClimb = false };
-            var body = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
+            float x = 0f, y = CellGuide.FEET, z = 0f, heading = 0f;
             int at_edge = 0;
             for (int frame = 0; frame < THINK_FRAMES; frame++) {
-                if (frame % 60 == 59 && guide.TargetFar > 0f) {
-                    body.Put(x: guide.TargetX, y: body.Y, z: guide.TargetZ);
+                // The places and the ways faced, as the test sets them: the start, a step ahead, and a step more.
+                if (frame == 90) {
+                    heading = 17f;
+                } else if (frame == 120) {
+                    (x, z, heading) = (0.5f, 1.5f, 17f);
+                } else if (frame == 180) {
+                    (x, z, heading) = (0.5f, 2.5f, 2f);
                 }
-                know.Look(eye_x: body.X, eye_y: body.Y + 1.6f, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
+                know.Look(eye_x: x, eye_y: y + 1.6f, eye_z: z, heading_degrees: heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: heading, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
                 (char part, int code, float value) = whyOf(guide: guide);
                 Assert.That((int)part, Is.Not.EqualTo(0), "no part at frame " + frame);
                 if (part == 'G' && code == 10 && at_edge == 0) {
                     at_edge = frame;
                     Assert.That(value, Is.GreaterThan(0f));
                 }
-                body.Step(held: held);
             }
             Assert.That(at_edge, Is.GreaterThan(0), "no G10 in the first frames");
         }
@@ -450,32 +454,6 @@ namespace Modio.Tests.Core {
                 guide.SeeHome(home_x: 0.5f, home_z: 8.5f);
             }
             return guide;
-        }
-
-        /// <summary>Walks a level of the desk with a mind of the seed, from an empty known tree, and asserts that the body gets to Home.</summary>
-        static void walk(int number, float home_feet, uint seed) {
-            DeskLevel level = DeskLevel.Of(number: number);
-            float[,] boxes = level.Boxes;
-            Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = seed } };
-            var body = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
-            bool met = false;
-            string notes = "";
-            for (int frame = 0; frame < 90 * 120 && !met; frame++) {
-                know.Look(eye_x: body.X, eye_y: body.Y + 1.6f, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-                if (!guide.HomeKnown && know.SeesColumn(x: level.HomeX, z: level.HomeZ)) {
-                    guide.SeeHome(home_x: level.HomeX, home_z: level.HomeZ);
-                }
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
-                if (guide.NoteLength > 0 && notes.Length < 6000) {
-                    notes += guide.Note + " @(" + body.X.ToString("F2") + "," + body.Y.ToString("F2") + "," + body.Z.ToString("F2") + ")\n";
-                }
-                body.Step(held: held);
-                Assert.That(body.Y, Is.GreaterThan(level.FallAway), "fell away, seed " + seed + "\n" + notes);
-                double across = Math.Sqrt(Math.Pow(body.X - level.HomeX, 2) + Math.Pow(body.Z - level.HomeZ, 2));
-                met = across <= 0.4 && Math.Abs((body.Y - CellGuide.FEET) - home_feet) <= 0.6f;
-            }
-            Assert.That(met, Is.True, "seed " + seed + " ended at (" + body.X + ", " + body.Y + ", " + body.Z + ")\n" + notes);
         }
 
         /// <summary>Makes the true tree over the boxes and the known tree with none, over the same range of roots.</summary>

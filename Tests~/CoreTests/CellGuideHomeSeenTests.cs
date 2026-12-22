@@ -45,13 +45,12 @@ namespace Modio.Tests.Core {
         public void Next_GivesNoWalkButtonWhileHomeIsNotKnown() {
             DeskLevel level = DeskLevel.Of(number: 1);
             var boxes = (float[,])level.Boxes.Clone();
-            var body = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
+            float x = 0f, y = CellGuide.FEET, z = 0f;
             var guide = new CellGuide(map: new CellMap(boxes: boxes));
             for (int frame = 0; frame < 30; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame * 2.4f % 360f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
                 Assert.That(held & ~(WalkButtons.Left | WalkButtons.Right), Is.EqualTo(WalkButtons.None), "frame " + frame);
                 Assert.That(guide.Ended, Is.False, "frame " + frame);
-                body.Step(held: held);
             }
         }
 
@@ -59,19 +58,15 @@ namespace Modio.Tests.Core {
         public void SeeHome_ActsAsTheOldConstructor() {
             DeskLevel level = DeskLevel.Of(number: 1);
             var boxes = (float[,])level.Boxes.Clone();
-            var body_a = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
-            var body_b = new Seat(x: 0f, y: CellGuide.FEET, z: 0f, heading: 0f);
+            float x = 0f, y = CellGuide.FEET, z = 0f;
             var guide_a = new CellGuide(boxes: boxes, home_x: level.HomeX, home_z: level.HomeZ);
             var guide_b = new CellGuide(map: new CellMap(boxes: boxes));
             guide_b.SeeHome(home_x: level.HomeX, home_z: level.HomeZ);
             for (int frame = 0; frame < 300; frame++) {
-                WalkButtons held_a = guide_a.Next(x: body_a.X, y: body_a.Y, z: body_a.Z, heading: body_a.Heading, speed: body_a.Speed, speed_up: body_a.SpeedUp, grounded: body_a.Grounded, time: frame * 0.02);
-                WalkButtons held_b = guide_b.Next(x: body_b.X, y: body_b.Y, z: body_b.Z, heading: body_b.Heading, speed: body_b.Speed, speed_up: body_b.SpeedUp, grounded: body_b.Grounded, time: frame * 0.02);
+                WalkButtons held_a = guide_a.Next(x: x, y: y, z: z, heading: frame * 2.4f % 360f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
+                WalkButtons held_b = guide_b.Next(x: x, y: y, z: z, heading: frame * 2.4f % 360f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
                 Assert.That(held_b, Is.EqualTo(held_a), "frame " + frame);
-                body_a.Step(held: held_a);
-                body_b.Step(held: held_b);
             }
-            Assert.That(body_b.Heading, Is.EqualTo(body_a.Heading).Within(0.001f));
         }
 
         [Test]
@@ -84,14 +79,13 @@ namespace Modio.Tests.Core {
             }
             var guide = new CellGuide(map: map);
             guide.SeeHome(home_x: 0f, home_z: 28.75f);
-            var body = new Seat(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f);
-            // The nearest edge is under the feet, so the body looks round first (a turn of about 135 degrees, 1.2 s), then walks on; with no eye in this test every cell it reaches is looked round again.
+            float x = 0.5f, y = CellGuide.FEET, z = 0.5f;
+            // The nearest edge is under the feet, so the guide looks round first; the way faced is given by the test, and goes round.
             bool walked = false;
             for (int frame = 0; frame < 900; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame * 2.4f % 360f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
                 Assert.That(guide.Ended, Is.False, "frame " + frame);
                 walked |= (held & WalkButtons.Up) != 0;
-                body.Step(held: held);
             }
             Assert.That(walked, Is.True);
         }

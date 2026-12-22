@@ -69,17 +69,16 @@ namespace Modio.Tests.Core {
         public void Next_OverAGapInASmallWorld_MakesNoGarbageAfterTheFirstFrames() {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 7f, 0f, 1.5f, 4f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 9, low_up: 0, high_up: 4, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            var body = new Seat(x: 0.5f, y: 1f + CellGuide.FEET, z: 1.5f, heading: 0f);
+            float x = 0.5f, y = 1f + CellGuide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 8.5f, home_z: 1.5f);
             long bytes = 0;
             for (int frame = 0; frame < 600; frame++) {
-                body.Put(x: 0.5f + (frame * (8f / 600f)), y: body.Y, z: body.Z);
+                (x, y, z) = (0.5f + (frame * (8f / 600f)), y, z);
                 long before = GC.GetAllocatedBytesForCurrentThread();
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame % 360, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
                 if (frame >= 60) {
                     bytes += GC.GetAllocatedBytesForCurrentThread() - before;
                 }
-                body.Step(held: held);
             }
             Assert.That(bytes, Is.EqualTo(0));
         }
@@ -88,12 +87,11 @@ namespace Modio.Tests.Core {
         public void Next_OnAShortFloor_ReachesHomeAndTheGuideEnds() {
             var boxes = new float[,] { { 2f, 0f, 1.5f, 4f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 4, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            var body = new Seat(x: 0.5f, y: 1f + CellGuide.FEET, z: 1.5f, heading: 0f);
+            float x = 0.5f, y = 1f + CellGuide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 3.5f, home_z: 1.5f);
             for (int frame = 0; frame < 90 * 120 && !guide.Ended; frame++) {
-                body.Put(x: Math.Min(0.5f + (frame * 0.01f), 3.5f), y: body.Y, z: body.Z);
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
-                body.Step(held: held);
+                (x, y, z) = (Math.Min(0.5f + (frame * 0.01f), 3.5f), y, z);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame % 360, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
             }
             Assert.That(guide.Ended, Is.True);
             Assert.That(guide.ReachedHome, Is.True);
@@ -103,10 +101,10 @@ namespace Modio.Tests.Core {
         public void Target_WhileWalkingOnAShortFloor_IsTheTargetOfTheWalk() {
             var boxes = new float[,] { { 2f, 0f, 1.5f, 4f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 4, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            var body = new Seat(x: 0.5f, y: 1f + CellGuide.FEET, z: 1.5f, heading: 0f);
+            float x = 0.5f, y = 1f + CellGuide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 3.5f, home_z: 1.5f);
-            guide.Plan(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0);
-            float to_x = guide.TargetX - body.X, to_z = guide.TargetZ - body.Z;
+            guide.Plan(x: x, y: y, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
+            float to_x = guide.TargetX - x, to_z = guide.TargetZ - z;
             Assert.That(guide.TargetFar, Is.GreaterThan(0.1f));
             Assert.That(guide.TargetFar, Is.EqualTo((float)Math.Sqrt((to_x * to_x) + (to_z * to_z))).Within(0.001f));
             Assert.That(Math.Abs(guide.TargetOff), Is.LessThanOrEqualTo(180f));
@@ -127,16 +125,13 @@ namespace Modio.Tests.Core {
             float[,] boxes = { { 0f, 0f, 20f, 6f, 1f, 40f } };
             Known know = Make(boxes: boxes);
             var guide = new Guide(known: know);
-            var body = new Seat(x: 0.5f, y: 1f + CellGuide.FEET, z: 2.5f, heading: 0f);
+            float x = 0.5f, y = 1f + CellGuide.FEET, z = 2.5f;
             string note = "";
             for (int frame = 0; frame < 30 * 120 && !note.Contains("turn "); frame++) {
-                if (frame % 60 == 59 && guide.TargetFar > 0f) {
-                    body.Put(x: guide.TargetX, y: body.Y, z: guide.TargetZ);
-                }
-                know.Look(eye_x: body.X, eye_y: body.Y + 1.6f, eye_z: body.Z, heading_degrees: body.Heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * (double)Seat.FRAME);
+                z = 2.5f + Math.Min(frame * 0.01f, 30f);
+                know.Look(eye_x: x, eye_y: y + 1.6f, eye_z: z, heading_degrees: frame % 360, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame % 360, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
                 note = guide.Note;
-                body.Step(held: held);
             }
             Assert.That(note, Does.Contain("turn "), note);
             Assert.That(note, Does.Match(" unseen \\d+ [01]{8} edges \\d+ fresh \\d+"), note);

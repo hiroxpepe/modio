@@ -51,17 +51,16 @@ namespace Modio.Tests.Core {
         static string runToEnd(CellMap map, int frames, out long ending_bytes) {
             var guide = new CellGuide(map: map);
             guide.SeeHome(home_x: 0f, home_z: 28.75f);
-            var body = new Seat(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f);
+            float x = 0.5f, y = CellGuide.FEET, z = 0.5f;
             ending_bytes = -1;
             for (int frame = 0; frame < frames; frame++) {
                 long before = GC.GetAllocatedBytesForCurrentThread();
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
+                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame * 2.4f % 360f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
                 long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
                 if (guide.Ended) {
                     ending_bytes = bytes;
                     return guide.Note;
                 }
-                body.Step(held: held);
             }
             return "";
         }

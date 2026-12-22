@@ -56,15 +56,10 @@ namespace Modio.Tests.Core {
             return map;
         }
 
-        static Seat bodyOn(float[,] boxes) {
-            return new Seat(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f);
-        }
-
         static string firstNote(CellMap map, float[,] boxes, StubMind? mind) {
             var guide = new CellGuide(map: map);
             guide.Mind = mind;
-            Seat body = bodyOn(boxes: boxes);
-            guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0.0);
+            guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             return guide.Note;
         }
 
@@ -94,11 +89,10 @@ namespace Modio.Tests.Core {
         public void Next_WhenAllTheEdgesAreStoodIn_DoesNotStopDeadAndDoesNotEnd() {
             float[,] boxes = new float[,] { { 1f, -1f, 5f, 2f, 1f, 10f } };
             var guide = new CellGuide(map: stripMap());
-            Seat body = bodyOn(boxes: boxes);
             int walked = 0;
             int acted = 0;
             for (int frame = 0; frame < 1500; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
+                WalkButtons held = guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
                 Assert.That(guide.Ended, Is.False, "frame " + frame);
                 if (guide.NoteLength > 0 && guide.Note.Contains("way")) {
                     walked++;
@@ -106,7 +100,6 @@ namespace Modio.Tests.Core {
                 if (frame >= 750 && held != WalkButtons.None) {
                     acted++;
                 }
-                body.Step(held: held);
             }
             Assert.That(walked, Is.GreaterThan(0), "it did not walk to the edge");
             Assert.That(acted, Is.GreaterThan(0), "it stopped dead");
@@ -149,9 +142,8 @@ namespace Modio.Tests.Core {
             firstNote(map: oneCellMap(), boxes: floor, mind: mind);
             var guide = new CellGuide(map: oneCellMap());
             guide.Mind = mind;
-            Seat body = bodyOn(boxes: floor);
             long before = GC.GetAllocatedBytesForCurrentThread();
-            guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0.0);
+            guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(guide.Note, Does.Contain("turn 180 "));
             Assert.That(bytes, Is.EqualTo(0));
@@ -161,9 +153,8 @@ namespace Modio.Tests.Core {
         public void Next_WhenItTurns_MakesNoGarbage() {
             firstNote(map: oneCellMap(), boxes: new float[,] { { 0.5f, -1f, 0.5f, 1f, 1f, 1f } }, mind: null);
             var guide = new CellGuide(map: oneCellMap());
-            Seat body = bodyOn(boxes: new float[,] { { 0.5f, -1f, 0.5f, 1f, 1f, 1f } });
             long before = GC.GetAllocatedBytesForCurrentThread();
-            guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: 0.0);
+            guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(guide.Note, Does.Contain("turn"));
             Assert.That(bytes, Is.EqualTo(0));

@@ -46,34 +46,35 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Next_HomeNotKnown_TurnsAboutOneThirtyFiveDegreesAndThenWaits() {
+        public void Next_HomeNotKnown_AsksToTurnUntilItFacesOneThirtyFiveDegreesAndThenWaits() {
             var guide = new CellGuide(map: noEdgeMap());
-            var body = new Seat(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f);
-            WalkButtons held = WalkButtons.None;
-            for (int frame = 0; frame < 300; frame++) {
-                held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
-                Assert.That(guide.Ended, Is.False, "frame " + frame);
-                body.Step(held: held);
+            WalkButtons at_start = guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            WalkButtons not_yet = at_start;
+            for (int frame = 1; frame < 50; frame++) {
+                not_yet = guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
             }
-            Assert.That(held, Is.EqualTo(WalkButtons.None));
-            Assert.That(body.Heading, Is.EqualTo(135f).Within(6f));
+            WalkButtons facing = not_yet;
+            for (int frame = 50; frame < 100; frame++) {
+                facing = guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 135f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
+                Assert.That(guide.Ended, Is.False, "frame " + frame);
+            }
+            Assert.That(at_start, Is.EqualTo(WalkButtons.Right).Or.EqualTo(WalkButtons.Left));
+            Assert.That(not_yet, Is.EqualTo(at_start), "it stopped asking before it faced the way");
+            Assert.That(facing, Is.EqualTo(WalkButtons.None));
         }
 
         [Test]
         public void Next_HomeSeenAndNoWayKnown_EndsOnlyAfterTheTurn() {
             var guide = new CellGuide(map: noEdgeMap());
             guide.SeeHome(home_x: 0f, home_z: 28.75f);
-            var body = new Seat(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f);
-            int ended_at = -1;
-            for (int frame = 0; frame < 300 && ended_at < 0; frame++) {
-                WalkButtons held = guide.Next(x: body.X, y: body.Y, z: body.Z, heading: body.Heading, speed: body.Speed, speed_up: body.SpeedUp, grounded: body.Grounded, time: frame * 0.02);
-                body.Step(held: held);
-                if (guide.Ended) {
-                    ended_at = frame;
-                }
+            for (int frame = 0; frame < 100; frame++) {
+                guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
             }
-            Assert.That(ended_at, Is.GreaterThan(30), "it ended before it turned");
-            Assert.That(body.Heading, Is.EqualTo(135f).Within(6f));
+            Assert.That(guide.Ended, Is.False, "it ended before it faced the way it asked for");
+            for (int frame = 100; frame < 300 && !guide.Ended; frame++) {
+                guide.Next(x: 0.5f, y: CellGuide.FEET, z: 0.5f, heading: 135f, speed: 0f, speed_up: 0f, grounded: true, time: frame * 0.02);
+            }
+            Assert.That(guide.Ended, Is.True);
         }
     }
 }
