@@ -106,20 +106,7 @@ namespace Modio.Tests.Core {
         /// <summary>Puts the body in a level, on the ground.</summary>
         public DeskHuman(float[,] boxes, float x, float y, float z, float heading, float speed_x, float speed_y, float speed_z) {
             _boxes = boxes;
-            X = x;
-            Y = y;
-            Z = z;
-            Heading = heading;
-            _speed_x = speed_x;
-            _speed_y = speed_y;
-            _speed_z = speed_z;
-            _whole_speed = wholeSpeed();
-            Grounded = true;
-            _under = boxUnder(feet: y - FEET);
-            _ray_in = rayIn();
-            for (int n = 0; n < _heights.Length; n++) {
-                _heights[n] = y;
-            }
+            Put(x: x, y: y, z: z, heading: heading, speed_x: speed_x, speed_y: speed_y, speed_z: speed_z, grounded: true, before: WalkButtons.None, kept: 0f);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -149,11 +136,46 @@ namespace Modio.Tests.Core {
         /// <summary>The speed up.</summary>
         public float SpeedUp => _speed_y;
 
+        /// <summary>The speed across (the x part).</summary>
+        public float SpeedAcross => _speed_x;
+
+        /// <summary>The speed ahead (the z part).</summary>
+        public float SpeedAhead => _speed_z;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
+        /// <summary>Puts the body at a state, with the buttons of the frame before and the time kept for the next force step. No garbage.</summary>
+        public void Put(float x, float y, float z, float heading, float speed_x, float speed_y, float speed_z, bool grounded, WalkButtons before, float kept) {
+            X = x;
+            Y = y;
+            Z = z;
+            Heading = heading;
+            _speed_x = speed_x;
+            _speed_y = speed_y;
+            _speed_z = speed_z;
+            _whole_speed = wholeSpeed();
+            _before = before;
+            _walk = _run = _stop = _jump = _cut = false;
+            _cut_in = -1f;
+            _kept = kept;
+            _fall = true;
+            Climbing = false;
+            Grounded = grounded;
+            _under = grounded ? boxUnder(feet: y - FEET) : -1;
+            _ray_in = rayIn();
+            for (int n = 0; n < _heights.Length; n++) {
+                _heights[n] = y;
+            }
+        }
+
         /// <summary>One frame of 1/120 second.</summary>
         public void Step(WalkButtons held) {
+            Step(held: held, time: FRAME);
+        }
+
+        /// <summary>One frame of a time, as the game gave it.</summary>
+        public void Step(WalkButtons held, float time) {
             bool up = (held & WalkButtons.Up) != 0, down = (held & WalkButtons.Down) != 0;
             bool run = (held & WalkButtons.Run) != 0, jump = (held & WalkButtons.Jump) != 0;
             bool up_before = (_before & WalkButtons.Up) != 0, down_before = (_before & WalkButtons.Down) != 0;
@@ -186,23 +208,23 @@ namespace Modio.Tests.Core {
             // Turn.
             if (!Climbing) {
                 int turn = (held & WalkButtons.Right) != 0 ? 1 : (held & WalkButtons.Left) != 0 ? -1 : 0;
-                Heading += turn * TURN * FRAME;
+                Heading += turn * TURN * time;
             }
             // Climb.
             if (Climbing && up) {
-                Y += CLIMB * FRAME;
+                Y += CLIMB * time;
             }
             if (Climbing && run_before && !run) {
                 Climbing = false;
                 _fall = true;
             }
             if (_cut_in >= 0f) {
-                _cut_in -= FRAME;
+                _cut_in -= time;
                 if (_cut_in < 0f && _speed_y > 0f) {
                     _speed_y = 0f;
                 }
             }
-            _kept += FRAME;
+            _kept += time;
             while (_kept >= FORCE_STEP) {
                 _kept -= FORCE_STEP;
                 force(held: held);

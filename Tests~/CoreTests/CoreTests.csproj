@@ -130,6 +130,9 @@
     <Compile Include="..\..\Tools~\Measure\RunFacts.cs" />
     <Compile Include="..\..\Tools~\Measure\LevelRuns.cs" />
     <Compile Include="..\..\Tools~\Measure\Reach.cs" />
+    <Compile Include="..\..\Tools~\Measure\PlayFrame.cs" />
+    <Compile Include="..\..\Tools~\Measure\PlayLog.cs" />
+    <Compile Include="..\..\Tools~\Measure\PlayAgain.cs" />
           </ItemGroup>
 
   <ItemGroup>
@@ -265,6 +268,7 @@
     <Compile Include="MeasureRunTests.cs" />
     <Compile Include="MeasureReachTests.cs" />
     <Compile Include="MeasureBackTests.cs" />
+    <Compile Include="MeasurePlayTests.cs" />
     <Compile Include="StoodTopsTests.cs" />
     <Compile Include="LeafWayTests.cs" />
     <Compile Include="ClimbCostTests.cs" />
