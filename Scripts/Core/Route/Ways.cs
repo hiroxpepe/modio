@@ -358,7 +358,12 @@ namespace Modio.Core.Route {
             return true;
         }
 
-        /// <summary>True when a floor is under the place at the height of the top given (the body is over the top of a block, 13.52).</summary>
+        /// <summary>True when the place is over the top of a box, and that top is at the height given: the body is on the block (13.59).</summary>
+        public bool OverTop(float x, float z, float top) {
+            return _tree.OverTop(x: x, z: z, top: top);
+        }
+
+        /// <summary>True when a leaf that a body can stand in is at the place, at the height given (13.58, the look at a line of floor).</summary>
         public bool OnTop(float x, float z, float top) {
             return _joins.FloorAt(x: x, z: z, feet: top) != Tree.NO_LEAF;
         }

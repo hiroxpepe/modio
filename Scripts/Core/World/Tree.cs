@@ -369,6 +369,11 @@ namespace Modio.Core.World {
             return box >= 0 && SmallBox(box: box, most: most);
         }
 
+        /// <summary>True when the place is over the top of a box, and that top is at the height given (docs/modio_spec.md 13.59).</summary>
+        public bool OverTop(float x, float z, float top) {
+            return boxAt(x: x, z: z, feet: top) >= 0;
+        }
+
         /// <summary>True when the box is no more than the size given across and ahead (docs/modio_spec.md 13.58).</summary>
         public bool SmallBox(int box, float most) {
             return _boxes[box, 3] <= most + SNAP && _boxes[box, 5] <= most + SNAP;
@@ -562,10 +567,11 @@ namespace Modio.Core.World {
 
         /// <summary>The number of the box whose top the floor leaf is on, or -1.</summary>
         int boxUnder(int leaf) {
-            if (leaf < 0 || !Stand(leaf: leaf, x: out float x, z: out float z)) {
-                return -1;
-            }
-            float feet = LowUp(leaf: leaf);
+            return leaf < 0 || !Stand(leaf: leaf, x: out float x, z: out float z) ? -1 : boxAt(x: x, z: z, feet: LowUp(leaf: leaf));
+        }
+
+        /// <summary>The number of the box whose top is at the height of the feet and is under the place, or -1.</summary>
+        int boxAt(float x, float z, float feet) {
             for (int n = 0; n < _box_count; n++) {
                 if (System.Math.Abs(_boxes[n, 1] + _boxes[n, 4] - feet) <= SNAP
                     && System.Math.Abs(x - _boxes[n, 0]) <= _boxes[n, 3] / 2f && System.Math.Abs(z - _boxes[n, 2]) <= _boxes[n, 5] / 2f) {

@@ -11,7 +11,7 @@ namespace Modio.Core.Mind {
     // public Classes
 
     /// <summary>
-    /// The climb of a block of 1 m or less (docs/modio_spec.md 13.48 to 13.53, and 13.58): the guide gives it the block of a step of the way. The body
+    /// The climb of a block of 1 m or less (docs/modio_spec.md 13.48 to 13.53, 13.58 and 13.59): the guide gives it the block of a step of the way. The body
     /// goes to the middle of the face, then straight at it with B held, hits it and climbs. It does not look for a block by itself.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
@@ -24,9 +24,6 @@ namespace Modio.Core.Mind {
 
         /// <summary>How far past the face the middle of the block is looked at, in m (13.50).</summary>
         const float SIDE_IN = 0.1f;
-
-        /// <summary>How far ahead of the body a floor must be at the top for the climb to be done, in m (13.52).</summary>
-        const float TOP_AHEAD = 0.15f;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
@@ -172,7 +169,7 @@ namespace Modio.Core.Mind {
                 return false;
             }
             float feet = y - Guide.FEET;
-            if (_phase == HIT && grounded && feet >= _top - ROOM && onTop(x: x, z: z)) {
+            if (_phase == HIT && grounded && feet >= _top - ROOM && _ways.OverTop(x: x, z: z, top: _top)) {
                 _phase = OFF;
                 Done = true;
                 Climbs++;
@@ -277,12 +274,6 @@ namespace Modio.Core.Mind {
             _back_x = x;
             _back_z = z;
             _back_begun = time;
-        }
-
-        /// <summary>True when the body, and a point a little ahead of it along the aim, are over the top of the block (13.52).</summary>
-        bool onTop(float x, float z) {
-            Flat.Ray(heading: _aim, across: out float across, ahead: out float ahead);
-            return _ways.OnTop(x: x, z: z, top: _top) && _ways.OnTop(x: x + (across * TOP_AHEAD), z: z + (ahead * TOP_AHEAD), top: _top);
         }
 
         /// <summary>Marks the place, the feet and the time from which the body is seen to rise or move (13.51).</summary>

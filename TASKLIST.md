@@ -43,7 +43,7 @@ after the greatest one of the two files.
 + [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests; the repair with WatchRun is not yet seen on the PC)
 + [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13; spec 13.41, made with tests, not yet seen on the PC)
 + [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests, not yet seen on the PC)
-+ [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 and 13.58; the code is made, the runs on the PC are not seen)
++ [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 to 13.59; the code is made, the runs after the mend are not seen)
 
 ## Detail
 
@@ -1433,5 +1433,6 @@ The blocks are to be in the way, and the body is to climb them. The master (2026
 
 + **Step 1, made on 2026-12-22** (`docs/modio_spec.md` 13.57): `Trail.Closed`, `Trail.TakeView`, `Flat.Ray`, and one number for the height of the feet. The body does nothing new. 8 tests for places that no test looked at, and 9 for the new parts.
 + **Steps 2 and 3, made on 2026-12-22** (13.58): `Tops.FindBlock` picks a block before Home is seen, with no want of the mind; `Walk` goes to the place before it; `Climb` makes every climb, with no look for a block of its own; a climb that is given up is kept in `Trail.FailedTops`; a climb that is done keeps the way, and the mind is told. The way it climbs is not changed.
++ **The end of a climb, mended on 2026-12-22** (13.59): the first 3 runs were 33.2, 29.8 and 49.3 s, no fall, 1, 0 and 5 climbs. On one block the climb did not end, and the body ran off the far side. The climb is now done as soon as the middle of the body is over the top.
 + Then 3 runs of `Level_1` on the PC: 3 climbs or more in each run, no fall, 50 s or less.
 + Take out the older crossing by pieces when it is seen on the PC that no game uses it (13.57.4 row 6).

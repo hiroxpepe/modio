@@ -315,6 +315,14 @@ namespace Modio.Tests.Core {
             Assert.That(guide.FailedTops.Count, Is.EqualTo(1), guide.Note);
         }
 
+        [Test, Description("13.59: after a climb that ends near a side of a block off the lines the guide has a floor under it, and goes on")]
+        public void Next_OnTheTopNearASide_IsNotLostWithNoFloor([Values(6.27f, 6.4f, 6.75f, 7.1f, 7.22f)] float z) {
+            Guide guide = guideOf(WIDE, new float[] { 0.5f, 1f, 6.748f, 1f, 1f, 1f });
+            MoveRecord record = afterTheClimb(guide: guide, x: 0.5f, z: z);
+            Assert.That(guide.Note, Does.Contain("done;"), guide.Note);
+            Assert.That(record.Part == 'G' && record.Code == 4, Is.False, "no floor under the body");
+        }
+
         [Test, Description("13.58 rule 14: the calls of a climb make no garbage")]
         public void Next_InTheClimb_MakesNoGarbage() {
             Guide guide = guideOf(WIDE, BLOCK);

@@ -10,14 +10,14 @@ Where things stand right now, for whoever picks this up next.
 | 2 | The way of the NPC | The leaf tree: `Scripts/Core/World`, `Route` and `Mind`, joined to the game by `Runtime/CellWalkEdge.cs` (`docs/modio_spec.md` chapter 13) |
 | 3 | The tests | No test walks or jumps a body (`docs/modio_spec.md` 11.6). The tests give a guide its state from places that each test sets. A run, a jump or a climb is seen only on the PC, from the move log |
 | 4 | A slow test | `Steps_AfterTheStartInTheWorldOfLevel3_TakeUnderASecondForAThousandCallsAndMakeNoGarbage` takes about 1.2 s in the sandbox and fails its limit of 1 s there |
-| 5 | The climb of a block | The blocks are in the way (13.58): before Home is seen `Tops` picks a block first, `Walk` goes to the place before it, and `Climb` makes every climb. Made with tests; not seen on the PC. Before it, on the PC (3 runs of `Level_1`): no fall, 3, 2 and 2 climbs in a run, 2 of 3 runs over 50 s |
+| 5 | The climb of a block | The blocks are in the way (13.58): before Home is seen `Tops` picks a block first, `Walk` goes to the place before it, and `Climb` makes every climb. The end of a climb is mended (13.59, not seen on the PC). On the PC before that mend (3 runs of `Level_1`, 2026-12-22): Home in 33.2, 29.8 and 49.3 s, no fall, 1, 0 and 5 climbs; in the third run the body ran over one block and off its far side |
 | 6 | The goal behind | Before Home is seen, a goal behind the body by more than 1 m is left out (13.40, `TASK-141`). Not seen on the PC |
 | 7 | The memory of tops | The fix of the mark on a leaf in place of a top is made with tests (13.41, `TASK-139`). Not seen on the PC |
 | 8 | Jumps that do not land | The new jumps from small floors to small low blocks (13.38.12, `TASK-138`) are open |
 | 9 | The mode to watch | `Tools/Modio/NPC play` and `NPC log` (13.39, `TASK-140`). Fall and over, tick off, stop by hand, a failed push and `NPC log` off are not seen on the PC |
 | 10 | The side panels | The orange panels of the sides of a block (13.46) are not seen on the PC |
 | 11 | For the master to decide | 13.1: a floor leaf over a top whose edge is not on a line of 1 m has no floor leaf in the band 0.5 to 0.75 m from the edge (`TASKLIST.md`, "Question for the master") |
-| 12 | The PC | It is not at the newest head. The next use of the PC starts with the pull, then the compile in Unity (`Climber` is now named `Climb`; the old cell code is taken out, `TASK-114`) |
+| 12 | The PC | Unity read the code of `b90f129` with no error (2026-12-22): the old cell code is out, and `Climber` is `Climb` |
 | 13 | Points to make better | `docs/audit/` |
 
 ## Next work
@@ -26,7 +26,7 @@ One thing at a time; the spec first, then the GO of the master, then the code.
 
 | No. | Task | What to do |
 | --- | --- | --- |
-| 1 | **The blocks in the way** (`TASK-154`) | On the word of the master (2026-12-22), before the rows under it. Steps 1 to 3 are made with tests (13.57, 13.58). Next: read 3 runs of `Level_1` on the PC with `Tools~/Measure` (3 climbs or more in each run, no fall, 50 s or less), then take out the older crossing by pieces when no game uses it |
+| 1 | **The blocks in the way** (`TASK-154`) | On the word of the master (2026-12-22), before the rows under it. Steps 1 to 3 are made with tests (13.57, 13.58). Next: read 3 runs of `Level_1` on the PC after the mend of 13.59: does each climb end on its block? The count of the climbs changes with the mind (a mind with little fear sees Home early and goes to it; a tired one does not climb), and the master sees that as good (2026-12-22), so the aim of 3 climbs in each run is to be set again with him. Then take out the older crossing by pieces when no game uses it |
 | 2 | The stop to think (`G11`) | The spec is `docs/modio_spec.md` 13.54, made from the logs of 12 runs. The master said no to it as the next work (2026-12-22): row 1 comes first, and may change how often the guide thinks. Not taken: to plan with no stop, since the whole game would stand still for 0.2 to 1 s |
 | 3 | The turn on the spot (`W06`) | Measured from 12 logs (13.56): 11.5 s a run. The turn itself is right; the time comes from the ways, and 3.4 s of it is going back by 120 degrees or more. The logs are from before 13.40 and 13.41 were done, so read it again on the PC (3 runs of each level) before a spec |
 | 4 | The going back | `bdown` is in no line of the 6 runs of 13.52 and 13.53. See it on the PC |

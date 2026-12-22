@@ -217,7 +217,7 @@ The parts, by the names in `Scripts/Core/`:
 | 1 | `Guide` (`Mind/Guide.cs`) | finds the leaf the body is in, plans a way with `Search`, gives the buttons step by step |
 | 2 | `Search` (`Route/Search.cs`) | plans the way over the tops, and puts a cost on each link, so the runs go over different tops |
 | 3 | `Walk` (`Route/Walk.cs`) | turns the steps of a way into buttons |
-| 4 | `Climb` (`Mind/Climb.cs`) | makes each climb of a way, up to 1 m (section 13.48 to 13.53, and 13.58) |
+| 4 | `Climb` (`Mind/Climb.cs`) | makes each climb of a way, up to 1 m (section 13.48 to 13.53, 13.58 and 13.59) |
 | 5 | `Edges`, `Tops`, `Forward` (`Mind/`) | what to go to when Home is not known (a block to climb comes first), and the sense of forward |
 | 6 | `MoveLog` (`Route/MoveLog.cs`) | the full record of the moves, for the check on the PC |
 
@@ -232,7 +232,7 @@ stateDiagram-v2
     OFF --> GO: the guide gives a block, and the body is off its middle
     OFF --> HIT: the guide gives a block, and the body is on the line of its middle
     GO --> HIT: the body is at the place, or it is held 1 second
-    HIT --> OFF: the body is over the top
+    HIT --> OFF: the middle of the body is over the top
     HIT --> BACKING: 1 second with no rise and no move, or the face is at the body at the start
     BACKING --> HIT: the body has stepped back
     HIT --> OFF: given up after 2 tries back, 8 seconds, or a fall

@@ -471,6 +471,26 @@ namespace Modio.Tests.Core {
             Assert.That(right.Climb.Climbs, Is.EqualTo(1), "along 90 degrees");
         }
 
+        [Test, Description("13.59 rule 1: on a block whose sides are not on the lines of the cells the climb is done at every place over the top, from the near side to the far side")]
+        public void Next_OverTheTopOfABlockOffTheLines_IsDone([Values(4.27f, 4.4f, 4.6f, 4.8f, 4.95f, 5.1f, 5.22f)] float z) {
+            using var rig = new Rig(rise: 1f, middle: 4.748f);
+            rig.Start(x: 0f, z: 3f, heading: 0f, time: 0.0, held: out _);
+            Assert.That(rig.Climb.Next(x: 0f, y: Stand() + 1f, z: z, heading: 0f, grounded: true, time: 0.9, held: out WalkButtons held), Is.False);
+            Assert.That(held, Is.EqualTo(WalkButtons.None));
+            Assert.That(rig.Climb.Done, Is.True);
+        }
+
+        [Test, Description("13.59.2 rows 2 to 5: before the near side, past the far side, in the air, or with the feet too low the climb goes on")]
+        public void Next_NotOnTheTopOfABlockOffTheLines_GoesOn() {
+            (float z, float up, bool grounded)[] places = { (4.23f, 1f, true), (5.27f, 1f, true), (4.7f, 1f, false), (4.7f, 0.8f, true) };
+            foreach ((float z, float up, bool grounded) in places) {
+                using var rig = new Rig(rise: 1f, middle: 4.748f);
+                rig.Start(x: 0f, z: 3f, heading: 0f, time: 0.0, held: out _);
+                Assert.That(rig.Climb.Next(x: 0f, y: Stand() + up, z: z, heading: 0f, grounded: grounded, time: 0.9, held: out _), Is.True, z + " " + up + " " + grounded);
+                Assert.That(rig.Climb.Done, Is.False);
+            }
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
@@ -497,9 +517,9 @@ namespace Modio.Tests.Core {
             public Ways Ways { get; }
             public Climb Climb { get; }
 
-            public Rig(float rise, float width = 1f, float across = 0f, float from = 0f) {
+            public Rig(float rise, float width = 1f, float across = 0f, float from = 0f, float middle = 4.5f) {
                 float ahead = (from + 10f) / 2f, length = 10f - from;
-                float[,] boxes = rise > 0f ? new float[,] { { 0f, 1f, ahead, 24f, 0.5f, length }, { across, 1.5f, 4.5f, width, rise, 1f } } : new float[,] { { 0f, 1f, ahead, 24f, 0.5f, length } };
+                float[,] boxes = rise > 0f ? new float[,] { { 0f, 1f, ahead, 24f, 0.5f, length }, { across, 1.5f, middle, width, rise, 1f } } : new float[,] { { 0f, 1f, ahead, 24f, 0.5f, length } };
                 Known know = GuideMindTests.Make(boxes: boxes);
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 2f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 8f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);

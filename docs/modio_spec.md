@@ -5356,3 +5356,35 @@ The time of the look for a block, here, from every 1 m of the floors of the thre
 #### 13.58.6 Not seen
 
 The runs on the PC. That the body goes back by `Down` alone (`bdown` is in no log yet). A block whose sides are not on a line of the cells of 0.5 m: the search climbs it from some places only (13.44), so the way may go round to another side first.
+
+### 13.59 The climb is done as soon as the body is over the top (2026-12-22)
+
+This is the spec of TASK-154, the mend after the first runs of 13.58. The master: mend this first, then run it again on the PC. In the third run (`modio_move_20261222_131810.log`, 24.0 to 24.7 s) the body came up on a block with its middle at (-5.752, 10.0) and its top at 2.5. It was on the ground on that top, at x -5.27 to -5.35 and again at -5.86 to -6.40, and the climb did not end. The body ran on with B and up, went off the far side, and came down on a floor 1 m lower.
+
+The cause: the end of a climb (13.52 rule 1) asked for a leaf that a body can stand in, under the body and 0.15 m ahead of it. A block whose sides are not on the lines of the cells has such leaves only in its middle: on this block from x -5.6 to -6.0. With the 0.15 m ahead only 0.35 m is left, and the body goes through it in less than 0.1 s, a part of it in the air.
+
+#### 13.59.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The end of a climb | In place of 13.52 rule 1: the body is on the ground, the feet are within `ROOM` (0.1 m) of the top, and the middle of the body is over the top of a box of that height (`Tree.OverTop`). The leaves are not asked, and no point ahead |
+| 2 | At the wall | The middle of the body is not over the top, so the climb goes on, as in 13.52 |
+| 3 | Not changed | The turn, the try, the going back, the fall, the 4 m and the 8 s; the pick of a block (13.58); what the mind does to the pick |
+
+#### 13.59.2 The place of the body, as a table
+
+| No. | On the ground | Feet at the top | The middle of the body | The climb |
+| --- | --- | --- | --- | --- |
+| 1 | yes | yes | over the top, from the near side to the far side | done |
+| 2 | yes | yes | before the near side (at the wall) | goes on |
+| 3 | yes | yes | past the far side | goes on, till the fall or the 4 m |
+| 4 | no | yes | over the top | goes on |
+| 5 | yes | no | over the top | goes on |
+
+#### 13.59.3 Why the near side is enough
+
+Two climbs of the same run ended with the middle of the body 0.02 and 0.03 m in from the near side, and the body stayed on the top.
+
+#### 13.59.4 The tests
+
+`ClimbTests.cs`: seven places over the top of a block off the lines (five failed before the mend, and the two in the middle did not, as on the PC), and the four places of the rows 2 to 5. `BlockWayTests.cs`: from five places on such a top the guide has a floor under the body and goes on. Changes of the code that make a test fail: no look at the top, no look at the ground, no look at the height of the feet, and the look at the leaf as before.
