@@ -112,9 +112,9 @@ namespace Modio.Tests.Core {
                 Known know = GuideMindTests.Make(boxes: boxes);
                 know.Look(eye_x: 0f, eye_y: 3.155f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
                 know.Look(eye_x: 0f, eye_y: 3.155f, eye_z: 40f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
-                Tree = know.Map;
+                Tree = know.Truth;
                 var joins = new Joins(tree: Tree);
-                Search = new Search(tree: Tree, ways: new Ways(tree: Tree, joins: joins));
+                Search = new Search(tree: Tree, table: new StepTable(tree: Tree, ways: new Ways(tree: Tree, joins: joins)), seen: know.Seen);
                 Trail = new Trail(tree: Tree, known: know);
                 Tops = new Tops(trail: Trail, tree: Tree, search: Search);
                 Body = joins.NearFloor(x: 0f, feet: 1.5f, z: 3.3f);

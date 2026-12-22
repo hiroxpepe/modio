@@ -83,14 +83,17 @@ namespace Modio.Runtime {
         /// <summary>The sight of the body, for the numbers of the eye.</summary>
         Sight? _sight;
 
-        /// <summary>The place of Home, read once; the guide is told of it only when it is seen.</summary>
+        /// <summary>The middle of Home, read once; the guide is told of it only when the eye sees it (docs/modio_spec.md 13.60 rule 8).</summary>
         Vector3 _home;
+
+        /// <summary>What the run says one time in its log: the table of the steps, Home, and the eye that found it.</summary>
+        MoveMarks? _marks;
+
+        /// <summary>The eye that found Home, for the marks: across, up, ahead, the heading and the reach. Made once, so that finding Home makes no garbage.</summary>
+        readonly float[] _found = new float[5];
 
         /// <summary>True when the scene has a Home.</summary>
         bool _has_home;
-
-        /// <summary>The number of boxes in the map at the last line of the console.</summary>
-        int _logged;
 
         /// <summary>The touch of the body, for the ground under it.</summary>
         ContactEdge? _contact;
@@ -120,7 +123,7 @@ namespace Modio.Runtime {
         /// <summary>The boxes of the level with their ids, for the place of the body to the box under it in the log.</summary>
         MoveWorld? _under;
 
-        /// <summary>The joins over the known tree, to tell which floor leaf is near the feet in the log.</summary>
+        /// <summary>The joins over the tree, to tell which floor leaf is near the feet in the log.</summary>
         Joins? _feet_joins;
 
         /// <summary>How many falls of the run the log has seen. It is static, so that a new life does not forget it.</summary>
@@ -223,15 +226,20 @@ namespace Modio.Runtime {
             log(text: MARK + "start boxes in the scene=" + boxes.Count + " home=" + (home != null ? home.transform.position.ToString("F2") : "none"));
             _has_home = home != null;
             if (home != null) {
-                _home = home.transform.position;
+                Collider? volume = home.GetComponent<Collider>();
+                _home = volume != null ? volume.bounds.center : home.transform.position;
             }
+            float from = Time.realtimeSinceStartup;
             _world = new LeafWorld(boxes: table);
+            _marks = new MoveMarks { Leaves = _world.Table.Leaves, Seconds = Time.realtimeSinceStartup - from, Home = _has_home ? new[] { _home.x, _home.y, _home.z } : null };
+            log(text: MARK + "steps of " + _marks.Leaves + " leaves in " + _marks.Seconds.ToString("F3") + " s");
             _guide = _world.Guide;
             _guide.Mind = SharedMind.Begin(clock: System.DateTime.UtcNow.Ticks);
-            _feet_joins = new Joins(tree: _world.Know.Map);
+            _feet_joins = new Joins(tree: _world.Know.Truth);
             _under = new MoveWorld(boxes: table, ids: ids.ToArray());
             if (_moves != null) {
                 _moves.World = _under;
+                _moves.Marks = _marks;
             }
         }
 
@@ -249,13 +257,14 @@ namespace Modio.Runtime {
                 if (look_down) {
                     log(text: MARK + LeafWorld.FEET_NOTE + " at " + place.ToString("F2"));
                 }
-                _world.Know.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: look_down);
-                if (_world.Know.BoxCount != _logged) {
-                    _logged = _world.Know.BoxCount;
-                    log(text: MARK + "known boxes=" + _logged);
-                }
-                if (!_guide.HomeKnown && _has_home && _world.Know.SeesColumn(x: _home.x, z: _home.z)) {
+                float reach = _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach;
+                _world.Know.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: look_down);
+                if (!_guide.HomeKnown && _has_home && _world.Know.SeesPlace(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, x: _home.x, y: _home.y, z: _home.z)) {
                     _guide.SeeHome(home_x: _home.x, home_z: _home.z);
+                    if (_marks != null) {
+                        (_found[0], _found[1], _found[2], _found[3], _found[4]) = (place.x, place.y + _sight.EyeHeight, place.z, transform.eulerAngles.y, reach);
+                        _marks.Found = _found;
+                    }
                     log(text: MARK + "home seen at " + place.ToString("F2"));
                 }
             }
@@ -318,7 +327,7 @@ namespace Modio.Runtime {
         // The record of this frame (docs/npc_log_spec.md 3): the body, the buttons, and what the guide did.
         MoveRecord recordOf(Vector3 place, Vector3 speed, bool grounded, WalkButtons given) {
             var record = new MoveRecord {
-                Npc = NPC_HOME, Role = ROLE_HOME, Frame = Time.frameCount, Seconds = Time.deltaTime,
+                Npc = NPC_HOME, Role = ROLE_HOME, Frame = Time.frameCount, Seconds = Time.deltaTime, RealSeconds = Time.unscaledDeltaTime,
                 X = place.x, Y = place.y, Z = place.z, Heading = transform.eulerAngles.y,
                 Speed = new Vector2(speed.x, speed.z).magnitude, SpeedUp = speed.y, Ground = grounded ? 1 : 0,
                 SpeedAcross = speed.x, SpeedAhead = speed.z,
@@ -330,7 +339,7 @@ namespace Modio.Runtime {
             _under?.Fill(record: ref record, standing: record.Standing, x: place.x, feet: feet, z: place.z, across_speed: speed.x, ahead_speed: speed.z);
             if (_world != null && _feet_joins != null) {
                 int leaf = _feet_joins.NearFloor(x: place.x, feet: feet, z: place.z);
-                record.KnownBoxes = _world.Know.BoxCount;
+                record.SeenLeaves = _world.Know.Seen.Count;
                 record.FeetLeaf = leaf == Modio.Core.World.Tree.NO_LEAF ? -1 : leaf;
                 record.FeetSeen = _world.Know.Seen.IsSeen(leaf: _world.Know.Truth.Find(x: place.x, y: feet - FEET_UNDER, z: place.z)) ? 1 : 0;
             }

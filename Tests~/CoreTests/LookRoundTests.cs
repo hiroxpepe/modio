@@ -118,7 +118,7 @@ namespace Modio.Tests.Core {
 
         /// <summary>One plan of the guide with the body at rest in the first leaf of the floor.</summary>
         static WalkButtons call(Guide guide, float heading, int frame) {
-            return guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 0.5f, heading: heading, speed: 0f, speed_up: 0f, grounded: true, time: frame * FRAME);
+            return guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 0.5f, heading: heading, speed: 0f, speed_up: 0f, grounded: true, time: frame * FRAME);
         }
 
         /// <summary>The degrees of the turn that a note tells, or 0 when it tells none.</summary>

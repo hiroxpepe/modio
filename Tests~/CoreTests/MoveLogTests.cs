@@ -36,7 +36,32 @@ namespace Modio.Tests.Core {
             log.Watch(npc: 3, role: 2);
             log.Add(record: full());
             string[] lines = log.ToText(symbol: false).Split('\n');
-            Assert.That(lines[1], Is.EqualTo("n3 f1204 r2 dt0.0080 p1.000,2.000,3.000 h90.000 v1.500 u-0.250 g1 bup+run/up W06 s1 a2.500 l10.000 k1 i2/5 c0.200 w1.200 t0,1.000,2.000 e7 d1.500 o-5.000 x4,0.500,0.250 y0.750,-1.250 z42,2 j1 q42,0.500 m3.000,1.000,2.000,2.000,1.500 K18 L7,1 P3.279"));
+            Assert.That(lines[1], Is.EqualTo("n3 f1204 r2 dt0.0080 p1.000,2.000,3.000 h90.000 v1.500 u-0.250 g1 bup+run/up W06 s1 a2.500 l10.000 k1 i2/5 c0.200 w1.200 t0,1.000,2.000 e7 d1.500 o-5.000 x4,0.500,0.250 y0.750,-1.250 z42,2 j1 q42,0.500 m3.000,1.000,2.000,2.000,1.500 K18 L7,1 P3.279 D0.4567"));
+        }
+
+        [Test, Description("13.60.5: the line of marks comes after the head, with the table, Home and the eye that found it")]
+        public void ToText_WithMarks_HasTheirLineAfterTheHead() {
+            var log = new MoveLog { Marks = new MoveMarks { Leaves = 650, Seconds = 0.512f, Home = new[] { 0f, 0.625f, 28.75f }, Found = new[] { 1f, 1.655f, 3.2f, 29.4f, 25.5f } } };
+            log.Watch(npc: 3, role: 2);
+            log.Add(record: full());
+            string[] lines = log.ToText(symbol: false).Split('\n');
+            Assert.That(lines[1], Is.EqualTo("marks leaves=650 seconds=0.512 home=0.000,0.625,28.750 found=1.000,1.655,3.200,29.400,25.500"));
+            Assert.That(lines[2], Does.StartWith("n3 "));
+            log.Marks = new MoveMarks { Leaves = 1 };
+            Assert.That(log.ToText(symbol: false).Split('\n')[1], Is.EqualTo("marks leaves=1 seconds=0.000 home=none found=none"));
+        }
+
+        [Test, Description("13.60.5: with the boxes and the marks the file still has 380 lines at most")]
+        public void ToText_AFullRingWithBoxesAndMarks_IsUnderTheLines() {
+            var log = new MoveLog(size: 377) { Marks = new MoveMarks(), World = new MoveWorld(boxes: new float[,] { { 0f, 0f, 0f, 1f, 1f, 1f } }, ids: new[] { 1 }) };
+            log.Watch(npc: 3, role: 2);
+            for (int n = 0; n < log.Size; n++) {
+                log.Add(record: full());
+            }
+            string[] lines = log.ToText(symbol: false).TrimEnd('\n').Split('\n');
+            Assert.That(lines.Length, Is.LessThanOrEqualTo(380));
+            Assert.That(lines[1], Does.StartWith("marks "));
+            Assert.That(lines[2], Does.StartWith("boxes "));
         }
 
         [Test, Description("The head says how many records, the ring, the NPCs watched and their roles; the end says the records and the lines")]
@@ -257,7 +282,7 @@ namespace Modio.Tests.Core {
                 Given = WalkButtons.Up | WalkButtons.Run, Taken = WalkButtons.Up, Part = 'W', State = 1, Code = 6, Value = 2.5f, Limit = 10f,
                 Kind = 1, StepAt = 2, StepCount = 5, Stopped = 0.2f, Gone = 1.2f, NoTarget = 0, TargetX = 1f, TargetZ = 2f, Leaf = 7, Far = 1.5f, Turn = -5f,
                 Wish = 4, WishFirst = 0.5f, WishSecond = 0.25f, SpeedAcross = 0.75f, SpeedAhead = -1.25f, Standing = 42, Against = 2, Event = MoveRecord.EVENT_FELL,
-                UnderID = 42, UnderGap = 0.5f, EdgeLowAcross = 3f, EdgeHighAcross = 1f, EdgeLowAhead = 2f, EdgeHighAhead = 2f, EdgeAlong = 1.5f, KnownBoxes = 18, FeetLeaf = 7, FeetSeen = 1, Cap = 3.279f
+                UnderID = 42, UnderGap = 0.5f, EdgeLowAcross = 3f, EdgeHighAcross = 1f, EdgeLowAhead = 2f, EdgeHighAhead = 2f, EdgeAlong = 1.5f, SeenLeaves = 18, FeetLeaf = 7, FeetSeen = 1, Cap = 3.279f, RealSeconds = 0.4567f
             };
         }
 

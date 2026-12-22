@@ -41,7 +41,7 @@ namespace Modio.Tests.Core {
             DeskLevel level = DeskLevel.Of(number: number);
             Tree tree = DeskTree(boxes: level.Boxes);
             var joins = new Joins(tree: tree);
-            var search = new Search(tree: tree, ways: new Ways(tree: tree, joins: joins));
+            var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: joins)), seen: null);
             int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
             var way = new List<Step>();
             Assert.That(start, Is.Not.EqualTo(Tree.NO_LEAF));
@@ -55,7 +55,7 @@ namespace Modio.Tests.Core {
             Tree tree = DeskTree(boxes: level.Boxes);
             var joins = new Joins(tree: tree);
             var ways = new Ways(tree: tree, joins: joins);
-            var search = new Search(tree: tree, ways: ways);
+            var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: ways), seen: null);
             int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
             Assert.That(search.Find(leaf: start, goal_x: level.HomeX, goal_z: level.HomeZ, way: new List<Step>()), Is.True);
             Assert.That(ways.Calls, Is.GreaterThan(0));
@@ -103,7 +103,7 @@ namespace Modio.Tests.Core {
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 4, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             float x = 0.5f, y = 1f + Guide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 3.5f, home_z: 1.5f);
-            guide.Plan(x: x, y: y, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
+            guide.Next(x: x, y: y, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             float to_x = guide.TargetX - x, to_z = guide.TargetZ - z;
             Assert.That(guide.TargetFar, Is.GreaterThan(0.1f));
             Assert.That(guide.TargetFar, Is.EqualTo((float)Math.Sqrt((to_x * to_x) + (to_z * to_z))).Within(0.001f));
@@ -195,8 +195,7 @@ namespace Modio.Tests.Core {
             int lu = (int)Math.Floor(low_up), hu = (int)Math.Ceiling(high_up) + ABOVE;
             int lh = (int)Math.Floor(low_ahead), hh = (int)Math.Ceiling(high_ahead);
             var truth = new Tree(boxes: boxes, low_across: la, high_across: ha, low_up: lu, high_up: hu, low_ahead: lh, high_ahead: hh, most_nodes: POOL);
-            var known = new Tree(boxes: new float[0, 6], low_across: la, high_across: ha, low_up: lu, high_up: hu, low_ahead: lh, high_ahead: hh, most_nodes: POOL);
-            return new Known(truth: truth, known: known, world: boxes, low_up: lu, high_up: hu);
+            return new Known(truth: truth, world: boxes);
         }
     }
 }

@@ -36,6 +36,9 @@ namespace Modio.Measure {
         /// <summary>The facts of each run.</summary>
         readonly List<RunFacts> _facts = new List<RunFacts>();
 
+        /// <summary>The words for the table and for Home of each run.</summary>
+        readonly List<string> _marks = new List<string>();
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
@@ -62,6 +65,7 @@ namespace Modio.Measure {
             List<TraceRecord> records = RunLog.Records(lines: lines);
             _orders.Add(BoxOrder.Of(boxes: boxes, records: records));
             _facts.Add(new RunFacts(records: records));
+            _marks.Add(marksText(boxes: boxes, marks: RunLog.Marks(lines: lines)));
         }
 
         /// <summary>How much the runs are the same, as the mean of the pairs; 1 for fewer than two runs.</summary>
@@ -86,6 +90,7 @@ namespace Modio.Measure {
                     + " | order " + string.Join(">", _orders[run]) + " | back most " + facts.BackMost.ToString("0.0", CultureInfo.InvariantCulture));
                 text.AppendLine("   long " + facts.LongSpeeds.Count + " speeds " + string.Join(" ", facts.LongSpeeds.Select(speed => speed.ToString("0.00", CultureInfo.InvariantCulture)))
                     + " | other jumps " + facts.ShortJumps + " | least y " + facts.Least.ToString("0.00", CultureInfo.InvariantCulture) + " | time by reason: " + reasons);
+                text.AppendLine("   at rest with no button " + facts.RestSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s | longest frame " + facts.LongestFrame.ToString("0.000", CultureInfo.InvariantCulture) + " s | " + _marks[run]);
             }
             float mean = MeanSame(same_pairs: out int same);
             text.AppendLine(_name + " mean same " + mean.ToString("0.000", CultureInfo.InvariantCulture) + " pairs " + pairsText() + " | same pairs " + same
@@ -94,6 +99,18 @@ namespace Modio.Measure {
                 + " ratio " + SecondsOverQuickest().ToString("0.00", CultureInfo.InvariantCulture)
                 + " | went back more than 1 m: " + BackRuns + " of " + Count);
             return text.ToString();
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Methods [verb]
+
+        /// <summary>The table of the steps, and whether Home was found in sight or while a box hid it (docs/modio_spec.md 13.60.4).</summary>
+        static string marksText(float[,] boxes, RunMarks? marks) {
+            string table = marks == null ? "table none" : "table " + marks.Leaves + " leaves " + marks.Seconds.ToString("0.000", CultureInfo.InvariantCulture) + " s";
+            if (marks?.Home == null || marks.Found == null) {
+                return table + " | home not found";
+            }
+            return table + (RunMarks.Hidden(boxes: boxes, eye: marks.Found, home: marks.Home) ? " | home found hidden" : " | home found in sight");
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

@@ -60,12 +60,6 @@ namespace Modio.Core.World {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // public Properties [noun, adjective]
-
-        /// <summary>Called, with the leaf, for each leaf that Mark takes as seen for the first time. It may be null.</summary>
-        public System.Action<int>? OnSeen { get; set; }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
         /// <summary>True when a place is in the cone of the eye: within reach, within half yaw of the heading and within half pitch.</summary>
@@ -273,7 +267,6 @@ namespace Modio.Core.World {
                             }
                             if (mark) {
                                 _seen.Mark(leaf: leaf);
-                                OnSeen?.Invoke(leaf);
                             } else {
                                 _seen.MarkView(leaf: leaf);
                             }

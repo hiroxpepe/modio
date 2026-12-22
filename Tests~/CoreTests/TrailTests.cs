@@ -103,7 +103,7 @@ namespace Modio.Tests.Core {
         static Trail trailOf(out int leaf) {
             Known know = GuideMindTests.Make(boxes: new float[,] { { 0f, 0f, 0f, 6f, 1f, 6f } });
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 0.5f, heading_degrees: 0f, reach: 20f, half_yaw: 180f, half_pitch: 80f);
-            Tree tree = know.Map;
+            Tree tree = know.Truth;
             leaf = new Joins(tree: tree).NearFloor(x: 0.5f, feet: 1f, z: 0.5f);
             Assert.That(leaf, Is.Not.EqualTo(Tree.NO_LEAF));
             return new Trail(tree: tree, known: know);

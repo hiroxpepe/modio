@@ -91,7 +91,7 @@ The rule: each call of `Guide.Next` ends at exactly one place. If it ends at one
 | 8 | `G08` | no edge to go to: it waits (the note says it once) | none | 0 | 0 |
 | 9 | `G09` | no way to the edge leaf: the leaf is blocked | none | the number of the edge leaf | 0 |
 | 10 | `G10` | the body is at the edge leaf already: the way has no step, the leaf is done | none | the number of the edge leaf | 0 |
-| 11 | `G11` | the guide thinks: the steps of leaves are still to make before a plan (`docs/modio_spec.md` 13.28) | none | the leaves that wait | 0 |
+| 11 | `G11` | ended (`docs/modio_spec.md` 13.60): the steps are made once, at the start of the level, so there is nothing to wait for | | | |
 | 12 | `G12` | a climb of the way, made by `Climb` (`docs/modio_spec.md` 13.58); the kind of the step is 3 | B and up, left or right alone to turn to the block, or down to go back | the height of the top of the block | 0 |
 
 Not codes of the guide: a call that ends with the buttons of `Walk` (a new way that begins a step, the touch of Home, and a step that goes on) is `W`, as now. The old part `Fill` gave for a call in the air (no part, no code) becomes `G03`.
@@ -113,11 +113,12 @@ The file is `Logs/modio_move.log` of the Unity project (a new file for each run)
 | No. | Point | Rule |
 | --- | --- | --- |
 | 1 | The head | The first line: the number of records, the size of the ring, the number of watched NPCs, the roles, and the symbol that was set; then the level, the result, the seconds and the falls of the run (`docs/modio_spec.md` 13.39.11). |
-| 2 | The body | Each line holds as many records as are needed to keep the file under 380 lines (the records divided by 378, and one more if there is a rest: 26 to a line for 9500 records, 32 for 12000), joined by ` ; `. A record starts with `npc` and the number of the frame. No empty line. A record has numbers and codes only, and no word of the list of secret words. |
-| 3 | The end | The last line is `end records <number> lines <number>`; the number of lines is the lines of the body. |
-| 4 | Whole or not | The answer is read against the file: `output_lines` is the number on the last line plus 2; `output_taken_out` is 0; the last line `end ...` is in the text. If one of these does not hold, the log is not used and the cause is written first. |
-| 5 | The size | A full ring is about 3 MB of text, under 4194304 bytes. |
-| 6 | Not yet seen on the PC | The spec of Webio says the output file of `run` was not checked on the PC on 2026-12-11. The first run of this log checks a file of about 400 lines and the answer. |
+| 2 | The marks | The line after the head: `marks leaves=<the leaves of the table> seconds=<the time to make it> home=<the middle of Home> found=<the eye that found it: across, up, ahead, heading, reach>`; `none` for one that is not there (`docs/modio_spec.md` 13.60.5). |
+| 3 | The body | Each line holds as many records as are needed to keep the file under 380 lines (the records divided by 378, and one more if there is a rest: 26 to a line for 9500 records, 32 for 12000), joined by ` ; `. A record starts with `npc` and the number of the frame. No empty line. A record has numbers and codes only, and no word of the list of secret words. |
+| 4 | The end | The last line is `end records <number> lines <number>`; the number of lines is the lines of the body. |
+| 5 | Whole or not | The answer is read against the file: `output_lines` is the number on the last line plus 2; `output_taken_out` is 0; the last line `end ...` is in the text. If one of these does not hold, the log is not used and the cause is written first. |
+| 6 | The size | A full ring is about 3 MB of text, under 4194304 bytes. |
+| 7 | Not yet seen on the PC | The spec of Webio says the output file of `run` was not checked on the PC on 2026-12-11. The first run of this log checks a file of about 400 lines and the answer. |
 
 ## 8. To take it off
 
@@ -175,9 +176,10 @@ The master asked on 2026-12-19: is the place of the body to the objects of the l
 
 1. The head of the file has a second line, `boxes`, with the count and every box of the level as `id:x,y,z,sx,sy,sz` (the base and the size, the same as the boxes of `Start`), joined by ` ; `. The `id` is the id of the piece, the same as `z` of a record. The body of the file has one line less for it.
 2. Each record has the box under the body: the box stood on (by its id), or in the air the box with the highest top not over the feet, within 0.3. `q` is its id and how far the feet are over its top. `m` is the distance of the body to its four edges (low across, high across, low ahead, high ahead; a number under 0 is off the top) and then the way that the body goes on the top in the way of its speed before the edge (-1 when it does not move, 0 when it is off the top).
-3. `K` is how many boxes the NPC knows, and `L` is the floor leaf near the feet in what is known (-1 when there is none) and 1 or 0 for whether the leaf under the feet is seen.
-4. The distance to stop is not in the record: it is the speed squared over twice the slowing, and the slowing is not known to the log. It is read from the speeds of the frames.
-5. The code is in `MoveWorld` (no Unity, no garbage in `Fill`), with the tests of `MoveWorldTests` and of `MoveLogTests`.
+3. `K` is how many leaves the NPC has seen, and `L` is the floor leaf near the feet (-1 when there is none) and 1 or 0 for whether the leaf under the feet is seen.
+4. `D` is the seconds of the frame by the clock that has no upper limit (`dt` is never over 0.33).
+5. The distance to stop is not in the record: it is the speed squared over twice the slowing, and the slowing is not known to the log. It is read from the speeds of the frames.
+6. The code is in `MoveWorld` (no Unity, no garbage in `Fill`), with the tests of `MoveWorldTests` and of `MoveLogTests`.
 
 ## 16. The cap of the speed at a landing
 

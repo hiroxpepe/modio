@@ -138,6 +138,48 @@ namespace Modio.Tests.Core {
             Assert.That(facts.ShortJumps, Is.EqualTo(1));
         }
 
+        [Test, Description("13.60.4 row 1: the seconds on the ground at rest with no button, for any reason; a turn, a run, the air and a button at rest are not in them")]
+        public void Facts_OfARun_SumTheSecondsAtRestWithNoButton() {
+            List<TraceRecord> records = RunLog.Records(lines: new[] { string.Join(" ; ", new[] {
+                still(dt: "1.0000", ground: 1, given: "none", speed: "0.000", code: "G11"), still(dt: "0.5000", ground: 1, given: "none", speed: "0.000", code: "W22"),
+                still(dt: "2.0000", ground: 1, given: "left", speed: "0.000", code: "W06"), still(dt: "4.0000", ground: 0, given: "none", speed: "0.000", code: "G03"),
+                still(dt: "8.0000", ground: 1, given: "none", speed: "1.500", code: "W05"), still(dt: "16.0000", ground: 1, given: "up+run", speed: "0.000", code: "W13") }) });
+            Assert.That(new RunFacts(records: records).RestSeconds, Is.EqualTo(1.5f).Within(1e-5f));
+        }
+
+        [Test, Description("13.60.4 row 4: the longest frame is by the clock with no upper limit; an old log with no such number gives the seconds of the frame")]
+        public void Facts_OfARun_FindTheLongestFrame() {
+            string held = still(dt: "0.3333", ground: 1, given: "none", speed: "0.000", code: "G11");
+            Assert.That(new RunFacts(records: RunLog.Records(lines: new[] { held + " D2.5000 ; " + held + " D0.0100" })).LongestFrame, Is.EqualTo(2.5f).Within(1e-5f));
+            Assert.That(new RunFacts(records: RunLog.Records(lines: new[] { held })).LongestFrame, Is.EqualTo(0.3333f).Within(1e-5f));
+        }
+
+        [Test, Description("13.60.5 row 2: the marks of a log, and a log with none")]
+        public void Marks_OfALog_GiveTheTableHomeAndTheEye() {
+            RunMarks? marks = RunLog.Marks(lines: new[] { "head records=1", "marks leaves=650 seconds=0.512 home=0.000,0.625,28.750 found=1.000,1.655,3.200,29.400,25.500", BOXES });
+            Assert.That(marks!.Leaves, Is.EqualTo(650));
+            Assert.That(marks.Seconds, Is.EqualTo(0.512f).Within(1e-6f));
+            Assert.That(marks.Home, Is.EqualTo(new[] { 0f, 0.625f, 28.75f }));
+            Assert.That(marks.Found, Is.EqualTo(new[] { 1f, 1.655f, 3.2f, 29.4f, 25.5f }));
+            RunMarks? none = RunLog.Marks(lines: new[] { "marks leaves=1 seconds=0.000 home=none found=none" });
+            Assert.That(none!.Home, Is.Null);
+            Assert.That(none.Found, Is.Null);
+            Assert.That(RunLog.Marks(lines: new[] { BOXES }), Is.Null);
+            Assert.That(RunLog.Records(lines: new[] { "marks leaves=1 seconds=0.000 home=none found=none" }).Count, Is.EqualTo(0));
+        }
+
+        [Test, Description("13.60.4 row 6: Home found from a place where a box is on the line, and in the open")]
+        public void HiddenAt_ABoxOnTheLine_IsTrue_AndInTheOpen_IsFalse() {
+            float[,] boxes = { { 0f, 0f, 5f, 2f, 2f, 2f } };
+            Assert.That(RunMarks.Hidden(boxes: boxes, eye: new[] { 0f, 1.6f, 0f, 0f, 30f }, home: new[] { 0f, 0.6f, 10f }), Is.True);
+            Assert.That(RunMarks.Hidden(boxes: boxes, eye: new[] { 3f, 1.6f, 0f, 0f, 30f }, home: new[] { 3f, 0.6f, 10f }), Is.False);
+            var level = new LevelRuns(name: "Level_9");
+            string[] run = oneRun(second: 2f, tops: new[] { 1, 2 });
+            level.Add(lines: new[] { run[0], "marks leaves=650 seconds=0.512 home=0.000,0.625,10.000 found=0.000,1.600,-3.000,0.000,30.000", run[1], run[2], run[3] });
+            level.Add(lines: run);
+            Assert.That(level.Report(), Does.Contain("at rest with no button 2.0 s | longest frame 1.000 s | table 650 leaves 0.512 s | home found hidden").And.Contain("table none | home not found"));
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The runs of a level
 
@@ -157,6 +199,11 @@ namespace Modio.Tests.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
+
+        /// <summary>One record with the button that was given.</summary>
+        static string still(string dt, int ground, string given, string speed, string code) {
+            return "n1 f1 r1 dt" + dt + " p0.000,0.055,0.000 h0.000 v" + speed + " u0.000 g" + ground + " b" + given + "/none " + code + " s0";
+        }
 
         /// <summary>One record of a log as the game writes it.</summary>
         static string record(string dt, string y, int ground, string code, string speed) {

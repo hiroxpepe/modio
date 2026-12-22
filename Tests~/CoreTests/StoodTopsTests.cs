@@ -128,9 +128,9 @@ namespace Modio.Tests.Core {
             public TopRig() {
                 Known know = GuideMindTests.Make(boxes: new float[,] { { 0f, 0f, 2.5f, 6f, 1f, 5f }, { 0f, 0f, -4f, 6f, 1f, 5f } });
                 know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 45f);
-                Tree = know.Map;
+                Tree = know.Truth;
                 var joins = new Joins(tree: Tree);
-                var search = new Search(tree: Tree, ways: new Ways(tree: Tree, joins: joins));
+                var search = new Search(tree: Tree, table: new StepTable(tree: Tree, ways: new Ways(tree: Tree, joins: joins)), seen: know.Seen);
                 Trail = new Trail(tree: Tree, known: know);
                 Tops = new Tops(trail: Trail, tree: Tree, search: search);
                 Body = joins.NearFloor(x: 0.5f, feet: 1f, z: 2.5f);

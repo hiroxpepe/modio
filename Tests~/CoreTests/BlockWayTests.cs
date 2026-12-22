@@ -128,6 +128,13 @@ namespace Modio.Tests.Core {
             Assert.That(asked, Is.EqualTo(0), "the one block was stood on");
         }
 
+        [Test, Description("13.60: a block that was not seen gives no cause to search")]
+        public void FindBlock_TheBlockIsNotSeen_MakesNoSearch() {
+            using var rig = new TopsNearTests.Rig(boxes: TopsNearTests.Of(WIDE, BLOCK), see: false);
+            Assert.That(rig.Tops.FindBlock(leaf: rig.Body, goal: out _), Is.False);
+            Assert.That(rig.Tops.Asked, Is.EqualTo(0));
+        }
+
         [Test, Description("13.58 rule 14: 50 looks for a block make no garbage")]
         public void FindBlock_50Times_MakesNoGarbage() {
             using var rig = new TopsNearTests.Rig(boxes: TopsNearTests.Of(WIDE, BLOCK), see: true);
@@ -183,7 +190,7 @@ namespace Modio.Tests.Core {
             double time = toTheClimb(guide: guide, held: out _);
             float curiosity = mind.Curiosity;
             int stood = guide.StoodTops.Count;
-            guide.Plan(x: BODY_X, y: FLOOR + 1f + Guide.FEET, z: 6.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time + 0.9);
+            guide.Next(x: BODY_X, y: FLOOR + 1f + Guide.FEET, z: 6.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time + 0.9);
             Assert.That(guide.Climbing, Is.False);
             Assert.That(mind.Curiosity, Is.LessThan(curiosity));
             Assert.That(guide.StoodTops.Count, Is.EqualTo(stood + 1));
@@ -198,7 +205,7 @@ namespace Modio.Tests.Core {
             double time = toTheClimb(guide: guide, held: out _);
             var before = new MoveRecord();
             guide.Fill(record: ref before);
-            guide.Plan(x: BODY_X, y: FLOOR + 1f + Guide.FEET, z: 6.2f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time + 0.9);
+            guide.Next(x: BODY_X, y: FLOOR + 1f + Guide.FEET, z: 6.2f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time + 0.9);
             var after = new MoveRecord();
             guide.Fill(record: ref after);
             Assert.That(guide.Climbing, Is.False);
@@ -231,7 +238,7 @@ namespace Modio.Tests.Core {
         [Test, Description("13.58 rule 8: from aside, near the block, the run ends on the line of the middle, 0.5 m or more from the face, and not at its leaf")]
         public void Next_FromAsideNearTheBlock_RunsToThePlaceAndNotToTheLeaf() {
             Guide guide = guideOf(WIDE, BLOCK);
-            guide.Plan(x: 1.2f, y: FLOOR + Guide.FEET, z: 4.6f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Next(x: 1.2f, y: FLOOR + Guide.FEET, z: 4.6f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             Assert.That(guide.TargetX, Is.EqualTo(0.5f).Within(0.13f));
             Assert.That(guide.TargetZ, Is.EqualTo(5.25f).Within(0.01f), "the middle of its leaf is at 5.5");
         }
@@ -239,7 +246,7 @@ namespace Modio.Tests.Core {
         [Test, Description("13.58 rule 8: the place is in another leaf than the one of the step, and the climb begins there with no new plan")]
         public void Next_ThePlaceIsInAnotherLeaf_ClimbsWithNoNewPlan() {
             Guide guide = guideOf(WIDE, new float[] { 0f, 1f, 5f, 1f, 1f, 1f });
-            guide.Plan(x: 0.1f, y: FLOOR + Guide.FEET, z: 3f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Next(x: 0.1f, y: FLOOR + Guide.FEET, z: 3f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             float x = guide.TargetX, z = guide.TargetZ;
             Assert.That(x, Is.LessThan(0f), "over the line between two leaves");
             Assert.That(guide.Climbing, Is.False);
@@ -256,7 +263,7 @@ namespace Modio.Tests.Core {
             WalkButtons held = WalkButtons.None;
             float x = side * 0.5f, z = 1.5f;
             for (int call = 0; call < 20 && !guide.Climbing; call++) {
-                held = guide.Plan(x: x, y: FLOOR + Guide.FEET, z: z, heading: side * 90f, speed: 0f, speed_up: 0f, grounded: true, time: call * 0.02);
+                held = guide.Next(x: x, y: FLOOR + Guide.FEET, z: z, heading: side * 90f, speed: 0f, speed_up: 0f, grounded: true, time: call * 0.02);
                 if (!guide.Climbing) {
                     x = guide.TargetX;
                     z = guide.TargetZ;
@@ -359,14 +366,14 @@ namespace Modio.Tests.Core {
 
         /// <summary>One plan with the body at rest on the floor, looking ahead.</summary>
         static WalkButtons plan(Guide guide, float z, double time) {
-            return guide.Plan(x: BODY_X, y: FLOOR + Guide.FEET, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time);
+            return guide.Next(x: BODY_X, y: FLOOR + Guide.FEET, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time);
         }
 
         /// <summary>The record of the call after a climb that was done, with the body on the top at the place given.</summary>
         static MoveRecord afterTheClimb(Guide guide, float x, float z) {
             double time = toTheClimb(guide: guide, held: out _);
             Assert.That(guide.Climbing, Is.True, "the climb begins: " + guide.Note + " " + guide.TargetX + " " + guide.TargetZ);
-            guide.Plan(x: x, y: FLOOR + 1f + Guide.FEET, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time + 0.9);
+            guide.Next(x: x, y: FLOOR + 1f + Guide.FEET, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time + 0.9);
             Assert.That(guide.Climbing, Is.False, "the climb is done");
             var record = new MoveRecord();
             guide.Fill(record: ref record);
@@ -380,7 +387,7 @@ namespace Modio.Tests.Core {
             double time = 1.0;
             for (int call = 0; call < 20 && !guide.Climbing; call++) {
                 time += 0.02;
-                held = guide.Plan(x: x, y: FLOOR + Guide.FEET, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time);
+                held = guide.Next(x: x, y: FLOOR + Guide.FEET, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time);
             }
             return time;
         }

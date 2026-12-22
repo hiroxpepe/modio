@@ -225,10 +225,10 @@ namespace Modio.Tests.Core {
                 if (see) {
                     know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
                 }
-                Tree = know.Map;
+                Tree = know.Truth;
                 var joins = new Joins(tree: Tree);
                 var ways = new Ways(tree: Tree, joins: joins);
-                Search = new Search(tree: Tree, ways: ways);
+                Search = new Search(tree: Tree, table: new StepTable(tree: Tree, ways: ways), seen: know.Seen);
                 var search = Search;
                 Trail = new Trail(tree: Tree, known: know);
                 Tops = new Tops(trail: Trail, tree: Tree, search: search);

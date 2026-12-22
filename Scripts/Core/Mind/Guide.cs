@@ -25,14 +25,11 @@ namespace Modio.Core.Mind {
         /// <summary>The room of a way.</summary>
         const int WAY_ROOM = 512;
 
-        /// <summary>How many leaves have their steps made in a frame before a search needs them: in every frame, and more in a frame in which the guide thinks (docs/modio_spec.md 13.28).</summary>
-        const int WARM = 1, THINK = 4;
-
         /// <summary>The wish codes of a way that is planned (13.22 step 3): the way to Home, to an edge, the trip to an edge, to a top, and no way.</summary>
         const int WISH_HOME = 1, WISH_EDGE = 2, WISH_TRIP = 3, WISH_TOP = 4, WISH_NONE = 5;
 
         /// <summary>The codes of the places where Next returns with no step walked (docs/npc_log_spec.md 5.1, the letter G).</summary>
-        const int WHY_ENDED = 1, WHY_AT_HOME = 2, WHY_IN_AIR = 3, WHY_NO_FLOOR = 4, WHY_LOOK = 5, WHY_NO_WAY = 6, WHY_LOOK_EDGE = 7, WHY_NO_EDGE = 8, WHY_EDGE_BLOCKED = 9, WHY_AT_EDGE = 10, WHY_THINK = 11, WHY_CLIMB = 12;
+        const int WHY_ENDED = 1, WHY_AT_HOME = 2, WHY_IN_AIR = 3, WHY_NO_FLOOR = 4, WHY_LOOK = 5, WHY_NO_WAY = 6, WHY_LOOK_EDGE = 7, WHY_NO_EDGE = 8, WHY_EDGE_BLOCKED = 9, WHY_AT_EDGE = 10, WHY_CLIMB = 12;
 
         /// <summary>The kind of the step of a climb in the log.</summary>
         const int KIND_CLIMB = 3;
@@ -94,25 +91,29 @@ namespace Modio.Core.Mind {
         // Constructor
 
         /// <summary>Makes the guide over a tree, with Home known.</summary>
-        public Guide(Tree tree, float home_x, float home_z) : this(tree: tree, known: null) {
+        public Guide(Tree tree, float home_x, float home_z) : this(tree: tree, known: null, table: tableOf(tree: tree)) {
             _trail.HomeX = home_x;
             _trail.HomeZ = home_z;
             _trail.HomeKnown = true;
         }
 
         /// <summary>Makes the guide over what the NPC knows, with Home not known: the edges are gone to until Home is seen (SeeHome).</summary>
-        public Guide(Known known) : this(tree: known.Map, known: known) {
+        public Guide(Known known) : this(known: known, table: tableOf(tree: known.Truth)) {
+        }
+
+        /// <summary>The same, with a table of the steps that was made before, so that more than one NPC can read it (13.60).</summary>
+        public Guide(Known known, StepTable table) : this(tree: known.Truth, known: known, table: table) {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
         /// <summary>Makes the guide over a tree, with what is known or none.</summary>
-        Guide(Tree tree, Known? known) {
+        Guide(Tree tree, Known? known, StepTable table) {
             _tree = tree;
             _joins = new Joins(tree: tree);
             _ways = new Ways(tree: tree, joins: _joins);
-            _search = new Search(tree: tree, ways: _ways);
+            _search = new Search(tree: tree, table: table, seen: known?.Seen);
             _trail = new Trail(tree: tree, known: known);
             _use = new MindUse();
             _tops = new Tops(trail: _trail, tree: tree, search: _search);
@@ -143,12 +144,6 @@ namespace Modio.Core.Mind {
 
         /// <summary>How many degrees the body must turn to face that target at the last call of Next.</summary>
         public float TargetOff => _walk.Off;
-
-        /// <summary>The steps of the leaves that the search of the guide keeps (docs/modio_spec.md 13.28).</summary>
-        public Kept Kept => _search.Kept;
-
-        /// <summary>True when the last call of Next made steps of leaves and no plan: the guide thinks, and the body is at rest (docs/modio_spec.md 13.28).</summary>
-        public bool Thinking { get; private set; }
 
         /// <summary>True when the guide has ended: at Home, or with no way.</summary>
         public bool Ended { get; private set; }
@@ -300,17 +295,13 @@ namespace Modio.Core.Mind {
         /// <summary>The buttons to hold at this frame, from the state of the body.</summary>
         public WalkButtons Next(float x, float y, float z, float heading, float speed, float speed_up, bool grounded, double time) {
             _calls_before = _walk.Calls;
-            if (!Thinking) {
-                _trail.Note.Clear();
-            }
-            Thinking = false;
+            _trail.Note.Clear();
             _why = 0;
             _why_value = 0f;
             _trail.Heading = heading;
             _trail.Forward.Set(heading_degrees: heading);
             _trail.Forward.Reach(x: x, z: z);
             _search.Heading = heading;
-            _search.Kept.Warm(leaf: Tree.NO_LEAF, most: WARM);
             StubMind? mind = Mind;
             if (mind is not null) {
                 useMind(mind: mind, time: time);
@@ -357,11 +348,6 @@ namespace Modio.Core.Mind {
             }
             _trail.Stood.Set(leaf: leaf);
             _trail.StoodTops.Set(key: _tree.TopKey(leaf: leaf));
-            _search.Kept.Warm(leaf: leaf, most: THINK);
-            if (_search.Kept.Waiting > 0) {
-                Thinking = true;
-                return because(code: WHY_THINK, value: _search.Kept.Waiting, held: WalkButtons.None);
-            }
             Edges.Aim aim = _edges.Turn(leaf: leaf, heading: heading, held: out WalkButtons turned);
             if (aim == Edges.Aim.On) {
                 return because(code: WHY_LOOK, value: 0f, held: turned);
@@ -490,6 +476,11 @@ namespace Modio.Core.Mind {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
+
+        /// <summary>The table of the steps of a tree.</summary>
+        static StepTable tableOf(Tree tree) {
+            return new StepTable(tree: tree, ways: new Ways(tree: tree, joins: new Joins(tree: tree)));
+        }
 
         /// <summary>The name of a kind of step, as the note gives it.</summary>
         static string moveName(CellMove move) {

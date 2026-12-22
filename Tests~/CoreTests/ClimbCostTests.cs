@@ -108,10 +108,10 @@ namespace Modio.Tests.Core {
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 2f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 8f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 5f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
-                Tree tree = know.Map;
+                Tree tree = know.Truth;
                 var joins = new Joins(tree: tree);
                 Ways = new Ways(tree: tree, joins: joins);
-                Search = new Search(tree: tree, ways: Ways);
+                Search = new Search(tree: tree, table: new StepTable(tree: tree, ways: Ways), seen: know.Seen);
                 Body = joins.NearFloor(x: 0f, feet: 1.5f, z: 3.5f);
                 Goal = joins.NearFloor(x: 0f, feet: 1.5f, z: 8f);
             }

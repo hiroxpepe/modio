@@ -34,6 +34,9 @@ namespace Modio.Core.Route {
         /// <summary>How long the frame was, in seconds.</summary>
         public float Seconds { get; set; }
 
+        /// <summary>The seconds of the frame by the clock that has no upper limit and no scale (docs/modio_spec.md 13.60.5).</summary>
+        public float RealSeconds { get; set; }
+
         /// <summary>The place of the body, across.</summary>
         public float X { get; set; }
 
@@ -85,8 +88,8 @@ namespace Modio.Core.Route {
         /// <summary>How far the body goes on the top of that box in the way of its speed before the edge; -1 when it does not move.</summary>
         public float EdgeAlong { get; set; }
 
-        /// <summary>How many boxes the NPC knows.</summary>
-        public int KnownBoxes { get; set; }
+        /// <summary>How many leaves the NPC has seen (docs/modio_spec.md 13.60).</summary>
+        public int SeenLeaves { get; set; }
 
         /// <summary>The leaf number of the floor near the feet in what is known; -1 when there is none.</summary>
         public int FeetLeaf { get; set; }

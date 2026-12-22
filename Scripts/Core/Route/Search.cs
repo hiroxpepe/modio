@@ -66,10 +66,12 @@ namespace Modio.Core.Route {
         // Fields
 
         readonly Tree _tree;
-        readonly Ways _ways;
 
-        /// <summary>The steps of the leaves, kept from search to search.</summary>
-        readonly Kept _kept;
+        /// <summary>The steps of the leaves, made at the start of the level (13.60).</summary>
+        readonly StepTable _table;
+
+        /// <summary>The leaves that the NPC has seen; with none every leaf can be gone to.</summary>
+        readonly Seen? _seen;
 
         /// <summary>The state in each place (the leaf number times the parts, and the part), and the search in which the place was taken.</summary>
         readonly int[] _state = new int[STATES];
@@ -115,11 +117,11 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
-        /// <summary>Makes the search for a tree, with its ways. All the memory of the search is made here; its size does not grow with the tree.</summary>
-        public Search(Tree tree, Ways ways) {
+        /// <summary>Makes the search for a tree, with the table of its steps and the leaves that are seen (or none, for all). All the memory of the search is made here; its size does not grow with the tree.</summary>
+        public Search(Tree tree, StepTable table, Seen? seen) {
             _tree = tree;
-            _ways = ways;
-            _kept = new Kept(tree: tree, ways: ways);
+            _table = table;
+            _seen = seen;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -130,9 +132,6 @@ namespace Modio.Core.Route {
 
         /// <summary>The seed of the chance (docs/route_points_spec.md 5, rules D and F); 0 means no chance.</summary>
         public uint Seed { get; set; }
-
-        /// <summary>The steps of the leaves that the search keeps.</summary>
-        public Kept Kept => _kept;
 
         /// <summary>True when the last search had no more room for states: it may have ended with no way where there is one.</summary>
         public bool Full { get; private set; }
@@ -443,9 +442,9 @@ namespace Modio.Core.Route {
         }
 
         // Puts the steps of a leaf, with their felt costs, in _steps and _costs, and gives how many. The steps and their base costs
-        // come from what is kept from search to search (13.28); the line, the doors, the give and the seed are put on them here.
+        // come from the table (13.60); the line, the doors, the give and the seed are put on them here.
         int stepsOf(int leaf) {
-            int count = _kept.Steps(leaf: leaf, steps: _steps, costs: _costs, tops: _tops, top: out int from);
+            int count = _table.Steps(leaf: leaf, seen: _seen, steps: _steps, costs: _costs, tops: _tops, top: out int from);
             return feel(count: count, leaf: leaf, from: from);
         }
 

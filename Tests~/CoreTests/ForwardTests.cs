@@ -483,17 +483,23 @@ namespace Modio.Tests.Core {
             public EdgeRig(bool back, bool ahead, bool deep = false) {
                 Known know = GuideMindTests.Make(boxes: new float[,] { { FLOOR[0], FLOOR[1], FLOOR[2], FLOOR[3], FLOOR[4], FLOOR[5] } });
                 if (back) {
-                    know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: ahead ? -1.5f : 0.5f, heading_degrees: 180f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+                    know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: ahead ? -1.5f : 0.5f, heading_degrees: 180f, reach: ahead ? 10f : REACH, half_yaw: 90f, half_pitch: 45f);
                 }
                 if (deep) {
                     know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: -1f, heading_degrees: 180f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
                 }
                 if (ahead) {
-                    know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 6f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+                    know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 6f, heading_degrees: 0f, reach: 10f, half_yaw: 90f, half_pitch: 45f);
                 }
-                Tree = know.Map;
+                // The floor between the two looks is seen as well.
+                for (float z = -3.5f; back && ahead && z < 9f; z += 1f) {
+                    for (float x = FLOOR[0] - (FLOOR[3] / 2f) + 0.5f; x < FLOOR[0] + (FLOOR[3] / 2f); x += 1f) {
+                        know.Seen.Mark(leaf: know.Truth.Find(x: x, y: FLOOR[1] + FLOOR[4] + 0.5f, z: z));
+                    }
+                }
+                Tree = know.Truth;
                 var joins = new Joins(tree: Tree);
-                var search = new Search(tree: Tree, ways: new Ways(tree: Tree, joins: joins));
+                var search = new Search(tree: Tree, table: new StepTable(tree: Tree, ways: new Ways(tree: Tree, joins: joins)), seen: know.Seen);
                 Trail = new Trail(tree: Tree, known: know);
                 var tops = new Tops(trail: Trail, tree: Tree, search: search);
                 Edges = new Edges(trail: Trail, tree: Tree, search: search, tops: tops, use: new MindUse());
@@ -541,10 +547,10 @@ namespace Modio.Tests.Core {
             public TopRig(bool far = false) {
                 Known know = GuideMindTests.Make(boxes: new float[,] { { START[0], START[1], START[2], START[3], START[4], START[5] }, { BEHIND[0], BEHIND[1], far ? BEHIND[2] - 3f : BEHIND[2], BEHIND[3], BEHIND[4], far ? BEHIND[5] + 6f : BEHIND[5] } });
                 know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 45f);
-                Tree tree = know.Map;
+                Tree tree = know.Truth;
                 Tree = tree;
                 var joins = new Joins(tree: tree);
-                var search = new Search(tree: tree, ways: new Ways(tree: tree, joins: joins));
+                var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: joins)), seen: know.Seen);
                 Trail = new Trail(tree: tree, known: know);
                 Tops = new Tops(trail: Trail, tree: tree, search: search);
                 Body = joins.NearFloor(x: 0.5f, feet: 1f, z: 2.5f);

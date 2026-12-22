@@ -136,7 +136,7 @@ namespace Modio.Tests.Core {
         }
 
         static Search SearchOf(Tree tree) {
-            return new Search(tree: tree, ways: new Ways(tree: tree, joins: new Joins(tree: tree)));
+            return new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: new Joins(tree: tree))), seen: null);
         }
 
         static bool overTheLongWay(Tree tree, uint seed) {

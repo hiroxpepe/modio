@@ -118,19 +118,14 @@ namespace Modio.Core.Mind {
             }
         }
 
-        /// <summary>True when the true leaf at the middle of the leaf is seen. False with nothing known.</summary>
+        /// <summary>True when the leaf is seen. False with nothing known.</summary>
         public bool SeenMiddle(int leaf) {
-            Known? know = Known;
-            if (know is null) {
-                return false;
-            }
-            float half = _tree.Size(leaf: leaf) / 2f;
-            return know.IsSeenAt(x: _tree.LowAcross(leaf: leaf) + half, y: _tree.LowUp(leaf: leaf) + half, z: _tree.LowAhead(leaf: leaf) + half);
+            return Known is not null && Known.Seen.IsSeen(leaf: leaf);
         }
 
         /// <summary>
-        /// True when the floor leaf is an edge of what is known: it is seen (the true leaf at its middle is seen) and a point just outside
-        /// one of its sides, at the height of its middle, is in a true leaf that is not seen.
+        /// True when the floor leaf is an edge of what is known: it is seen, and a point just outside
+        /// one of its sides, at the height of its middle, is in a leaf that is not seen.
         /// </summary>
         public bool IsEdge(int leaf) {
             Known? know = Known;
@@ -139,7 +134,7 @@ namespace Modio.Core.Mind {
             }
             float half = _tree.Size(leaf: leaf) / 2f;
             float middle_x = _tree.LowAcross(leaf: leaf) + half, middle_y = _tree.LowUp(leaf: leaf) + half, middle_z = _tree.LowAhead(leaf: leaf) + half;
-            if (!know.IsSeenAt(x: middle_x, y: middle_y, z: middle_z)) {
+            if (!know.Seen.IsSeen(leaf: leaf)) {
                 return false;
             }
             float out_to = half + PROBE;

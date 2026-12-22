@@ -18,9 +18,6 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>The least leaf: it is not cut again.</summary>
-        const float LEAST = 0.25f;
-
         /// <summary>How high the layer over the top of a box is, that is cut to the edge of the top: the least leaf.</summary>
         const float LAYER = LEAST;
 
@@ -29,9 +26,6 @@ namespace Modio.Core.World {
 
         /// <summary>The mark in the tables for a root or a child that is not cut.</summary>
         const int NOT_CUT = -1;
-
-        /// <summary>How many answers of Floor are kept (a power of two).</summary>
-        const int FLOOR_KEPT = 1024;
 
         /// <summary>The parts of a meter and the step of the number of a top.</summary>
         const int KEY_PARTS = 8, KEY_STEP = 1021;
@@ -45,6 +39,9 @@ namespace Modio.Core.World {
         /// <summary>How high the RayBox of the body goes over the feet: the number of 11.1.2.</summary>
         const float RAY_HIGH = 0.4675f;
 
+        /// <summary>The bits of the answers that are kept for a leaf (13.60 rule 5).</summary>
+        const byte SOLID_KNOWN = 1, SOLID = 2, FLOOR_KNOWN = 4, FLOOR = 8;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -57,11 +54,11 @@ namespace Modio.Core.World {
         /// <summary>The number given when no leaf is there.</summary>
         public const int NO_LEAF = -1;
 
+        /// <summary>The least leaf: it is not cut again.</summary>
+        public const float LEAST = 0.25f;
+
         /// <summary>How far in from the edge of the top under it the place to stand at is, at the least.</summary>
         public const float INSET = 0.25f;
-
-        /// <summary>How many boxes can be learned after the start.</summary>
-        public const int LEARN_ROOM = 4096;
 
         /// <summary>The most leaves that a root cell of 1 m can have: 8 children, each cut into 8.</summary>
         public const int LEAVES_IN_ROOT = 64;
@@ -80,13 +77,11 @@ namespace Modio.Core.World {
         /// <summary>For each root: its node in the pool, or NOT_CUT. A root that is not cut has no node.</summary>
         readonly int[] _root_node;
 
-        /// <summary>The boxes kept, 6 numbers each: the rows given at the start, and LEARN_ROOM rows more.</summary>
+        /// <summary>The boxes, 6 numbers each.</summary>
         readonly float[,] _boxes;
 
-        /// <summary>The answers of Floor kept: the leaf number plus 1 (0 for none) and the answer, by the low bits of the leaf number.</summary>
-        readonly int[] _floor_key = new int[FLOOR_KEPT];
-
-        readonly bool[] _floor_answer = new bool[FLOOR_KEPT];
+        /// <summary>For each leaf number, the answers of Solid and Floor that were asked (13.60 rule 5): the bits SOLID_KNOWN, SOLID, FLOOR_KNOWN and FLOOR.</summary>
+        readonly byte[] _answers;
 
         /// <summary>The numbers of the boxes with their top at a height, put by isOnTops.</summary>
         readonly int[] _tops;
@@ -102,7 +97,7 @@ namespace Modio.Core.World {
 
         /// <summary>
         /// Makes the tree over the roots from low to high (the high end is not in the range), with a pool
-        /// of most_nodes, and learns each box. All the memory is made here.
+        /// of most_nodes, and cuts it by each box. All the memory is made here.
         /// </summary>
         public Tree(float[,] boxes, int low_across, int high_across, int low_up, int high_up, int low_ahead, int high_ahead, int most_nodes) {
             if (high_across <= low_across || high_up <= low_up || high_ahead <= low_ahead) {
@@ -128,8 +123,9 @@ namespace Modio.Core.World {
                 _root_node[n] = NOT_CUT;
             }
             _leaves = _roots;
-            _boxes = new float[boxes.GetLength(0) + LEARN_ROOM, 6];
-            _tops = new int[boxes.GetLength(0) + LEARN_ROOM];
+            _answers = new byte[LeafRoom];
+            _boxes = new float[boxes.GetLength(0), 6];
+            _tops = new int[boxes.GetLength(0)];
             for (int at = 0; at < boxes.GetLength(0); at++) {
                 for (int number = 0; number < 6; number++) {
                     _boxes[at, number] = boxes[at, number];
@@ -150,7 +146,7 @@ namespace Modio.Core.World {
         /// <summary>How many leaves there are over the whole range: a root that is not cut is one leaf.</summary>
         public int Leaves => _leaves;
 
-        /// <summary>How many faces of the boxes learned were off the steps (more than SNAP from every step of 0.25).</summary>
+        /// <summary>How many faces of the boxes were off the steps (more than SNAP from every step of 0.25).</summary>
         public int OffFaces => _off_faces;
 
         /// <summary>True when a cut was needed and the pool had no room: the cutting has stopped.</summary>
@@ -182,26 +178,6 @@ namespace Modio.Core.World {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
-
-        /// <summary>
-        /// Learns a box: { middle x, bottom y, middle z, size x, size y, size z }. Cuts the leaves it cuts,
-        /// the roots first, in the order of their numbers, then the children. Gives how many leaves were cut.
-        /// </summary>
-        public int Learn(float[] box) {
-            if (box == null || box.Length < 6) {
-                throw new System.ArgumentException("A box has 6 numbers.");
-            }
-            if (_box_count >= _boxes.GetLength(0)) {
-                _full = true;
-                return 0;
-            }
-            for (int number = 0; number < 6; number++) {
-                _boxes[_box_count, number] = box[number];
-            }
-            _box_count++;
-            System.Array.Clear(_floor_key, 0, FLOOR_KEPT);
-            return put(x: box[0], y: box[1], z: box[2], size_x: box[3], size_y: box[4], size_z: box[5]);
-        }
 
         /// <summary>
         /// Puts the numbers of the leaves of the root cell of 1 m at (across, up, ahead) in leaves, and gives how many
@@ -306,19 +282,13 @@ namespace Modio.Core.World {
 
         /// <summary>True when the leaf is solid: the middle of it is in a box (13.2).</summary>
         public bool Solid(int leaf) {
-            if (!IsLeaf(leaf: leaf)) {
+            if (leaf < 0 || leaf >= _answers.Length) {
                 return false;
             }
-            float half = Size(leaf: leaf) / 2f;
-            float middle_x = LowAcross(leaf: leaf) + half, middle_y = LowUp(leaf: leaf) + half, middle_z = LowAhead(leaf: leaf) + half;
-            for (int n = 0; n < _box_count; n++) {
-                if (isIn(point: middle_x, low: _boxes[n, 0] - (_boxes[n, 3] / 2f), size: _boxes[n, 3])
-                    && isIn(point: middle_y, low: _boxes[n, 1], size: _boxes[n, 4])
-                    && isIn(point: middle_z, low: _boxes[n, 2] - (_boxes[n, 5] / 2f), size: _boxes[n, 5])) {
-                    return true;
-                }
+            if ((_answers[leaf] & SOLID_KNOWN) == 0) {
+                _answers[leaf] |= isInBox(leaf: leaf) ? (byte)(SOLID_KNOWN | SOLID) : SOLID_KNOWN;
             }
-            return false;
+            return (_answers[leaf] & SOLID) != 0;
         }
 
         /// <summary>
@@ -332,20 +302,11 @@ namespace Modio.Core.World {
             if (!IsLeaf(leaf: leaf)) {
                 return false;
             }
-            float size = Size(leaf: leaf);
-            x = LowAcross(leaf: leaf) + (size / 2f);
-            z = LowAhead(leaf: leaf) + (size / 2f);
-            if (Solid(leaf: leaf)) {
-                return false;
+            Middle(leaf: leaf, x: out x, z: out z);
+            if ((_answers[leaf] & FLOOR_KNOWN) == 0) {
+                _answers[leaf] |= isFloor(leaf: leaf, x: x, z: z) ? (byte)(FLOOR_KNOWN | FLOOR) : FLOOR_KNOWN;
             }
-            float feet = LowUp(leaf: leaf);
-            if (!isOnTops(x: x, z: z, half: System.Math.Max(size / 2f, INSET), feet: feet)) {
-                // A top that is less than 0.5 m across has no inset: the body stands in the middle of it (docs/modio_spec.md 13.38.10).
-                if (size / 2f >= INSET || !isSmallTop(x: x, z: z, feet: feet) || !isOnTops(x: x, z: z, half: size / 2f, feet: feet)) {
-                    return false;
-                }
-            }
-            return !meetsBody(x: x, z: z, feet: feet);
+            return (_answers[leaf] & FLOOR) != 0;
         }
 
         /// <summary>The middle of a leaf across and ahead, from its number alone: where the body stands when the leaf is a floor leaf.</summary>
@@ -379,9 +340,14 @@ namespace Modio.Core.World {
             return _boxes[box, 3] <= most + SNAP && _boxes[box, 5] <= most + SNAP;
         }
 
+        /// <summary>The height of the top of the box.</summary>
+        public float TopOf(int box) {
+            return _boxes[box, 1] + _boxes[box, 4];
+        }
+
         /// <summary>The number of the top of the box, as TopKey gives it for a leaf on it.</summary>
         public int BoxKey(int box) {
-            return keyOf(box: box, feet: _boxes[box, 1] + _boxes[box, 4]);
+            return keyOf(box: box, feet: TopOf(box: box));
         }
 
         /// <summary>
@@ -393,22 +359,9 @@ namespace Modio.Core.World {
             return box < 0 ? 0 : keyOf(box: box, feet: LowUp(leaf: leaf));
         }
 
-        /// <summary>
-        /// True when the body can stand in the leaf: the same as Stand. The answers are kept in a small table (by the number of the
-        /// leaf), which Learn empties, so that the same leaf is not asked again and again.
-        /// </summary>
+        /// <summary>True when the body can stand in the leaf: the same as Stand, with no place given.</summary>
         public bool Floor(int leaf) {
-            if (leaf < 0) {
-                return false;
-            }
-            int slot = leaf & (FLOOR_KEPT - 1);
-            if (_floor_key[slot] == leaf + 1) {
-                return _floor_answer[slot];
-            }
-            bool answer = Stand(leaf: leaf, x: out _, z: out _);
-            _floor_key[slot] = leaf + 1;
-            _floor_answer[slot] = answer;
-            return answer;
+            return Stand(leaf: leaf, x: out _, z: out _);
         }
 
         /// <summary>
@@ -422,6 +375,19 @@ namespace Modio.Core.World {
                 if (System.Math.Abs(high - top) <= NEAR && bottom < feet + RAY_HIGH - NEAR
                     && System.Math.Abs(x - _boxes[n, 0]) <= (_boxes[n, 3] / 2f) + NEAR
                     && System.Math.Abs(z - _boxes[n, 2]) <= (_boxes[n, 5] / 2f) + NEAR) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when a box is on the straight line from one place to another (docs/modio_spec.md 13.60 rule 8). A line that only touches a side of a box is not blocked.</summary>
+        public bool Blocks(float from_x, float from_y, float from_z, float to_x, float to_y, float to_z) {
+            for (int n = 0; n < _box_count; n++) {
+                float first = 0f, last = 1f;
+                if (cut(from: from_x, to: to_x, low: _boxes[n, 0] - (_boxes[n, 3] / 2f), high: _boxes[n, 0] + (_boxes[n, 3] / 2f), first: ref first, last: ref last)
+                    && cut(from: from_y, to: to_y, low: _boxes[n, 1], high: _boxes[n, 1] + _boxes[n, 4], first: ref first, last: ref last)
+                    && cut(from: from_z, to: to_z, low: _boxes[n, 2] - (_boxes[n, 5] / 2f), high: _boxes[n, 2] + (_boxes[n, 5] / 2f), first: ref first, last: ref last)) {
                     return true;
                 }
             }
@@ -519,6 +485,21 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
+        /// <summary>
+        /// Cuts the part of a line that is still in a box, from first to last (0 is the start and 1 the end), by the range of the box on one axis.
+        /// False when nothing is left.
+        /// </summary>
+        static bool cut(float from, float to, float low, float high, ref float first, ref float last) {
+            float way = to - from;
+            if (way == 0f) {
+                return from > low && from < high;
+            }
+            float one = (low - from) / way, other = (high - from) / way;
+            first = System.Math.Max(first, System.Math.Min(one, other));
+            last = System.Math.Min(last, System.Math.Max(one, other));
+            return first < last;
+        }
+
         /// <summary>How far a node is from the low side of its root, on one way (shift 0 across, 1 up, 2 ahead).</summary>
         static float part(int node, int shift) {
             if (node == 0) {
@@ -564,6 +545,39 @@ namespace Modio.Core.World {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        /// <summary>True when the body can stand in the middle of the leaf: what Stand keeps.</summary>
+        bool isFloor(int leaf, float x, float z) {
+            float size = Size(leaf: leaf);
+            if (Solid(leaf: leaf)) {
+                return false;
+            }
+            float feet = LowUp(leaf: leaf);
+            if (!isOnTops(x: x, z: z, half: System.Math.Max(size / 2f, INSET), feet: feet)) {
+                // A top that is less than 0.5 m across has no inset: the body stands in the middle of it (docs/modio_spec.md 13.38.10).
+                if (size / 2f >= INSET || !isSmallTop(x: x, z: z, feet: feet) || !isOnTops(x: x, z: z, half: size / 2f, feet: feet)) {
+                    return false;
+                }
+            }
+            return !meetsBody(x: x, z: z, feet: feet);
+        }
+
+        /// <summary>True when the middle of the leaf is in a box: what Solid keeps.</summary>
+        bool isInBox(int leaf) {
+            if (!IsLeaf(leaf: leaf)) {
+                return false;
+            }
+            float half = Size(leaf: leaf) / 2f;
+            float middle_x = LowAcross(leaf: leaf) + half, middle_y = LowUp(leaf: leaf) + half, middle_z = LowAhead(leaf: leaf) + half;
+            for (int n = 0; n < _box_count; n++) {
+                if (isIn(point: middle_x, low: _boxes[n, 0] - (_boxes[n, 3] / 2f), size: _boxes[n, 3])
+                    && isIn(point: middle_y, low: _boxes[n, 1], size: _boxes[n, 4])
+                    && isIn(point: middle_z, low: _boxes[n, 2] - (_boxes[n, 5] / 2f), size: _boxes[n, 5])) {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>The number of the box whose top the floor leaf is on, or -1.</summary>
         int boxUnder(int leaf) {

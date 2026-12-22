@@ -169,9 +169,10 @@ namespace Modio.Tests.Core {
         static Guide Planned(float[,] boxes) {
             Known know = GuideMindTests.Make(boxes: boxes);
             var guide = new Guide(known: know);
-            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            // From high up, so that the floor behind the wall is seen too.
+            know.Look(eye_x: 0.5f, eye_y: 8f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 80f);
             guide.SeeHome(home_x: 0f, home_z: 14f);
-            guide.Plan(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Next(x: 0.5f, y: 1.055f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             return guide;
         }
 

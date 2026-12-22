@@ -500,7 +500,7 @@ namespace Modio.Tests.Core {
             know.Look(eye_x: 0f, eye_y: 6f, eye_z: 2f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
             know.Look(eye_x: 0f, eye_y: 6f, eye_z: 8f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
             know.Look(eye_x: 0f, eye_y: 6f, eye_z: 5f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
-            var ways = new Ways(tree: know.Map, joins: new Joins(tree: know.Map));
+            var ways = new Ways(tree: know.Truth, joins: new Joins(tree: know.Truth));
             return ways.BlockAhead(x: 0f, z: 1.5f, heading: 0f, length: 4f, feet: FLOOR, top: out _, face: out _);
         }
 
@@ -523,7 +523,7 @@ namespace Modio.Tests.Core {
                 Known know = GuideMindTests.Make(boxes: boxes);
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 2f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
                 know.Look(eye_x: 0f, eye_y: 6f, eye_z: 8f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 80f);
-                Tree tree = know.Map;
+                Tree tree = know.Truth;
                 var joins = new Joins(tree: tree);
                 Ways = new Ways(tree: tree, joins: joins);
                 Climb = new Climb(ways: Ways);

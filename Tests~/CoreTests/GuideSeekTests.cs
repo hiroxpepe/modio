@@ -62,8 +62,7 @@ namespace Modio.Tests.Core {
             int lu = (int)Math.Floor(low_up), hu = (int)Math.Ceiling(high_up);
             int lh = (int)Math.Floor(low_ahead), hh = (int)Math.Ceiling(high_ahead);
             var truth = new Tree(boxes: boxes, low_across: la, high_across: ha, low_up: lu, high_up: hu, low_ahead: lh, high_ahead: hh, most_nodes: POOL);
-            var known = new Tree(boxes: new float[0, 6], low_across: la, high_across: ha, low_up: lu, high_up: hu, low_ahead: lh, high_ahead: hh, most_nodes: POOL);
-            return new Known(truth: truth, known: known, world: boxes, low_up: lu, high_up: hu);
+            return new Known(truth: truth, world: boxes);
         }
     }
 }

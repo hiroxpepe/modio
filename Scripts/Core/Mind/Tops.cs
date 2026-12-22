@@ -189,7 +189,7 @@ namespace Modio.Core.Mind {
             return _search.FindLeaf(leaf: leaf, goal_leaf: goal, way: _trail.ViewWay) && _trail.ViewWay.Count > 0;
         }
 
-        /// <summary>True when a box that is known can be a block to climb (13.58 rule 4): small, near the body, not behind, and not stood on or given up.</summary>
+        /// <summary>True when a box that is known can be a block to climb (13.58 rule 4): small, near the body, seen, not behind, and not stood on or given up.</summary>
         bool blockNear(int key, float x, float z) {
             for (int box = 0; box < _tree.Boxes; box++) {
                 if (!_tree.SmallBox(box: box, most: Ways.BLOCK_WIDE)) {
@@ -201,8 +201,21 @@ namespace Modio.Core.Mind {
                     continue;
                 }
                 int top = _tree.BoxKey(box: box);
-                if (top != key && !_trail.StoodTops.Has(key: top) && !_trail.FailedTops.Has(key: top)) {
+                if (top != key && !_trail.StoodTops.Has(key: top) && !_trail.FailedTops.Has(key: top) && seenTop(box: box, low_x: low_x, high_x: high_x, low_z: low_z, high_z: high_z)) {
                     return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when a leaf over the top of the box is seen: a box that was not seen gives no cause to search (13.60).</summary>
+        bool seenTop(int box, float low_x, float high_x, float low_z, float high_z) {
+            float over = _tree.TopOf(box: box) + (Tree.LEAST / 2f);
+            for (float x = low_x + (Tree.LEAST / 2f); x < high_x; x += Tree.LEAST) {
+                for (float z = low_z + (Tree.LEAST / 2f); z < high_z; z += Tree.LEAST) {
+                    if (_trail.SeenMiddle(leaf: _tree.Find(x: x, y: over, z: z))) {
+                        return true;
+                    }
                 }
             }
             return false;

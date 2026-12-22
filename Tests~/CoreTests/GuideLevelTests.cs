@@ -83,7 +83,7 @@ namespace Modio.Tests.Core {
             float[,] boxes = level.Boxes;
             Tree tree = DeskTree(boxes: boxes);
             var joins = new Joins(tree: tree);
-            var search = new Search(tree: tree, ways: new Ways(tree: tree, joins: joins));
+            var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: joins)), seen: null);
             int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
             var way = new List<Step>();
             var tops = new List<int>();
@@ -109,7 +109,7 @@ namespace Modio.Tests.Core {
             DeskLevel level = DeskLevel.Of(number: 3);
             Tree tree = DeskTree(boxes: level.Boxes);
             var joins = new Joins(tree: tree);
-            var search = new Search(tree: tree, ways: new Ways(tree: tree, joins: joins));
+            var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: joins)), seen: null);
             int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
             var way = new List<Step>();
             int over = 0;
@@ -132,34 +132,27 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The guide, by itself, with only what it has seen
 
-        // What the guide keeps, and what it does while it thinks. The state is put along the first floor, and faces all ways.
-
         [TestCase(1), TestCase(2), TestCase(3)]
-        public void Next_WhileTheTreeLearnsBoxes_KeepsTheStepsOfTheWays_AndGivesNoButtonWhileItThinks(int number) {
-            float[,] boxes = DeskLevel.Of(number: number).Boxes;
-            Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = SEED_STEP } };
-            var fresh_ways = new Ways(tree: know.Map, joins: new Joins(tree: know.Map));
-            float x = 0f, y = Guide.FEET, z = 0f;
-            int checks = 0;
-            int thinking = 0;
-            int learned = 0;
+        [Description("13.60 rules 2 and 6: while the eye sees more and more the ways make no step, and the guide never stands still to think (G11)")]
+        public void Next_WhileTheEyeSeesMore_MakesNoSteps_AndNeverThinks(int number) {
+            Known know = Make(boxes: DeskLevel.Of(number: number).Boxes);
+            var ways = new Ways(tree: know.Truth, joins: new Joins(tree: know.Truth));
+            var guide = new Guide(known: know, table: new StepTable(tree: know.Truth, ways: ways)) { Mind = new StubMind { Seed = SEED_STEP } };
+            int calls = ways.Calls, seen = 0, grew = 0;
             for (int frame = 0; frame < LOOK_FRAMES; frame++) {
-                (x, y, z) = (0f, Guide.FEET, frame * LOOK_STEP);
-                know.Look(eye_x: x, eye_y: y + EYE_UP, eye_z: z, heading_degrees: frame * LOOK_TURN, reach: REACH, half_yaw: HALF_YAW, half_pitch: HALF_PITCH);
-                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame % 360, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
-                if (guide.Thinking) {
-                    thinking++;
-                    Assert.That(held, Is.EqualTo(WalkButtons.None), "a button while the guide thinks, at frame " + frame);
-                }
-                if (know.BoxCount != learned) {
-                    // The tree has just learned a box: every leaf that is still kept must be as the ways make it now.
-                    learned = know.BoxCount;
-                    checks += keptIsFresh(tree: know.Map, kept: guide.Kept, fresh: fresh_ways, frame: frame);
+                float z = frame * LOOK_STEP;
+                know.Look(eye_x: 0f, eye_y: Guide.FEET + EYE_UP, eye_z: z, heading_degrees: frame * LOOK_TURN, reach: REACH, half_yaw: HALF_YAW, half_pitch: HALF_PITCH);
+                guide.Next(x: 0f, y: Guide.FEET, z: z, heading: frame % 360, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
+                var record = new MoveRecord();
+                guide.Fill(record: ref record);
+                Assert.That(record.Part == 'G' && record.Code == 11, Is.False, "it thinks at frame " + frame);
+                if (know.Seen.Count != seen) {
+                    seen = know.Seen.Count;
+                    grew++;
                 }
             }
-            Assert.That(checks, Is.GreaterThan(0));
-            Assert.That(thinking, Is.GreaterThan(0));
+            Assert.That(ways.Calls, Is.EqualTo(calls));
+            Assert.That(grew, Is.GreaterThan(5), "the eye saw more, again and again");
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -171,37 +164,6 @@ namespace Modio.Tests.Core {
             tree.Stand(leaf: land, x: out float to_x, z: out float to_z);
             float length = (float)Math.Sqrt(((to_x - from_x) * (to_x - from_x)) + ((to_z - from_z) * (to_z - from_z)));
             return Ways.Fast(length: length, rise: tree.LowUp(leaf: land) - tree.LowUp(leaf: from));
-        }
-
-        /// <summary>
-        /// Sets the steps that are kept against a new call of the ways, for one in CHECK_PARTS of the floor leaves of the tree whose
-        /// steps are kept (which ones is by the frame), and gives how many leaves were looked at.
-        /// </summary>
-        static int keptIsFresh(Tree tree, Kept kept, Ways fresh, int frame) {
-            int checks = 0;
-            for (int across = ACROSS_FIRST; across < ACROSS_LAST; across++) {
-                for (int up = UP_FIRST; up < UP_LAST; up++) {
-                    for (int ahead = AHEAD_FIRST; ahead < AHEAD_LAST; ahead++) {
-                        int count = tree.LeavesIn(across: across, up: up, ahead: ahead, leaves: LEAVES);
-                        for (int n = 0; n < count; n++) {
-                            int leaf = LEAVES[n];
-                            if (leaf % CHECK_PARTS != frame % CHECK_PARTS || !tree.Floor(leaf: leaf) || !kept.Has(leaf: leaf)) {
-                                continue;
-                            }
-                            checks++;
-                            int held = kept.Steps(leaf: leaf, steps: KEPT_STEPS, costs: KEPT_COSTS, tops: TOPS, top: out _);
-                            int made = fresh.Steps(leaf: leaf, steps: FRESH_STEPS, costs: FRESH_COSTS);
-                            Assert.That(held, Is.EqualTo(made), "frame " + frame + ", leaf " + leaf + ": the count of the steps");
-                            for (int at = 0; at < held; at++) {
-                                Assert.That(KEPT_STEPS[at].Leaf, Is.EqualTo(FRESH_STEPS[at].Leaf), "frame " + frame + ", leaf " + leaf + ", step " + at + ": the target");
-                                Assert.That(KEPT_STEPS[at].Move, Is.EqualTo(FRESH_STEPS[at].Move), "frame " + frame + ", leaf " + leaf + ", step " + at + ": the move");
-                                Assert.That(KEPT_COSTS[at], Is.EqualTo(FRESH_COSTS[at]), "frame " + frame + ", leaf " + leaf + ", step " + at + ": the cost");
-                            }
-                        }
-                    }
-                }
-            }
-            return checks;
         }
 
         /// <summary>What the guide knows at the start of a run: the true tree of the boxes, and a known tree with nothing in it.</summary>
@@ -224,7 +186,7 @@ namespace Modio.Tests.Core {
                 low_up: low, high_up: high,
                 low_ahead: (int)Math.Floor(low_ahead), high_ahead: (int)Math.Ceiling(high_ahead),
                 most_nodes: POOL);
-            return new Known(truth: truth, known: known, world: boxes, low_up: low, high_up: high);
+            return new Known(truth: truth, world: boxes);
         }
 
         /// <summary>The tree of the boxes of a desk level.</summary>

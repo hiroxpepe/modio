@@ -5168,7 +5168,7 @@ Changes of the code that make a test fail: no limit of 1 s in the going, a turn 
 
 ### 13.54 The guide stops to think only when it needs a new way (2026-12-22)
 
-The spec of the stop `G11`. No code is written yet: it waits for the GO of the master.
+The spec of the stop `G11`. It was not made: 13.60 takes away the cause, and the stop with it.
 
 #### 13.54.1 What was measured
 
@@ -5388,3 +5388,74 @@ Two climbs of the same run ended with the middle of the body 0.02 and 0.03 m in 
 #### 13.59.4 The tests
 
 `ClimbTests.cs`: seven places over the top of a block off the lines (five failed before the mend, and the two in the middle did not, as on the PC), and the four places of the rows 2 to 5. `BlockWayTests.cs`: from five places on such a top the guide has a floor under the body and goes on. Changes of the code that make a test fail: no look at the top, no look at the ground, no look at the height of the feet, and the look at the leaf as before.
+
+### 13.60 One world, the ways made once, and flags for what is seen (2026-12-22)
+
+This is the spec of TASK-155. The master: the body stops to think for too long; do not mend a part of it, change the ground it stands on. A thing such as Home is found only when the thing itself is seen: with something in the way it is not seen.
+
+#### 13.60.1 The cause
+
+| No. | Fact | Number |
+| --- | --- | --- |
+| 1 | The world does not move | 22 boxes in each level (5.7) |
+| 2 | The NPC built a second world (`Known.Map`) from the parts of the boxes that the eye had seen | 36 to 50 parts for the 22 boxes, on the paths of 4 runs |
+| 3 | Each new part put out the steps of every leaf in 7 m of it, and they were made again | 3990 to 9926 leaves made in a run, 6 to 10 times for each leaf |
+| 4 | While leaves waited to be made the body stood still (`G11`) | 7.0 to 16.3 s in a run, 11.1 s in the mean of 6 runs, 36 percent of the time |
+
+#### 13.60.2 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | One world | There is one tree, the true one. `Known.Map`, the parts, and `Tree.Learn` go out |
+| 2 | The ways are made once | `StepTable` makes the steps of every floor leaf when the level starts, and never again. More than one NPC can read one table |
+| 3 | What the NPC has of its own | The flags of the leaves that it has seen (`Seen`) |
+| 4 | Which steps can be used | A step whose target leaf is seen. The leaf under the body may be one that is not seen |
+| 5 | The answers of the tree | The tree does not change, so the answers of `Solid` and `Floor` are kept for each leaf the first time they are asked |
+| 6 | No stop to think | `Kept`, `Guide.Thinking` and `G11` go out: there is nothing to wait for |
+| 7 | A box that was not seen | A jump that a box is in the way of is not in the table, seen or not. No place that is not seen is gone to |
+| 8 | A thing is found | When the middle of the thing is in reach and in the cone of the eye, and no box is on the straight line from the eye to it (`Known.SeesPlace`). The place over it or under it does not count, and a thing whose middle is hidden is not found, even when a side of it is in the open |
+| 9 | A thing that was found | Its place is kept, also when it is hidden later |
+| 10 | Home | Its middle is the middle of its collider. Only Home uses rule 8 now |
+| 11 | Boxes that move | Not in this part (TASK-120). Then the steps of the leaves near the box that moved are made again, and no others |
+| 12 | Memory | No garbage after the start of the level |
+
+#### 13.60.3 Is the thing found: a table
+
+| No. | In reach | In the cone | A box on the line to the middle | Found |
+| --- | --- | --- | --- | --- |
+| 1 | yes | yes | no | yes |
+| 2 | yes | yes | yes | no |
+| 3 | yes | no | no | no |
+| 4 | no | yes | no | no |
+
+#### 13.60.4 The measures of success
+
+| No. | Measure | Before | Goal | Where it is read |
+| --- | --- | --- | --- | --- |
+| 1 | The seconds on the ground at rest with no button, for any reason | 11.1 in the mean (7.0 to 16.3) | 0.2 or less in each of 3 runs | the move log |
+| 2 | The leaves whose steps are made | 3990 to 9926 in a run | each floor leaf once | the tests, and the head of the log |
+| 3 | The time to make them at the start | not measured | 1 s or less | the head of the log |
+| 4 | The longest frame, by the clock that has no upper limit | near 0.13 s | not longer | the move log |
+| 5 | Garbage | 0 | 0 | the tests |
+| 6 | Home found while it is hidden | not measured | never | the tests, and the head of the log |
+
+The count of the climbs, the seconds to Home and the falls are told, but they are no goal here: the first two change with the mind, and the fall that was seen has another cause (two floors side by side).
+
+#### 13.60.5 The log and the tool
+
+| No. | Where | What |
+| --- | --- | --- |
+| 1 | Each record | `D` and the seconds of the frame by the clock with no upper limit. `K` is now the count of the leaves that are seen |
+| 2 | A line `marks` after the head | the leaves of the table and the seconds to make it; the middle of Home; and, once Home is found, the place of the eye, the heading and the reach |
+| 3 | `Tools~/Measure` | the seconds at rest with no button, the longest frame, the leaves and the seconds of the table, and whether Home can be seen from the place where it was found, by the boxes of the log |
+
+#### 13.60.6 Edge cases
+
+| No. | Case | What is done |
+| --- | --- | --- |
+| 1 | The body stands on a leaf that is not seen | Its steps to the leaves that are seen can be used |
+| 2 | A floor that is seen at two ends and not between | Not walked over till the middle is seen (before, it was taken as one floor) |
+| 3 | A level with no box | The table is empty, and there is no way |
+| 4 | The line to the thing only touches a side of a box | Not hidden |
+| 5 | The thing is in a box | Hidden |
+| 6 | The scene has no Home | Nothing is looked for |

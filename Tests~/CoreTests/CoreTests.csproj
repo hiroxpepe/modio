@@ -41,7 +41,7 @@
     <Compile Include="..\..\Scripts\Core\Mind\Guide.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Runs.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Push.cs" />
-    <Compile Include="..\..\Scripts\Core\Route\Kept.cs" />
+    <Compile Include="..\..\Scripts\Core\Route\StepTable.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Edges.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\EdgeNotes.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Tops.cs" />
@@ -55,6 +55,7 @@
     <Compile Include="..\..\Scripts\Core\Route\MoveLogs.cs" />
     <Compile Include="..\..\Scripts\Core\Route\MoveWorld.cs" />
     <Compile Include="..\..\Scripts\Core\Route\MoveRecord.cs" />
+    <Compile Include="..\..\Scripts\Core\Route\MoveMarks.cs" />
     <Compile Include="..\..\Scripts\Core\CellMove.cs" />
     <Compile Include="..\..\Scripts\Core\JumpFlight.cs" />
     <Compile Include="..\..\Scripts\Core\PressOrder.cs" />
@@ -115,6 +116,7 @@
     <Compile Include="..\..\Scripts\Tools\Runner.cs" />
     <Compile Include="..\..\Tools~\Measure\TraceRecord.cs" />
     <Compile Include="..\..\Tools~\Measure\RunLog.cs" />
+    <Compile Include="..\..\Tools~\Measure\RunMarks.cs" />
     <Compile Include="..\..\Tools~\Measure\BoxOrder.cs" />
     <Compile Include="..\..\Tools~\Measure\SameOrder.cs" />
     <Compile Include="..\..\Tools~\Measure\RunFacts.cs" />
@@ -130,9 +132,7 @@
     <Compile Include="WalkCapTests.cs" />
     <Compile Include="WaysJumpTests.cs" />
     <Compile Include="GuideFastTests.cs" />
-    <Compile Include="KeptTests.cs" />
     <Compile Include="LongJumpTests.cs" />
-    <Compile Include="GuideCalls.cs" />
     <Compile Include="SearchWaysTests.cs" />
     <Compile Include="GuideLevelTests.cs" />
     <Compile Include="FlatTests.cs" />
@@ -185,6 +185,8 @@
     <Compile Include="WayFacesTests.cs" />
     <Compile Include="ClimbTests.cs" />
     <Compile Include="BlockWayTests.cs" />
+    <Compile Include="StepTableTests.cs" />
+    <Compile Include="SeesPlaceTests.cs" />
     <Compile Include="TopsPickTests.cs" />
     <Compile Include="TreeSmallTopTests.cs" />
     <Compile Include="PanelsTests.cs" />

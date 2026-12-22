@@ -4,14 +4,15 @@
 #nullable enable
 
 using Modio.Core.Mind;
+using Modio.Core.Route;
 
 namespace Modio.Core.World {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // public Classes
 
     /// <summary>
-    /// The class that Runtime uses over the leaves (docs/modio_spec.md 13.12; TASK-113a): the true tree, the known tree, the guide
-    /// and the panels, made from the boxes of the world.
+    /// The class that Runtime uses over the leaves (docs/modio_spec.md 13.12 and 13.60): the true tree, the table of its steps, what the NPC has
+    /// seen, the guide and the panels, made from the boxes of the world.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public sealed class LeafWorld {
@@ -24,7 +25,7 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>The nodes of the pool of each tree.</summary>
+        /// <summary>The nodes of the pool of the tree.</summary>
         public const int POOL = 65536;
 
         /// <summary>The most squares of the panels.</summary>
@@ -48,7 +49,7 @@ namespace Modio.Core.World {
         /// <summary>The root cell of the last true of FeetNeeded.</summary>
         int _i, _j, _k;
 
-        /// <summary>The range of roots of the trees.</summary>
+        /// <summary>The range of roots of the tree.</summary>
         readonly int _low_across, _high_across, _low_up, _high_up, _low_ahead, _high_ahead;
 
         /// <summary>The leaves of a root cell, for SeesBounds.</summary>
@@ -59,7 +60,7 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
 
-        /// <summary>Makes the trees over the range of roots that comes from the boxes, and the guide and the panels over them.</summary>
+        /// <summary>Makes the tree over the range of roots that comes from the boxes, the table of the steps, and the guide and the panels over them.</summary>
         public LeafWorld(float[,] boxes, int panel_room = PANEL_ROOM) {
             float box_low_across = float.MaxValue, box_low_up = float.MaxValue, box_low_ahead = float.MaxValue;
             float box_high_across = float.MinValue, box_high_up = float.MinValue, box_high_ahead = float.MinValue;
@@ -79,23 +80,26 @@ namespace Modio.Core.World {
             int low_up = (int)System.Math.Floor(box_low_up) - ROUND, high_up = (int)System.Math.Ceiling(box_high_up) + AIR;
             int low_ahead = (int)System.Math.Floor(box_low_ahead) - ROUND, high_ahead = (int)System.Math.Ceiling(box_high_ahead) + ROUND;
             var truth = new Tree(boxes: boxes, low_across: low_across, high_across: high_across, low_up: low_up, high_up: high_up, low_ahead: low_ahead, high_ahead: high_ahead, most_nodes: POOL);
-            var known = new Tree(boxes: new float[0, 6], low_across: low_across, high_across: high_across, low_up: low_up, high_up: high_up, low_ahead: low_ahead, high_ahead: high_ahead, most_nodes: POOL);
             _low_across = low_across;
             _high_across = high_across;
             _low_up = low_up;
             _high_up = high_up;
             _low_ahead = low_ahead;
             _high_ahead = high_ahead;
-            Know = new Known(truth: truth, known: known, world: boxes, low_up: low_up, high_up: high_up);
-            Guide = new Guide(known: Know);
+            Know = new Known(truth: truth, world: boxes);
+            Table = new StepTable(tree: truth, ways: new Ways(tree: truth, joins: new Joins(tree: truth)));
+            Guide = new Guide(known: Know, table: Table);
             Panels = new Panels(know: Know, boxes: boxes, room: panel_room);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
-        /// <summary>What the NPC knows: the true tree, the known tree and the seen flags.</summary>
+        /// <summary>What the NPC knows: the true tree and the seen flags.</summary>
         public Known Know { get; }
+
+        /// <summary>The steps of every floor leaf, made one time here (docs/modio_spec.md 13.60).</summary>
+        public StepTable Table { get; }
 
         /// <summary>The guide, over what is known.</summary>
         public Guide Guide { get; }

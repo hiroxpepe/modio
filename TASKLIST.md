@@ -44,6 +44,7 @@ after the greatest one of the two files.
 + [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13; spec 13.41, made with tests, not yet seen on the PC)
 + [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests, not yet seen on the PC)
 + [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 to 13.59; the code is made, the runs after the mend are not seen)
++ [ ] TASK-155 [PHASE-06]: One world, the ways made once at the start, and flags for what is seen (13.60; the code is made, the runs on the PC are not seen)
 
 ## Detail
 
@@ -1436,3 +1437,10 @@ The blocks are to be in the way, and the body is to climb them. The master (2026
 + **The end of a climb, mended on 2026-12-22** (13.59): the first 3 runs were 33.2, 29.8 and 49.3 s, no fall, 1, 0 and 5 climbs. On one block the climb did not end, and the body ran off the far side. The climb is now done as soon as the middle of the body is over the top.
 + Then 3 runs of `Level_1` on the PC: 3 climbs or more in each run, no fall, 50 s or less.
 + Take out the older crossing by pieces when it is seen on the PC that no game uses it (13.57.4 row 6).
+
+### TASK-155
+
+The body stood still to think for 11.1 s in a run (the mean of 6 runs, 2026-12-22). The master: do not mend a part, change the ground it stands on; and a thing with something in the way is not seen.
+
++ **Made on 2026-12-22** (`docs/modio_spec.md` 13.60): `Known.Map`, `Tree.Learn`, `Kept` and the stop `G11` are out. `StepTable` makes the steps of every floor leaf once. A step can be used when its target is seen (`Seen`). `Known.SeesPlace` finds a thing by its middle, with no box on the line. The log has the line `marks` and the number `D`, and `Tools~/Measure` reads them.
++ Then 3 runs of `Level_1` on the PC against the measures of 13.60.4.

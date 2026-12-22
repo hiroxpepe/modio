@@ -25,6 +25,9 @@ namespace Modio.Measure {
         /// <summary>The seconds at the start of a run that the goes back are looked at in (docs/modio_spec.md 13.40.7).</summary>
         const float BACK_SECONDS = 25f;
 
+        /// <summary>A body slower than this, in m/s, is at rest.</summary>
+        const float REST_SPEED = 0.01f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -44,6 +47,10 @@ namespace Modio.Measure {
                 TraceRecord record = records[at];
                 Seconds += record.Time;
                 Least = Math.Min(Least, record.Y);
+                LongestFrame = Math.Max(LongestFrame, record.Real);
+                if (record.Grounded && !record.Given && record.Speed < REST_SPEED) {
+                    RestSeconds += record.Time;
+                }
                 if (Seconds <= BACK_SECONDS && record.Grounded) {
                     highest = Math.Max(highest, record.Z);
                     back = Math.Max(back, highest - record.Z);
@@ -81,6 +88,12 @@ namespace Modio.Measure {
 
         /// <summary>The most that the body was behind the highest ahead place it had been at, in the first seconds of the run (docs/modio_spec.md 13.40.7).</summary>
         public float BackMost { get; }
+
+        /// <summary>The seconds on the ground at rest with no button given, for any reason (docs/modio_spec.md 13.60.4 row 1).</summary>
+        public float RestSeconds { get; }
+
+        /// <summary>The seconds of the longest frame, by the clock with no upper limit (docs/modio_spec.md 13.60.4 row 4).</summary>
+        public float LongestFrame { get; }
 
         /// <summary>The reasons and the seconds for each, the most seconds first.</summary>
         public List<(string Code, float Seconds)> Reasons { get; }

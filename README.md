@@ -215,11 +215,13 @@ The parts, by the names in `Scripts/Core/`:
 | No. | Part | What it does |
 | --- | --- | --- |
 | 1 | `Guide` (`Mind/Guide.cs`) | finds the leaf the body is in, plans a way with `Search`, gives the buttons step by step |
-| 2 | `Search` (`Route/Search.cs`) | plans the way over the tops, and puts a cost on each link, so the runs go over different tops |
+| 2 | `Search` (`Route/Search.cs`) | plans the way over the tops that the NPC has seen, and puts a cost on each link, so the runs go over different tops |
 | 3 | `Walk` (`Route/Walk.cs`) | turns the steps of a way into buttons |
 | 4 | `Climb` (`Mind/Climb.cs`) | makes each climb of a way, up to 1 m (section 13.48 to 13.53, 13.58 and 13.59) |
 | 5 | `Edges`, `Tops`, `Forward` (`Mind/`) | what to go to when Home is not known (a block to climb comes first), and the sense of forward |
-| 6 | `MoveLog` (`Route/MoveLog.cs`) | the full record of the moves, for the check on the PC |
+| 6 | `StepTable` (`Route/StepTable.cs`) | the runs, climbs, drops and jumps from every leaf, made once when the level starts; more than one NPC can read it (section 13.60) |
+| 7 | `Known`, `Seen` (`World/`) | the one true world, and what each NPC has seen of it; a thing is found only when its middle is in sight |
+| 8 | `MoveLog` (`Route/MoveLog.cs`) | the full record of the moves, for the check on the PC |
 
 ---
 

@@ -68,7 +68,7 @@ namespace Modio.Tests.Core {
         }
 
         [Test, Description("13.38.11 row 3: a block on the lines of 1 m gets the same leaves as before the change")]
-        public void Learn_BlockOnTheLines_MakesNoMoreLeaves() {
+        public void New_BlockOnTheLines_MakesNoMoreLeaves() {
             Tree tree = Make(new float[] { 0.5f, 0f, 2.5f, 1f, 1f, 1f });
             Assert.That(tree.Nodes, Is.EqualTo(NODES_ON_THE_LINES));
             Assert.That(tree.Leaves, Is.EqualTo(LEAVES_ON_THE_LINES));
@@ -130,30 +130,27 @@ namespace Modio.Tests.Core {
             Assert.That(floorPoints(tree: tree, box: block), Is.EqualTo(0));
         }
 
-        [Test, Description("13.38.11 row 9: the same boxes give the same floor leaves whether they are in the tree at the start or learned one by one in the other order")]
-        public void Floor_BoxesAtTheStartOrLearned_GiveTheSameFloorLeaves() {
+        [Test, Description("13.38.11 row 9: the same boxes give the same floor leaves in any order")]
+        public void Floor_BoxesInAnotherOrder_GiveTheSameFloorLeaves() {
             float[] first = { -1f, 0f, 2.5f, 1f, 1f, 1f };
             float[] second = { 1.5f, 0f, 3.25f, 0.5f, 0.5f, 0.5f };
             float[] third = { 1.125f, 0f, 2.125f, 0.25f, 0.25f, 0.25f };
             Tree at_start = Make(first, second, third);
-            Tree learned = Make();
-            learned.Learn(third);
-            learned.Learn(second);
-            learned.Learn(first);
-            Assert.That(learned.Leaves, Is.EqualTo(at_start.Leaves));
+            Tree other = Make(third, second, first);
+            Assert.That(other.Leaves, Is.EqualTo(at_start.Leaves));
             for (float x = -3f; x < 3f; x += 0.125f) {
                 for (float z = 1f; z < 4f; z += 0.125f) {
                     foreach (float y in new[] { 0.05f, 0.30f, 0.55f, 1.05f }) {
-                        int one = at_start.Find(x: x, y: y, z: z), two = learned.Find(x: x, y: y, z: z);
-                        Assert.That(learned.Floor(leaf: two), Is.EqualTo(at_start.Floor(leaf: one)), x + " " + y + " " + z);
-                        Assert.That(learned.Size(leaf: two), Is.EqualTo(at_start.Size(leaf: one)), x + " " + y + " " + z);
+                        int one = at_start.Find(x: x, y: y, z: z), two = other.Find(x: x, y: y, z: z);
+                        Assert.That(other.Floor(leaf: two), Is.EqualTo(at_start.Floor(leaf: one)), x + " " + y + " " + z);
+                        Assert.That(other.Size(leaf: two), Is.EqualTo(at_start.Size(leaf: one)), x + " " + y + " " + z);
                     }
                 }
             }
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Rows 10, 11 and 12: the desk levels and the memory
+        // Rows 10 and 11: the desk levels
 
         [TestCase(1, 0), TestCase(2, 1), TestCase(3, 1)]
         [Description("13.38.11 row 10: the boxes of a desk level with no floor leaf on the top (the tops of 0.5 m that are off the lines are kept out by INSET)")]
@@ -177,23 +174,10 @@ namespace Modio.Tests.Core {
 
         [TestCase(1), TestCase(2), TestCase(3)]
         [Description("13.38.11 row 11: the pool is not full for a desk level")]
-        public void Learn_DeskLevel_DoesNotFillThePool(int number) {
+        public void New_DeskLevel_DoesNotFillThePool(int number) {
             Tree tree = Make(boxes: DeskLevel.Of(number: number).Boxes);
             Assert.That(tree.Full, Is.False);
             Assert.That(tree.Nodes, Is.LessThanOrEqualTo(POOL_NEEDED));
-        }
-
-        [Test, Description("13.38.11 row 12: Learn makes no garbage")]
-        public void Learn_AfterTheFirstBoxes_MakesNoGarbage() {
-            Tree tree = Make();
-            var box = new float[] { -1f, 0f, 2.5f, 1f, 1f, 1f };
-            tree.Learn(box);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int call = 0; call < 50; call++) {
-                box[0] = -3f + (call * 0.25f);
-                tree.Learn(box);
-            }
-            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

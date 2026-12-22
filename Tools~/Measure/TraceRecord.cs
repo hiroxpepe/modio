@@ -17,7 +17,7 @@ namespace Modio.Measure {
         // Constructor
 
         /// <summary>Makes a record.</summary>
-        public TraceRecord(float time, float x, float y, float z, bool grounded, float speed, string code) {
+        public TraceRecord(float time, float x, float y, float z, bool grounded, float speed, string code, bool given = false, float real = 0f) {
             Time = time;
             X = x;
             Y = y;
@@ -25,6 +25,8 @@ namespace Modio.Measure {
             Grounded = grounded;
             Speed = speed;
             Code = code;
+            Given = given;
+            Real = real > 0f ? real : time;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -50,5 +52,11 @@ namespace Modio.Measure {
 
         /// <summary>The code of the reason: a letter (W for the walk, G for the guide) and a number, such as W27.</summary>
         public string Code { get; }
+
+        /// <summary>True when the NPC gave a button.</summary>
+        public bool Given { get; }
+
+        /// <summary>The seconds of the frame by the clock with no upper limit; the seconds of the frame when the log has no such number.</summary>
+        public float Real { get; }
     }
 }

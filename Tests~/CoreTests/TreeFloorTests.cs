@@ -174,34 +174,6 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Learn
-
-        [Test]
-        public void Learn_ABoxAfterTheStart_IsKept() {
-            var tree = Make(boxes: new float[0, 6], up: 2);
-            Assert.That(tree.Boxes, Is.EqualTo(0));
-            Assert.That(tree.Floor(leaf: tree.Find(x: 0.5f, y: 1.5f, z: 0.5f)), Is.False);
-            Assert.That(tree.Learn(box: new float[] { 0.5f, 0f, 0.5f, 1f, 1f, 1f }), Is.EqualTo(0));
-            Assert.That(tree.Boxes, Is.EqualTo(1));
-            Assert.That(tree.Solid(leaf: tree.Find(x: 0.5f, y: 0.5f, z: 0.5f)), Is.True);
-            Assert.That(tree.Floor(leaf: tree.Find(x: 0.5f, y: 1.5f, z: 0.5f)), Is.True);
-        }
-
-        [Test]
-        public void Learn_WithNoRoomForTheBox_StopsAndIsFull() {
-            var tree = Make(boxes: new float[0, 6], up: 2);
-            var box = new float[] { 0.5f, 0f, 0.5f, 1f, 1f, 1f };
-            for (int n = 0; n < Tree.LEARN_ROOM; n++) {
-                tree.Learn(box: box);
-            }
-            Assert.That(tree.Boxes, Is.EqualTo(Tree.LEARN_ROOM));
-            Assert.That(tree.Full, Is.False);
-            Assert.That(tree.Learn(box: box), Is.EqualTo(0));
-            Assert.That(tree.Full, Is.True);
-            Assert.That(tree.Boxes, Is.EqualTo(Tree.LEARN_ROOM));
-        }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
         // No garbage
 
         [Test]

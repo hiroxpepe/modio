@@ -35,7 +35,7 @@ namespace Modio.Tests.Core {
         [Test]
         public void New_MakesTheThreePartsAndKnowsNothing() {
             var world = new LeafWorld(boxes: FLOOR);
-            Assert.That(world.Know.BoxCount, Is.EqualTo(0));
+            Assert.That(world.Know.Seen.Count, Is.EqualTo(0));
             Assert.That(world.Panels.Count, Is.EqualTo(0));
             Assert.That(world.Guide.HomeKnown, Is.False);
             Assert.That(world.Guide.Ended, Is.False);

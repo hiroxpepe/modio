@@ -85,6 +85,9 @@ namespace Modio.Core.Route {
         /// <summary>The boxes of the level, put in the head of the file; null when none.</summary>
         public MoveWorld? World { get; set; }
 
+        /// <summary>What the run says one time, for the line after the head; null when not set, and then there is no such line.</summary>
+        public MoveMarks? Marks { get; set; }
+
         /// <summary>The name of the scene, for the head of the file (13.39.11); null when not set.</summary>
         public string? Level { get; set; }
 
@@ -161,7 +164,7 @@ namespace Modio.Core.Route {
         /// </summary>
         public string ToText(bool symbol) {
             bool boxes = World != null && World.Count > 0;
-            int room = boxes ? BODY_LINES - 1 : BODY_LINES;
+            int room = BODY_LINES - (boxes ? 1 : 0) - (Marks != null ? 1 : 0);
             int per = (_count + room - 1) / room;
             if (per < 1) {
                 per = 1;
@@ -182,6 +185,9 @@ namespace Modio.Core.Route {
                 text.Append(" falls=").Append(Falls);
             }
             text.Append('\n');
+            if (Marks != null) {
+                marks(text: text, given: Marks);
+            }
             if (boxes) {
                 text.Append("boxes ").Append(World!.Count);
                 for (int at = 0; at < World.Count; at++) {
@@ -217,6 +223,31 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
+        // Puts the line of marks: the table of the steps, Home, and the eye that found it.
+        static void marks(System.Text.StringBuilder text, MoveMarks given) {
+            text.Append("marks leaves=").Append(given.Leaves).Append(" seconds=");
+            number(text: text, value: given.Seconds, places: 3);
+            text.Append(" home=");
+            numbers(text: text, values: given.Home);
+            text.Append(" found=");
+            numbers(text: text, values: given.Found);
+            text.Append('\n');
+        }
+
+        // Puts numbers with commas between them, or the word none.
+        static void numbers(System.Text.StringBuilder text, float[]? values) {
+            if (values == null) {
+                text.Append("none");
+                return;
+            }
+            for (int at = 0; at < values.Length; at++) {
+                if (at > 0) {
+                    text.Append(',');
+                }
+                number(text: text, value: values[at], places: 3);
+            }
+        }
+
         // Puts one record: numbers and codes only.
         static void put(System.Text.StringBuilder text, in MoveRecord record) {
             text.Append('n').Append(record.Npc).Append(" f").Append(record.Frame).Append(" r").Append(record.Role);
@@ -247,9 +278,10 @@ namespace Modio.Core.Route {
             text.Append(" q").Append(record.UnderID).Append(','); number(text: text, value: record.UnderGap, places: 3);
             text.Append(" m"); number(text: text, value: record.EdgeLowAcross, places: 3); text.Append(','); number(text: text, value: record.EdgeHighAcross, places: 3); text.Append(',');
             number(text: text, value: record.EdgeLowAhead, places: 3); text.Append(','); number(text: text, value: record.EdgeHighAhead, places: 3); text.Append(','); number(text: text, value: record.EdgeAlong, places: 3);
-            text.Append(" K").Append(record.KnownBoxes);
+            text.Append(" K").Append(record.SeenLeaves);
             text.Append(" L").Append(record.FeetLeaf).Append(',').Append(record.FeetSeen);
             text.Append(" P"); number(text: text, value: record.Cap, places: 3);
+            text.Append(" D"); number(text: text, value: record.RealSeconds, places: 4);
         }
 
         // Puts a number with a number of places after the point; a number that is not a number is put as nan.

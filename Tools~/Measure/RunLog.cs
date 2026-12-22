@@ -22,8 +22,11 @@ namespace Modio.Measure {
         /// <summary>The numbers of one box in the line of the boxes: the base and the size, across, up and ahead.</summary>
         const int BOX_NUMBERS = 6;
 
-        /// <summary>The start of the line of the boxes, and the start of the head and of the end line.</summary>
-        const string BOXES = "boxes ", HEAD = "head ", END = "end ";
+        /// <summary>The start of the line of the boxes, and the start of the head, of the end line and of the line of marks.</summary>
+        const string BOXES = "boxes ", HEAD = "head ", END = "end ", MARKS = "marks ";
+
+        /// <summary>The start of the buttons of a record when the NPC gave none, and the word for a mark that is not there.</summary>
+        const string NO_BUTTON = "bnone", NONE = "none";
 
         /// <summary>The marks between the records of a line, and between the boxes.</summary>
         const string JOIN = " ; ";
@@ -57,7 +60,7 @@ namespace Modio.Measure {
         public static List<TraceRecord> Records(string[] lines) {
             var records = new List<TraceRecord>();
             foreach (string line in lines) {
-                if (line.StartsWith(BOXES, StringComparison.Ordinal) || line.StartsWith(HEAD, StringComparison.Ordinal) || line.StartsWith(END, StringComparison.Ordinal)) {
+                if (line.StartsWith(BOXES, StringComparison.Ordinal) || line.StartsWith(HEAD, StringComparison.Ordinal) || line.StartsWith(END, StringComparison.Ordinal) || line.StartsWith(MARKS, StringComparison.Ordinal)) {
                     continue;
                 }
                 foreach (string part in line.Split(new[] { JOIN }, StringSplitOptions.RemoveEmptyEntries)) {
@@ -70,8 +73,31 @@ namespace Modio.Measure {
             return records;
         }
 
+        /// <summary>Gives the marks of the log, or null when it has no such line.</summary>
+        public static RunMarks? Marks(string[] lines) {
+            foreach (string line in lines) {
+                if (!line.StartsWith(MARKS, StringComparison.Ordinal)) {
+                    continue;
+                }
+                var parts = new Dictionary<string, string>();
+                foreach (string word in line.Split(' ', StringSplitOptions.RemoveEmptyEntries)) {
+                    int at = word.IndexOf('=');
+                    if (at > 0) {
+                        parts[word.Substring(0, at)] = word.Substring(at + 1);
+                    }
+                }
+                return new RunMarks(leaves: int.Parse(parts["leaves"], CultureInfo.InvariantCulture), seconds: number(text: parts["seconds"]), home: numbers(text: parts["home"]), found: numbers(text: parts["found"]));
+            }
+            return null;
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
+
+        /// <summary>The numbers of a mark, or null for one that is not there.</summary>
+        static float[]? numbers(string text) {
+            return text == NONE ? null : Array.ConvertAll(text.Split(','), part => number(text: part));
+        }
 
         /// <summary>One box from "id:x,y,z,sx,sy,sz".</summary>
         static float[] box(string text) {
@@ -87,7 +113,8 @@ namespace Modio.Measure {
         static TraceRecord? read(string text) {
             float time = 0f, speed = 0f;
             float[]? place = null;
-            bool grounded = false;
+            bool grounded = false, given = false;
+            float real = 0f;
             string code = "";
             foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries)) {
                 if (word.StartsWith("dt", StringComparison.Ordinal)) {
@@ -97,13 +124,17 @@ namespace Modio.Measure {
                     place = new[] { number(text: parts[0]), number(text: parts[1]), number(text: parts[2]) };
                 } else if (word.Length > 1 && word[0] == 'v') {
                     speed = number(text: word.Substring(1));
+                } else if (word.Length > 1 && word[0] == 'b') {
+                    given = !word.StartsWith(NO_BUTTON, StringComparison.Ordinal);
+                } else if (word.Length > 1 && word[0] == 'D') {
+                    real = number(text: word.Substring(1));
                 } else if (word.Length > 1 && word[0] == 'g') {
                     grounded = word.Substring(1) == "1";
                 } else if (word.Length > 1 && (word[0] == 'W' || word[0] == 'G') && char.IsDigit(word[1])) {
                     code = word;
                 }
             }
-            return place == null ? null : new TraceRecord(time: time, x: place[0], y: place[1], z: place[2], grounded: grounded, speed: speed, code: code);
+            return place == null ? null : new TraceRecord(time: time, x: place[0], y: place[1], z: place[2], grounded: grounded, speed: speed, code: code, given: given, real: real);
         }
 
         /// <summary>A number as the log writes it, with a point.</summary>

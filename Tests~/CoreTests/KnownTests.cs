@@ -30,72 +30,61 @@ namespace Modio.Tests.Core {
         // What is known
 
         [Test]
-        public void New_HoldsNoBox() {
+        public void New_HasSeenNothing() {
             Known know = Make(boxes: LONG);
-            Assert.That(know.BoxCount, Is.EqualTo(0));
-            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 0.5f, z: 5.5f)), Is.False);
+            Assert.That(know.Seen.Count, Is.EqualTo(0));
             Assert.That(know.Truth.Solid(leaf: know.Truth.Find(x: 0.5f, y: 0.5f, z: 5.5f)), Is.True);
         }
 
         [Test]
-        public void Look_AtABox_PutsItInTheKnownTree() {
+        public void Look_AtABox_SeesTheFloorOnIt() {
             Known know = Make(boxes: LONG);
             know.Look(eye_x: 0f, eye_y: 2.6f, eye_z: 1f, heading_degrees: 0f, reach: 20f, half_yaw: 90f, half_pitch: 45f);
-            Assert.That(know.BoxCount, Is.EqualTo(1));
-            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 0.5f, z: 5.5f)), Is.True);
+            Assert.That(know.IsSeenAt(x: 0.5f, y: 1.5f, z: 5.5f), Is.True);
         }
 
         [Test]
-        public void Look_AtALongBox_PutsOnlyTheSpanThatWasSeen() {
+        public void Look_AtALongBox_SeesOnlyThePartInReach() {
             Known know = Make(boxes: LONG);
             know.Look(eye_x: 0f, eye_y: 2.6f, eye_z: 1f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f);
-            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 0.5f, z: 4.5f)), Is.True);
-            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 0.5f, z: 30.5f)), Is.False);
+            Assert.That(know.IsSeenAt(x: 0.5f, y: 1.5f, z: 4.5f), Is.True);
+            Assert.That(know.IsSeenAt(x: 0.5f, y: 1.5f, z: 30.5f), Is.False);
         }
 
         [Test]
-        public void Look_AtABoxBehindTheEye_PutsNothing() {
+        public void Look_AtABoxBehindTheEye_SeesNothingOfIt() {
             Known know = Make(boxes: LONG);
             know.Look(eye_x: 0f, eye_y: 2.6f, eye_z: -3f, heading_degrees: 180f, reach: 8f, half_yaw: 90f, half_pitch: 45f);
-            Assert.That(know.BoxCount, Is.EqualTo(0));
-            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 0.5f, z: 1.5f)), Is.False);
+            Assert.That(know.Seen.Count, Is.EqualTo(0));
+            Assert.That(know.IsSeenAt(x: 0.5f, y: 0.5f, z: 1.5f), Is.False);
         }
 
         [Test]
-        public void Look_AtAFloorBehindAWall_PutsTheWallAndNotTheFloor() {
+        public void Look_AtAFloorBehindAWall_SeesTheWallAndNotTheFloor() {
             float[,] boxes = { { 0f, 0f, 6f, 8f, 4f, 1f }, { 0f, 0f, 18f, 4f, 1f, 20f } };
             Known know = Make(boxes: boxes);
             know.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
-            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 1.5f, z: 5.75f)), Is.True);
-            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 0.5f, z: 18.5f)), Is.False);
+            Assert.That(know.IsSeenAt(x: 0.5f, y: 1.5f, z: 5.75f), Is.True);
+            Assert.That(know.IsSeenAt(x: 0.5f, y: 0.5f, z: 18.5f), Is.False);
         }
 
         [Test]
-        public void Look_AtABoxFarUnderTheEye_PutsNothing_AndWithTheLookDown_PutsIt() {
+        public void Look_AtABoxFarUnderTheEye_DoesNotSeeIt_AndWithTheLookDown_SeesIt() {
             float[,] boxes = { { 0f, 0f, 3f, 2f, 1f, 2f } };
             Known know = Make(boxes: boxes);
             know.Look(eye_x: 0.5f, eye_y: 3.9f, eye_z: 2.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f);
-            Assert.That(know.BoxCount, Is.EqualTo(0));
+            Assert.That(know.IsSeenAt(x: 0.5f, y: 0.5f, z: 2.5f), Is.False);
             know.Look(eye_x: 0.5f, eye_y: 3.9f, eye_z: 2.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f, look_down: true);
-            Assert.That(know.BoxCount, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void SeesColumn_AheadOfTheEye_IsTrue_AndBehindIt_IsFalse() {
-            Known know = Make(boxes: LONG);
-            know.Look(eye_x: 0f, eye_y: 2.6f, eye_z: 10f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f);
-            Assert.That(know.SeesColumn(x: 0.5f, z: 15.5f), Is.True);
-            Assert.That(know.SeesColumn(x: 0.5f, z: 5.5f), Is.False);
+            Assert.That(know.IsSeenAt(x: 0.5f, y: 0.5f, z: 2.5f), Is.True);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        /// <summary>Makes the true tree with the boxes and the known tree with none, over the same range.</summary>
+        /// <summary>Makes what is known over the tree of the boxes, with nothing seen.</summary>
         static Known Make(float[,] boxes) {
             var truth = new Tree(boxes: boxes, low_across: -4, high_across: 4, low_up: 0, high_up: 4, low_ahead: -4, high_ahead: 44, most_nodes: POOL);
-            var known = new Tree(boxes: new float[0, 6], low_across: -4, high_across: 4, low_up: 0, high_up: 4, low_ahead: -4, high_ahead: 44, most_nodes: POOL);
-            return new Known(truth: truth, known: known, world: boxes, low_up: 0, high_up: 4);
+            return new Known(truth: truth, world: boxes);
         }
     }
 }

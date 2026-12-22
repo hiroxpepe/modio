@@ -46,26 +46,13 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void IsSeen_OnTheChildrenOfAMarkedLeaf_AfterALearnThatCutsIt_IsTrue() {
+        public void Count_OfTheSameLeafTwice_AndAnother_IsTwo() {
             var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f } });
             var seen = new Seen(tree: tree);
-            int leaf = tree.Find(x: 2.5f, y: 1.5f, z: 1.5f);
-            seen.Mark(leaf: leaf);
-            tree.Learn(box: new float[] { 2.75f, 1f, 1.75f, 0.5f, 1f, 0.5f });
-            int child = tree.Find(x: 2.1f, y: 1.1f, z: 1.1f);
-            Assert.That(child, Is.Not.EqualTo(leaf));
-            Assert.That(seen.IsSeen(leaf: child), Is.True);
-            Assert.That(seen.IsSeen(leaf: tree.Find(x: 1.5f, y: 1.5f, z: 1.5f)), Is.False);
-        }
-
-        [Test]
-        public void IsSeen_OnAChildOfAChild_WhenOnlyTheChildAboveItWasMarked_IsTrue() {
-            var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 2.625f, 1f, 1.625f, 0.25f, 1f, 0.25f } });
-            var seen = new Seen(tree: tree);
-            int deep = tree.Find(x: 2.6f, y: 1.1f, z: 1.6f);
-            Assert.That(seen.IsSeen(leaf: deep), Is.False);
-            seen.Mark(leaf: tree.Parent(leaf: deep));
-            Assert.That(seen.IsSeen(leaf: deep), Is.True);
+            seen.Mark(leaf: tree.Find(x: 1.5f, y: 1.5f, z: 1.5f));
+            seen.Mark(leaf: tree.Find(x: 1.5f, y: 1.5f, z: 1.5f));
+            seen.Mark(leaf: tree.Find(x: 0.5f, y: 1.5f, z: 1.5f));
+            Assert.That(seen.Count, Is.EqualTo(2));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

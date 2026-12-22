@@ -9,7 +9,6 @@ namespace Modio.Core.World {
 
     /// <summary>
     /// The flags of what the NPC has seen, kept for each leaf of a cell tree (docs/modio_spec.md 13.5; TASK-111).
-    /// A leaf is seen when it or any cell above it is marked, so a cut leaf gives its flag to its children.
     /// No garbage after the start.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
@@ -17,7 +16,6 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        readonly Tree _tree;
         readonly bool[] _seen;
         readonly bool[] _view;
 
@@ -26,18 +24,24 @@ namespace Modio.Core.World {
 
         /// <summary>Makes the flags for the leaves of a tree.</summary>
         public Seen(Tree tree) {
-            _tree = tree;
             _seen = new bool[tree.LeafRoom];
             _view = new bool[tree.LeafRoom];
         }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Properties [noun, adjective]
+
+        /// <summary>How many leaves are seen.</summary>
+        public int Count { get; private set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
         /// <summary>Marks a leaf as seen.</summary>
         public void Mark(int leaf) {
-            if (leaf >= 0 && leaf < _seen.Length) {
+            if (leaf >= 0 && leaf < _seen.Length && !_seen[leaf]) {
                 _seen[leaf] = true;
+                Count++;
             }
         }
 
@@ -53,15 +57,9 @@ namespace Modio.Core.World {
             System.Array.Clear(_view, 0, _view.Length);
         }
 
-        /// <summary>True when the leaf, or a cell above it, is marked as seen.</summary>
+        /// <summary>True when the leaf is marked as seen.</summary>
         public bool IsSeen(int leaf) {
-            while (leaf != Tree.NO_LEAF) {
-                if (leaf >= 0 && leaf < _seen.Length && _seen[leaf]) {
-                    return true;
-                }
-                leaf = _tree.Parent(leaf: leaf);
-            }
-            return false;
+            return leaf >= 0 && leaf < _seen.Length && _seen[leaf];
         }
 
         /// <summary>True when the leaf is seen and is marked in view now.</summary>

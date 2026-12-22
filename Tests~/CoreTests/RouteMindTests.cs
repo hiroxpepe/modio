@@ -85,7 +85,7 @@ namespace Modio.Tests.Core {
         public void Find_OnEachDeskLevel_WithTheDoorsAtTheEnds_GetsToHome(int number) {
             DeskLevel level = DeskLevel.Of(number: number);
             Known know = GuideMindTests.Make(boxes: level.Boxes);
-            var search = new Search(tree: know.Truth, ways: new Ways(tree: know.Truth, joins: new Joins(tree: know.Truth)));
+            var search = new Search(tree: know.Truth, table: new StepTable(tree: know.Truth, ways: new Ways(tree: know.Truth, joins: new Joins(tree: know.Truth))), seen: null);
             int start = new Joins(tree: know.Truth).NearFloor(x: 0f, feet: 0f, z: 0f);
             foreach (float end in new[] { 0f, 1f }) {
                 search.Doors = new RouteDoors(fear: end, fatigue: end);
@@ -131,7 +131,7 @@ namespace Modio.Tests.Core {
             }
             var guide = new Guide(known: know);
             guide.SeeHome(home_x: DeskLevel.Of(number: 3).HomeX, home_z: DeskLevel.Of(number: 3).HomeZ);
-            guide.Plan(x: x, y: y, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            guide.Next(x: x, y: y, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             Assert.That(guide.Note, Does.Contain("way "));
         }
 
@@ -142,7 +142,7 @@ namespace Modio.Tests.Core {
         static Search searchOf(float[,] boxes, out int start) {
             Tree tree = GuideMindTests.Make(boxes: boxes).Truth;
             start = tree.Find(x: 0.5f, y: 1.5f, z: 0.5f);
-            return new Search(tree: tree, ways: new Ways(tree: tree, joins: new Joins(tree: tree)));
+            return new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: new Joins(tree: tree))), seen: null);
         }
 
         /// <summary>How many jumps the way from the first floor to Home has, with the doors.</summary>
@@ -171,7 +171,7 @@ namespace Modio.Tests.Core {
 
         /// <summary>One plan of the guide with the body at rest at the start.</summary>
         static void plan(Guide guide, double time) {
-            guide.Plan(x: 0.5f, y: 1f + Guide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time);
+            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time);
         }
 
         /// <summary>How many steps the way of the guide has.</summary>

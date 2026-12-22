@@ -147,15 +147,11 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Learn
+        // More than one box
 
         [Test]
-        public void Learn_ANewBox_CutsOnlyTheLeavesItCuts() {
-            var tree = Make(boxes: new float[0, 6], across: 2);
-            Assert.That(tree.Learn(box: new float[] { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f }), Is.EqualTo(1));
-            Assert.That(tree.Nodes, Is.EqualTo(9));
-            Assert.That(tree.Leaves, Is.EqualTo(9));
-            Assert.That(tree.Learn(box: new float[] { 1.5f, 0f, 0.5f, 1f, 0.5f, 1f }), Is.EqualTo(1));
+        public void New_TwoBoxes_CutOnlyTheLeavesTheyCut() {
+            var tree = Make(boxes: new float[,] { { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f }, { 1.5f, 0f, 0.5f, 1f, 0.5f, 1f } }, across: 2);
             Assert.That(tree.Nodes, Is.EqualTo(18));
             Assert.That(tree.Leaves, Is.EqualTo(16));
             Assert.That(tree.Find(x: 0.25f, y: 0.25f, z: 0.25f), Is.EqualTo(1));
@@ -163,16 +159,14 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Learn_TheSameBoxAgain_ChangesNothing() {
-            var tree = Make(boxes: new float[,] { { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f } });
-            Assert.That(tree.Learn(box: new float[] { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f }), Is.EqualTo(0));
+        public void New_TheSameBoxTwice_CutsNoMore() {
+            var tree = Make(boxes: new float[,] { { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f }, { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f } });
             Assert.That(tree.Nodes, Is.EqualTo(9));
         }
 
         [Test]
-        public void Learn_ABoxThatCutsBelow_CutsTheLowerChildren() {
-            var tree = Make(boxes: new float[,] { { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f } });
-            Assert.That(tree.Learn(box: new float[] { 0.5f, 0f, 0.5f, 1f, 0.25f, 1f }), Is.EqualTo(4));
+        public void New_ABoxThatCutsBelowAnother_CutsTheLowerChildren() {
+            var tree = Make(boxes: new float[,] { { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f }, { 0.5f, 0f, 0.5f, 1f, 0.25f, 1f } });
             Assert.That(tree.Nodes, Is.EqualTo(41));
         }
 
@@ -249,22 +243,6 @@ namespace Modio.Tests.Core {
                 tree.IsLeaf(leaf: leaf);
                 tree.Size(leaf: leaf);
                 tree.LowAcross(leaf: leaf);
-            }
-            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
-        }
-
-        [Test]
-        public void Learn_OfABox_MakesNoGarbage() {
-            var tree = Make(boxes: new float[0, 6], across: 2);
-            var first = new float[] { 0.5f, 0f, 0.5f, 1f, 0.5f, 1f };
-            var second = new float[] { 1.5f, 0f, 0.5f, 1f, 0.25f, 1f };
-            tree.Learn(box: first);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            tree.Learn(box: second);
-            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
-            before = GC.GetAllocatedBytesForCurrentThread();
-            for (int n = 0; n < 1000; n++) {
-                tree.Learn(box: second);
             }
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
         }
