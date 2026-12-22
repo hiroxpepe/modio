@@ -33,6 +33,7 @@ One thing at a time; the spec first, then the GO of the master, then the code.
 | 4 | The aim | 3 climbs or more in each of 3 runs of `Level_1`, no fall, 50 s or less |
 | 5 | The levels | `Level_2` and `Level_3` are not run with the climb |
 | 6 | The log tools | Make the reading of the stretches of `G12`, the seconds of each code and `bdown` C# in `Tools~/Measure`, with tests; take the seconds of a line from its `dt` |
+| 7 | **Only after rows 1 to 6 are done**: the part that takes a deed and carries it out (`TASK-039` `DeedRunner`, `TASK-015`) | On the word of the master (2026-12-22): the way of the NPC comes first. Today no code hears `DeedRequested` or `NeedRequested` of `germio`, so a want of an NPC does nothing in a game. The first aim then: in `stemic`, one NPC with the body of Pete wants a new place, goes there by itself, and is content when it gets there. The spec comes first |
 
 ## What is settled
 
