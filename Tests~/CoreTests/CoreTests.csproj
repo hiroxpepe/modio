@@ -215,13 +215,9 @@
     <Compile Include="GuideTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
     <Compile Include="FeetLookTests.cs" />
-    <Compile Include="DeskWorld.cs" />
-    <Compile Include="CrossingDeskTests.cs" />
     <Compile Include="TouchTests.cs" />
     <Compile Include="PiecesTests.cs" />
     <Compile Include="PieceCrossingTests.cs" />
-    <Compile Include="PieceDesk.cs" />
-    <Compile Include="PieceDeskTests.cs" />
     <Compile Include="PressOrderTests.cs" />
     <Compile Include="StartPressTests.cs" />
     <Compile Include="SeenBoxTests.cs" />

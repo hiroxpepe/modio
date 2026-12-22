@@ -37,6 +37,13 @@ namespace Modio.Tests.Core {
         // The path, the climb, the stop, the side, the looking
 
         [Test]
+        public void Step_HomeMet_IsDone() {
+            var crossing = new PieceCrossing();
+            CrossingStep met = crossing.Step(x: 0f, z: 1f, y: 0f, heading: 0f, ahead_speed: 0f, body_radius: 0.15f, touch: new TouchState(), map: new PieceMap(), home_x: 0f, home_y: 0f, home_z: 1f, home_met: true, home_seen: true, time: 0f, fall_away: -9.5f);
+            Assert.That(met.Done, Is.True);
+        }
+
+        [Test]
         public void Step_TakesTwoWalksOverAJumpOfTheSameWeight() {
             var map = new PieceMap();
             map.Keep(piece: piece(id: 1, low_x: -1f, high_x: 1f, low_z: 0f, high_z: 2f, low_y: -0.5f, high_y: 0f));

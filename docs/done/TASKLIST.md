@@ -1232,34 +1232,7 @@ The way wanted is the way to `Home` (from `x`, `z` to `home_x`, `home_z`) plus t
 
 ### TASK-043
 
-Put in on 2026-12-12, by the master's word ("go on, TDD"). The desk check of `docs/modio_spec.md`, §5.7: the NPC of `TASK-042` gets to `Home` in `Level_1`, `Level_2` and `Level_3` of `stemic`, with no Unity. It is a PoC: what it shows is only as good as the numbers of a jump (§5.7).
-
-**What is made, in `Tests~/CoreTests/` only (no part of `Scripts/`):**
-
-| No. | Part | What it is |
-| --- | --- | --- |
-| 1 | `DeskLevels.cs` | the 22 boxes of each level (place of the base, size), the start and `Home`, and the height that takes a body away (`-5`, `-9.5`, `-5`), read from the scene files of `stemic` on 2026-12-12 and put on steps of `0.25` |
-| 2 | `DeskWorld.cs` | the ground under a place (the highest top of a box under it, of a box whose base is under the head, `0.8` over the feet), the ground ahead (the rule of `germio`'s `GroundProbe.Look`, written again here, as `Scripts/Core` names nothing of `germio`), and a body |
-| 3 | The body | a point, at `1/120` a frame: turns `120` degrees a second; on the ground, `Run` goes `3.25` a second the way it faces, `Idle` and `Stop` stand; `Jump` sets the speed up to `JUMP_SPEED`; in the air it falls by `FALL` and keeps its speed ahead; it goes up a step of no more than `WALK_UP` of itself; a box over that stops it; it meets `Home` when it is within `0.4` of it across and `1` of it in height |
-| 4 | The run | one `CrossingDeed`; the ground ahead and the step each `4` frames; for no more than `60` seconds of game time |
-
-**How to check it — write these Red first, in `Tests~/CoreTests/CrossingDeskTests.cs`:**
-
-1. `Level_1`: `Home` is met, and the body is never taken away
-2. `Level_2`: the same
-3. `Level_3`: the same
-
-A test that does not pass is not made to pass by a change of the numbers of a jump; it is put down as found, with where the body stopped.
-
-**Run on 2026-12-12, in part.** Three things of the desk were put right while running it, each one from the code of `Human`, not to make a test pass: the push of a run goes on in the air while the whole speed is under the top speed (`Human.cs`, `ReadyForAnyGround`); the ground ahead is seen as a line cast down from 2 over the feet would find it, so a high ground with room under it is seen; and a step comes each 4 frames.
-
-| No. | Level | Found |
-| --- | --- | --- |
-| 1 | `Level_1` | `Home` met at frame 1048 (8.7 seconds), with 2 jumps. The test runs each time |
-| 2 | `Level_2` | The body jumps down onto the small ground of 2.5 near z 18.75, goes past it, and falls away. The test is run by hand |
-| 3 | `Level_3` | The body gets up to a height of 2.5, then jumps for a box of 1 near z 19, goes past it, and falls away. The test is run by hand |
-
-Both come from one thing: a jump is always the longest one. In the air, `Human` takes no stop (`Ready` needs the ground), so the length of a jump is set before it starts: by the speed on the ground (a walk or a run) and by cutting the jump short (`abort_jump`). For that, the NPC needs to see how long the next ground is, past the gap. This is the next design, in `docs/modio_spec.md`, §5.7.
+A check of the NPC of `TASK-042` on the three levels, with a copy of the body of our own. The copy and its tests are taken out (2026-12-22, `docs/modio_spec.md` 11.6).
 
 ### TASK-044
 
@@ -1415,35 +1388,13 @@ Put in on 2026-12-12, by the master's word ("OK! GO! TDD!"). In the real `stemic
 | 5 | `Crossing.CLIMB_MOST` | `1`: the highest step climbed. `1` was measured. A higher rise may be the top of a box with room under it, which a body goes under, not up: the desk `Level_3` has one, `1.5` over the ground, and a body ran under it and fell |
 | 6 | `CrossingDeed.Step`, at a step to climb | when the deed is going back: `Back` while the rise is under `CLIMB_BACK` away, then `Run` and the going back ends. When it is not going back: `Run` when the rise is `CLIMB_BACK` or more away, or the ahead speed is `1` or more (coming at the step already); any other time, `Back`, and the going back starts. After the going back ends, the deed keeps `Run` until the climb starts or the step is gone, so the slow start of a real run does not turn it back. This comes after the turn to the way (`FACE_NEAR`) and before `Pick` |
 
-**What is made, in `Tests~/CoreTests/PieceDesk.cs`:**
-
-| No. | Part | Value or rule |
-| --- | --- | --- |
-| 1 | `BACK_SPEED` | `1`: the top speed going back (`Human`, `_BACKWARD_SPEED_LIMIT`) |
-| 2 | `CLIMB_SPEED` | `1.5`: the speed of a climb (`ClimbUp` of `stemic`) |
-| 3 | `Back` on the ground | the body goes back at `BACK_SPEED`, facing the same way |
-| 4 | The start of a climb | on the ground, the motion of the ground is `Run`, a wall stops the body this frame, and no wall stopped it the frame before (the odd way of the `RayBox`: only the frame it goes in) |
-| 5 | A climb | while the motion is `Run` or `Keep`, the body goes up `CLIMB_SPEED` a second and does not go across; when the feet are over the top of the wall, the climb ends and the body goes on across. Any other motion ends the climb, and the body falls |
-| 6 | `Climbs` | how many climbs started |
-
 **How to check it — write these Red first:**
 
 1. In `Tests~/CoreTests/CrossingTests.cs`: `MotionName(Back, "run")` gives `backward`
 2. In the same file, one `CrossingDeed`, on the ground, facing `Home` (heading `0`, `Home` at z `10`), each `Ahead` with no edge and a rise `1` high: (a) the rise `0.1` away, speed `0`: `Back`; (b) then `0.6` away, speed `1`: `Back`; (c) then `1.15` away: `Run`; (d) then `0.5` away, speed `3`: `Run`
-3. In `Tests~/CoreTests/CrossingDeskTests.cs`: `Level_2` meets `Home` with at least `1` climb; `Level_1` and `Level_3` still meet `Home`
-4. Then, on the PC: `Level_2` in the real `stemic`, as in `TASK-047`, gives `HomeReturned fired`
+3. Then, on the PC: `Level_2` in the real `stemic`, as in `TASK-047`, gives `HomeReturned fired`
 
-**Made on 2026-12-12.** The 3 tests failed first (227 run, 224 passed), then all 227 of `CoreTests` passed, and the 106 of `ConventionTests` passed. `Crossing.cs` builds with C# 9, the language of Unity. Rows 5 and 6 (`CLIMB_MOST`, and the run kept after going back) were not in the first write-up; they came out of the desk runs and are put in the table above. The desk runs:
-
-| No. | Level | Before | Now |
-| --- | --- | --- | --- |
-| 1 | `Level_1` | `Home` at frame 1052, 2 jumps, 0 climbs | the same |
-| 2 | `Level_2` | `Home` at frame 2236, 5 jumps, 11 stops | `Home` at frame 2140, 4 jumps, 10 stops, 1 climb |
-| 3 | `Level_3` | `Home` at frame 3020, 6 jumps, 17 stops | `Home` at frame 6248, 4 jumps, 43 stops, 2 climbs |
-
-`Level_3` is slower: the climb at the start takes the body on another line, and near z `8.7` it goes between the same two places three times before it gets a way (the kept places that shut a way do not stop this). Its time is near the 7200 frames of the test. This is not yet looked into.
-
-**Changed on 2026-12-12, after the runs in the real `Level_2`:** the going back by `CLIMB_BACK` is replaced by the steps of the `RayBox` (`docs/modio_spec.md` §5.7.1, `TASK-053`).
+**Made on 2026-12-12.** The 3 tests failed first (227 run, 224 passed), then all 227 of `CoreTests` passed, and the 106 of `ConventionTests` passed. `Crossing.cs` builds with C# 9, the language of Unity.
 
 ### TASK-049
 
@@ -1588,28 +1539,6 @@ The piece under `Home` is the kept piece of kind `Ground` or `Block` whose bound
 ### TASK-054
 
 **Dropped 2026-12-12.** The master put aside the design of crossing by pieces, for the map of cells of 1 m (`TASK-056` to `TASK-064`). The NPC now clears all three levels by the cells. This task was not done as it is written, so it is dropped and not closed. What was built stays in the code; for example `ContactEdge` is still used by `CellWalkEdge`.
-
-Put in on 2026-12-12 (§5.7.1, the desk). The desk body is made as the real one, so that the stops of the real runs are seen on the desk first.
-
-**What is made, in `Tests~/CoreTests/DeskWorld.cs`:**
-
-| No. | Part | Value or rule |
-| --- | --- | --- |
-| 1 | The body | a round body of radius `0.15` (the collider of `Pete.prefab`): a piece stops the body when the circle meets its side and its top is over the feet plus `Pieces.RAY_BASE`, so a walk does not go up a step, as measured |
-| 2 | Standing | the body stands on the highest piece under its middle; it is against each piece whose side the circle meets |
-| 3 | Touch | each frame, the desk gives a `TouchState` the same calls as `ContactEdge` would: `Touch` with `Under` or the side, and `Leave`. A side is felt up to `0.17` from the middle (the radius, and a little more than the way gone in one frame) |
-| 4 | The `RayBox` | a box from `0.1625` to `0.2875` in front of the middle, from `0.0425` to `0.4675` over the feet, `0.125` wide; `RayIn` when it first meets a piece, `RayOut` when it no longer does |
-| 5 | The climb | starts only at a `RayIn` while `y` is held (the motion is `Run`, or `Keep` or `Jump` after a `Run` on the ground), on the ground or in the air; goes up `1.5` a second while the motion is `Run` or `Keep`; ends when the feet are at the top of the piece |
-| 7 | The speed on the ground | it goes up by `30` a second to the speed of the motion, and is put to `0` when up is let go (the `Stop` of `germio`) |
-| 8 | The crystal | each 12 frames, `PieceEye.InSight` from the eye to `Home`, `0.5` over the ground under it |
-| 6 | The eye | each 12 frames, the pieces with a point in the `Sight` of `germio` (reach `30`, half yaw `90`, half pitch `45`, the eye at `0.8` over the feet), with no piece between the eye and that point, are given to the `PieceMap`. The point is the nearest point of the piece; when that is out of sight, the point of the piece nearest a place `2`, `4`, `8` or `16` ahead, and half as much down (`PieceEye`, so the real eye does the same) |
-
-**How to check it — write these Red first, in `Tests~/CoreTests/PieceDeskTests.cs` (the same 3 levels, the same 7200 frames as `CrossingDeskTests`):**
-
-1. `Level_1`, `Level_2` and `Level_3`: the NPC of `PieceCrossing` meets `Home`
-2. `Level_2`, the body put on the floor at x `-0.25`, z `24.05`, facing north, against the block of `1`: it climbs the block, and meets `Home`
-3. `Level_2`, the body put at x `-1.96`, z `20.82`, on the top of `-1.25` (where the real run stood still): it meets `Home`
-4. In no run does the body stand still (the same place, to `0.01`) for more than `3` seconds
 
 ### TASK-055
 
