@@ -31,7 +31,7 @@ Each spec from 13.22 to 13.25 put its code into the same four files. `Ways` has 
    + `Tree` into `Tree` and `Floors` (`Floor`, `isOnTops`, the table of answers).
    + `Walk` into `Walk` and `JumpWalk` (the method `jump`).
    + `Guide`: the parts of the log (`Fill`) go to `Note`.
-4. Do the cut of `Ways` before the points `jump_air_speed` and `jump_flight_two_places`, which put more code into it.
+4. Do the cut of `Ways` before more code is put into it.
 
 ## Near tasks
 

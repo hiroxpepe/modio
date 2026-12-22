@@ -17,8 +17,7 @@ The way of the NPC is made by the leaf tree (`Scripts/Core/World`, `Route`, `Min
 | 6 | `SeenCells.cs` | 173 | No |
 | 7 | `FeetLook.cs`, `Edge.cs`, `ICellGoal.cs`, `ICellScore.cs`, `SeenBox.cs` | 188 | No. Only the old classes and their tests use them |
 
-+ That is 2941 lines of 11 files. 32 of the 115 test files use the old classes.
-+ 3 cases of `CellGuideHomeTests` are set off with `Ignore` till `TASK-114`.
++ That is 2941 lines of 11 files. 34 of the 131 test files use the old classes.
 + The open tasks `TASK-103` and `TASK-104` still give steps that change `CellMap` and `CellWay`.
 
 ## Why it is a problem
@@ -31,7 +30,7 @@ The way of the NPC is made by the leaf tree (`Scripts/Core/World`, `Route`, `Min
 `TASK-114` is written in detail and done, in 4 pushes, the tests green after each:
 
 1. Write in `TASK-113` the table of 13.10 from the run of 2026-12-17 (see `records_2_audit_todo.md`), so that the judge of D7 is on paper.
-2. Take out the 32 test files of the old classes. Before that, name for each what the new tests hold in its place, in one table in `TASK-114`; a thing held by no new test gets a new test first.
+2. Take out the test files of the old classes. Before that, name for each what the new tests hold in its place, in one table in `TASK-114`; a thing held by no new test gets a new test first.
 3. Take out the 11 files of the table. Put right the note in `PanelAudit.cs` line 41.
 4. Take the old names out of `docs/modio_spec.md` (chapters 11 and 12 get one line at the top: "ended on the day, see chapter 13"), and close `TASK-103` and `TASK-104` with the mark `[xx]` or write them again for `Ways`.
 

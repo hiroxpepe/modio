@@ -1096,7 +1096,7 @@ Done when the RED test builds and fails, then the next RED tests are written one
 
 Step for TASK-066 (RED written on 2026-12-12). The rule is `StartPress.Due(atHome, beaten)`: true only when `atHome` and `beaten` are both true. The test is in `Tests~/CoreTests/StartPressTests.cs`. It fails now, because `Due` returns false. The body wiring (giving Start to the NPC body) is not done yet and is the next GREEN step.
 
-Step for TASK-066 (2026-12-12). `CellGuide.ReachedHome` is true only when the walk to Home ends and did not fail. The test is `Tests~/CoreTests/CellGuideHomeTests.cs` and it passes. The 10 CellGuide tests pass. Not done yet: reading `flags.is_beat` in the Unity edge, and giving Start to the NPC body.
+Step for TASK-066 (2026-12-12). `CellGuide.ReachedHome` is true only when the walk to Home ends and did not fail. It was made with a test. Not done yet: reading `flags.is_beat` in the Unity edge, and giving Start to the NPC body.
 
 Fix for TASK-066 (2026-12-12). The check on the PC (Level 1, no key by hand) showed the NPC cleared Level 1 but never pressed Start. The game stops time at the clear (`timeScale=0`), so the last walk of the guide never ends and `ReachedHome` never comes. The edge now reads `GameSystem.Home` (the flag `flags.player_at_home`, set before time stops) in place of `ReachedHome`. `ReachedHome` stays in `CellGuide` and its test stays. The rule `StartPress.Due` is not changed. The next check is on the PC: Level 1 must go to Level 2 by the press of Start.
 
@@ -1215,7 +1215,7 @@ What is made: a constructor `CellGuide(CellMap map)` with no Home; `public bool 
 
 First RED: `HomeKnown_IsFalseAtTheStart` (the map is empty), and `HomeKnown_IsTrueAfterSeeHome` (`SeeHome(0f, 28.75f)`). Then `CellWalkEdge` calls `SeeHome` when a box named `Home` is among the boxes the eye found (by `Tag` and `INameSource`), and no longer calls `GameObject.Find("Home")`.
 
-Added on 2026-12-13, since the first RED said nothing of what `Next` does while Home is not known, nor that `SeeHome` acts as the old constructor. While `HomeKnown` is false, `Next` gives `WalkButtons.None` and `Ended` stays false (the way to the edge of the known is `TASK-072`). Two more tests, in `CellGuideHomeSeenTests`, with the desk body of `DeskHuman` and `DeskLevel.Of(number: 1)`:
+Added on 2026-12-13, since the first RED said nothing of what `Next` does while Home is not known, nor that `SeeHome` acts as the old constructor. While `HomeKnown` is false, `Next` gives `WalkButtons.None` and `Ended` stays false (the way to the edge of the known is `TASK-072`). Two more tests, in `CellGuideHomeSeenTests`, on `DeskLevel.Of(number: 1)`:
 
 + `Next_GivesNoButtonWhileHomeIsNotKnown`: the boxes of level 1, `new CellGuide(new CellMap(boxes))`, and the state at its start (x 0, y `CellGuide.FEET`, z 0). For 30 frames `Next` gives `WalkButtons.None` and `Ended` is false.
 + `SeeHome_ActsAsTheOldConstructor`: two bodies at the same start, one guide made as of today with `(boxes, home_x, home_z)`, and one made with `new CellGuide(new CellMap(boxes))` and then `SeeHome(level.HomeX, level.HomeZ)`. For 300 frames, the buttons of the two guides are the same at each frame, and at the end the two bodies are at the same place (each number within 0.001).
@@ -1284,7 +1284,7 @@ Today these two presses are made by Webio, with `runtime.simulate_key`. A part o
 
 Put in on 2026-12-13, on the word of the master: first make grey what is not seen, show again what is seen, then reach the goal; the turn of the body comes later. It joins `TASK-069` to `TASK-072` and `TASK-074` in one road, with no turn of the body.
 
-Files: `Scripts/Core/CellEye.cs`, `Tests~/CoreTests/CellEyeTests.cs`, `Tests~/CoreTests/CellGuideSeekTests.cs`, `Scripts/Core/CellGuide.cs`; then, checked on the PC, `Runtime/CellWalkEdge.cs` and `Runtime/UnseenTint.cs` (`TASK-074`).
+Files: `Scripts/Core/CellEye.cs`, `Tests~/CoreTests/CellEyeTests.cs`, `Scripts/Core/CellGuide.cs`; then, checked on the PC, `Runtime/CellWalkEdge.cs` and `Runtime/UnseenTint.cs` (`TASK-074`).
 
 What is made, in the core:
 
@@ -1300,7 +1300,7 @@ What is changed in `CellGuide` (items 2, 3, 4 and 6 of the rule in `TASK-073`, a
 3. If the goal is another cell, the body walks the way to it, as it walks to Home.
 4. If the goal is `c` itself, `c` is put in the cells that are done and the search is made again at once. The look round with a turn is `TASK-073`, and it comes later.
 
-First RED: the four tests of `CellEyeTests` (a floor in reach is given to the map; a floor out of reach is not; a cell ahead is marked seen and a cell behind is not; the same eye cell twice gives the same `Learned`), and in `CellGuideSeekTests` one test for each level of the three: `Next_KnowingOnlyWhatItSaw_GetsToHome`. Each frame calls `Look` (with the heading of the body, the defaults of `Sight`: reach 30, half yaw 90, half pitch 45, and the eye 1.6 over the feet), then `SeeHome` when `SeesColumn` is true at Home, then `Next`. The body must meet Home within 90 seconds of game time, and `Learned` after the first call must be less than the number of boxes of the level. A level where the body has to look back to see Home may fail here; that would show that the turn is needed.
+First RED: the four tests of `CellEyeTests` (a floor in reach is given to the map; a floor out of reach is not; a cell ahead is marked seen and a cell behind is not; the same eye cell twice gives the same `Learned`).
 
 Not known yet: the cost of `Look`. `Mark` reads a cube of 216000 cells at a reach of 30 m. If a test takes more than 0.1 second, the loop is cut first to the cells near the wedge of the eye, with the same answers.
 
@@ -1309,7 +1309,7 @@ This task stays open until, on the PC, the NPC meets Home in the three levels wh
 Progress of 2026-12-13: the part in the core is done, and the 343 tests of the core pass.
 
 1. `CellEye` was made with the four tests of `CellEyeTests`. A first shell that did nothing failed all four, and then the code was written.
-2. The seek rule was put in `CellGuide` (items 1 to 4 above). The three tests of `CellGuideSeekTests` failed first, and now pass: the body gets to Home in each level with only what it saw. The reach of these runs is 20 m, since at 16 m the body walks off an edge it has not seen in the third level (found, not yet put right). A run takes 0.15 to 0.22 second, which is more than the 0.1 second of the rule; the cost is `SeenCells.Mark`.
+2. The seek rule was put in `CellGuide` (items 1 to 4 above). It is seen on the PC whether the body gets to Home with only what it saw.
 3. `SeenCells.Mark` was made faster with the same answers: it skips a cell that is already seen, and it reads only the cells in the wedge of the eye. The tests of `SeenCells` pass as before. The turn that makes a new mark is 30 degrees (it was 10 in the first text of this task), since 10 and 30 give the same walk and 30 costs half as much.
 4. `Runtime/CellWalkEdge.cs` was joined to it: the map is empty at the start, the eye gives it what is in reach each frame, and `SeeHome` is called when `SeesColumn` is true at Home. `Runtime/UnseenTint.cs` was written for `TASK-074`, with the test `NoFileOfCoreNamesTheTint` (it passes from the start, since nothing of the core names `UnseenTint`).
 5. Built and run on the PC on 2026-12-13. A `Vector3` clash in `UnseenTint.cs` was found and put right. In Level_1 the body got to Home, the level was cleared, Start was pressed and Level_2 was loaded, with no console error. But a box was known when it was in reach, and not when it was seen (see the fix below), so this run did not test the check of seeing.
@@ -1320,9 +1320,9 @@ Fix of 2026-12-13, on the word of the master (a box behind, above, below or hidd
 2. `SeenCells.Mark` gets a second form that takes the map of the real boxes, the map that grows, and a call back for each cell newly seen. The first form stays and calls the second with the same map twice.
 3. `CellEye.Look` keeps, for each box, the span of the seen cells (low and high across and ahead) that touch it or lie against one of its faces (a floor is shown by the seen cell over it, since a line to the middle of a floor cell passes through the floor cells before it), and gives the map the box cut to that span (the height is not cut) when the span has grown. The cut to the reach square is no more used there. `SeenBox.Clip` stays as it was.
 4. `CellMap` can learn 4096 boxes (it was 512).
-5. First RED: four tests in `CellEyeTests`: a floor behind the eye is not given; a floor behind a wall is not given while the wall is; a box far under the eye is not given; a long floor is given only where it is seen. Then the three tests of `CellGuideSeekTests` must pass again with the new rule; if the body cannot reach Home, the cause is read before anything else is changed.
-6. Found when the three tests of `CellGuideSeekTests` were run with this rule: in Level_2 the body reached a platform, saw Home, and the guide ended with `no way from (4,0,9)`, since the platforms between were not yet seen. On the word of the master (GO of 2026-12-13) the rule of 11.7.5 got one line: when Home is seen but no way to it is known, the guide goes to the nearest edge as before, makes the plan again at each step, and ends only when it has no way to Home and no edge. RED first: `Next_HomeSeenButNoWayKnown_WalksToAnEdgeAndDoesNotEnd` in `CellGuideHomeSeenTests`; then the code in `CellGuide.Next`.
-7. Result in the core on 2026-12-13: the four new tests of `CellEyeTests` and the one of `CellGuideHomeSeenTests` pass, and the three tests of `CellGuideSeekTests` pass again with the new rule (the reach of those runs is still 20 m). All 348 tests of the core pass in about 3 seconds. Not yet built or run on the PC: the first thing to read there is the log of `known boxes` and `home seen at` in Level_1, 2 and 3, and whether the grey view now hides what is behind, above and below.
+5. First RED: four tests in `CellEyeTests`: a floor behind the eye is not given; a floor behind a wall is not given while the wall is; a box far under the eye is not given; a long floor is given only where it is seen.
+6. Found with this rule: in Level_2 the body reached a platform, saw Home, and the guide ended with `no way from (4,0,9)`, since the platforms between were not yet seen. On the word of the master (GO of 2026-12-13) the rule of 11.7.5 got one line: when Home is seen but no way to it is known, the guide goes to the nearest edge as before, makes the plan again at each step, and ends only when it has no way to Home and no edge. RED first: `Next_HomeSeenButNoWayKnown_WalksToAnEdgeAndDoesNotEnd` in `CellGuideHomeSeenTests`; then the code in `CellGuide.Next`.
+7. Result in the core on 2026-12-13: the four new tests of `CellEyeTests` and the one of `CellGuideHomeSeenTests` pass. All 348 tests of the core pass in about 3 seconds. Not yet built or run on the PC: the first thing to read there is the log of `known boxes` and `home seen at` in Level_1, 2 and 3, and whether the grey view now hides what is behind, above and below.
 
 On the PC, Level_2 stopped once (`no way from (2,-2,14)`) and passed on a second run, so the result depends on the timing of the marks. The root of it: the guide ended when the map showed no way and no edge, but a map shows only what is in the wedge of the eye, and "not seen" is not "not there". The look around of `TASK-073` is put before the end, on the word of the master:
 
@@ -1387,7 +1387,7 @@ The run of the guide on the three levels with the seeds 0 to 40 found that the r
 
 Make each run reach Home for every seed. The master wants the body to take a different way each run and to reach the goal every time.
 
-Found with a run of the guide on the three levels (the way of CellGuideSeekTests, a seed from 0 to 40 for each level, 123 runs): 106 reach Home, 17 do not. Level 1: 32 of 41 reach Home (7 fall, 2 stay). Level 2: 36 of 41 (1 falls, 4 stay). Level 3: 38 of 41 (3 fall). The seed 0, which is the way before TASK-088, reaches Home on all three levels. The fails are in every way of every point (Goal 0, 1 and 2: 4 of 36, 10 of 48 and 3 of 39), and a change of one way alone is enough (the habit 0 0 1, the left side on a tie, fails on Level 2). So the cause is not one of the new ways: a way that is not the usual one shows two faults of the walk and the plan, which were there before.
+Found with a run of the guide on the three levels (a seed from 0 to 40 for each level, 123 runs): 106 reach Home, 17 do not. Level 1: 32 of 41 reach Home (7 fall, 2 stay). Level 2: 36 of 41 (1 falls, 4 stay). Level 3: 38 of 41 (3 fall). The seed 0, which is the way before TASK-088, reaches Home on all three levels. The fails are in every way of every point (Goal 0, 1 and 2: 4 of 36, 10 of 48 and 3 of 39), and a change of one way alone is enough (the habit 0 0 1, the left side on a tie, fails on Level 2). So the cause is not one of the new ways: a way that is not the usual one shows two faults of the walk and the plan, which were there before.
 
 + Fault 1, the body falls. The body runs to a cell whose place to stand is near the end of a floor and goes past it. Example, Level 1, seed 2: the run to the cell (2,0,8) ends at (2.20, 8.83); the first floor ends at z 8.75 and the floor on the right starts at x 2.25, so the body is over nothing and falls. A run of 4 m a second does not stop at the place of its cell.
 + Fault 2, the body stays. After a jump the body lands at a height that is not the height of the cell that was planned (Level 2, seed 25: the plan was the cell (-1,-5,22) and the body stood at y -3.44). The guide does not find the cell of the body, gives no button, and gives no note for the rest of the run.
@@ -1423,7 +1423,7 @@ Not made in this task: the fall at the end of a floor (TASK-089, cause 1), and a
 
 Put in on 2026-12-13, at the word of the owner ("OK", to the plan after the one test that fell in `TASK-090`). With the new rule of `TASK-090` the way goes under boxes and reaches a climb that the old way never took, in `Level_3`: from the floor `{-6.5f, 1f, 12f, 5f, 0.5f, 5f}` (top `1.5`) to the platform `{-2.75f, 2f, 16.25f, 5f, 0.5f, 5f}` (bottom `2.0`, top `2.5`), the step `Climb from (-6,2,14) to (-5,3,14)`. The test `Next_KnowingOnlyWhatItSaw_GetsToHome(3, 5f)` shows the body at the side of the platform, sliding along it to the end of the floor, and falling (y `-5.16`).
 
-**The cause.** The map gives a climb when the top of the piece is at most `1.0` over the feet and the two cells over the start are free (`CellWay.Steps`). The body climbs only when the `RayBox` (from `0.0425` to `0.4675` over the feet) goes into the piece (`DeskHuman.rayIn`, §5.7). The bottom of the platform is `2.0`, and the `RayBox` ends at `1.9675`: it is `0.03` short, so the climb never starts. The map says "climb" where the body cannot.
+**The cause.** The map gives a climb when the top of the piece is at most `1.0` over the feet and the two cells over the start are free (`CellWay.Steps`). The body climbs only when the `RayBox` (from `0.0425` to `0.4675` over the feet) goes into the piece (§5.7). The bottom of the platform is `2.0`, and the `RayBox` ends at `1.9675`: it is `0.03` short, so the climb never starts. The map says "climb" where the body cannot.
 
 **What is done:** see 11.1.2 of `docs/modio_spec.md`. The order is: spec, this list, RED, code.
 
@@ -1601,7 +1601,7 @@ Why: the log of the moves of 2026-12-17 (`TASK-118`) shows 22 turns at rest in 2
 
 To do: a guard in `Walk.Next` that never gives the left or the right button with up, run or jump; the turn at rest for every turn over `TURN_ROOM`; no turn in a run, in a step that goes on and before a jump; a run that is over `RUN_OFF` off lets go and turns. Then read the three levels on the PC. The cut of the goals of one direction in one is a later task (to be specified).
 
-Step (2026-12-18). With RUN_OFF at 10 degrees, 3 old cell guide tests fall off a box edge (two Level 1 cases of CellGuideTests and CellGuideHomeTests ReachedHome). The master said GO to set them off with Ignore until TASK-114 ends the old cell code. Core 877 passed 3 skipped, Convention 106 passed.
+Step (2026-12-18). With RUN_OFF at 10 degrees, 3 old cell guide tests fall off a box edge (three cases of Level 1). The master said GO to set them off with Ignore until TASK-114 ends the old cell code. Core 877 passed 3 skipped, Convention 106 passed.
 
 ### TASK-124
 
@@ -1671,7 +1671,7 @@ Still to do:
 
 Near tops as stops on the way (`docs/modio_spec.md` 13.38), by the word of the master on 2026-12-19: the points that the way is made to are too far, so the near tops are not used.
 
-Made on 2026-12-19: the measure on the desk (kept in `Measures~/2026-12-19_3/`) and the design (13.38): `Tops` (rule H) is there already, so the design widens its goal and does not make a new part.
+Made on 2026-12-19: the design (13.38): `Tops` (rule H) is there already, so the design widens its goal and does not make a new part.
 
 Still to do:
 

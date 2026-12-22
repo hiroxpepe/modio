@@ -8,6 +8,8 @@
 
 ## About this document
 
+**No test walks or jumps a body (2026-12-22, 11.6).** Where a part of this document speaks of a run, a walk or a jump on the desk, or of a number got there, it tells of work done with a copy of the body that is gone. Such a number is no proof of what the game does.
+
 This is the **English reference spec** for Modio, the HOW layer.
 It follows the project writing rule
 (`docs/standard/writing_standard.md`), so readers whose first
@@ -2449,13 +2451,12 @@ of the run (`TASK-061`).
 **The body on the desk is taken out (2026-12-22).** It did not move as the
 real body does, so it and the tests that stood on its moves are gone. How
 the body moves is seen only on the PC, from the move log. The tests give a
-guide its state from places that each test sets. The lines below that speak
-of runs on the desk tell of work done then.
+guide its state from places that each test sets. No copy of the body or of the way Unity moves it
+is to be made again.
 
 The cells of 1 m stay (§11.1). The order of the work is `TASK-060` to
 `TASK-066`: the map with room for small errors; the flight of a jump
-from the hold of `b`; a body on the desk moved by buttons, checked
-against the play of the master; the way and the walk part made again from
+from the hold of `b`; a body on the desk (now gone); the way and the walk part made again from
 the real moves; the map made only from what the eye has seen; and the
 buttons given to the body of the NPC only. Until `TASK-065` and
 `TASK-066` are done, the NPC still reads the whole level and takes the
@@ -3595,7 +3596,7 @@ The wrong thing is the speed, not the jump. The master said that the jump is not
 | 1 | The least speed of a jump | `Ways.LandSpeed(length, rise)` is (the length less `JUMP_RUN`) divided by `JumpFlight.AirTime(FULL_HOLD, rise)`: the speed of the longest flight. The jump is in the search only when `reach` is true, so this speed is one that a flight of that length can be made at |
 | 2 | The room that is needed | `StopWay(LandSpeed)` plus `EDGE_ROOM`, in place of `StopWay(HIGH_SPEED)` plus `EDGE_ROOM` (13.23 row 2). `RiskCost` gets the speed: `RiskCost(room, speed)`. For the jump of row 1 above the needed room is 1.1 m, the room is 1.22 m, and the risk is 0 |
 | 3 | The cap | For a jump the plan gives the walk a cap of the speed at the landing: `sqrt(2 * STOP_SLOW * (room - EDGE_ROOM))`, not over `HIGH_SPEED` and not under `LandSpeed`. With the room of `StopWay(HIGH_SPEED)` plus `EDGE_ROOM` or more it is `HIGH_SPEED`, as before. For the room of 1.22 m it is 3.28 m/s |
-| 4 | The walk | In the air, from 0.05 s after the jump button, when the speed is at the cap or over it, the walk lets go of `Run` and holds `Up`. The wait is for the power of the jump: on the desk (`DeskHuman`, as `Human`) the power of a jump is read from the buttons at the first step of the forces after the press, and a jump with `Run` let go has the power of a walk (4.8 m/s up, not 6). Seen on the desk when the first form let go at once: the jump did not clear a box of 1.25 m and the body fell. The 0.05 s is 2.5 steps of 0.02 s and is not measured on the PC A new code `W26` (speed at the cap). The rule of the hold of the jump stays: `b` is held till the body would come down at the target, by the speed that it has, so a body at a lower speed holds `b` longer |
+| 4 | The walk | In the air, from 0.05 s after the jump button, when the speed is at the cap or over it, the walk lets go of `Run` and holds `Up`. The wait is for the power of the jump: in `Human` the power of a jump is read from the buttons at the first step of the forces after the press, and a jump with `Run` let go has the power of a walk (4.8 m/s up, not 6). The 0.05 s is 2.5 steps of 0.02 s and is not measured on the PC A new code `W26` (speed at the cap). The rule of the hold of the jump stays: `b` is held till the body would come down at the target, by the speed that it has, so a body at a lower speed holds `b` longer |
 | 5 | What is not known | What `Up` alone does to the speed in the air. The desk (`DeskWorld`, `AIR_PUSH`) has the push of `Run` only. A run on the PC is to read it: the speed in the 10 frames after the let go of `Run`. If the speed still rises, the walk lets go of `Up` too (row 4 is then changed, by the numbers) |
 | 6 | The start of a move | The cap is a new argument of the call that starts a move of the walk, with `HIGH_SPEED` for no cap (the old calls keep their meaning). The place that reads the step and the room is the guide; the call is read in step 1 of the work |
 | 7 | The log | The cap goes in the record of a move (a new field `P`, in `docs/npc_log_spec.md` 16; 0 when there is none), so that a landing is read with the speed it was asked for |
@@ -4225,7 +4226,7 @@ This is the word of the master on what he saw. It is not yet checked against the
 
 ### 13.38 Near tops as stops on the way: the design (no code yet)
 
-The master said on 2026-12-19: put the top of a near box into the choice of the way as a stop on the way, design it first, look for what is made already, and keep the data of the measure so that the change can be judged against it. The measure is in `Measures~/2026-12-19_3/` (the numbers are in its `README.md`).
+The master said on 2026-12-19: put the top of a near box into the choice of the way as a stop on the way, design it first, look for what is made already, and keep the data of the measure so that the change can be judged against it. (That measure was made with the body on the desk, and is taken out; 11.6.)
 
 #### 13.38.1 What the measure said
 
@@ -4293,39 +4294,13 @@ Step 2 (the master gave the go on 2026-12-19): the stop is not the nearest every
 
 #### 13.38.6 How the change is judged
 
-The measure of 13.31.5 (4 rows) on the PC with 3 runs for each level, and the measure of `Measures~/2026-12-19_3/` on the desk with the same 12 seeds (the test is `ReachMeasureTests`, and the trial as it was run is in `scratch_reach_test.md`), with these aims for the change (set with the master on 2026-12-19; each value has its ground in 13.38.7):
+The measure of 13.31.5 (4 rows) on the PC with 3 runs for each level. The aims that were set on a measure with the body on the desk are taken out with it (11.6).
 
-| No. | Measure | Now (kept) | Aim | Ground of the aim |
-| --- | --- | --- | --- | --- |
-| 1 | Plans before Home is seen whose way stands over a near box, desk, 12 seeds | `Level_1` 0 percent, `Level_2` 7, `Level_3` 6 | 48, 42, 41 percent | The most that step 1 can give: the plans where the mind wants tops and a near top of 0.5 m or more is there (13.38.7) |
-| 2 | The same after Home is seen | 19, 29, 7 percent | 31, 38, 47 percent | The same most |
-| 3 | Runs whose first stop is a near top of 0.5 m or more, desk, of 12 runs | not measured | 6 of 12 on every level | 6 of 12 runs want tops at the start, and each of them has a near top |
-| 4 | How much the order of the boxes is the same, mean, desk, 12 seeds | 0.58, 0.69, 0.77 | 0.75 or less on every level | The aim of 13.31.5; `Level_1` and `Level_2` have it, `Level_3` needs 0.02 less |
-| 5 | Home and falls, desk, of 12 runs | 12 of 12 and 0 | 12 of 12 and 0 | As now |
-| 6 | Jumps of `Steps` that do not get to the landing, desk | 1, 3, 16 | not more | As now |
-| 7 | Garbage | 0 bytes | 0 bytes | ZeroGC |
+Not decided, for the master: the values of `NEAR_TOP` (6 m), and whether step 2 is to be made.
 
-The aims 1 to 3 are the most that the design gives, so a gap is not a reason to lower an aim: it shows a way that is not found, and that is what is made right. The aim 4 is the one with the least ground: only half of the runs want tops, and whether that is enough for 0.75 on `Level_3` is not known until the measure is made.
+#### 13.38.7 The second measure
 
-Not decided, for the master: the values of `NEAR_TOP` (6 m), and whether step 2 is to be made if step 1 does not move row 3.
-
-#### 13.38.7 The second measure, and the ground of the aims (2026-12-19)
-
-The measure of `Measures~/2026-12-19_3/reach_plans_want.log` (the same 304 plans as `reach_plans.log`, with two more parts at the end of each line: `want`, 1 when the mind wants tops at the start, and `near_up`, how many near boxes have the top 0.5 m or more over the stand).
-
-| No. | Level | Stage | Plans | Way over a near box now | Want and a near top of 0.5 m or more (the most) |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `Level_1` | Before Home is seen | 79 | 0 (0 percent) | 38 (48 percent) |
-| 2 | `Level_1` | After Home is seen | 16 | 3 (19 percent) | 5 (31 percent) |
-| 3 | `Level_2` | Before Home is seen | 74 | 5 (7 percent) | 31 (42 percent) |
-| 4 | `Level_2` | After Home is seen | 24 | 7 (29 percent) | 9 (38 percent) |
-| 5 | `Level_3` | Before Home is seen | 96 | 6 (6 percent) | 39 (41 percent) |
-| 6 | `Level_3` | After Home is seen | 15 | 1 (7 percent) | 7 (47 percent) |
-
-+ The mind wants tops at the start in 6 of the 12 runs on every level. In those 6 runs a near top of 0.5 m or more is there at the first plan, on every level.
-+ Before Home is seen a near top of 0.5 m or more is there in 96 to 100 percent of the plans (mean 2.5 to 2.8 boxes). After Home is seen it is there in 44 percent (`Level_1`), 88 and 93 percent (`Level_2`, `Level_3`).
-+ The PC runs of 13.35 gave the same order of the numbers: the more first boxes that differ in 3 runs, the less the runs are the same (3 different, 0.67; 2 different, 0.78; 1 different, 0.90).
-+ A near box in this measure: within 5 m, not a floor of 8 m or more, the top from 3 m under to 1.5 m over the feet, so the boxes over 1.5 m are not in the numbers.
+Taken out: it was made with a body on the desk (11.6).
 
 #### 13.38.8 Step 2: the stop is taken by the seed
 
@@ -4336,13 +4311,13 @@ The change: collect the near tops, and take one by the seed.
 | No. | Rule | Value |
 | --- | --- | --- |
 | 1 | Collect | A new way in `Search` (the name is made when the test is written) goes on after the first goal, by cost, until the cost is more than `BAND` times the cost of the first goal, and puts the first goal leaf of each top (by top number; the many leaves of one floor count once) in a fixed list of `NEAR_MOST` leaves; the rest are not taken |
-| 2 | `BAND` | A first guess of 2; set by the desk measure with 1.5, 2 and 3: the least value for which aims 1 to 4 of 13.38.6 are met |
+| 2 | `BAND` | A first guess of 2; not judged on the PC |
 | 3 | `NEAR_MOST` | 16, a fixed list made once, so that no garbage is made |
 | 4 | Pick | `Chance.Unit(seed, leaf of the body, number of stops so far)` over the number of leaves in the list; the same weight for a floor and for a block |
 | 5 | Way | The way to the leaf that is picked is made by `Search.Find` as now; `Trip` and `Edges` use it as now |
 | 6 | No seed | The mind has no seed (seed 0): the first leaf of the list, which is the nearest, as step 1 |
 
-The risk that is known: 13.34.2 took a way over boxes by the seed after Home was seen, and the runs were more the same (0.82 to 0.92), because the first half of the run did not change and the prices had no chance. Here the pick is on the tops before and after Home is seen, and it is made on the first stop too; the measure of 13.38.6 says if it holds.
+The risk that is known: 13.34.2 took a way over boxes by the seed after Home was seen, and the runs were more the same (0.82 to 0.92), because the first half of the run did not change and the prices had no chance. Here the pick is on the tops before and after Home is seen, and it is made on the first stop too; the runs on the PC say if it holds.
 
 #### 13.38.9 Decision table for step 2 (the tests to write first)
 
@@ -4397,7 +4372,7 @@ The change (the master's word of 2026-12-19: a way must go on to the top of a cu
 
 #### 13.38.12 What the cut brought: new jumps that do not land (2026-12-20)
 
-With the floors on the small blocks (13.38.10), the walk of every jump of `Steps` on the desk (`Walk_EveryJumpOfSteps_GetsToItsLanding_ButForTheKnownOnes`) has more jumps that do not get to the landing. The master chose on 2026-12-20 to take this and to keep it as its own issue.
+With the floors on the small blocks (13.38.10), the walk of every jump of `Steps`, as it was then measured, has more jumps that do not get to the landing. The master chose on 2026-12-20 to take this and to keep it as its own issue.
 
 | No. | Desk level | Bad jumps before | Bad jumps now | Long ones now |
 | --- | --- | --- | --- | --- |

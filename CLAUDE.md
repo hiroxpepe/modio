@@ -51,6 +51,12 @@
   before you use it.
 + Badges follow `docs/standard/badge_convention.md`.
 
+## No copy of the engine in the tests
+
++ Never write a body of our own that moves in place of Unity in a test, such as a `DeskHuman.cs`. It does not move as the real body does, so what it shows is no proof.
++ A test of a guide or a walk gives the state of the body from places that the test sets.
++ How the body moves is seen only on the PC, from the move log. If a thing can not be checked with no body, say so; do not make a copy of the body to check it.
+
 ## Markdown check
 
 + Before you commit any markdown file, run the check and get no

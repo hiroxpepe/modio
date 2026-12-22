@@ -1789,46 +1789,7 @@ Put in on 2026-12-12 (§11.5), at the GO of the master. The numbers of a jump of
 
 ### TASK-062
 
-Put in on 2026-12-12 (§11.6), at the GO of the master. A body on the desk that takes the same buttons as `Human` and moves by the rules of §11.5, so the NPC is checked on the desk before the PC. It is test equipment: it is in `Tests~/CoreTests/DeskHuman.cs`, not in `Scripts/`.
-
-**How it is checked.** Not by playing a whole level with the buttons of the master: a small error at the start grows, and even the real game does not give the same play twice from the same buttons. It is checked jump by jump: the desk body is put where the body of the master was just before each of the 10 jumps of the trace, with the same speed and the same way, it is given the same buttons at the same times, and at the time the body of the master came to the ground it must be near where that body was.
-
-**What is made, in `Tests~/CoreTests/DeskHuman.cs` (class `DeskHuman`):**
-
-| No. | Part | What it is |
-| --- | --- | --- |
-| 1 | `DeskHuman(float[,] boxes, float x, float y, float z, float heading, float speed_x, float speed_y, float speed_z)` | The boxes are those of a `DeskLevel`. A box no more than 1 across is a block; a wider one is a ground. `y` is the place of the body as `Human` gives it: `0.055` over its feet. The body starts on the ground |
-| 2 | `void Step(WalkButtons held)` | One frame of `1/120` second. Inside it, a step of the forces every `0.02` second |
-| 3 | `float X`, `Y`, `Z`, `Heading`, `bool Grounded`, `bool Climbing`, `float Speed` | Where the body is, and its state. `Speed` is the speed across the ground |
-| 4 | `WalkButtons.Down = 32` (in `Scripts/Core/CellWalk.cs`) | The button to go back, for the odd way of a climb |
-
-**The rules it keeps, each one from the code (§11.5):**
-
-| No. | Rule |
-| --- | --- |
-| 1 | Turn: `120` degrees a second while `Left` or `Right` is held, not while climbing |
-| 2 | Walk (`Up`, no `Run`, on the ground, not climbing): at a step of the forces, `1.8` is added ahead when the whole speed is under `1.5` |
-| 3 | Run (`Up` and `Run`, not climbing; in the air too): `1.8` is added ahead when the whole speed is under `3.25` |
-| 4 | Stop: when `Up` or `Down` is let go on the ground, the speed is made `0` at the next step of the forces |
-| 5 | Jump: when `Jump` is pressed on the ground, the body is off the ground at once, and at the next step of the forces `6.0` is added up (`4.8` with `Up` or `Down` held and no `Run`) |
-| 6 | Cut: when `Jump` is let go off the ground, `0.05` seconds after the next step of the forces the speed up is made `0` if it is over `0` |
-| 7 | Fall: `9.81` down, not while climbing. On the ground the speed across goes down by `5.6` a second a second (measured from the trace: `4.81` to `3.16` in `0.30` seconds) |
-| 8 | Land: the feet come down on the top of a box under the body. On a ground, the body is on the ground, and its speed is made `0` if its height is not the height of 9 frames before (to `0.1`). On a block, the body is on the ground and its speed is made `0` |
-| 9 | Side: the body (`0.15` wide from its middle, `0.8` high) does not go into the side of a box whose top is more than `0.05` over its feet; the speed into the side is made `0` |
-| 10 | Climb: the `RayBox` is `0.125` by `0.425` by `0.125`, its middle `0.225` ahead and `0.255` over the feet. At the frame it goes into a box with `Run` held, the climb starts and the fall stops. While climbing with `Up` held the body goes up `1.5` a second. The climb ends, and the fall starts, when the `RayBox` is in no box, or `Run` is let go |
-
-Not kept: the move by the side of a block (§11.5, No. 10), and the sound and the pictures.
-
-**How to check it — write these Red first, in `Tests~/CoreTests/DeskHumanTests.cs`:**
-
-| No. | Test | Given | Passes when |
-| --- | --- | --- | --- |
-| 1 | `Step_RunFromRest_GoesAsFarAsTheMaster` | `Level_1`, the body at rest at `(0, 0.055, 0)`, `Up` and `Run` for 90 frames (`0.75` seconds) | `Z` is within `0.25` of `3.01` (the trace: from `0.03` to `3.04` in `0.75` seconds) |
-| 2 | `Step_TheJumpsOfTheMaster_ComeDownWhereTheMasterDid` | each of the 10 jumps of the trace (the data is in the test: the level, the start, the buttons by time, the end) | at the time of the end, the body is within `0.5` of the end across the ground, and within `0.25` in height |
-| 3 | `Step_RunIntoABlock_ClimbsIt` | `Level_2`, the body at rest `1.1` south of the block at `(-1..0, 0..1, 2..3)`, facing it, `Up` and `Run` for 360 frames | the feet are on the top of the block or past it at some frame (`Y` is `1.055` within `0.06`), as measured on the PC (§ the odd ways, `germio`) |
-| 4 | `Step_UpLetGo_StopsAtOnce` | `Level_1`, running for 60 frames, then no button for 12 frames | `Speed` is `0` |
-
-**Made on 2026-12-12.** The 4 tests failed first, with the body empty, then passed. For the 10 jumps of the master, the desk body came down from `0.01` to `0.21` from where the body of the master did across the ground, and no more than `0.03` off in height. The run from rest went `2.89` (the master: `3.01`).
+A body on the desk to check the NPC with no PC. It is taken out (2026-12-22, `docs/modio_spec.md` 11.6).
 
 ### TASK-063
 
@@ -1857,7 +1818,7 @@ The search takes the least cost first, with the cost of a straight run to the go
 
 ### TASK-064
 
-Put in on 2026-12-12 (§11.6), at the GO of the master. The walk part (`TASK-058`) made again, and the part that joins the map, the way and the walk (`CellGuide`), so the part in the scene only reads the body and gives the buttons. Both are checked on the desk body (`TASK-062`) before the PC.
+Put in on 2026-12-12 (§11.6), at the GO of the master. The walk part (`TASK-058`) made again, and the part that joins the map, the way and the walk (`CellGuide`), so the part in the scene only reads the body and gives the buttons. Both are checked on the PC.
 
 **What is made:**
 
@@ -1888,9 +1849,6 @@ Put in on 2026-12-12 (§11.6), at the GO of the master. The walk part (`TASK-058
 | 1 | `JumpFlightTests.cs` | `TimeLeft_WithACut_IsTheLagAndTheFall` | `TimeLeft(speed_up: 3f, over: 0f, cut: true)` is `0.05 + sqrt(2 * 0.1377 / 9.81)` within `0.005` (`0.1377` is `3 * 0.05 - 9.81 * 0.05 * 0.05 / 2`) |
 | 2 | `JumpFlightTests.cs` | `TimeLeft_WithNoCut_IsTheWholeFlight` | `TimeLeft(speed_up: 3f, over: 0f, cut: false)` is `2 * 3 / 9.81` within `0.005`; `TimeLeft(speed_up: -1f, over: -0.5f, cut: false)` is `0` |
 | 3 | `CellWalkTests.cs` (made again) | `Next_RunNotFacing_StopsThenTurns`, `Next_RunFacing_RunsAndStopsAtTheTarget`, `Next_RunGoingOn_IsDoneWithNoStop`, `Next_Drop_WalksOffThenLetsGo`, `Next_Jump_LetsGoWhenItWouldComeDownAtTheTarget`, `Next_ClimbStopped_GoesBackThenOnAgain` | each gives the buttons of the table above, for the states the test gives |
-| 4 | `CellGuideTests.cs` | `Next_OnTheDeskBody_GetsToHome` for `Level_1`, `Level_2` and `Level_3`, three cases each: as given; and with every number of the boxes off by `0.000002` or `-0.000002`, the body starting `0.003` off, `0.3` up and turned `1.5` degrees, as in a real scene | a `DeskHuman` at the start, given the buttons of `CellGuide.Next` each frame, comes within `0.4` of `Home` across the ground in under `90` seconds, with its feet not under `fall_away` |
-
-**Made on the desk on 2026-12-12 (the PC is next).** The new tests failed first, with the parts empty. On the desk body the NPC gets to `Home` in all three levels, in all nine cases: `Level_1` in about `14` seconds (a jump of 4 cells over the gap), `Level_2` in about `12` (two jumps of 5 cells down), `Level_3` in about `13` (four jumps up). The first try got there only from a start with no error: with the start a little off, the body went round a corner over a place with no ground and fell. The line of a run is now looked at (`CellMap.Open`), and a run that goes on keeps to its line; the tests of `Open` were written after this was found.
 
 **Found on the PC on 2026-12-12 (`Level_1`), and put right.** The NPC jumped the gap to a cell whose middle is on the edge of the ground past it (the ground starts at `x = -0.5`, the middle of the cell is `-0.5`): it fell off the side, the level started again, and at the second try it got to `Home` (`Home.Returned fired`, 13.8 seconds after the start). The cells and the boxes are not on the same lines, so three rules are made new, each with its tests written first:
 
@@ -2262,7 +2220,7 @@ Files, all in `Scripts/Core` unless it says more:
 
 No new test is made: the tests of the convention are the RED, and they pass when the 46 lines are put right. The tests of the core pass as they did, and nothing changes in what the code does (so there is no change for zero garbage).
 
-Done on 2026-12-13. The tests of the convention pass: 106 of 106 (5 were red, in 46 lines). The tests of the core pass, 468 of 468 in two of three runs; in the first run after a build, one test of zero garbage fell (`Next_WhileLookingForAnEdge_MakesNoGarbage`), and the same thing was seen before with `Next_WhileWalkingTheWay_MakesNoGarbage`: it is not in the lines changed here, and it is not put right in this task. The names that were not let through are `ticks` (now `clock`), `Learned` (now `BoxCount`) and `Clip` (now `Cut`); no word was added to a list of words. `Learned` was also in a message in `CellGuideSeekTests.cs`, and it follows. The `Seek` enum of `CellGuide.cs` has its own section `Enums [noun]` after the constructor. The code does what it did, so the zero garbage tests are not changed.
+Done on 2026-12-13. The tests of the convention pass: 106 of 106 (5 were red, in 46 lines). The tests of the core pass, 468 of 468 in two of three runs; in the first run after a build, one test of zero garbage fell (`Next_WhileLookingForAnEdge_MakesNoGarbage`), and the same thing was seen before with `Next_WhileWalkingTheWay_MakesNoGarbage`: it is not in the lines changed here, and it is not put right in this task. The names that were not let through are `ticks` (now `clock`), `Learned` (now `BoxCount`) and `Clip` (now `Cut`); no word was added to a list of words. `Learned` was also in a message of a test, and it follows. The `Seek` enum of `CellGuide.cs` has its own section `Enums [noun]` after the constructor. The code does what it did, so the zero garbage tests are not changed.
 
 ### TASK-093
 
@@ -2315,11 +2273,11 @@ Files: `Scripts/Core/CellGuide.cs` (a private method `putEnd` that adds the coun
 
 **Tests (all in `GuideEndNoteTests`, `namespace Modio.Tests.Core`, each in 0.1 second):**
 
-+ `Next_WhenItEnds_SaysTheCountsOfAMapWithNoEdge`: the map of `CellGuideLookTests.noEdgeMap` (the floor `{1, -1, 1, 2, 1, 2}`, the cells -3 to 4 across and ahead seen at level 0), Home seen at `0, 28.75`, the body at `0.5, DeskHuman.FEET, 0.5`. At the call that sets `Ended`, the note contains `known 64 edges 0 done 0 blocked 0 home (0,28)`.
++ `Next_WhenItEnds_SaysTheCountsOfAMapWithNoEdge`: the map of `CellGuideLookTests.noEdgeMap` (the floor `{1, -1, 1, 2, 1, 2}`, the cells -3 to 4 across and ahead seen at level 0), Home seen at `0, 28.75`, the body at `0.5, 0.055, 0.5`. At the call that sets `Ended`, the note contains `known 64 edges 0 done 0 blocked 0 home (0,28)`.
 + `Next_WhenItEnds_CountsTheKnownCellsAndTheEdges`: the same floor, with only the cells 0 and 1 across and ahead seen at level 0 (4 cells), Home seen at `0, 28.75`. The guide is run for at most 11 000 frames of 0.02 second until `Ended`. The note at that call contains `known 4 edges 4 done` and matches `done \d+ blocked \d+ home \(0,28\)`.
 + `Next_WhenItEnds_KeepsTheTextBeforeTheCounts`: the note at the end starts with `no way from (`, and the word `known` comes after the place.
 + `Next_WhenItEnds_MakesNoGarbage`: one run of the first test is made first. A second guide on a new map of the same form is then run to the call before the end; the call that ends makes 0 bytes (`GC.GetAllocatedBytesForCurrentThread`).
-+ The tests that are green stay green: `CellGuideLookTests`, `CellGuideHomeTests`, `CellGuideHomeSeenTests`, `ZeroGarbageGuideTests`.
++ The tests that are green stay green: `CellGuideLookTests`, `CellGuideHomeSeenTests`, `ZeroGarbageGuideTests`.
 
 Done on 2026-12-13: the 4 tests of `GuideEndNoteTests` were made first and 3 of them failed (the note had no counts; the test of garbage held at 0 bytes), then `putEnd` made them pass; all 540 tests of the core and the 106 of the conventions pass. The counts are read on the PC in the next run of `Level_2`.
 
@@ -2339,7 +2297,7 @@ Files: `Scripts/Core/CellGuide.cs`, new `Tests~/CoreTests/CellGuideFreshEdgeTest
 + `wayInView` makes its search for an edge with `_fresh_only` true.
 + The turn of `lookRound` gives its reason by a field: `no_edge_in_view`, `own_edge` (`pickEdge` gave `Seek.Here`) or `look_first` (the first turn of Look-3 in `seekEdge`). After the reason come the words `unseen U D edges E fresh F` as in 11.7.13. The counts are made by a private method `putAround(i, k, j)`, once when the turn is begun.
 
-**Tests (all in `CellGuideFreshEdgeTests`, `namespace Modio.Tests.Core`, each in 0.1 second; the floor is `{1, -1, 5, 2, 1, 10}`, that is, the cells 0 and 1 across and 0 to 9 ahead, at level 0; the map is `new CellMap(-32, 32, -16, 16, -16, 80)` with the floor put in by `Learn`; the body is a `DeskHuman` at `0.5, DeskHuman.FEET, 0.5`, heading 0; the guide has no Home):**
+**Tests (all in `CellGuideFreshEdgeTests`, `namespace Modio.Tests.Core`, each in 0.1 second; the floor is `{1, -1, 5, 2, 1, 10}`, that is, the cells 0 and 1 across and 0 to 9 ahead, at level 0; the map is `new CellMap(-32, 32, -16, 16, -16, 80)` with the floor put in by `Learn`; the body is at `0.5, 0.055, 0.5`, heading 0; the guide has no Home):**
 
 + `Next_WithAnEdgeAheadAndTheOwnCellAnEdge_WalksAtOnce`: the cells -1 to 2 across and 0 to 3 ahead at level 0 are seen. The cell under the feet is an edge (the cells behind it are not seen), and so are the cells at 3 ahead. The first call gives a note with the word `way` and with no `turn`.
 + `Next_WithOnlyTheOwnCellAnEdge_LooksRoundWithTheReasonOwnEdge`: a floor `{0.5, -1, 0.5, 1, 1, 1}` (one cell) and only that cell seen. The first call gives a note that matches `turn -?\d+ own_edge unseen 8 11111111 edges 0 fresh 0`.
@@ -2959,7 +2917,7 @@ Spec written 2026-12-19. Made on 2026-12-19 (the GO of the master): `Ways.Steps`
 
 ### TASK-129
 
-The flight of a jump at the two speeds of a run (`docs/modio_spec.md` 13.26), from the points `jump_air_speed`, `jump_flight_two_places` and `spec_rows` of `docs/audit/`. The master said GO on 2026-12-19.
+The flight of a jump at the two speeds of a run (`docs/modio_spec.md` 13.26), from the points of `docs/audit/` on the speed in the air, the two flights and the rows of the spec. The master said GO on 2026-12-19.
 
 Made on 2026-12-19: `Scripts/Core/Route/Push.cs` (`PUSH`, `RUN_LIMIT`, `MOST`, `AirSpeed`); `Ways.flightClear` walks the flight at `LOW_SPEED` and at `Push.MOST`, and `FLIGHT_ROOM` is taken out; the desk body takes the numbers of the push from `Push`; `Tests~/CoreTests/GuideLevelTests.cs` walks every jump of `Steps` on the three desk levels (the group `Long`, run with `dotnet test Tests~/CoreTests/CoreTests.csproj --filter "TestCategory=Long"`, 1 to 3 s a level); 3 new tests in `WaysJumpTests.cs`.
 
@@ -3014,8 +2972,7 @@ The tools of the measures were in `/tmp` (a script of `node` for how much the ru
 
 Done on 2026-12-19:
 
-+ `Tools~/Measure/`: `RunLog`, `BoxOrder`, `SameOrder`, `RunFacts`, `LevelRuns` and `Program` (how much the runs are the same, the seconds and the jumps, from the logs of the PC), and `Reach` (the ends of the ways on the desk). The folder ends in `~`, so Unity does not read it.
++ `Tools~/Measure/`: `RunLog`, `BoxOrder`, `SameOrder`, `RunFacts`, `LevelRuns` and `Program` (how much the runs are the same, the seconds and the jumps, from the logs of the PC). The folder ends in `~`, so Unity does not read it.
 + The tool gives the numbers of `Measures~/2026-12-19_2/` again (0.667, 0.778, 0.905; the seconds over the quickest 1.71, 1.36, 1.63).
-+ `ReachMeasureTests` makes the lines of `Measures~/2026-12-19_3/`; it is `[Explicit]`, so it is not in the run of every time.
 + `ConventionScan.TARGET_DIRS` has `Tools~`, so every rule reads the tools, and a rule of the namespace for `Tools~` was added.
-+ Tests: `MeasureRunTests` and `MeasureReachTests` (30 tests, 0.5 s in all); 5 changes of the code each made a test fail.
++ Tests: `MeasureRunTests`.
