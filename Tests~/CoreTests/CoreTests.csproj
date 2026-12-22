@@ -17,9 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\Scripts\Core\CellMap.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Climb.cs" />
-    <Compile Include="..\..\Scripts\Core\CellWay.cs" />
     <Compile Include="..\..\Scripts\Core\WallFace.cs" />
     <Compile Include="..\..\Scripts\Core\BoxSteps.cs" />
     <Compile Include="..\..\Scripts\Core\PanelCover.cs" />
@@ -52,21 +50,15 @@
     <Compile Include="..\..\Scripts\Core\Mind\TopSet.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Forward.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Note.cs" />
-    <Compile Include="..\..\Scripts\Core\CellSearch.cs" />
-    <Compile Include="..\..\Scripts\Core\ICellGoal.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Walk.cs" />
     <Compile Include="..\..\Scripts\Core\Route\MoveLog.cs" />
     <Compile Include="..\..\Scripts\Core\Route\MoveLogs.cs" />
     <Compile Include="..\..\Scripts\Core\Route\MoveWorld.cs" />
     <Compile Include="..\..\Scripts\Core\Route\MoveRecord.cs" />
+    <Compile Include="..\..\Scripts\Core\CellMove.cs" />
     <Compile Include="..\..\Scripts\Core\JumpFlight.cs" />
     <Compile Include="..\..\Scripts\Core\PressOrder.cs" />
     <Compile Include="..\..\Scripts\Core\StartPress.cs" />
-    <Compile Include="..\..\Scripts\Core\SeenBox.cs" />
-    <Compile Include="..\..\Scripts\Core\SeenCells.cs" />
-    <Compile Include="..\..\Scripts\Core\CellEye.cs" />
-    <Compile Include="..\..\Scripts\Core\FeetLook.cs" />
-    <Compile Include="..\..\Scripts\Core\Edge.cs" />
     <Compile Include="..\..\Scripts\Core\Look.cs" />
     <Compile Include="..\..\Scripts\Core\RouteDoors.cs" />
     <Compile Include="..\..\Scripts\Core\Cost.cs" />
@@ -81,11 +73,9 @@
     <Compile Include="..\..\Scripts\Core\Habit.cs" />
     <Compile Include="..\..\Scripts\Core\GoalWay.cs" />
     <Compile Include="..\..\Scripts\Core\TopWay.cs" />
-    <Compile Include="..\..\Scripts\Core\ICellScore.cs" />
     <Compile Include="..\..\Scripts\Core\StubMind.cs" />
     <Compile Include="..\..\Scripts\Core\MindReport.cs" />
     <Compile Include="..\..\Scripts\Core\SharedMind.cs" />
-    <Compile Include="..\..\Scripts\Core\CellGuide.cs" />
     <Compile Include="..\..\Scripts\Core\Found.cs" />
     <Compile Include="..\..\Scripts\Core\Self.cs" />
     <Compile Include="..\..\Scripts\Core\Seek.cs" />
@@ -132,18 +122,10 @@
           </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="CellEyeTests.cs" />
-    <Compile Include="CellEyeViewTests.cs" />
-    <Compile Include="CellMapViewTests.cs" />
-    <Compile Include="SeenCellsViewTests.cs" />
     <Compile Include="DebugViewKeptOutTests.cs" />
     <Compile Include="PerceiveTests.cs" />
     <Compile Include="StageGateTests.cs" />
     <Compile Include="MemoryTests.cs" />
-    <Compile Include="CellMapTests.cs" />
-    <Compile Include="CellWayTests.cs" />
-    <Compile Include="CellSearchTests.cs" />
-    <Compile Include="ZeroGarbageGuideTests.cs" />
     <Compile Include="WalkTests.cs" />
     <Compile Include="WalkCapTests.cs" />
     <Compile Include="WaysJumpTests.cs" />
@@ -181,10 +163,6 @@
     <Compile Include="SeekResolverTests.cs" />
     <Compile Include="CrossingTests.cs" />
     <Compile Include="DeskLevels.cs" />
-    <Compile Include="BodyRoomTests.cs" />
-    <Compile Include="ClimbReachTests.cs" />
-    <Compile Include="ClimbHeightTests.cs" />
-    <Compile Include="CellFaceTests.cs" />
     <Compile Include="WallFaceTests.cs" />
     <Compile Include="BoxStepsTests.cs" />
     <Compile Include="PanelCoverTests.cs" />
@@ -213,45 +191,31 @@
     <Compile Include="WallCellsTests.cs" />
     <Compile Include="GuideTests.cs" />
     <Compile Include="StepArrivalTests.cs" />
-    <Compile Include="FeetLookTests.cs" />
     <Compile Include="TouchTests.cs" />
     <Compile Include="PiecesTests.cs" />
     <Compile Include="PieceCrossingTests.cs" />
     <Compile Include="PressOrderTests.cs" />
     <Compile Include="StartPressTests.cs" />
-    <Compile Include="SeenBoxTests.cs" />
-    <Compile Include="SeenCellsTests.cs" />
-    <Compile Include="CellMapLearnTests.cs" />
-    <Compile Include="CellGuideHomeSeenTests.cs" />
-    <Compile Include="CellGuideLookTests.cs" />
-    <Compile Include="GuideEndNoteTests.cs" />
-    <Compile Include="CellGuideFreshEdgeTests.cs" />
-    <Compile Include="CellGuideTopTests.cs" />
     <Compile Include="TopWayTests.cs" />
-    <Compile Include="EdgeTests.cs" />
     <Compile Include="LookTests.cs" />
+    <Compile Include="LookRoundTests.cs" />
+    <Compile Include="RouteMindTests.cs" />
     <Compile Include="CostTests.cs" />
     <Compile Include="SightLimitTests.cs" />
     <Compile Include="WatchPlanTests.cs" />
     <Compile Include="RunWordTests.cs" />
     <Compile Include="PushListTests.cs" />
     <Compile Include="LineTests.cs" />
-    <Compile Include="CellSearchLineTests.cs" />
     <Compile Include="ChanceTests.cs" />
-    <Compile Include="CellSearchChanceTests.cs" />
     <Compile Include="RunJudgeTests.cs" />
     <Compile Include="StubMindTests.cs" />
     <Compile Include="MindReportTests.cs" />
-    <Compile Include="CellGuideMindTests.cs" />
     <Compile Include="HabitTests.cs" />
     <Compile Include="GoalWayTests.cs" />
-    <Compile Include="CellSearchBestTests.cs" />
     <Compile Include="LookHabitTests.cs" />
-    <Compile Include="CellGuideHabitTests.cs" />
     <Compile Include="SharedMindTests.cs" />
     <Compile Include="StubMindStartTests.cs" />
     <Compile Include="SharedMindBeginTests.cs" />
-    <Compile Include="CellSearchDoorsTests.cs" />
     <Compile Include="MeasureRunTests.cs" />
     <Compile Include="MeasureBackTests.cs" />
     <Compile Include="StoodTopsTests.cs" />

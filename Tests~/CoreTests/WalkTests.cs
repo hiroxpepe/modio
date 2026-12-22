@@ -29,7 +29,7 @@ namespace Modio.Tests.Core {
 
         [Test, Description("After a call, the walk tells how far the target is and how many degrees to turn to face it")]
         public void Next_Run_GivesFarAndOff() {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: false);
+            Walk walk = begin(move: CellMove.Run, j: 1, stand: 0f, go_on: false);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 90f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             Assert.That(walk.Far, Is.EqualTo(1f).Within(0.001f));
             Assert.That(walk.Off, Is.EqualTo(-90f).Within(0.001f));
@@ -39,14 +39,14 @@ namespace Modio.Tests.Core {
 
         [Test, Description("Not facing the target, a run first comes to rest, then turns")]
         public void Next_RunNotFacing_StopsThenTurns() {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: false);
+            Walk walk = begin(move: CellMove.Run, j: 1, stand: 0f, go_on: false);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 90f, speed: 2f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.None));
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 90f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(WalkButtons.Left));
         }
 
         [Test, Description("Facing the target, a run goes, lets go near the target, and is done at rest")]
         public void Next_RunFacing_RunsAndStopsAtTheTarget() {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: false);
+            Walk walk = begin(move: CellMove.Run, j: 1, stand: 0f, go_on: false);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.4f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(WalkButtons.None));
             Assert.That(walk.Done, Is.False);
@@ -56,7 +56,7 @@ namespace Modio.Tests.Core {
 
         [Test, Description("With a run after it, a run is done near the target with the buttons still held")]
         public void Next_RunGoingOn_IsDoneWithNoStop() {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0, go_on: true);
+            Walk walk = begin(move: CellMove.Run, j: 1, stand: 0f, go_on: true);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.25f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(RUN));
             Assert.That(walk.Done, Is.False);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.47f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.35), Is.EqualTo(RUN));
@@ -68,7 +68,7 @@ namespace Modio.Tests.Core {
 
         [Test, Description("A drop walks off the edge, lets go when the body starts down, and is done on the ground under")]
         public void Next_Drop_WalksOffThenLetsGo() {
-            Walk walk = begin(move: CellMove.Drop, k: -1, j: 1, stand: -1f, cells: 0, go_on: false);
+            Walk walk = begin(move: CellMove.Drop, j: 1, stand: -1f, go_on: false);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.Up));
             Assert.That(walk.Next(x: 0.5f, y: 0f, z: 1.1f, heading: 0f, speed: 2f, speed_up: -0.5f, grounded: true, time: 0.5), Is.EqualTo(WalkButtons.None));
             Assert.That(walk.Done, Is.False);
@@ -78,7 +78,7 @@ namespace Modio.Tests.Core {
 
         [Test, Description("A jump holds b till the body would come down at the target, then lets b go")]
         public void Next_Jump_LetsGoWhenItWouldComeDownAtTheTarget() {
-            Walk walk = begin(move: CellMove.Jump, k: 0, j: 3, stand: 0f, cells: 3, go_on: false);
+            Walk walk = begin(move: CellMove.Jump, j: 3, stand: 0f, go_on: false);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.7f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(RUN | WalkButtons.Jump));
             Assert.That(walk.Next(x: 0.5f, y: 0.6f, z: 1.0f, heading: 0f, speed: 4f, speed_up: 4f, grounded: false, time: 0.2), Is.EqualTo(RUN | WalkButtons.Jump));
@@ -89,7 +89,7 @@ namespace Modio.Tests.Core {
 
         [Test, Description("A climb that does not go up goes back, then comes to the face again")]
         public void Next_ClimbStopped_GoesBackThenOnAgain() {
-            Walk walk = begin(move: CellMove.Climb, k: 1, j: 1, stand: 1f, cells: 0, go_on: false);
+            Walk walk = begin(move: CellMove.Climb, j: 1, stand: 1f, go_on: false);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(RUN));
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.65), Is.EqualTo(WalkButtons.Down));
@@ -102,27 +102,27 @@ namespace Modio.Tests.Core {
 
         [Test, Description("A run that is 20 degrees off, at speed, lets go: it is not turned while it moves")]
         public void Next_RunMovingOff_LetsGo() {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 3, stand: 0f, cells: 0, go_on: false);
+            Walk walk = begin(move: CellMove.Run, j: 3, stand: 0f, go_on: false);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 20f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(WalkButtons.None));
         }
 
         [Test, Description("The turn is then made at rest, with no up or run button")]
         public void Next_RunOffAtRest_TurnsAlone() {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 3, stand: 0f, cells: 0, go_on: false);
+            Walk walk = begin(move: CellMove.Run, j: 3, stand: 0f, go_on: false);
             walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 20f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 20f, speed: 0f, speed_up: 0f, grounded: true, time: 0.6), Is.EqualTo(WalkButtons.Left));
         }
 
         [Test, Description("A run that is 5 degrees off, at speed, goes on straight, with no turn")]
         public void Next_RunMovingSmallDrift_GoesOnStraight() {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 3, stand: 0f, cells: 0, go_on: false);
+            Walk walk = begin(move: CellMove.Run, j: 3, stand: 0f, go_on: false);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 5f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(RUN));
         }
 
         [Test, Description("A step that goes on is not turned while it moves: it lets go when it is off the line")]
         public void Next_RunGoingOnOff_LetsGo() {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 3, stand: 0f, cells: 0, go_on: true);
+            Walk walk = begin(move: CellMove.Run, j: 3, stand: 0f, go_on: true);
             Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 1.0f, heading: 20f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(WalkButtons.None));
         }
 
@@ -135,7 +135,7 @@ namespace Modio.Tests.Core {
                 foreach (bool go_on in new[] { false, true }) {
                     for (float heading = -180f; heading <= 180f; heading += 15f) {
                         foreach (float speed in new[] { 0f, 4f }) {
-                            Walk walk = begin(move: move, k: 0, j: 3, stand: 0f, cells: 0, go_on: go_on);
+                            Walk walk = begin(move: move, j: 3, stand: 0f, go_on: go_on);
                             for (int i = 0; i < 4; i++) {
                                 WalkButtons held = walk.Next(x: 0.5f, y: 0.055f, z: 0.5f + (i * 0.3f), heading: heading, speed: speed, speed_up: 0f, grounded: true, time: i * 0.1);
                                 bool both = (held & turns) != WalkButtons.None && (held & goes) != WalkButtons.None;
@@ -150,10 +150,10 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        // A walk begun from the middle of the cell (0, 0, 0), to the cell (0, k, j).
-        internal static Walk begin(CellMove move, int k, int j, float stand, int cells, bool go_on) {
+        // A walk begun from the middle of the cell (0, 0, 0), to the middle of the cell j ahead.
+        internal static Walk begin(CellMove move, int j, float stand, bool go_on) {
             var walk = new Walk();
-            walk.Begin(step: new CellStep(move: move, i: 0, k: k, j: j, cells: cells), line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: j + 0.5f, stand: stand, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: go_on);
+            walk.Begin(move: move, line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: j + 0.5f, stand: stand, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: go_on);
             return walk;
         }
     }

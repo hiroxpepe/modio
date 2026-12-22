@@ -200,12 +200,7 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
-        /// <summary>Starts a step from the place of the body, to the place to stand at in the cell of the step.</summary>
-        public void Begin(CellStep step, float line_x, float line_z, float target_x, float target_z, float stand, float x, float y, float z, double time, bool go_on) {
-            Begin(move: step.Move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: stand, x: x, y: y, z: z, time: time, go_on: go_on);
-        }
-
-        /// <summary>Starts a step of a kind of move (the step of a leaf has no cell), as the step of a cell does, with no cap of the speed.</summary>
+        /// <summary>Starts a step of a kind of move from the place of the body, to the place to stand at, with no cap of the speed.</summary>
         public void Begin(CellMove move, float line_x, float line_z, float target_x, float target_z, float stand, float x, float y, float z, double time, bool go_on) {
             Begin(move: move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: stand, x: x, y: y, z: z, time: time, go_on: go_on, cap: float.PositiveInfinity);
         }

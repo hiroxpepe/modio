@@ -4,7 +4,6 @@
 #nullable enable
 
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 
 using Modio.Core;
@@ -22,37 +21,8 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>The goal of the two-way map: the cell at the far end of the straight line.</summary>
-        const int GOAL_J = 14;
-
         /// <summary>The room for the error of a float sum.</summary>
         const float NEAR = 0.0001f;
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // private static Methods [verb]
-
-        // The two-way map of CellSearchDoorsTests: a jump over a gap of 3 m, or a way round by the floor on the right.
-        static CellMap twoWayMap() {
-            return new CellMap(boxes: new float[,] {
-                { 2f, -0.5f, 3f, 7f, 0.5f, 6f },
-                { 2f, -0.5f, 12f, 7f, 0.5f, 6f },
-                { 7f, -0.5f, 7.5f, 3f, 0.5f, 15f }
-            });
-        }
-
-        static int jumpsAt(CellSearch search, RouteDoors doors) {
-            search.Doors = doors;
-            var way = new List<CellStep>();
-            bool found = search.Find(i: 0, k: 0, j: 0, goal_i: 0, goal_j: GOAL_J, way: way);
-            Assert.That(found, Is.True);
-            int jumps = 0;
-            foreach (var step in way) {
-                if (step.Move == CellMove.Jump) {
-                    jumps++;
-                }
-            }
-            return jumps;
-        }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
@@ -146,18 +116,6 @@ namespace Modio.Tests.Core {
             mind.Run(seconds: 40f);
             mind.Pass(seconds: 40f);
             Assert.That(mind.Fatigue, Is.EqualTo(0.82f).Within(NEAR));
-        }
-
-        [Test, Description("The same stub mind gives two routes: after two falls it goes round the gap, and with time it jumps again")]
-        public void Fall_ThenFind_GoesRoundTheGap_AndPassBringsTheJumpBack() {
-            var search = new CellSearch(map: twoWayMap());
-            var mind = new StubMind();
-            Assert.That(jumpsAt(search: search, doors: mind.Doors), Is.EqualTo(1));
-            mind.Fall();
-            mind.Fall();
-            Assert.That(jumpsAt(search: search, doors: mind.Doors), Is.EqualTo(0));
-            mind.Pass(seconds: 300f);
-            Assert.That(jumpsAt(search: search, doors: mind.Doors), Is.EqualTo(1));
         }
 
         [Test, Description("Moving the doors makes no garbage")]

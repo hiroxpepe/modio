@@ -12,8 +12,8 @@
 
 A route point is a place in the rules where the nature of the NPC may change
 the route. It is not a place on the map, and it is not a way point (a stop on
-the way). Here "route" and "way" mean the same thing: `CellWay` makes a way
-over the cells, and the route of the NPC is that way, step by step.
+the way). Here "route" and "way" mean the same thing: `Search` makes a way
+over the leaves, and the route of the NPC is that way, step by step.
 
 In this file an edge is an edge of the known: a cell next to a cell that is not seen. It is not the thin Unity edge of the older tasks, and it is not the edge of a drop.
 
@@ -35,12 +35,12 @@ The numbers are for talk only. The names are the ones to use.
 | No. | Name | Place in the code | What it decides | Door it reads (a guess) |
 | --- | --- | --- | --- | --- |
 | 1 | Sight | `Sight`, and `SightLimit` (made by TASK-075) | What goes into the map | Fear |
-| 2 | Moves | `CellWay.Steps` | Which of run, climb, drop and jump are let in. This is the "no": a move past the line of the doors is put out (rule E) | Fear, Fatigue |
-| 3 | Cost | `Cost`, and the costs in `CellWay` | How dear each move is. It is only a weak order among the ways that are left (rule A) | Fear, Fatigue |
-| 4 | Search | `CellWay.Find` | Which ways are in the band, and how wide the band is (rule F) | Sense of direction |
-| 5 | Tie | `CellWay.Find` | Which one of the ways in the band is taken, by the seed (rule F) | Curiosity |
-| 6 | Goal | `CellGuide.Next` | Home first, or an edge first, or a seen top first when the want to climb holds (rule H) | Sense of direction, Curiosity, Fatigue |
-| 7 | Edge | `Edge.Nearest` | Which edge to go to | Curiosity |
+| 2 | Moves | `Ways.Steps` | Which of run, climb, drop and jump are let in. This is the "no": a move past the line of the doors is put out (rule E) | Fear, Fatigue |
+| 3 | Cost | `Cost`, and the costs in `Ways` | How dear each move is. It is only a weak order among the ways that are left (rule A) | Fear, Fatigue |
+| 4 | Search | `Search.Find` | Which ways are in the band, and how wide the band is (rule F) | Sense of direction |
+| 5 | Tie | `Search.Find` | Which one of the ways in the band is taken, by the seed (rule F) | Curiosity |
+| 6 | Goal | `Guide.Next` | Home first, or an edge first, or a seen top first when the want to climb holds (rule H) | Sense of direction, Curiosity, Fatigue |
+| 7 | Edge | `Edges.PickEdge` | Which edge to go to | Curiosity |
 | 8 | Look | `Look.Next` | When to look round, and in which order | Sense of direction |
 
 The column "Place in the code" says where the point is now. Points 2, 4 and 5
@@ -153,7 +153,7 @@ Rules:
   the line of no is moved back one step at a time, for this search only. The mind
   is not changed. At the last step every move is let in, so the NPC reaches the
   goal when a way exists. The factor of rule A is never under 1 and it has an end,
-  so the straight-run guess (`CellWay.Far`) is still under the real cost.
+  so the straight-run guess (`Ways.Far`) is still under the real cost.
 + Rule C, the carry. The doors are not set back at the start of a run, and they
   are not set to the middle. What happened in a run moves them by fixed rules,
   through `IMind.Affect(need, delta)`: running and climbing raise Fatigue, a drop
@@ -361,8 +361,8 @@ Look:
   Level_3, on the PC. A level with one way only gives one route.
 + A climb of 1.0 m on the PC was done on 2026-12-14: Level_2, 1 run of 6, and the log has `done; Climb from (-1,0,1) to (-1,1,2)`. It came from the first form (one trip to a top, as a way of the habit), which rule H takes the place of. One climb tells nothing about how often a climb fails, and that is not measured.
 + How many climbs come in 10 runs of each of Level_1, Level_2 and Level_3 with rule H, how many climbs fail, and whether the time to Home stays near what it is now. The numbers `CLIMB_VIEW`, `CURIOSITY_PER_CLIMB`, `FATIGUE_PER_CLIMB` and the start values of Curiosity are set from this. On the desk, Level_1 has 9 cells that a climb reaches, Level_2 has 13 and Level_3 has 9, and all of them can be reached from the start. Whether a want that never ends in a wide level keeps the body from Home too long, and whether Fatigue ends it in time, is also not checked. On the PC on 2026-12-14, 3 runs of Level_2 with rule H gave 1 climb that was done and 0 that failed. The want held in 1 run only (Curiosity 70 and Fatigue 60 at the start), and it was gone after the climb. In the other 2 runs it did not hold (50 against 85, and 30 against 40), and the guide did not climb. 3 runs are too few: the rest is still to be measured.
-+ One of the 3 runs of Level_2 on the PC on 2026-12-14 ended before Home: after a jump of 5 cells down to a floor 2 m lower, at (1,-2,14), with Home seen, the guide turned twice and ended with `no way from (1,-2,14)`. The floor goes on to z 18.75, so a way on is there. No climb had failed in the run, and no cell was marked blocked, so the want to climb is not the cause as far as the log shows. The 13 runs before did not end so, and a run on the desk with the same seed did not end so. The cause is not known (TASK-100).
-+ The corner ways of `CellWay` (a step to the side and ahead at once, 4 of the 8 ways, 2026-12-15). A corner way costs 1.414 times a run, so the search takes it each time that both side cells fit, for 1 m costs 0.40 seconds that way and 0.56 seconds in two straight steps. The master asked why the NPC takes a corner way. A person crosses open floor at an angle too, but not by the same angle each time, and the rule "no default of the shortest" (section 5) is not in this cost yet. Ideas to weigh, none decided: a small spread of the cost of a corner way from `Chance` (for each cell and step, as rule F); a cost for a turn, so a route with less turns is taken; or no change. Nothing is changed.
++ One of the 3 runs of Level_2 on the PC on 2026-12-14 ended before Home: after a jump of 5 cells down to a floor 2 m lower, at (1,-2,14), with Home seen, the guide turned twice and ended with `no way from (1,-2,14)`. The floor goes on to z 18.75, so a way on is there. No climb had failed in the run, and no cell was marked blocked, so the want to climb is not the cause as far as the log shows. The 13 runs before did not end so, and a run on the desk with the same seed did not end so. The guide of that run is ended (TASK-114); an end before Home is now in TASK-089.
++ The corner ways of `Ways` (a step to the side and ahead at once, 4 of the 8 ways, 2026-12-15). A corner way costs 1.414 times a run, so the search takes it each time that both side cells fit, for 1 m costs 0.40 seconds that way and 0.56 seconds in two straight steps. The master asked why the NPC takes a corner way. A person crosses open floor at an angle too, but not by the same angle each time, and the rule "no default of the shortest" (section 5) is not in this cost yet. Ideas to weigh, none decided: a small spread of the cost of a corner way from `Chance` (for each cell and step, as rule F); a cost for a turn, so a route with less turns is taken; or no change. Nothing is changed.
 + The world that changes (row 3 of section 5): the levels do not move now, so it is not made.
 + Whether the doors that are carried (rule C) stay between two plays of a level,
   on the PC. `SharedMind` keeps one mind in a static field, and it is not checked
@@ -377,10 +377,10 @@ Checked in the code on 2026-12-13.
 | No. | Place | Now | Change by this file |
 | --- | --- | --- | --- |
 | 1 | `Cost.Factor` and `Cost.Of` | The factor of rule A is made from the doors | It stays. It is only the weak order of rule F |
-| 2 | `CellWay.Steps` | Every move is let in | The line of no (rule E) puts out moves, and rule B moves it back |
-| 3 | `CellWay.Find` and `CellSearch.Find` | The one way of the least cost, and the order of the moves on a tie | The band and the pick (rule F), with the seed (rule D) |
+| 2 | `Ways.Steps` | Every move is let in | The line of no (rule E) puts out moves, and rule B moves it back |
+| 3 | `Search.Find` | The one way of the least cost, and the order of the moves on a tie | The band and the pick (rule F), with the seed (rule D) |
 | 4 | `RouteDoors` and `StubMind` | The doors start at the middle | The doors at the start come from the list of rule C |
 | 5 | `SharedMind` | One mind through the levels | It stays. It holds the seed of the run too |
 | 6 | The log line of the doors | It writes the doors at the start | It writes the seed too |
-| 7 | `CellGuide.Next`, `Edge`, `Look` | They do what they do now, and a seen top is taken as a way of Edge (a habit of 6 ways) | The habit of a run (rule G, TASK-088) has 5 ways of Edge again. A top is taken by the want to climb (rule H, TASK-099) |
+| 7 | `Guide.Next`, `Edges`, `Look` | They do what they do now, and a seen top is taken as a way of Edge (a habit of 6 ways) | The habit of a run (rule G, TASK-088) has 5 ways of Edge again. A top is taken by the want to climb (rule H, TASK-099) |
 | 8 | `SightLimit.Reach`, and the call in `Runtime/CellWalkEdge.cs` | The reach is shorter when fear is high (Sight-1, TASK-075) | It stays. The size of the loss is measured on the PC |

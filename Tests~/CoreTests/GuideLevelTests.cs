@@ -140,12 +140,12 @@ namespace Modio.Tests.Core {
             Known know = Make(boxes: boxes);
             var guide = new Guide(known: know) { Mind = new StubMind { Seed = SEED_STEP }, BlockClimb = false };
             var fresh_ways = new Ways(tree: know.Map, joins: new Joins(tree: know.Map));
-            float x = 0f, y = CellGuide.FEET, z = 0f;
+            float x = 0f, y = Guide.FEET, z = 0f;
             int checks = 0;
             int thinking = 0;
             int learned = 0;
             for (int frame = 0; frame < LOOK_FRAMES; frame++) {
-                (x, y, z) = (0f, CellGuide.FEET, frame * LOOK_STEP);
+                (x, y, z) = (0f, Guide.FEET, frame * LOOK_STEP);
                 know.Look(eye_x: x, eye_y: y + EYE_UP, eye_z: z, heading_degrees: frame * LOOK_TURN, reach: REACH, half_yaw: HALF_YAW, half_pitch: HALF_PITCH);
                 WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame % 360, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
                 if (guide.Thinking) {

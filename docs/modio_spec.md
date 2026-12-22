@@ -2215,6 +2215,8 @@ paths, a look at what is to come.**
 
 ## 11. The world of 1 m cubes (2026-12-12)
 
+**The code of this chapter ended on 2026-12-22 (`TASK-114`). The code of now is in chapter 13, and 13.6 says what is in the place of each part. A name of a class here that is not in 13.13 is a class that is taken out. The rules that 13.6 keeps still hold.**
+
 The crossing by pieces and points (§5.7) is not used now. The master
 saw it go round and round, keep too near the edges, and not get out of
 a stop. The master's word: think of the world as cubes of 1 m, as the
@@ -2809,6 +2811,8 @@ The master asked for a panel on the side face of a block that can be climbed, as
 
 ## 12. The measuring instrument of the world (2026-12-15)
 
+**The cells that this chapter measures ended on 2026-12-22 (`TASK-114`). The instrument (12.1 to 12.4) stays, and is the judge of 13.10.**
+
 The panels and the walk of the NPC are made of cells of 1 m that stand
 on the world in fixed lines. The boxes of a level do not stand on those
 lines. A block of 1 m with its middle at `x = -1.0` has its sides at
@@ -3237,7 +3241,7 @@ All as proposed, except D3: the master's word is that the place is always
 | D4 | A face off the steps | The nearest step, and one line in the log | The levels have none; the panels keep the real faces |
 | D5 | The pool | `16384` nodes; when full, no more cuts | A little over twice what the levels need |
 | D6 | The number of a leaf | `root * 73 + node` | Stable when other roots are cut |
-| D7 | The old cell code | Ended in the last step, after the new cells are judged | The old and the new are side by side until then |
+| D7 | The old cell code | Ended on 2026-12-22, on the word of the master, before the judge of 13.10 (`TASK-114`) | No code of the game used it, and `git` keeps it |
 
 ### 13.10 How the new cells are judged
 
@@ -3285,7 +3289,7 @@ is put in `Core`, in one class, `LeafWorld` (`Scripts/Core/World/LeafWorld.cs`).
 | 5 | The note | `FullToTell()` is true one time, the first time that `Panels.Full` is true, and false after that. `FULL_NOTE` is its line, and `Runtime` writes it with its mark |
 | 6 | No garbage | After the start, `FeetNeeded`, `View` and `FullToTell` make no garbage |
 | 7 | The grey | `SeesBounds(min_x, min_y, min_z, max_x, max_y, max_z)` is the `anySeen` of `UnseenTint` on the leaves: true when a leaf that is seen is in a root cell in the box or next to it (0.5 m round it). A root that is not in the range has no leaf. It makes no garbage |
-| 8 | What `Runtime` does | `CellWalkEdge` makes a `LeafWorld` from the boxes of the scene, and gives the body to `Guide` as it gave it to `CellGuide`; `UnseenTint` paints a thing grey when `SeesBounds` is false for it, and draws the squares of `Panels` in the two `Mesh` objects that it has, with the same names and 4 points for each square, so `PanelAudit` reads them as it did and is not changed. The old classes stay until `TASK-114` |
+| 8 | What `Runtime` does | `CellWalkEdge` makes a `LeafWorld` from the boxes of the scene, and gives the body to `Guide`; `UnseenTint` paints a thing grey when `SeesBounds` is false for it, and draws the squares of `Panels` in the two `Mesh` objects that it has, with the same names and 4 points for each square, so `PanelAudit` reads them as it did and is not changed. The old classes stay until `TASK-114` |
 
 ### 13.13 The names and the places on disk (2026-12-17)
 
@@ -4245,7 +4249,6 @@ After Home is seen the end of the way is far, and a way is long (9 to 17 leaves)
 | 2 | `Guide.tripToEdge` (rule G) | With a way to Home, the way to an edge takes its place, by the habit `GoalWay` of the seed, at most 2 times in a run (`GoalWay.MOST_TRIPS`). | A stop of another kind (an edge). Not to be changed. |
 | 3 | `Edges.PickEdge`, `edgeFind` | Before Home is seen, the edge to go to, by the habit `EdgeWay` of the seed. A wanted top comes first. | The place where a top is taken before Home is seen already. |
 | 4 | `Search.Nearest`, `Search.Best`, `IGoal`, `TopGoal` | The search for the least cost to a goal that is a set of leaves. | `TopGoal` is the goal to widen. No new search is needed. |
-| 5 | `CellGuide.cs` (old cell code, TASK-114) | Has its own copy of the goal of a top. | It is not used now and is not to be changed or copied. |
 
 In the 18 logs kept in `Measures~/2026-12-19_1/` and `_2/` the wish of the guide was `top` in 90 of 665 changes of the wish (14 percent), `edge` in 158, `trip` in 119 and `home` in 274. So rule H is used. What it does not do is below.
 
@@ -4835,7 +4838,7 @@ Three blocks of `Level_1` are within 4 m of the start (the desk boxes, as refere
 | 2 | `CLIMB_LEAD` | `0.2` s: the time to face the side and for the `RayBox` to go into the piece. This value is not measured; it is to be checked on the PC (rule 6). |
 | 3 | The costs that follow | A rise of 0.5 m costs 0.53 s (the same as a run of 1.9 m), a rise of 1 m costs 0.87 s (a run of 3.1 m). A way round that is more than 3.1 m longer than a block of 1 m loses to the climb. |
 | 4 | The most rise | A climb is made only when the rise is no more than `CLIMB_MOST` (1 m) and `NEAR`. Over that, the side is a wall (5.7 row 4) and there is no climb step. Before this, `Ways` had no most rise: a wall of 3 m was a climb of 2.2 s in the plan. With the cost of rule 1 that would be bad, so the most rise is part of this change. |
-| 5 | Not changed | `Walk` (the buttons of a climb), the jump that takes hold (5.7), `CellWay` (the older search), the tops, the edges and the forward rule. |
+| 5 | Not changed | `Walk` (the buttons of a climb), the jump that takes hold (5.7), the tops, the edges and the forward rule. |
 | 6 | To check on the PC | The time of each stretch of `W16` in the move log, against the rise over `CLIMB_SPEED`. If the stretch is longer, `CLIMB_LEAD` is made to fit it. Not done yet. |
 
 #### 13.44.2 The tests

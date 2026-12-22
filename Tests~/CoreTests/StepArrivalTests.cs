@@ -23,16 +23,16 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        // A walk begun from the middle of the cell (0, 0, 0), to the cell (0, k, j).
-        static Walk begin(CellMove move, int k, int j, float stand, int cells) {
+        // A walk begun from the middle of the cell (0, 0, 0), to the middle of the cell j ahead.
+        static Walk begin(CellMove move, int j, float stand) {
             var walk = new Walk();
-            walk.Begin(step: new CellStep(move: move, i: 0, k: k, j: j, cells: cells), line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: j + 0.5f, stand: stand, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: false);
+            walk.Begin(move: move, line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: j + 0.5f, stand: stand, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: false);
             return walk;
         }
 
         // A jump of 3 cells that comes down on the ground at the z, and then is at rest.
         static Walk jumpEndingAt(float z) {
-            Walk walk = begin(move: CellMove.Jump, k: 0, j: 3, stand: 0f, cells: 3);
+            Walk walk = begin(move: CellMove.Jump, j: 3, stand: 0f);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.7f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.1);
             walk.Next(x: 0.5f, y: 0.055f, z: z, heading: 0f, speed: 3f, speed_up: 0f, grounded: true, time: 0.5);
@@ -42,7 +42,7 @@ namespace Modio.Tests.Core {
 
         // A drop to the floor 1.0 down that ends at rest with the body at the y.
         static Walk dropEndingAt(float y) {
-            Walk walk = begin(move: CellMove.Drop, k: -1, j: 1, stand: -1f, cells: 0);
+            Walk walk = begin(move: CellMove.Drop, j: 1, stand: -1f);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             walk.Next(x: 0.5f, y: 0f, z: 1.1f, heading: 0f, speed: 2f, speed_up: -0.5f, grounded: true, time: 0.5);
             walk.Next(x: 0.5f, y: y, z: 1.1f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 1.0);
@@ -51,7 +51,7 @@ namespace Modio.Tests.Core {
 
         // A run of one cell that is let go near the target and ends at rest at the z.
         static Walk runEndingAt(float z) {
-            Walk walk = begin(move: CellMove.Run, k: 0, j: 1, stand: 0f, cells: 0);
+            Walk walk = begin(move: CellMove.Run, j: 1, stand: 0f);
             walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             walk.Next(x: 0.5f, y: 0.055f, z: 1.4f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.3);
             walk.Next(x: 0.5f, y: 0.055f, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.4);
@@ -108,7 +108,7 @@ namespace Modio.Tests.Core {
             Walk walk = jumpEndingAt(z: 3.45f);
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int n = 0; n < 1000; n++) {
-                walk.Begin(step: new CellStep(move: CellMove.Jump, i: 0, k: 0, j: 3, cells: 3), line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: 3.5f, stand: 0f, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: false);
+                walk.Begin(move: CellMove.Jump, line_x: 0.5f, line_z: 0.5f, target_x: 0.5f, target_z: 3.5f, stand: 0f, x: 0.5f, y: 0.055f, z: 0.5f, time: 0, go_on: false);
                 walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
                 walk.Next(x: 0.5f, y: 0.055f, z: 0.7f, heading: 0f, speed: 4f, speed_up: 0f, grounded: true, time: 0.1);
                 walk.Next(x: 0.5f, y: 0.055f, z: 1.9f, heading: 0f, speed: 3f, speed_up: 0f, grounded: true, time: 0.5);

@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 
 using Modio.Core;
+using Modio.Core.Mind;
 using Modio.Core.Route;
 using Modio.Core.World;
 
@@ -97,16 +98,16 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_OfALongJumpWhileTheBodyStillMoves_HoldsNoButtonTillItIsAtRest() {
             var walk = new Walk();
-            walk.Begin(move: CellMove.Jump, line_x: 0.25f, line_z: 1.25f, target_x: 0.25f, target_z: 6.25f, stand: TOP, x: 0.25f, y: TOP + CellGuide.FEET, z: 1.25f, time: 0, go_on: false, cap: float.PositiveInfinity);
-            Assert.That(walk.Next(x: 0.25f, y: TOP + CellGuide.FEET, z: 1.25f, heading: 0f, speed: 2f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.None));
+            walk.Begin(move: CellMove.Jump, line_x: 0.25f, line_z: 1.25f, target_x: 0.25f, target_z: 6.25f, stand: TOP, x: 0.25f, y: TOP + Guide.FEET, z: 1.25f, time: 0, go_on: false, cap: float.PositiveInfinity);
+            Assert.That(walk.Next(x: 0.25f, y: TOP + Guide.FEET, z: 1.25f, heading: 0f, speed: 2f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(WalkButtons.None));
             Assert.That(walk.Why, Is.EqualTo(WHY_SLOWING));
-            Assert.That(walk.Next(x: 0.25f, y: TOP + CellGuide.FEET, z: 1.3f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(WalkButtons.Up | WalkButtons.Run));
+            Assert.That(walk.Next(x: 0.25f, y: TOP + Guide.FEET, z: 1.3f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1), Is.EqualTo(WalkButtons.Up | WalkButtons.Run));
         }
 
         [Test]
         public void Next_OfALongJump_HoldsTheButtonByThePlan_AndIsDoneAtTheLanding() {
             var walk = new Walk();
-            float y = TOP + CellGuide.FEET;
+            float y = TOP + Guide.FEET;
             walk.Begin(move: CellMove.Jump, line_x: 0.25f, line_z: 1.25f, target_x: 0.25f, target_z: 6.25f, stand: TOP, x: 0.25f, y: y, z: 1.25f, time: 0, go_on: false, cap: float.PositiveInfinity);
             walk.Next(x: 0.25f, y: y, z: 1.25f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             WalkButtons up = walk.Next(x: 0.25f, y: y, z: 1.9f, heading: 0f, speed: 4.9f, speed_up: 0f, grounded: true, time: 0.2);

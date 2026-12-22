@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Done on 2026-12-22 (`TASK-114`): the 11 files and 28 files of tests are taken out, on the word of the master, before the judge of 13.10. The table of the tests is in `docs/done/TASKLIST.md`.
 
 ## What stands
 

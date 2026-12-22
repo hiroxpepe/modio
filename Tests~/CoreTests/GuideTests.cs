@@ -34,7 +34,7 @@ namespace Modio.Tests.Core {
         public void Next_WhenNoWayToHomeIsFound_EndsWithoutReachingHome() {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            float x = 1.5f, y = 1f + CellGuide.FEET, z = 1.5f;
+            float x = 1.5f, y = 1f + Guide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
             for (int frame = 0; frame < 600 && !guide.Ended; frame++) {
                 WalkButtons held = guide.Next(x: x, y: y, z: z, heading: frame % 360, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
@@ -50,7 +50,7 @@ namespace Modio.Tests.Core {
         public void WayPlaces_OfAWayToHome_AreOnTheFloorAndEndAtHome() {
             var boxes = new float[,] { { 3f, 0f, 1.5f, 6f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 6, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            float x = 0.5f, y = 1f + CellGuide.FEET, z = 1.5f;
+            float x = 0.5f, y = 1f + Guide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 5.5f, home_z: 1.5f);
             var places = new float[64 * 3];
             Assert.That(guide.WayPlaces(into: places), Is.EqualTo(0));

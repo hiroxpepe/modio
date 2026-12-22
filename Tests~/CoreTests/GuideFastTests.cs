@@ -69,7 +69,7 @@ namespace Modio.Tests.Core {
         public void Next_OverAGapInASmallWorld_MakesNoGarbageAfterTheFirstFrames() {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 7f, 0f, 1.5f, 4f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 9, low_up: 0, high_up: 4, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            float x = 0.5f, y = 1f + CellGuide.FEET, z = 1.5f;
+            float x = 0.5f, y = 1f + Guide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 8.5f, home_z: 1.5f);
             long bytes = 0;
             for (int frame = 0; frame < 600; frame++) {
@@ -87,7 +87,7 @@ namespace Modio.Tests.Core {
         public void Next_OnAShortFloor_ReachesHomeAndTheGuideEnds() {
             var boxes = new float[,] { { 2f, 0f, 1.5f, 4f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 4, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            float x = 0.5f, y = 1f + CellGuide.FEET, z = 1.5f;
+            float x = 0.5f, y = 1f + Guide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 3.5f, home_z: 1.5f);
             for (int frame = 0; frame < 90 * 120 && !guide.Ended; frame++) {
                 (x, y, z) = (Math.Min(0.5f + (frame * 0.01f), 3.5f), y, z);
@@ -101,7 +101,7 @@ namespace Modio.Tests.Core {
         public void Target_WhileWalkingOnAShortFloor_IsTheTargetOfTheWalk() {
             var boxes = new float[,] { { 2f, 0f, 1.5f, 4f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 4, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
-            float x = 0.5f, y = 1f + CellGuide.FEET, z = 1.5f;
+            float x = 0.5f, y = 1f + Guide.FEET, z = 1.5f;
             var guide = new Guide(tree: tree, home_x: 3.5f, home_z: 1.5f);
             guide.Plan(x: x, y: y, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0);
             float to_x = guide.TargetX - x, to_z = guide.TargetZ - z;
@@ -116,7 +116,7 @@ namespace Modio.Tests.Core {
         [Test]
         public void Look_AtTheFirstLook_DoesNotMarkALeafBehindTheBodyAsSeen() {
             Known know = Make(boxes: DeskLevel.Of(number: 1).Boxes);
-            know.Look(eye_x: 0f, eye_y: CellGuide.FEET + 1.6f, eye_z: 0f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
+            know.Look(eye_x: 0f, eye_y: Guide.FEET + 1.6f, eye_z: 0f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
             Assert.That(know.IsSeenAt(x: 0f, y: 0.5f, z: -3f), Is.False);
         }
 
@@ -125,7 +125,7 @@ namespace Modio.Tests.Core {
             float[,] boxes = { { 0f, 0f, 20f, 6f, 1f, 40f } };
             Known know = Make(boxes: boxes);
             var guide = new Guide(known: know);
-            float x = 0.5f, y = 1f + CellGuide.FEET, z = 2.5f;
+            float x = 0.5f, y = 1f + Guide.FEET, z = 2.5f;
             string note = "";
             for (int frame = 0; frame < 30 * 120 && !note.Contains("turn "); frame++) {
                 z = 2.5f + Math.Min(frame * 0.01f, 30f);

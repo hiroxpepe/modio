@@ -38,7 +38,7 @@ namespace Modio.Runtime {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        /// <summary>The boxes, in the rows of CellMap.</summary>
+        /// <summary>The boxes, in the rows of the known tree.</summary>
         float[,] _boxes = new float[0, 6];
 
         /// <summary>When the next reading is, and what the frames since the last one add up to.</summary>

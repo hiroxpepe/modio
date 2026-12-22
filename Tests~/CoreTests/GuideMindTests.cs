@@ -340,7 +340,7 @@ namespace Modio.Tests.Core {
             float[,] boxes = level.Boxes;
             Known know = Make(boxes: boxes);
             var guide = new Guide(known: know) { Mind = new StubMind { Seed = 0u }, BlockClimb = false };
-            float x = 0f, y = CellGuide.FEET, z = 0f, heading = 0f;
+            float x = 0f, y = Guide.FEET, z = 0f, heading = 0f;
             int at_edge = 0;
             for (int frame = 0; frame < THINK_FRAMES; frame++) {
                 // The places and the ways faced, as the test sets them: the start, a step ahead, and a step more.

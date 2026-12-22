@@ -62,6 +62,25 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void Look_AtAFloorBehindAWall_PutsTheWallAndNotTheFloor() {
+            float[,] boxes = { { 0f, 0f, 6f, 8f, 4f, 1f }, { 0f, 0f, 18f, 4f, 1f, 20f } };
+            Known know = Make(boxes: boxes);
+            know.Look(eye_x: 0.5f, eye_y: 1.6f, eye_z: 0.5f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 45f);
+            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 1.5f, z: 5.75f)), Is.True);
+            Assert.That(know.Map.Solid(leaf: know.Map.Find(x: 0.5f, y: 0.5f, z: 18.5f)), Is.False);
+        }
+
+        [Test]
+        public void Look_AtABoxFarUnderTheEye_PutsNothing_AndWithTheLookDown_PutsIt() {
+            float[,] boxes = { { 0f, 0f, 3f, 2f, 1f, 2f } };
+            Known know = Make(boxes: boxes);
+            know.Look(eye_x: 0.5f, eye_y: 3.9f, eye_z: 2.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f);
+            Assert.That(know.BoxCount, Is.EqualTo(0));
+            know.Look(eye_x: 0.5f, eye_y: 3.9f, eye_z: 2.5f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f, look_down: true);
+            Assert.That(know.BoxCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public void SeesColumn_AheadOfTheEye_IsTrue_AndBehindIt_IsFalse() {
             Known know = Make(boxes: LONG);
             know.Look(eye_x: 0f, eye_y: 2.6f, eye_z: 10f, heading_degrees: 0f, reach: 8f, half_yaw: 90f, half_pitch: 45f);

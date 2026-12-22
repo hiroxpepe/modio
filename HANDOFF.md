@@ -8,18 +8,17 @@ Where things stand right now, for whoever picks this up next.
 | --- | --- | --- |
 | 1 | Phases | `PHASE-01`, `PHASE-03`, `PHASE-04`, and `PHASE-05` are done; `PHASE-02` (seeking) is in progress; `PHASE-06` (the join to `stemic`) is in progress |
 | 2 | The way of the NPC | The leaf tree: `Scripts/Core/World`, `Route` and `Mind`, joined to the game by `Runtime/CellWalkEdge.cs` (`docs/modio_spec.md` chapter 13) |
-| 3 | The old cell code | 11 files of `Scripts/Core` (`CellGuide` and the rest) still stand with their tests. No file of `Runtime/` uses them. `TASK-114` ends them |
-| 4 | The tests | No test walks or jumps a body (`docs/modio_spec.md` 11.6). The tests give a guide its state from places that each test sets. A run, a jump or a climb is seen only on the PC, from the move log |
-| 5 | A slow test | `Steps_AfterTheStartInTheWorldOfLevel3_TakeUnderASecondForAThousandCallsAndMakeNoGarbage` takes about 1.2 s in the sandbox and fails its limit of 1 s there |
-| 6 | The climb of a block | `Climb` climbs a block of 1 m or less by itself (13.48 to 13.53). On the PC (3 runs of `Level_1`): no fall, 3, 2 and 2 climbs in a run, 2 of 3 runs over 50 s |
-| 7 | The goal behind | Before Home is seen, a goal behind the body by more than 1 m is left out (13.40, `TASK-141`). Not seen on the PC |
-| 8 | The memory of tops | The fix of the mark on a leaf in place of a top is made with tests (13.41, `TASK-139`). Not seen on the PC |
-| 9 | Jumps that do not land | The new jumps from small floors to small low blocks (13.38.12, `TASK-138`) are open |
-| 10 | The mode to watch | `Tools/Modio/NPC play` and `NPC log` (13.39, `TASK-140`). Fall and over, tick off, stop by hand, a failed push and `NPC log` off are not seen on the PC |
-| 11 | The side panels | The orange panels of the sides of a block (13.46) are not seen on the PC |
-| 12 | For the master to decide | 13.1: a floor leaf over a top whose edge is not on a line of 1 m has no floor leaf in the band 0.5 to 0.75 m from the edge (`TASKLIST.md`, "Question for the master") |
-| 13 | The PC | It is not at the newest head. The next use of the PC starts with the pull, then the compile in Unity (the part `Climber` is now named `Climb`) |
-| 14 | Points to make better | `docs/audit/` |
+| 3 | The tests | No test walks or jumps a body (`docs/modio_spec.md` 11.6). The tests give a guide its state from places that each test sets. A run, a jump or a climb is seen only on the PC, from the move log |
+| 4 | A slow test | `Steps_AfterTheStartInTheWorldOfLevel3_TakeUnderASecondForAThousandCallsAndMakeNoGarbage` takes about 1.2 s in the sandbox and fails its limit of 1 s there |
+| 5 | The climb of a block | `Climb` climbs a block of 1 m or less by itself (13.48 to 13.53). On the PC (3 runs of `Level_1`): no fall, 3, 2 and 2 climbs in a run, 2 of 3 runs over 50 s |
+| 6 | The goal behind | Before Home is seen, a goal behind the body by more than 1 m is left out (13.40, `TASK-141`). Not seen on the PC |
+| 7 | The memory of tops | The fix of the mark on a leaf in place of a top is made with tests (13.41, `TASK-139`). Not seen on the PC |
+| 8 | Jumps that do not land | The new jumps from small floors to small low blocks (13.38.12, `TASK-138`) are open |
+| 9 | The mode to watch | `Tools/Modio/NPC play` and `NPC log` (13.39, `TASK-140`). Fall and over, tick off, stop by hand, a failed push and `NPC log` off are not seen on the PC |
+| 10 | The side panels | The orange panels of the sides of a block (13.46) are not seen on the PC |
+| 11 | For the master to decide | 13.1: a floor leaf over a top whose edge is not on a line of 1 m has no floor leaf in the band 0.5 to 0.75 m from the edge (`TASKLIST.md`, "Question for the master") |
+| 12 | The PC | It is not at the newest head. The next use of the PC starts with the pull, then the compile in Unity (`Climber` is now named `Climb`; the old cell code is taken out, `TASK-114`) |
+| 13 | Points to make better | `docs/audit/` |
 
 ## Next work
 

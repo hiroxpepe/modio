@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-12-22
+
++ The old cell code (11 files of `Scripts/Core`) and its tests are taken out (`TASK-114`). The NPC goes by the leaf tree only, as it did before.
+
 ## 2026-12-13
 
 + The guide of the NPC (`CellGuide`) reaches Home on the three levels (119 of 123 runs on the desk), by a different way each run: a seed picks the habit of the run (Goal, Edge and Look) and the doors of the mind move the cost of each step (`docs/route_points_spec.md`).
