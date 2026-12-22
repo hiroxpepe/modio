@@ -2,54 +2,12 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <LangVersion>latest</LangVersion>
+    <LangVersion>9.0</LangVersion>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <EnableDefaultItems>false</EnableDefaultItems>
     <AssemblyName>Modio</AssemblyName>
     <RootNamespace>Modio</RootNamespace>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Compile Include="Core\Found.cs" />
-    <Compile Include="Core\Self.cs" />
-    <Compile Include="Core\Seek.cs" />
-    <Compile Include="Core\Perceive.cs" />
-    <Compile Include="Core\Near.cs" />
-    <Compile Include="Core\StageGate.cs" />
-    <Compile Include="Core\Row.cs" />
-    <Compile Include="Core\Depth.cs" />
-    <Compile Include="Core\Memory.cs" />
-    <Compile Include="Core\Until.cs" />
-    <Compile Include="Core\Deed.cs" />
-    <Compile Include="Core\IMind.cs" />
-    <Compile Include="Core\Hand.cs" />
-    <Compile Include="Core\Vector3.cs" />
-    <Compile Include="Core\ISightSource.cs" />
-    <Compile Include="Core\IHeadingSource.cs" />
-    <Compile Include="Core\Place.cs" />
-    <Compile Include="Core\WedgeCheck.cs" />
-    <Compile Include="Core\HeadingLogic.cs" />
-    <Compile Include="Core\TagLogic.cs" />
-    <Compile Include="Core\INameSource.cs" />
-    <Compile Include="Core\IEngineFacing.cs" />
-    <Compile Include="Core\EngineMind.cs" />
-    <Compile Include="Core\IBroadPhaseSource.cs" />
-    <Compile Include="Core\BroadPhaseLogic.cs" />
-    <Compile Include="Core\IRaySource.cs" />
-    <Compile Include="Core\RayResultLogic.cs" />
-    <Compile Include="Core\TargetMarkLogic.cs" />
-    <Compile Include="Core\IWorldNamesFacing.cs" />
-    <Compile Include="Core\NameSourceAdapter.cs" />
-    <Compile Include="Core\EdgeMath.cs" />
-    <Compile Include="Core\Crossing.cs" />
-    <Compile Include="Core\Touch.cs" />
-    <Compile Include="Core\Pieces.cs" />
-    <Compile Include="Core\PieceCrossing.cs" />
-    <Compile Include="Tools\Seen.cs" />
-    <Compile Include="Tools\Trace.cs" />
-    <Compile Include="Tools\Runner.cs" />
-  </ItemGroup>
 
 </Project>

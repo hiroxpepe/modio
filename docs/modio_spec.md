@@ -5162,3 +5162,15 @@ This is the spec of TASK-153. The PoC of 13.52 (3 runs of level 1: over 50.0, ov
 The tests are in `Tests~/CoreTests/ClimbTests.cs`.
 
 Changes of the code that make a test fail: no limit of 1 s in the going, a turn that does not put the mark, and a move that does not put the mark. Not caught: no mark at the start of the going when the first call already faces the place (the code keeps the mark; a test for it is not made yet). The whole set is 1335 passed, 3 skipped, 49 seconds.
+
+### 13.55 The checks that need no engine (2026-12-22)
+
+The sandbox has no Unity. Three checks still hold the code to the C# 9 of Unity 6000.3.
+
+| No. | Check | What it shows | What it does not show |
+| --- | --- | --- | --- |
+| 1 | `dotnet build Scripts/Modio.csproj`: every file of `Scripts`, as C# 9 | The code of `Scripts` builds | That Unity builds it |
+| 2 | `BuildConventionTests`: the project file holds no list of files and says C# 9 | A new script can not be left out of check 1 | |
+| 3 | `BuildConventionTests`: `Runtime` and `Editor` are read as C# 9, with the Unity names of `#if` set; only mistakes of form and of version are kept | No mistake in the form of the code, and no newer form of C# that the reader can see with no engine | A wrong type or call; how it runs |
+
+A wrong type or call in `Runtime` and `Editor`, and how the body moves, are seen only on the PC.

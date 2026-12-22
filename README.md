@@ -246,15 +246,15 @@ waits 2 seconds.
 
 ## Where it stands today
 
-Measured on 2026-12-21, on the master branch.
+Measured on the master branch.
 
 | No. | What | Result |
 | --- | --- | --- |
-| 1 | `Tests~/CoreTests`, run with `dotnet test` (2026-12-22) | 1335 passed, 3 skipped, 0 failed (54 seconds) |
-| 2 | `Tests~/ConventionTests` (2026-12-22) | 111 passed, 0 failed |
+| 1 | `Tests~/CoreTests`, run with `dotnet test` (2026-12-22) | 1292 passed, 0 skipped, 1 failed: a test of the time taken (29 seconds) |
+| 2 | `Tests~/ConventionTests` (2026-12-22) | 118 passed, 0 failed |
 | 3 | C# files in `Scripts/Core` | 105 |
 | 4 | C# files in `Runtime` | 13 |
-| 5 | Chapters of `docs/modio_spec.md` | 14, in 5183 lines |
+| 5 | Chapters of `docs/modio_spec.md` | 14, in 5176 lines |
 
 The runs on the PC, in `Level_1` of `stemic`, for the climb of a block. The
 aim is 3 climbs or more in each of 3 runs, no fall, 50 seconds or less.
