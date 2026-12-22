@@ -11,8 +11,8 @@ namespace Modio.Core.Mind {
     // public Classes
 
     /// <summary>
-    /// The climb of a block by a part of its own, with no search and no way (docs/modio_spec.md 13.48): when a block of 1 m or less is on the
-    /// line ahead of the body, the body goes straight at it with B held, hits it and climbs.
+    /// The climb of a block of 1 m or less (docs/modio_spec.md 13.48 to 13.53, and 13.58): the guide gives it the block of a step of the way. The body
+    /// goes to the middle of the face, then straight at it with B held, hits it and climbs. It does not look for a block by itself.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public sealed class Climb {
@@ -64,20 +64,11 @@ namespace Modio.Core.Mind {
         /// <summary>How far under the feet of the start the body may be before the climb ends: it has fallen (13.50), in m.</summary>
         public const float FALL = 0.5f;
 
-        /// <summary>How long it waits after a climb that did not end, in seconds.</summary>
-        public const double PAUSE = 2.0;
-
-        /// <summary>How far from the heading of the body a head-on heading may be, in degrees (13.49).</summary>
-        public const float FAN = 100f;
-
-        /// <summary>The step of the shift across a head-on heading, and the most of it, in m (13.49).</summary>
-        public const float SHIFT = 0.5f, SHIFT_MOST = 1.5f;
+        /// <summary>How far before the face a climb is to begin, in m, and how near the face the body is said to be at it (13.58).</summary>
+        public const float BEFORE = 0.5f, AT_FACE = 0.3f;
 
         /// <summary>How near the place of the shift the body must be, in m, and the shift under which the place is not gone to.</summary>
         public const float THERE = 0.25f, SHIFT_LEAST = 0.2f;
-
-        /// <summary>The look is made once in so many calls while the part is not on.</summary>
-        public const int LOOK_EVERY = 6;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
@@ -87,9 +78,6 @@ namespace Modio.Core.Mind {
 
         /// <summary>The heading kept and the height of the top.</summary>
         float _aim, _top;
-
-        /// <summary>The time before which no climb begins.</summary>
-        double _rest_until;
 
         /// <summary>The place of the shift that is gone to, the place where the going back began, and the feet at the start and at the try.</summary>
         float _to_x, _to_z, _back_x, _back_z, _try_x, _try_z, _start_feet, _mark_x, _mark_z, _mark_feet;
@@ -103,8 +91,8 @@ namespace Modio.Core.Mind {
         /// <summary>How many times the body went back.</summary>
         int _back_count;
 
-        /// <summary>The calls since the last look.</summary>
-        int _calls;
+        /// <summary>True when the body is at the face at the start, so that it goes back once before the first try (13.58).</summary>
+        bool _back_first;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -123,6 +111,9 @@ namespace Modio.Core.Mind {
         /// <summary>The height of the top that is climbed to (0 when no climb is made).</summary>
         public float Top => On ? _top : 0f;
 
+        /// <summary>True when the last climb was done; false while one is made, and after one that was given up (13.58).</summary>
+        public bool Done { get; private set; }
+
         /// <summary>How many climbs were done.</summary>
         public int Climbs { get; private set; }
 
@@ -133,25 +124,62 @@ namespace Modio.Core.Mind {
         // public Methods [verb]
 
         /// <summary>
-        /// True when the part gives the buttons of this call: a climb is on or begins now. False when the climb ends, or when there is none
-        /// to make.
+        /// Begins the climb of the block that is at (block_x, block_z), toward the aim (0, 90, 180 or -90 degrees), from the place of the
+        /// body (docs/modio_spec.md 13.58). A body that is off the middle of the face goes to the place before it first; a body that is at the
+        /// face goes back once first, when there is floor behind it.
         /// </summary>
-        public bool Next(float x, float y, float z, float heading, bool grounded, double time, bool seek, out WalkButtons held) {
+        public void Begin(float x, float z, float feet, float aim, float top, float block_x, float block_z, double time) {
+            _aim = aim;
+            _top = top;
+            _first = time;
+            _start_feet = feet;
+            _back_count = 0;
+            _back_first = false;
+            Done = false;
+            if (middleOf(x: x, z: z, feet: feet, aim: aim, block_x: block_x, block_z: block_z, middle: out float middle, face: out float face)) {
+                if (System.Math.Abs(middle) > SHIFT_LEAST && Place(x: x, z: z, feet: feet, aim: aim, block_x: block_x, block_z: block_z, to_x: out _to_x, to_z: out _to_z)) {
+                    _phase = GO;
+                    mark(x: x, z: z, feet: feet, time: time);
+                    return;
+                }
+                Flat.Ray(heading: aim, across: out float across, ahead: out float ahead);
+                _back_first = face <= AT_FACE && _ways.FloorLine(from_x: x, from_z: z, to_x: x - (across * BEFORE), to_z: z - (ahead * BEFORE), feet: feet);
+            }
+            startTry(x: x, z: z, feet: feet, time: time);
+        }
+
+        /// <summary>
+        /// The place before a block to begin its climb from: on the line of the middle of the face, BEFORE or more from the face, with floor all
+        /// the way to it. False when there is no such place, or no block along the aim.
+        /// </summary>
+        public bool Place(float x, float z, float feet, float aim, float block_x, float block_z, out float to_x, out float to_z) {
+            to_x = x;
+            to_z = z;
+            if (!middleOf(x: x, z: z, feet: feet, aim: aim, block_x: block_x, block_z: block_z, middle: out float middle, face: out float face)) {
+                return false;
+            }
+            Flat.Ray(heading: aim, across: out float across, ahead: out float ahead);
+            float back = System.Math.Max(0f, BEFORE - (face - Ways.LINE_STEP));
+            to_x = x + (ahead * middle) - (across * back);
+            to_z = z - (across * middle) - (ahead * back);
+            return _ways.FloorLine(from_x: x, from_z: z, to_x: to_x, to_z: to_z, feet: feet);
+        }
+
+        /// <summary>True when the part gives the buttons of this call: a climb is on. False when the climb ends, or when none was begun.</summary>
+        public bool Next(float x, float y, float z, float heading, bool grounded, double time, out WalkButtons held) {
             held = WalkButtons.None;
-            float feet = y - Guide.FEET;
             if (_phase == OFF) {
-                if (!grounded || time < _rest_until || !begin(x: x, z: z, heading: heading, feet: feet, time: time, seek: seek)) {
-                    return false;
-                }
-            } else {
-                if (_phase == HIT && grounded && feet >= _top - ROOM && onTop(x: x, z: z)) {
-                    _phase = OFF;
-                    Climbs++;
-                    return false;
-                }
-                if (time - _first > TIME || feet < _start_feet - FALL) {
-                    return giveUp(time: time);
-                }
+                return false;
+            }
+            float feet = y - Guide.FEET;
+            if (_phase == HIT && grounded && feet >= _top - ROOM && onTop(x: x, z: z)) {
+                _phase = OFF;
+                Done = true;
+                Climbs++;
+                return false;
+            }
+            if (time - _first > TIME || feet < _start_feet - FALL) {
+                return giveUp();
             }
             if (_phase == GO) {
                 if (Flat.Distance(from_x: x, from_z: z, to_x: _to_x, to_z: _to_z) < THERE) {
@@ -175,7 +203,7 @@ namespace Modio.Core.Mind {
                 }
             }
             if (_phase == HIT && Flat.Distance(from_x: x, from_z: z, to_x: _try_x, to_z: _try_z) > TRY_MOST) {
-                return giveUp(time: time);
+                return giveUp();
             }
             if (_phase == HIT) {
                 if (feet > _mark_feet + RISE_LEAST || Flat.Distance(from_x: x, from_z: z, to_x: _mark_x, to_z: _mark_z) > MOVED) {
@@ -184,13 +212,10 @@ namespace Modio.Core.Mind {
             }
             if (_phase == HIT && time - _mark_time > STALL) {
                 if (_back_count >= RETRIES) {
-                    return giveUp(time: time);
+                    return giveUp();
                 }
                 _back_count++;
-                _phase = BACKING;
-                _back_x = x;
-                _back_z = z;
-                _back_begun = time;
+                startBack(x: x, z: z, time: time);
             }
             if (_phase == BACKING) {
                 if (Flat.Distance(from_x: x, from_z: z, to_x: _back_x, to_z: _back_z) < BACK && time - _back_begun <= BACK_TIME) {
@@ -200,7 +225,17 @@ namespace Modio.Core.Mind {
                 startTry(x: x, z: z, feet: feet, time: time);
             }
             float turn = Flat.Turn(from: heading, to: _aim);
-            held = System.Math.Abs(turn) > STEER ? (turn > 0f ? WalkButtons.Right : WalkButtons.Left) : WalkButtons.Run | WalkButtons.Up;
+            if (System.Math.Abs(turn) > STEER) {
+                mark(x: x, z: z, feet: feet, time: time);
+                held = turn > 0f ? WalkButtons.Right : WalkButtons.Left;
+                return true;
+            }
+            if (_back_first) {
+                startBack(x: x, z: z, time: time);
+                held = WalkButtons.Down;
+                return true;
+            }
+            held = WalkButtons.Run | WalkButtons.Up;
             return true;
         }
 
@@ -208,75 +243,23 @@ namespace Modio.Core.Mind {
         // private Methods [verb]
 
         /// <summary>
-        /// Looks for a block and begins the climb: along the heading only (13.48), or with seek on along the head-on headings with a shift
-        /// (13.49). True when it begins.
+        /// The middle of the face of the block, across the line from the place along the aim (right is positive), and how far the face is. The line
+        /// is the one of the body, or, when it meets no block, the one that goes to the block that is given. The middle of a face that is wider than
+        /// a block is where the line is. False when no line meets a block.
         /// </summary>
-        bool begin(float x, float z, float heading, float feet, double time, bool seek) {
-            if (!seek) {
-                if (!_ways.BlockAhead(x: x, z: z, heading: heading, length: AHEAD, feet: feet, top: out float top, face: out _)) {
+        bool middleOf(float x, float z, float feet, float aim, float block_x, float block_z, out float middle, out float face) {
+            Flat.Ray(heading: aim, across: out float across, ahead: out float ahead);
+            middle = 0f;
+            if (!_ways.BlockAhead(x: x, z: z, heading: aim, length: AHEAD, feet: feet, top: out _, face: out face)) {
+                middle = ((block_x - x) * ahead) - ((block_z - z) * across);
+                if (!_ways.BlockAhead(x: x + (ahead * middle), z: z - (across * middle), heading: aim, length: AHEAD, feet: feet, top: out _, face: out face)) {
                     return false;
                 }
-                start(aim: heading, top: top, feet: feet, time: time);
-                startTry(x: x, z: z, feet: feet, time: time);
-                return true;
             }
-            _calls++;
-            if (_calls % LOOK_EVERY != 1) {
-                return false;
-            }
-            float best = float.MaxValue, best_aim = 0f, best_top = 0f, best_x = 0f, best_z = 0f, best_face = 0f, best_across = 0f, best_ahead = 0f;
-            for (int way = 0; way < 360; way += 90) {
-                float off = System.Math.Abs(Flat.Turn(from: heading, to: way));
-                if (off > FAN) {
-                    continue;
-                }
-                Flat.Ray(heading: way, across: out float aim_across, ahead: out float aim_ahead);
-                float across = aim_ahead, ahead = -aim_across;
-                for (float shift = -SHIFT_MOST; shift <= SHIFT_MOST + 0.01f; shift += SHIFT) {
-                    float from_x = x + (across * shift), from_z = z + (ahead * shift);
-                    if (!_ways.BlockAhead(x: from_x, z: from_z, heading: way, length: AHEAD, feet: feet, top: out float top, face: out float face)) {
-                        continue;
-                    }
-                    float value = System.Math.Abs(shift) + (face * 0.5f) + (off / 90f);
-                    if (value < best) {
-                        best = value;
-                        best_aim = way;
-                        best_top = top;
-                        best_x = from_x;
-                        best_z = from_z;
-                        best_face = face;
-                        best_across = across;
-                        best_ahead = ahead;
-                    }
-                }
-            }
-            if (best == float.MaxValue) {
-                return false;
-            }
-            if (_ways.BlockSide(x: best_x, z: best_z, heading: best_aim, at: best_face + SIDE_IN, feet: feet, middle: out float middle)) {
-                best_x += best_across * middle;
-                best_z += best_ahead * middle;
-            }
-            start(aim: best_aim, top: best_top, feet: feet, time: time);
-            _to_x = best_x;
-            _to_z = best_z;
-            if (Flat.Distance(from_x: x, from_z: z, to_x: best_x, to_z: best_z) > SHIFT_LEAST) {
-                _phase = GO;
-                mark(x: x, z: z, feet: feet, time: time);
-            } else {
-                startTry(x: x, z: z, feet: feet, time: time);
+            if (_ways.BlockSide(x: x + (ahead * middle), z: z - (across * middle), heading: aim, at: face + SIDE_IN, feet: feet, middle: out float more)) {
+                middle += more;
             }
             return true;
-        }
-
-        /// <summary>Starts a climb at the aim and the top given.</summary>
-        void start(float aim, float top, float feet, double time) {
-            _phase = GO;
-            _aim = aim;
-            _top = top;
-            _first = time;
-            _start_feet = feet;
-            _back_count = 0;
         }
 
         /// <summary>Starts a try at the face.</summary>
@@ -285,6 +268,15 @@ namespace Modio.Core.Mind {
             _try_x = x;
             _try_z = z;
             mark(x: x, z: z, feet: feet, time: time);
+        }
+
+        /// <summary>Starts to go back from the face.</summary>
+        void startBack(float x, float z, double time) {
+            _phase = BACKING;
+            _back_first = false;
+            _back_x = x;
+            _back_z = z;
+            _back_begun = time;
         }
 
         /// <summary>True when the body, and a point a little ahead of it along the aim, are over the top of the block (13.52).</summary>
@@ -301,11 +293,10 @@ namespace Modio.Core.Mind {
             _mark_time = time;
         }
 
-        /// <summary>Ends the climb as one that was given up: a failure, and the pause. Gives false.</summary>
-        bool giveUp(double time) {
+        /// <summary>Ends the climb as one that was given up: a failure. Gives false.</summary>
+        bool giveUp() {
             _phase = OFF;
             Failures++;
-            _rest_until = time + PAUSE;
             return false;
         }
     }

@@ -129,7 +129,7 @@ namespace Modio.Tests.Core {
             for (int side = 0; side < 8; side++) {
                 know.Look(eye_x: x, eye_y: y + 0.7f, eye_z: z, heading_degrees: side * 45f, reach: 20f, half_yaw: 90f, half_pitch: 45f, look_down: true);
             }
-            var guide = new Guide(known: know) { BlockClimb = false };
+            var guide = new Guide(known: know);
             guide.SeeHome(home_x: DeskLevel.Of(number: 3).HomeX, home_z: DeskLevel.Of(number: 3).HomeZ);
             guide.Plan(x: x, y: y, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             Assert.That(guide.Note, Does.Contain("way "));
@@ -164,7 +164,7 @@ namespace Modio.Tests.Core {
                 know.Look(eye_x: 0.5f, eye_y: 3f, eye_z: 0.5f, heading_degrees: side * 45f, reach: 30f, half_yaw: 90f, half_pitch: 80f, look_down: true);
                 know.Look(eye_x: 0.5f, eye_y: 3f, eye_z: 13.5f, heading_degrees: side * 45f, reach: 30f, half_yaw: 90f, half_pitch: 80f, look_down: true);
             }
-            var guide = new Guide(known: know) { Mind = mind, BlockClimb = false };
+            var guide = new Guide(known: know) { Mind = mind };
             guide.SeeHome(home_x: HOME_X, home_z: HOME_Z);
             return guide;
         }

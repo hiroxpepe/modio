@@ -74,9 +74,6 @@ namespace Modio.Core.Route {
         /// <summary>How long after the jump the ground ends it, in seconds.</summary>
         const double JUMP_LAND = 0.2;
 
-        /// <summary>How far under the top of a climb the feet may be, to be up.</summary>
-        const float CLIMB_ROOM = 0.1f;
-
         /// <summary>The longest time of a step, in seconds.</summary>
         const double STEP_TIME = 6;
 
@@ -176,7 +173,7 @@ namespace Modio.Core.Route {
         /// <summary>How many times Next was called: the log tells a frame that the walk gave buttons in from one that it did not.</summary>
         public int Calls { get; private set; }
 
-        /// <summary>The kind of the step: 0 none, 1 run, 2 jump, 3 climb, 4 drop.</summary>
+        /// <summary>The kind of the step: 0 none, 1 run, 2 jump, 4 drop (3 is a climb, which Climb of Mind makes).</summary>
         public int Kind { get; private set; }
 
         /// <summary>The phase of the step as a number: 0 turn, 1 go, 2 back, 3 air, 4 rest.</summary>
@@ -241,12 +238,11 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        // The number of a kind of move in the log: 1 run, 2 jump, 3 climb, 4 drop.
+        // The number of a kind of move in the log: 1 run, 2 jump, 4 drop.
         static int kindOf(CellMove move) {
             switch (move) {
                 case CellMove.Run: return 1;
                 case CellMove.Jump: return 2;
-                case CellMove.Climb: return 3;
                 default: return 4;
             }
         }
@@ -310,7 +306,6 @@ namespace Modio.Core.Route {
             }
             switch (_move) {
                 case CellMove.Run: return run(x: x, y: y, z: z, turn: turn, far: far, past: past, time: time);
-                case CellMove.Climb: return climb(x: x, y: y, z: z, far: far, past: past, time: time);
                 case CellMove.Drop: return drop(x: x, y: y, z: z, speed_up: speed_up, time: time);
                 default: return jump(x: x, y: y, z: z, turn: turn, far: far, past: past, speed: speed, speed_up: speed_up, grounded: grounded, time: time);
             }
@@ -411,20 +406,6 @@ namespace Modio.Core.Route {
                 return give(code: 12, held: WalkButtons.Down, value: Stopped, limit: (float)STOPPED_TIME);
             }
             return give(code: 13, held: WalkButtons.Run | WalkButtons.Up, value: far, limit: TURN_NEAR);
-        }
-
-        // A climb up the face ahead, by the odd way when the body is stopped.
-        WalkButtons climb(float x, float y, float z, float far, bool past, double time) {
-            bool up = y - FEET >= _stand - CLIMB_ROOM;
-            if (up && (far <= STOP_NEAR || past)) {
-                begin(phase: Phase.Rest, time: time);
-                return give(code: 14, held: WalkButtons.None, value: far, limit: STOP_NEAR);
-            }
-            if (stopped(time: time)) {
-                begin(phase: Phase.Back, time: time);
-                return give(code: 15, held: WalkButtons.Down, value: Stopped, limit: (float)STOPPED_TIME);
-            }
-            return give(code: 16, held: WalkButtons.Run | WalkButtons.Up, value: far, limit: STOP_NEAR);
         }
 
         // A drop off the edge ahead: a walk, then no button, so the body comes straight down.

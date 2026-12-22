@@ -33,11 +33,11 @@ namespace Modio.Core.Route {
         /// <summary>How many probes into a wall are made.</summary>
         const int INWARDS = 5;
 
-        /// <summary>The pitch of the columns that landings are looked for in, and the pitch of the walk along a line, in m (docs/modio_spec.md 13.25).</summary>
-        const float COLUMN = 0.5f, LINE_STEP = 0.25f;
+        /// <summary>The pitch of the columns that landings are looked for in, in m (docs/modio_spec.md 13.25).</summary>
+        const float COLUMN = 0.5f;
 
-        /// <summary>The step of the look across the face of a block, how far it goes each side, and the widest face that is a block (13.50).</summary>
-        const float SIDE_STEP = 0.125f, SIDE_MOST = 1.25f, BLOCK_WIDE = 1f;
+        /// <summary>The step of the look across the face of a block, and how far it goes each side (13.50).</summary>
+        const float SIDE_STEP = 0.125f, SIDE_MOST = 1.25f;
 
         /// <summary>The pitch of the points of the flight that are tested, in m, the rise under which two floors are of one height, and the holds of b that are taken as one.</summary>
         const float FLIGHT_STEP = 0.0625f, SAME_HEIGHT = 0.25f, SAME_HOLD = 0.001f;
@@ -80,6 +80,9 @@ namespace Modio.Core.Route {
 
         /// <summary>The part of its time that a climb costs in the search: the want to climb a block and not go round it (docs/modio_spec.md 13.47).</summary>
         public const float CLIMB_LIKE = 0.25f;
+
+        /// <summary>The widest face that is a block (13.50), and the pitch of the walk along a line (docs/modio_spec.md 13.25), in m.</summary>
+        public const float BLOCK_WIDE = 1f, LINE_STEP = 0.25f;
 
         /// <summary>The cost of a drop, and the cost for each m of the fall; and the most fall, in m.</summary>
         public const float DROP_BASE = 1f, DROP_PER = 0.3f, DROP_MOST = 3f;
@@ -358,6 +361,19 @@ namespace Modio.Core.Route {
         /// <summary>True when a floor is under the place at the height of the top given (the body is over the top of a block, 13.52).</summary>
         public bool OnTop(float x, float z, float top) {
             return _joins.FloorAt(x: x, z: z, feet: top) != Tree.NO_LEAF;
+        }
+
+        /// <summary>True when there is floor at the height of the feet all the way of the line from one place to another (13.58).</summary>
+        public bool FloorLine(float from_x, float from_z, float to_x, float to_z, float feet) {
+            float length = Flat.Distance(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z);
+            int steps = (int)System.Math.Ceiling(length / LINE_STEP);
+            for (int n = 0; n <= steps; n++) {
+                float part = steps == 0 ? 0f : n / (float)steps;
+                if (!OnTop(x: from_x + ((to_x - from_x) * part), z: from_z + ((to_z - from_z) * part), top: feet)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////

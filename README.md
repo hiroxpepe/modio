@@ -217,8 +217,8 @@ The parts, by the names in `Scripts/Core/`:
 | 1 | `Guide` (`Mind/Guide.cs`) | finds the leaf the body is in, plans a way with `Search`, gives the buttons step by step |
 | 2 | `Search` (`Route/Search.cs`) | plans the way over the tops, and puts a cost on each link, so the runs go over different tops |
 | 3 | `Walk` (`Route/Walk.cs`) | turns the steps of a way into buttons |
-| 4 | `Climb` (`Mind/Climb.cs`) | climbs a block of 1 m or less by itself (section 13.48 to 13.53) |
-| 5 | `Edges`, `Tops`, `Forward` (`Mind/`) | what to go to when Home is not known, and the sense of forward |
+| 4 | `Climb` (`Mind/Climb.cs`) | makes each climb of a way, up to 1 m (section 13.48 to 13.53, and 13.58) |
+| 5 | `Edges`, `Tops`, `Forward` (`Mind/`) | what to go to when Home is not known (a block to climb comes first), and the sense of forward |
 | 6 | `MoveLog` (`Route/MoveLog.cs`) | the full record of the moves, for the check on the PC |
 
 ---
@@ -229,18 +229,18 @@ The parts, by the names in `Scripts/Core/`:
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
 stateDiagram-v2
     [*] --> OFF
-    OFF --> GO: a block is ahead, and the body is not at it yet
-    OFF --> HIT: a block is ahead, and the body is at it
+    OFF --> GO: the guide gives a block, and the body is off its middle
+    OFF --> HIT: the guide gives a block, and the body is on the line of its middle
     GO --> HIT: the body is at the place, or it is held 1 second
     HIT --> OFF: the body is over the top
-    HIT --> BACKING: 1 second with no rise and no move
+    HIT --> BACKING: 1 second with no rise and no move, or the face is at the body at the start
     BACKING --> HIT: the body has stepped back
     HIT --> OFF: given up after 2 tries back, 8 seconds, or a fall
     GO --> OFF: given up after 8 seconds, or a fall
 ```
 
-The constants are in `Climb.cs`. After a climb that did not end, the part
-waits 2 seconds.
+The constants are in `Climb.cs`. A block whose climb was given up is
+left out from then on.
 
 ---
 

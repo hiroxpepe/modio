@@ -58,9 +58,9 @@ The codes of `Walk` (the letter `W`; each is one place where `Walk` gives button
 | 11 | `W11` | a run: off the way to the target, so let go and turn | the turn | `RUN_OFF` |
 | 12 | `W12` | a run: stopped, so go back | time since the body moved | `STOPPED_TIME` |
 | 13 | `W13` | a run: run | far | `TURN_NEAR` |
-| 14 | `W14` | a climb: on top and at the target, so rest | far | `STOP_NEAR` |
-| 15 | `W15` | a climb: stopped, so go back | time since the body moved | `STOPPED_TIME` |
-| 16 | `W16` | a climb: run and up | far | `STOP_NEAR` |
+| 14 | `W14` | ended (`docs/modio_spec.md` 13.58): `Walk` does not climb | | |
+| 15 | `W15` | ended, as `W14` | | |
+| 16 | `W16` | ended, as `W14`: a climb is `G12` | | |
 | 17 | `W17` | a drop in the air: no button | rise gone down | `DROP_DONE` |
 | 18 | `W18` | a drop: the body has gone down, so it is in the air | rise gone down | `DROP_START` |
 | 19 | `W19` | a drop: up (a walk to the edge) | rise gone down | `DROP_START` |
@@ -92,7 +92,7 @@ The rule: each call of `Guide.Next` ends at exactly one place. If it ends at one
 | 9 | `G09` | no way to the edge leaf: the leaf is blocked | none | the number of the edge leaf | 0 |
 | 10 | `G10` | the body is at the edge leaf already: the way has no step, the leaf is done | none | the number of the edge leaf | 0 |
 | 11 | `G11` | the guide thinks: the steps of leaves are still to make before a plan (`docs/modio_spec.md` 13.28) | none | the leaves that wait | 0 |
-| 12 | `G12` | the climb of a block by the part of its own (`docs/modio_spec.md` 13.48): a block of 1 m or less is on the line ahead | B and up, or left or right alone to turn to the block | the height of the top of the block | 0 |
+| 12 | `G12` | a climb of the way, made by `Climb` (`docs/modio_spec.md` 13.58); the kind of the step is 3 | B and up, left or right alone to turn to the block, or down to go back | the height of the top of the block | 0 |
 
 Not codes of the guide: a call that ends with the buttons of `Walk` (a new way that begins a step, the touch of Home, and a step that goes on) is `W`, as now. The old part `Fill` gave for a call in the air (no part, no code) becomes `G03`.
 

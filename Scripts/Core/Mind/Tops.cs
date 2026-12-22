@@ -100,16 +100,19 @@ namespace Modio.Core.Mind {
             if (!_tree.Stand(leaf: leaf, x: out float body_x, z: out float body_z)) {
                 return false;
             }
-            _goal.Begin(key: _tree.TopKey(leaf: leaf), x: body_x, z: body_z);
-            if (!_search.Several(leaf: leaf, goal: _goal, band: NEAR_BAND, goals: _near, count: out int count)) {
+            return findBy(blocks: false, leaf: leaf, body_x: body_x, body_z: body_z, goal: out goal);
+        }
+
+        /// <summary>
+        /// A block to climb (docs/modio_spec.md 13.58): a small near top that the search gets to by a climb. The way is left in ViewWay of the
+        /// trail, and ends with the climb. False when there is none.
+        /// </summary>
+        public bool FindBlock(int leaf, out int goal) {
+            goal = Tree.NO_LEAF;
+            if (_trail.Known is null || !_tree.Stand(leaf: leaf, x: out float body_x, z: out float body_z) || !blockNear(key: _tree.TopKey(leaf: leaf), x: body_x, z: body_z)) {
                 return false;
             }
-            int pick = 0;
-            if (_search.Seed != 0u && count > 1) {
-                pick = Math.Min(count - 1, (int)(Chance.Unit(seed: _search.Seed, cell: leaf, step: Stops) * count));
-            }
-            goal = _near[pick];
-            return _search.FindLeaf(leaf: leaf, goal_leaf: goal, way: _trail.ViewWay) && _trail.ViewWay.Count > 0;
+            return findBy(blocks: true, leaf: leaf, body_x: body_x, body_z: body_z, goal: out goal) && _trail.ViewWay[_trail.ViewWay.Count - 1].Move == CellMove.Climb;
         }
 
         /// <summary>The top is picked: the way that is taken goes to it.</summary>
@@ -134,6 +137,9 @@ namespace Modio.Core.Mind {
         public void Fail() {
             if (On && Leaf != Tree.NO_LEAF) {
                 _trail.Blocked.Set(leaf: Leaf);
+                if (_tree.SmallTop(leaf: Leaf, most: Ways.BLOCK_WIDE)) {
+                    _trail.FailedTops.Set(key: _tree.TopKey(leaf: Leaf));
+                }
             }
         }
 
@@ -168,6 +174,40 @@ namespace Modio.Core.Mind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
+        /// <summary>The pick by the seed among the near tops of a like cost, or among the blocks alone (13.58). The way is left in ViewWay of the trail.</summary>
+        bool findBy(bool blocks, int leaf, float body_x, float body_z, out int goal) {
+            goal = Tree.NO_LEAF;
+            _goal.Begin(blocks: blocks, key: _tree.TopKey(leaf: leaf), x: body_x, z: body_z);
+            if (!_search.Several(leaf: leaf, goal: _goal, band: NEAR_BAND, goals: _near, count: out int count)) {
+                return false;
+            }
+            int pick = 0;
+            if (_search.Seed != 0u && count > 1) {
+                pick = Math.Min(count - 1, (int)(Chance.Unit(seed: _search.Seed, cell: leaf, step: Stops) * count));
+            }
+            goal = _near[pick];
+            return _search.FindLeaf(leaf: leaf, goal_leaf: goal, way: _trail.ViewWay) && _trail.ViewWay.Count > 0;
+        }
+
+        /// <summary>True when a box that is known can be a block to climb (13.58 rule 4): small, near the body, not behind, and not stood on or given up.</summary>
+        bool blockNear(int key, float x, float z) {
+            for (int box = 0; box < _tree.Boxes; box++) {
+                if (!_tree.SmallBox(box: box, most: Ways.BLOCK_WIDE)) {
+                    continue;
+                }
+                _tree.Sides(box: box, low_x: out float low_x, high_x: out float high_x, low_z: out float low_z, high_z: out float high_z);
+                float at_x = (low_x + high_x) / 2f, at_z = (low_z + high_z) / 2f;
+                if (Flat.Distance(from_x: x, from_z: z, to_x: at_x, to_z: at_z) > NEAR_TOP + Ways.BLOCK_WIDE || (_trail.ForwardOn && !_trail.Forward.Allows(body_x: x, body_z: z, goal_x: at_x, goal_z: at_z, room: Ways.BLOCK_WIDE))) {
+                    continue;
+                }
+                int top = _tree.BoxKey(box: box);
+                if (top != key && !_trail.StoodTops.Has(key: top) && !_trail.FailedTops.Has(key: top)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>Puts in the note that a way goes to a top, with the counts of the leaves that the last Find left out (docs/modio_spec.md 13.42).</summary>
         void writeTop() {
             _trail.Note.Write(text: "top; asked ");
@@ -200,6 +240,9 @@ namespace Modio.Core.Mind {
             /// <summary>How many top numbers are taken.</summary>
             int _taken_count;
 
+            /// <summary>True when only the blocks that are got to by a climb are goals (13.58).</summary>
+            bool _blocks;
+
             /// <summary>The top number of the body.</summary>
             int _key;
 
@@ -227,7 +270,8 @@ namespace Modio.Core.Mind {
             // public Methods [verb]
 
             /// <summary>The top number and the stand of the body, for the search that follows.</summary>
-            public void Begin(int key, float x, float z) {
+            public void Begin(bool blocks, int key, float x, float z) {
+                _blocks = blocks;
                 _key = key;
                 _taken_count = 0;
                 Asked = Marked = Forward = Far = Key = 0;
@@ -263,7 +307,7 @@ namespace Modio.Core.Mind {
                     return false;
                 }
                 int key = tree.TopKey(leaf: leaf);
-                if (key == _key || trail.StoodTops.Has(key: key)) {
+                if (key == _key || trail.StoodTops.Has(key: key) || trail.FailedTops.Has(key: key) || (_blocks && !(_tops._search.ByClimb && tree.SmallTop(leaf: leaf, most: Ways.BLOCK_WIDE)))) {
                     Key++;
                     return false;
                 }

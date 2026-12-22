@@ -140,6 +140,9 @@ namespace Modio.Core.Route {
         /// <summary>The give of the last call (0 when no give was needed).</summary>
         public int Given { get; private set; }
 
+        /// <summary>True when the leaf that the goal of Several is asked about was got to by a climb (docs/modio_spec.md 13.58).</summary>
+        public bool ByClimb { get; private set; }
+
         /// <summary>The cost, in seconds, of the way to the goal that the last call found, with its turns (0 when there was none).</summary>
         public float WayCost { get; private set; }
 
@@ -320,7 +323,8 @@ namespace Modio.Core.Route {
             push(cost: 0f, state: stateOfStart(leaf: leaf));
             while (_heap_count > 0 && count < goals.Length) {
                 float key = pop(state: out int current);
-                float now = _cost[placeOf(state: current, take: false)];
+                int place = placeOf(state: current, take: false);
+                float now = _cost[place];
                 if (key > now + SAME) {
                     continue;
                 }
@@ -328,6 +332,7 @@ namespace Modio.Core.Route {
                     break;
                 }
                 int here = current / PARTS;
+                ByClimb = _before[place] != NO_BEFORE && _move[place] == (byte)CellMove.Climb;
                 if (goal.IsGoal(leaf: here)) {
                     if (count == 0) {
                         limit = now * band;

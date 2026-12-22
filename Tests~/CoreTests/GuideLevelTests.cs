@@ -138,7 +138,7 @@ namespace Modio.Tests.Core {
         public void Next_WhileTheTreeLearnsBoxes_KeepsTheStepsOfTheWays_AndGivesNoButtonWhileItThinks(int number) {
             float[,] boxes = DeskLevel.Of(number: number).Boxes;
             Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = SEED_STEP }, BlockClimb = false };
+            var guide = new Guide(known: know) { Mind = new StubMind { Seed = SEED_STEP } };
             var fresh_ways = new Ways(tree: know.Map, joins: new Joins(tree: know.Map));
             float x = 0f, y = Guide.FEET, z = 0f;
             int checks = 0;

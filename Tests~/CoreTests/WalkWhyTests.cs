@@ -47,10 +47,10 @@ namespace Modio.Tests.Core {
             Assert.That(walk.WhyLimit, Is.EqualTo(b).Within(0.01f), "limit");
         }
 
-        [Test, Description("The codes are 1 to 25 with none missing")]
-        public void Why_TheCodes_AreTwentyFive() {
-            Assert.That(CODES.Count, Is.EqualTo(25));
-            Assert.That(CODES.Distinct().Count(), Is.EqualTo(25));
+        [Test, Description("The codes are 1 to 25, with 14 to 16 ended (13.58)")]
+        public void Why_TheCodes_AreTwentyTwo() {
+            Assert.That(CODES.Count, Is.EqualTo(22));
+            Assert.That(CODES.Distinct().Count(), Is.EqualTo(22));
         }
 
         [Test, Description("The kind of the step, the state of the walk, the seconds stopped and the way gone are told after a call")]
@@ -65,17 +65,16 @@ namespace Modio.Tests.Core {
             Assert.That(walk.Stopped, Is.EqualTo(0.3f).Within(0.001f));
         }
 
-        [Test, Description("The kinds are 1 run, 2 jump, 3 climb and 4 drop")]
+        [Test, Description("The kinds are 1 run, 2 jump and 4 drop")]
         public void Kind_OfEachMove_IsItsNumber() {
             Assert.That(WalkTests.begin(move: CellMove.Run, j: 1, stand: 0f, go_on: false).Kind, Is.EqualTo(1));
             Assert.That(WalkTests.begin(move: CellMove.Jump, j: 1, stand: 0f, go_on: false).Kind, Is.EqualTo(2));
-            Assert.That(WalkTests.begin(move: CellMove.Climb, j: 1, stand: 1f, go_on: false).Kind, Is.EqualTo(3));
             Assert.That(WalkTests.begin(move: CellMove.Drop, j: 1, stand: -1f, go_on: false).Kind, Is.EqualTo(4));
         }
 
         [Test, Description("Two thousand calls of every kind of step take no memory")]
         public void Next_ManyCalls_MakeNoGarbage() {
-            CellMove[] moves = { CellMove.Run, CellMove.Jump, CellMove.Climb, CellMove.Drop };
+            CellMove[] moves = { CellMove.Run, CellMove.Jump, CellMove.Drop };
             foreach (CellMove move in moves) {
                 Walk walk = WalkTests.begin(move: move, j: 3, stand: 0f, go_on: move == CellMove.Run);
                 walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 3f, speed_up: 0f, grounded: true, time: 0.01);
@@ -90,7 +89,7 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Properties [noun, adjective]
 
-        static List<int> CODES => Enumerable.Range(1, 25).ToList();
+        static List<int> CODES => Enumerable.Range(1, 25).Where(code => code < 14 || code > 16).ToList();
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
@@ -149,19 +148,6 @@ namespace Modio.Tests.Core {
                 }
                 case 13: {
                     return (run, step(walk: run, time: 0.1), RUN, 3f, TURN_NEAR);
-                }
-                case 14: {
-                    Walk climb = WalkTests.begin(move: CellMove.Climb, j: 1, stand: 1f, go_on: false);
-                    return (climb, climb.Next(x: 0.5f, y: 1.055f, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.1), NONE, 0f, STOP_NEAR);
-                }
-                case 15: {
-                    Walk climb = WalkTests.begin(move: CellMove.Climb, j: 1, stand: 1f, go_on: false);
-                    step(walk: climb, time: 0.1);
-                    return (climb, step(walk: climb, time: 0.8), WalkButtons.Down, 0.7f, (float)STOPPED_TIME);
-                }
-                case 16: {
-                    Walk climb = WalkTests.begin(move: CellMove.Climb, j: 1, stand: 1f, go_on: false);
-                    return (climb, step(walk: climb, time: 0.1), RUN, 1f, STOP_NEAR);
                 }
                 case 17: {
                     Walk drop = WalkTests.begin(move: CellMove.Drop, j: 1, stand: -1f, go_on: false);

@@ -184,6 +184,7 @@
     <Compile Include="ForwardTests.cs" />
     <Compile Include="WayFacesTests.cs" />
     <Compile Include="ClimbTests.cs" />
+    <Compile Include="BlockWayTests.cs" />
     <Compile Include="TopsPickTests.cs" />
     <Compile Include="TreeSmallTopTests.cs" />
     <Compile Include="PanelsTests.cs" />

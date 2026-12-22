@@ -5295,3 +5295,64 @@ Each place of 13.57.1 was broken once (16 breaks). 9 breaks were seen by no test
 | 4 | A climb that is given up is not told to `Tops`, and a climb that is done is not told to the mind | Step 2 |
 | 5 | `Tops` does not know a block from a wide floor, and works only when the mind wants a top | Step 3 |
 | 6 | The older crossing by pieces (`Crossing`, `Pieces`, `PieceCrossing`, `CrossingEdge`; 2305 lines) | To be taken out when it is seen on the PC that no game uses it. `ContactEdge` and `Touch` stay: `CellWalkEdge` uses them |
+
+### 13.58 The blocks are in the way: one part picks, one part climbs (2026-12-22)
+
+This is the spec of TASK-154, steps 2 and 3. The master: put the blocks in the way, and climb them; the part for the climb is there already, so do not make it again. Steps 2 and 3 are made at one time, since a `Climb` that does not look for a block by itself climbs less till `Tops` takes the blocks.
+
+#### 13.58.1 Who does what
+
+| No. | Work | Part | What is ended |
+| --- | --- | --- | --- |
+| 1 | Pick the block | `Tops.FindBlock`, asked by `Edges.PickEdge` | The look for a block in `Climb` (13.49 rules 1 to 4), and its wait after a climb that was given up |
+| 2 | Go to the place before the block | `Walk` | |
+| 3 | Climb | `Climb`, for every `Climb` step of a way | The climb in `Walk` (`W14`, `W15`, `W16`), and `Guide.BlockClimb` |
+
+#### 13.58.2 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | When a block is picked | While Home is not known, at each pick of a goal, before the edges and before the tops that the mind wants. The mind is not asked |
+| 2 | What a block is | A top that is `Ways.BLOCK_WIDE` (1 m) or less both ways (`Tree.SmallTop`), that the search gets to by a `Climb` (so a rise of 1 m or less, 13.44), at most `Tops.NEAR_TOP` (6 m) from the body, seen, and not behind by the rule of forward (13.40) |
+| 3 | What is left out | A top that the body stood on (`Trail.StoodTops`), and one that was given up (`Trail.FailedTops`) |
+| 4 | No look with no cause | When no box that is known can be such a block, no search is made |
+| 5 | Which one | As 13.38.8: by the seed among those of a like cost |
+| 6 | No block | As before: the top that the mind wants, or an edge |
+| 7 | The way to it | The way that the pick has found is taken as it is. It ends with a `Climb`; if not, the pick is not taken |
+| 8 | The place before the block | `Climb.Place`: on the line of the middle of the face, with 0.5 m or more to the face, with floor all the way to it. A run that is followed by a `Climb` ends there. With no such place the run ends at its leaf |
+| 9 | The start of a climb | `Climb.Begin` is given the direction of the step (one of the four sides) and the height of the top. A body that is more than `SHIFT_LEAST` off the middle goes to the place of rule 8 first. A body with its face at the block goes back once, when there is floor behind it, since the real body takes hold only when it comes to a face |
+| 10 | The climb | As 13.50 to 13.53: the turn, B and up, the end on the top, the two times back, the fall, the 8 s. New: the time of a turn is not a hold in the try, as it was not in the going (13.53 rule 3) |
+| 11 | A climb that is done | The way is kept. When the body is on the top in another leaf than the one of the step: a leaf on the runs that follow is gone on from; on a block the body runs to the last leaf of the way on that top; on a wider floor a new plan is made. The mind is told (`MindReport`) |
+| 13 | The log | `G12` for every call of a climb, with the kind 3. `W14`, `W15` and `W16` are not given any more |
+| 14 | Memory | No garbage |
+
+#### 13.58.3 The pick of a goal, as a table
+
+| No. | Home known | A block of rules 2 and 3 | The mind wants a top | The goal |
+| --- | --- | --- | --- | --- |
+| 1 | no | yes | any | the block |
+| 2 | no | no | yes | the near top, or an edge when there is none |
+| 3 | no | no | no | an edge |
+| 4 | yes | any | any | as before (13.38, 13.40.12) |
+
+#### 13.58.4 Edge cases
+
+| No. | Case | What is done |
+| --- | --- | --- |
+| 1 | The block is wider than 1 m one way | It is a floor and not a block |
+| 2 | A block that is got to only by a jump or a drop | Not picked as a block |
+| 3 | The way over the block of the pick is at its end | The body is on the top, the top is kept as stood on, and the next goal is picked there |
+| 4 | The body falls in the climb | Given up (rule 12) |
+| 5 | Home is seen in a climb | The climb is ended first; the way to Home is made after it |
+| 6 | No floor to the middle of the face | The body climbs from where it is |
+| 7 | A way to Home that has a `Climb` which fails again and again | Not changed: the search does not leave out a top that was given up. To be read in the logs |
+
+#### 13.58.5 The tests
+
+The tests are in `Tests~/CoreTests/BlockWayTests.cs` (the pick, the place, the steps of the guide) and `ClimbTests.cs` (the climb, which now begins by `Begin`). The first of them were seen to fail before the code was made; the later ones were added where a rule could be broken with no test that failed. Then each new rule was changed in the code, one at a time, and a test failed for each, but for one: the look at the floor on the line from the start of the run to the place before the block (`Guide.placeBefore`). It is kept, since it is there to stop a fall.
+
+The time of the look for a block, here, from every 1 m of the floors of the three desk levels: 3 to 9 ms in the middle, and 19 to 69 ms at the most, when a block is near and no way climbs it. That is of the size of a look for an edge that finds none (42 to 77 ms).
+
+#### 13.58.6 Not seen
+
+The runs on the PC. That the body goes back by `Down` alone (`bdown` is in no log yet). A block whose sides are not on a line of the cells of 0.5 m: the search climbs it from some places only (13.44), so the way may go round to another side first.

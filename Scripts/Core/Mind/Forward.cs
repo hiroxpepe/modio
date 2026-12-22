@@ -69,10 +69,10 @@ namespace Modio.Core.Mind {
             return (x * _across) + (z * _ahead);
         }
 
-        /// <summary>True when the goal is not behind the highest ahead place of the body, or the body now, by more than BACK. True when no forward is kept: the progress is 0 everywhere.</summary>
-        public bool Allows(float body_x, float body_z, float goal_x, float goal_z) {
+        /// <summary>True when the goal is not behind the highest ahead place of the body, or the body now, by more than BACK. True when no forward is kept: the progress is 0 everywhere. The room is what a goal may be more behind, for a look that must leave nothing out.</summary>
+        public bool Allows(float body_x, float body_z, float goal_x, float goal_z, float room = 0f) {
             float from = System.Math.Max(Progress(x: body_x, z: body_z), Reached);
-            return Progress(x: goal_x, z: goal_z) >= from - BACK - ROOM;
+            return Progress(x: goal_x, z: goal_z) >= from - BACK - ROOM - room;
         }
     }
 }

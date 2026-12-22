@@ -43,7 +43,7 @@ after the greatest one of the two files.
 + [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests; the repair with WatchRun is not yet seen on the PC)
 + [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13; spec 13.41, made with tests, not yet seen on the PC)
 + [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests, not yet seen on the PC)
-+ [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57; step 1 of 3 is made)
++ [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 and 13.58; the code is made, the runs on the PC are not seen)
 
 ## Detail
 
@@ -1432,7 +1432,6 @@ Still to do:
 The blocks are to be in the way, and the body is to climb them. The master (2026-12-22): look for the same work done in two places first, and do not add by chance.
 
 + **Step 1, made on 2026-12-22** (`docs/modio_spec.md` 13.57): `Trail.Closed`, `Trail.TakeView`, `Flat.Ray`, and one number for the height of the feet. The body does nothing new. 8 tests for places that no test looked at, and 9 for the new parts.
-+ Step 2: one part climbs (`Climb`; the way it climbs is not changed) and one part picks what to climb (`Tops`). `Walk` takes the body to the block. A climb that is given up is told to `Tops`, and a climb that is done is told to the mind. The points are in 13.57.4. The spec comes first.
-+ Step 3: before Home is seen, `Tops` takes a block (1 m high or less, 1 m wide or less) before a wide floor, with no want of the mind. The spec comes first.
++ **Steps 2 and 3, made on 2026-12-22** (13.58): `Tops.FindBlock` picks a block before Home is seen, with no want of the mind; `Walk` goes to the place before it; `Climb` makes every climb, with no look for a block of its own; a climb that is given up is kept in `Trail.FailedTops`; a climb that is done keeps the way, and the mind is told. The way it climbs is not changed.
 + Then 3 runs of `Level_1` on the PC: 3 climbs or more in each run, no fall, 50 s or less.
 + Take out the older crossing by pieces when it is seen on the PC that no game uses it (13.57.4 row 6).

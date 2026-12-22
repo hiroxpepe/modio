@@ -99,7 +99,6 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_WantingTheTop_WithABlock_HomeNotKnown_GoesToTheTop() {
             Guide guide = Build(boxes: BLOCK, mind: wanting(), home_known: false);
-            guide.BlockClimb = false;
             first(guide: guide);
             Assert.That(guide.Note, Does.Contain("top;"), guide.Note);
         }
@@ -113,19 +112,16 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
-        public void Next_NotWantingTheTop_GivesNoTop() {
-            Guide away = Build(boxes: BLOCK, mind: new StubMind(), home_known: false);
-            first(guide: away);
-            Assert.That(away.Note, Does.Not.Contain("top;"), away.Note);
+        public void Next_NotWantingTheTop_WithHomeKnown_GivesNoTop() {
             Guide home = Build(boxes: BLOCK, mind: new StubMind(), home_known: true);
             first(guide: home);
             Assert.That(home.Note, Does.Not.Contain("top;"), home.Note);
             Assert.That(home.Note, Does.Contain("way "), home.Note);
         }
 
-        [Test]
-        public void Next_WithNoMind_GivesNoTop() {
-            Guide guide = Build(boxes: BLOCK, mind: null, home_known: false);
+        [Test, Description("With no mind the way to Home is taken, and no top (before Home is seen a block comes first, 13.58)")]
+        public void Next_WithNoMind_WithHomeKnown_GivesNoTop() {
+            Guide guide = Build(boxes: BLOCK, mind: null, home_known: true);
             first(guide: guide);
             Assert.That(guide.Note, Does.Not.Contain("top;"), guide.Note);
         }
@@ -352,7 +348,13 @@ namespace Modio.Tests.Core {
             DeskLevel level = DeskLevel.Of(number: 2);
             float[,] boxes = level.Boxes;
             Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = 0u }, BlockClimb = false };
+            var guide = new Guide(known: know) { Mind = new StubMind { Seed = 0u } };
+            // Every block is given up at the start, so that the edges are gone to (13.58).
+            for (int box = 0; box < know.Truth.Boxes; box++) {
+                if (know.Truth.SmallBox(box: box, most: Ways.BLOCK_WIDE)) {
+                    guide.FailedTops.Set(key: know.Truth.BoxKey(box: box));
+                }
+            }
             float x = 0f, y = Guide.FEET, z = 0f, heading = 0f;
             int at_edge = 0;
             for (int frame = 0; frame < THINK_FRAMES; frame++) {

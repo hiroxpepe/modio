@@ -34,6 +34,9 @@ namespace Modio.Core.Mind {
         /// <summary>The codes of the places where Next returns with no step walked (docs/npc_log_spec.md 5.1, the letter G).</summary>
         const int WHY_ENDED = 1, WHY_AT_HOME = 2, WHY_IN_AIR = 3, WHY_NO_FLOOR = 4, WHY_LOOK = 5, WHY_NO_WAY = 6, WHY_LOOK_EDGE = 7, WHY_NO_EDGE = 8, WHY_EDGE_BLOCKED = 9, WHY_AT_EDGE = 10, WHY_THINK = 11, WHY_CLIMB = 12;
 
+        /// <summary>The kind of the step of a climb in the log.</summary>
+        const int KIND_CLIMB = 3;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -60,6 +63,12 @@ namespace Modio.Core.Mind {
 
         /// <summary>The place in the way that is next, and the leaf the step that is walked goes to.</summary>
         int _at, _want = Tree.NO_LEAF;
+
+        /// <summary>True from the end of a climb that was done to the next plan or step (13.58).</summary>
+        bool _after_climb;
+
+        /// <summary>True when the run that was walked last ended at the place before a block: the leaf of that place may be another than the one of the step (13.58).</summary>
+        bool _before_block;
 
         /// <summary>The leaf the body was on when the way that is taken was planned.</summary>
         int _way_from = Tree.NO_LEAF;
@@ -174,11 +183,11 @@ namespace Modio.Core.Mind {
         /// <summary>True while the climb of a block is made by the part of its own (docs/modio_spec.md 13.48).</summary>
         public bool Climbing => _climb.On;
 
-        /// <summary>True (the first value) when a block of 1 m or less on the line ahead is climbed by the part of its own; a test of the search puts it off.</summary>
-        public bool BlockClimb { get; set; } = true;
-
         /// <summary>The keys of the tops that the body has stood on (docs/modio_spec.md 13.41).</summary>
         public TopSet StoodTops => _trail.StoodTops;
+
+        /// <summary>The keys of the tops whose climb was given up (docs/modio_spec.md 13.58).</summary>
+        public TopSet FailedTops => _trail.FailedTops;
 
         /// <summary>The way of the habit for the look round.</summary>
         public int LookWay => _use.LookWay;
@@ -271,7 +280,7 @@ namespace Modio.Core.Mind {
             record.Code = guided ? _why : gave ? _walk.Why : 0;
             record.Value = guided ? _why_value : gave ? _walk.WhyValue : 0f;
             record.Limit = !guided && gave ? _walk.WhyLimit : 0f;
-            record.Kind = _walking ? _walk.Kind : 0;
+            record.Kind = _climb.On ? KIND_CLIMB : _walking ? _walk.Kind : 0;
             record.StepAt = _at;
             record.StepCount = _way.Count;
             record.Stopped = _walk.Stopped;
@@ -309,10 +318,11 @@ namespace Modio.Core.Mind {
             if (Ended) {
                 return because(code: WHY_ENDED, value: 0f, held: WalkButtons.None);
             }
-            if (BlockClimb && !_touching && (!_walking || _step_move == CellMove.Run) && _climb.Next(x: x, y: y, z: z, heading: heading, grounded: grounded, time: time, seek: !_trail.HomeKnown, held: out WalkButtons climbing)) {
-                _walking = false;
-                _have_way = false;
-                return because(code: WHY_CLIMB, value: _climb.Top, held: climbing);
+            if (_climb.On) {
+                if (_climb.Next(x: x, y: y, z: z, heading: heading, grounded: grounded, time: time, held: out WalkButtons climbing)) {
+                    return because(code: WHY_CLIMB, value: _climb.Top, held: climbing);
+                }
+                endClimb(mind: mind, time: time);
             }
             WalkButtons held = WalkButtons.None;
             if (_walking) {
@@ -359,7 +369,15 @@ namespace Modio.Core.Mind {
             if (aim == Edges.Aim.Done) {
                 _have_way = false;
             }
-            if (!_have_way || _at >= _way.Count || leaf != _want) {
+            if (_after_climb) {
+                _after_climb = false;
+                if (_have_way && leaf != _want) {
+                    goOnFrom(leaf: leaf);
+                }
+            }
+            bool before_block = _before_block;
+            _before_block = false;
+            if (!_have_way || _at >= _way.Count || (leaf != _want && !before_block)) {
                 _tops.Reset();
                 bool to_edge = !_trail.HomeKnown;
                 float goal_x = _trail.HomeX, goal_z = _trail.HomeZ;
@@ -405,7 +423,9 @@ namespace Modio.Core.Mind {
                         return because(code: WHY_NO_EDGE, value: 0f, held: WalkButtons.None);
                     }
                     _tree.Stand(leaf: _edges.SeekLeaf, x: out goal_x, z: out goal_z);
-                    if (!_search.Find(leaf: leaf, goal_x: goal_x, goal_z: goal_z, way: _way)) {
+                    if (_tops.Picked) {
+                        _trail.TakeView(way: _way);
+                    } else if (!_search.Find(leaf: leaf, goal_x: goal_x, goal_z: goal_z, way: _way)) {
                         _trail.Blocked.Set(leaf: _edges.SeekLeaf);
                         wishOf(code: WISH_NONE, cost: 0f);
                         _trail.Note.Write(text: "no way to the edge leaf ");
@@ -442,9 +462,18 @@ namespace Modio.Core.Mind {
                 line_z = z;
             }
             int last = Runs.Join(tree: _tree, way: _way, at: _at, from_x: line_x, from_z: line_z);
+            float place_x = 0f, place_z = 0f;
+            _before_block = step.Move == CellMove.Run && placeBefore(at: last + 1, from_x: line_x, from_z: line_z, to_x: out place_x, to_z: out place_z);
+            if (step.Move == CellMove.Climb) {
+                return beginClimb(leaf: leaf, x: x, y: y, z: z, heading: heading, grounded: grounded, time: time);
+            }
             Step end = _way[last];
             _tree.Stand(leaf: end.Leaf, x: out float target_x, z: out float target_z);
-            bool go_on = Runs.GoesOn(tree: _tree, way: _way, last: last, from_x: line_x, from_z: line_z, to_x: target_x, to_z: target_z);
+            if (_before_block) {
+                target_x = place_x;
+                target_z = place_z;
+            }
+            bool go_on = !_before_block && Runs.GoesOn(tree: _tree, way: _way, last: last, from_x: line_x, from_z: line_z, to_x: target_x, to_z: target_z);
             float cap = step.Move == CellMove.Jump ? _ways.CapFor(from: leaf, land: end.Leaf) : float.PositiveInfinity;
             _walk.Begin(move: step.Move, line_x: line_x, line_z: line_z, target_x: target_x, target_z: target_z, stand: _tree.LowUp(leaf: end.Leaf), x: x, y: y, z: z, time: time, go_on: go_on, cap: cap);
             _want = end.Leaf;
@@ -452,15 +481,7 @@ namespace Modio.Core.Mind {
             _walking = true;
             _step_move = step.Move;
             _step_time = time;
-            _trail.Note.Write(text: moveName(move: step.Move));
-            if (step.Move == CellMove.Jump) {
-                _trail.Note.Write(letter: ' ');
-                _trail.Note.Put(value: (int)System.Math.Round(step.Length));
-            }
-            _trail.Note.Write(text: " from leaf ");
-            _trail.Note.Put(value: leaf);
-            _trail.Note.Write(text: " to leaf ");
-            _trail.Note.Put(value: end.Leaf);
+            noteStep(step: step, from: leaf, to: end.Leaf);
             if (go_on) {
                 _trail.Note.Write(text: " on");
             }
@@ -486,6 +507,96 @@ namespace Modio.Core.Mind {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        /// <summary>The note of a step that begins: its move, and the two leaves.</summary>
+        void noteStep(Step step, int from, int to) {
+            _trail.Note.Write(text: moveName(move: step.Move));
+            if (step.Move == CellMove.Jump) {
+                _trail.Note.Write(letter: ' ');
+                _trail.Note.Put(value: (int)System.Math.Round(step.Length));
+            }
+            _trail.Note.Write(text: " from leaf ");
+            _trail.Note.Put(value: from);
+            _trail.Note.Write(text: " to leaf ");
+            _trail.Note.Put(value: to);
+        }
+
+        /// <summary>The direction of the climb of the way (0, 90, 180 or -90 degrees), from the leaf before it to the leaf of the top, and a place on the top (13.58).</summary>
+        void blockOf(int at, out float aim, out float block_x, out float block_z) {
+            _tree.Middle(leaf: at == 0 ? _way_from : _way[at - 1].Leaf, x: out float from_x, z: out float from_z);
+            _tree.Middle(leaf: _way[at].Leaf, x: out block_x, z: out block_z);
+            float across = block_x - from_x, ahead = block_z - from_z;
+            aim = System.Math.Abs(across) > System.Math.Abs(ahead) ? (across > 0f ? 90f : -90f) : ahead > 0f ? 0f : 180f;
+        }
+
+        /// <summary>The place before the block of the climb of the way that a run is to end at (13.58 rule 8): false when the step is no climb, or there is no such place on the floor.</summary>
+        bool placeBefore(int at, float from_x, float from_z, out float to_x, out float to_z) {
+            to_x = from_x;
+            to_z = from_z;
+            if (at >= _way.Count || _way[at].Move != CellMove.Climb) {
+                return false;
+            }
+            int before = _way[at - 1].Leaf;
+            float feet = _tree.LowUp(leaf: before);
+            blockOf(at: at, aim: out float aim, block_x: out float block_x, block_z: out float block_z);
+            return _tree.Stand(leaf: before, x: out float x, z: out float z)
+                && _climb.Place(x: x, z: z, feet: feet, aim: aim, block_x: block_x, block_z: block_z, to_x: out to_x, to_z: out to_z)
+                && _ways.FloorLine(from_x: from_x, from_z: from_z, to_x: to_x, to_z: to_z, feet: feet);
+        }
+
+        /// <summary>Begins the climb that is the step of the way now (13.58): Climb makes it, till it ends.</summary>
+        WalkButtons beginClimb(int leaf, float x, float y, float z, float heading, bool grounded, double time) {
+            Step step = _way[_at];
+            blockOf(at: _at, aim: out float aim, block_x: out float block_x, block_z: out float block_z);
+            _climb.Begin(x: x, z: z, feet: y - FEET, aim: aim, top: _tree.LowUp(leaf: step.Leaf), block_x: block_x, block_z: block_z, time: time);
+            _want = step.Leaf;
+            _at++;
+            _step_move = CellMove.Climb;
+            _step_time = time;
+            noteStep(step: step, from: leaf, to: step.Leaf);
+            _climb.Next(x: x, y: y, z: z, heading: heading, grounded: grounded, time: time, held: out WalkButtons held);
+            return because(code: WHY_CLIMB, value: _climb.Top, held: held);
+        }
+
+        /// <summary>The climb has ended: the mind is told, and a climb that was given up leaves its top out from now on (13.58 rules 11 and 12).</summary>
+        void endClimb(StubMind? mind, double time) {
+            if (mind is not null) {
+                MindReport.Apply(mind: mind, move: CellMove.Climb, failed: !_climb.Done, seconds: (float)(time - _step_time));
+            }
+            _trail.Note.Write(text: _climb.Done ? "done; " : "failed; ");
+            _after_climb = _climb.Done;
+            if (!_climb.Done) {
+                _have_way = false;
+                _tops.Fail();
+                _trail.FailedTops.Set(key: _tree.TopKey(leaf: _want));
+            }
+        }
+
+        /// <summary>
+        /// After a climb the body is on the top in another leaf than the one of the step (13.58 rule 11). When the leaf is on the runs that
+        /// follow, the way goes on from it. On a block the step is made a run to the last leaf of the way on that top. Any other place gets a new plan.
+        /// </summary>
+        void goOnFrom(int leaf) {
+            int at = _at;
+            while (at < _way.Count && _way[at].Move == CellMove.Run) {
+                if (_way[at].Leaf == leaf) {
+                    _at = at + 1;
+                    _want = leaf;
+                    return;
+                }
+                at++;
+            }
+            int key = _tree.TopKey(leaf: leaf);
+            if (_at >= _way.Count || key != _tree.TopKey(leaf: _want) || !_tree.SmallTop(leaf: leaf, most: Ways.BLOCK_WIDE)) {
+                return;
+            }
+            while (_at < _way.Count && _way[_at].Move == CellMove.Run && _tree.TopKey(leaf: _way[_at].Leaf) == key) {
+                _at++;
+            }
+            _at--;
+            _way[_at] = new Step(move: CellMove.Run, leaf: _way[_at].Leaf, length: _way[_at].Length);
+            _want = leaf;
+        }
 
         /// <summary>
         /// With a way to Home: for the Goal ways 1 and 2 the body may go to an edge first (rule G). The way of the edge takes the place of the

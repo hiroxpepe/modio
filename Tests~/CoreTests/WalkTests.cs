@@ -64,7 +64,7 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Drop, jump and climb
+        // Drop and jump
 
         [Test, Description("A drop walks off the edge, lets go when the body starts down, and is done on the ground under")]
         public void Next_Drop_WalksOffThenLetsGo() {
@@ -85,16 +85,6 @@ namespace Modio.Tests.Core {
             // By the flight alone it would come down at 3.29, short of 3.5; with 0.1 seconds more, at 3.69: b is let go.
             Assert.That(walk.Next(x: 0.5f, y: 0.9f, z: 1.3f, heading: 0f, speed: 4f, speed_up: 3f, grounded: false, time: 0.3), Is.EqualTo(RUN));
             Assert.That(walk.Next(x: 0.5f, y: 1.2f, z: 1.6f, heading: 0f, speed: 4f, speed_up: 2f, grounded: false, time: 0.35), Is.EqualTo(RUN));
-        }
-
-        [Test, Description("A climb that does not go up goes back, then comes to the face again")]
-        public void Next_ClimbStopped_GoesBackThenOnAgain() {
-            Walk walk = begin(move: CellMove.Climb, j: 1, stand: 1f, go_on: false);
-            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0), Is.EqualTo(RUN));
-            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.3), Is.EqualTo(RUN));
-            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.65), Is.EqualTo(WalkButtons.Down));
-            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.4f, heading: 0f, speed: 1f, speed_up: 0f, grounded: true, time: 0.9), Is.EqualTo(WalkButtons.Down));
-            Assert.That(walk.Next(x: 0.5f, y: 0.055f, z: 0.2f, heading: 0f, speed: 1f, speed_up: 0f, grounded: true, time: 1.15), Is.EqualTo(RUN));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -128,7 +118,7 @@ namespace Modio.Tests.Core {
 
         [Test, Description("For every heading, speed and kind of move, the left or the right button is never held with up, run or jump")]
         public void Next_EveryHeadingAndSpeed_NeverTurnsWithAMove() {
-            CellMove[] moves = { CellMove.Run, CellMove.Jump, CellMove.Climb, CellMove.Drop };
+            CellMove[] moves = { CellMove.Run, CellMove.Jump, CellMove.Drop };
             WalkButtons turns = WalkButtons.Left | WalkButtons.Right;
             WalkButtons goes = WalkButtons.Up | WalkButtons.Run | WalkButtons.Jump;
             foreach (CellMove move in moves) {
