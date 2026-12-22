@@ -43,3 +43,9 @@ dotnet run --project Tools~/Measure/Modio.Measure.csproj -- --play a.log b.log
 + `late` is how many frames after the guide gave them the body acts on the buttons: 0 and 1 are both measured.
 + `across` and `height` are the mean and the greatest gap in m, and `at` is the frame of the greatest gap across.
 + The log does not hold when the force step of the game was made. The tool adds up the frame times from the first frame of the log.
+
+One jump can be set beside the run of the PC, one line for each frame. The frame is the `at` of its `jump` line:
+
+```bash
+dotnet run --project Tools~/Measure/Modio.Measure.csproj -- --track 1270 0 a.log
+```

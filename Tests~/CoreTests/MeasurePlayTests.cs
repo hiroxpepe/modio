@@ -120,6 +120,52 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // The track of a jump
+
+        [Test]
+        public void Track_OfAJumpOfAMadeRun_GivesTheStateOfEachFrame() {
+            PlayFrame[] frames = made(late: 0);
+            var play = new PlayAgain(boxes: floor(), frames: frames);
+            var into = new PlayStep[FRAMES];
+            int end = play.Jumps(late: 0).MostAt;
+            int count = play.Track(frame: end, late: 0, into: into);
+            Assert.That(count, Is.GreaterThan(10));
+            Assert.That(frames[into[0].At].Number, Is.EqualTo(31));
+            Assert.That(frames[into[count - 1].At].Number, Is.EqualTo(end));
+            for (int n = 0; n < count; n++) {
+                PlayFrame frame = frames[into[n].At];
+                Assert.That(new[] { into[n].X, into[n].Y, into[n].Z }, Is.EqualTo(new[] { frame.X, frame.Y, frame.Z }).Within(0.001f));
+                Assert.That(new[] { into[n].SpeedAcross, into[n].SpeedUp, into[n].SpeedAhead }, Is.EqualTo(new[] { frame.SpeedAcross, frame.SpeedUp, frame.SpeedAhead }).Within(0.001f));
+                Assert.That(into[n].Heading, Is.EqualTo(frame.Heading).Within(0.001f));
+                Assert.That(into[n].Grounded, Is.EqualTo(frame.Grounded));
+            }
+        }
+
+        [Test]
+        public void Track_OfAFrameWhereNoJumpEnds_GivesNothing() {
+            var play = new PlayAgain(boxes: floor(), frames: made(late: 0));
+            Assert.That(play.Track(frame: 2, late: 0, into: new PlayStep[FRAMES]), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Track_IntoAShortArray_WritesAsManyAsFit() {
+            var play = new PlayAgain(boxes: floor(), frames: made(late: 0));
+            Assert.That(play.Track(frame: play.Jumps(late: 0).MostAt, late: 0, into: new PlayStep[3]), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Track_MakesNoGarbage() {
+            var play = new PlayAgain(boxes: floor(), frames: made(late: 0));
+            var into = new PlayStep[FRAMES];
+            int end = play.Jumps(late: 0).MostAt;
+            play.Track(frame: end, late: 0, into: into);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            int count = play.Track(frame: end, late: 0, into: into);
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L));
+            Assert.That(count, Is.GreaterThan(0));
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
         // A wide floor with its top at 0.

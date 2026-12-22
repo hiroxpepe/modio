@@ -105,27 +105,30 @@ namespace Modio.Measure {
             var gap = new PlayGap();
             int at = 0;
             while (at + 1 < _frames.Length) {
-                bool press = (given(at: at - late) & WalkButtons.Jump) != 0 && (given(at: at - late - 1) & WalkButtons.Jump) == 0;
-                if (!_frames[at].Grounded || !press) {
-                    at++;
-                    continue;
-                }
-                put(at: at, late: late);
-                int end = at;
-                float time = 0f;
-                bool air = false, down = false;
-                while (!down && time < JUMP_MOST && follows(at: end)) {
-                    time += step(at: end, late: late);
-                    end++;
-                    air |= !_frames[end].Grounded;
-                    down = air && _frames[end].Grounded;
-                }
+                int end = jump(at: at, late: late, into: null, count: out _, down: out bool down);
                 if (down) {
                     add(gap: ref gap, at: end);
                 }
                 at = end > at ? end : at + 1;
             }
             return close(gap: gap);
+        }
+
+        /// <summary>
+        /// The body of the desk at each frame of the jump whose window ends at a frame of the game, from the press on.
+        /// Gives how many were written, as many as fit. No garbage.
+        /// </summary>
+        public int Track(int frame, int late, PlayStep[] into) {
+            int at = 0;
+            while (at + 1 < _frames.Length) {
+                int end = jump(at: at, late: late, into: null, count: out _, down: out bool down);
+                if (down && _frames[end].Number == frame) {
+                    jump(at: at, late: late, into: into, count: out int count, down: out _);
+                    return count;
+                }
+                at = end > at ? end : at + 1;
+            }
+            return 0;
         }
 
         /// <summary>One window from the first frame on the ground to the end, or to the first lost frame. No garbage.</summary>
@@ -171,6 +174,38 @@ namespace Modio.Measure {
         // The buttons of a frame; none before the start of the log.
         WalkButtons given(int at) {
             return at < 0 ? WalkButtons.None : _frames[at].Given;
+        }
+
+        // The jump that starts at a frame: gives the last frame it came to, or the start when no jump starts there.
+        // With an array, the state of the body at each frame is written into it, as many as fit.
+        int jump(int at, int late, PlayStep[]? into, out int count, out bool down) {
+            count = 0;
+            down = false;
+            bool press = (given(at: at - late) & WalkButtons.Jump) != 0 && (given(at: at - late - 1) & WalkButtons.Jump) == 0;
+            if (!_frames[at].Grounded || !press) {
+                return at;
+            }
+            put(at: at, late: late);
+            keep(at: at, into: into, count: ref count);
+            int end = at;
+            float time = 0f;
+            bool air = false;
+            while (!down && time < JUMP_MOST && follows(at: end)) {
+                time += step(at: end, late: late);
+                end++;
+                keep(at: end, into: into, count: ref count);
+                air |= !_frames[end].Grounded;
+                down = air && _frames[end].Grounded;
+            }
+            return end;
+        }
+
+        // Writes the state of the body at a frame, when there is room.
+        void keep(int at, PlayStep[]? into, ref int count) {
+            if (into == null || count >= into.Length) {
+                return;
+            }
+            into[count++] = new PlayStep { At = at, X = _body.X, Y = _body.Y, Z = _body.Z, SpeedAcross = _body.SpeedAcross, SpeedUp = _body.SpeedUp, SpeedAhead = _body.SpeedAhead, Heading = _body.Heading, Grounded = _body.Grounded };
         }
 
         // Puts the body at the state of a frame.

@@ -133,6 +133,7 @@
     <Compile Include="..\..\Tools~\Measure\PlayFrame.cs" />
     <Compile Include="..\..\Tools~\Measure\PlayLog.cs" />
     <Compile Include="..\..\Tools~\Measure\PlayAgain.cs" />
+    <Compile Include="..\..\Tools~\Measure\PlayStep.cs" />
           </ItemGroup>
 
   <ItemGroup>
