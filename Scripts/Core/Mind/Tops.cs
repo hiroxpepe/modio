@@ -203,9 +203,6 @@ namespace Modio.Core.Mind {
             /// <summary>How many top numbers are taken.</summary>
             int _taken_count;
 
-            /// <summary>The floor leaves asked about, and those left out by the first reason (13.42): marked, the forward rule, far, the top number.</summary>
-            public int Asked, Marked, Forward, Far, Key;
-
             /// <summary>The top number of the body.</summary>
             int _key;
 
@@ -214,6 +211,12 @@ namespace Modio.Core.Mind {
 
             /// <summary>The stand of the body, ahead.</summary>
             float _z;
+
+            ///////////////////////////////////////////////////////////////////////////////////////////
+            // public Fields
+
+            /// <summary>The floor leaves asked about, and those left out by the first reason (13.42): marked, the forward rule, far, the top number.</summary>
+            public int Asked, Marked, Forward, Far, Key;
 
             ///////////////////////////////////////////////////////////////////////////////////////////
             // Constructor

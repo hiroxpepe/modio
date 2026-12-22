@@ -15,7 +15,19 @@ namespace Modio.Core.Mind {
     /// line ahead of the body, the body goes straight at it with B held, hits it and climbs.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
-    public sealed class Climber {
+    public sealed class Climb {
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // Const [nouns]
+
+        /// <summary>The phases: none, on the way to the place of the shift, at the face, and going back.</summary>
+        const int OFF = 0, GO = 1, HIT = 2, BACKING = 3;
+
+        /// <summary>How far past the face the middle of the block is looked at, in m (13.50).</summary>
+        const float SIDE_IN = 0.1f;
+
+        /// <summary>How far ahead of the body a floor must be at the top for the climb to be done, in m (13.52).</summary>
+        const float TOP_AHEAD = 0.15f;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -31,13 +43,19 @@ namespace Modio.Core.Mind {
         /// <summary>How long all the tries of a climb may take together, in seconds.</summary>
         public const double TIME = 8.0;
 
-        /// <summary>How long a try may go with the body neither rising nor moving, the rise that shows the body goes up, and the move that shows it goes on, in seconds and m (13.51).</summary>
+        /// <summary>How long a try may go with the body neither rising nor moving, in seconds (13.51).</summary>
         public const double STALL = 1.0;
+
+        /// <summary>The rise that shows the body goes up, and the move that shows it goes on, in m (13.51).</summary>
         public const float RISE_LEAST = 0.1f, MOVED = 0.1f;
 
-        /// <summary>How far the body goes back after a try that failed, how long that may take, and how many times it goes back (13.50).</summary>
+        /// <summary>How far the body goes back after a try that failed, in m (13.50).</summary>
         public const float BACK = 0.5f;
+
+        /// <summary>How long the going back may take, in seconds.</summary>
         public const double BACK_TIME = 1.0;
+
+        /// <summary>How many times the body goes back.</summary>
         public const int RETRIES = 2;
 
         /// <summary>How far from the place where a try began the body may go, in m: a run past this is given up (13.52).</summary>
@@ -64,31 +82,26 @@ namespace Modio.Core.Mind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        /// <summary>The phases: none, on the way to the place of the shift, at the face, and going back.</summary>
-        const int OFF = 0, GO = 1, HIT = 2, BACKING = 3;
-
-        /// <summary>How far past the face the middle of the block is looked at, in m (13.50).</summary>
-        const float SIDE_IN = 0.1f;
-
-        /// <summary>How far ahead of the body a floor must be at the top for the climb to be done, in m (13.52).</summary>
-        const float TOP_AHEAD = 0.15f;
-
         /// <summary>The ways of the body, for the look ahead.</summary>
         readonly Ways _ways;
 
-        /// <summary>The heading kept, the height of the top, the time of the start and the time before which no climb begins.</summary>
+        /// <summary>The heading kept and the height of the top.</summary>
         float _aim, _top;
+
+        /// <summary>The time before which no climb begins.</summary>
         double _rest_until;
 
         /// <summary>The place of the shift that is gone to, the place where the going back began, and the feet at the start and at the try.</summary>
         float _to_x, _to_z, _back_x, _back_z, _try_x, _try_z, _start_feet, _mark_x, _mark_z, _mark_feet;
 
-        /// <summary>The phase, the time of the start of all the tries, the time of the try and the time of the going back.</summary>
+        /// <summary>The phase.</summary>
         int _phase;
+
+        /// <summary>The time of the start of all the tries, of the going back and of the mark.</summary>
         double _first, _back_begun, _mark_time;
 
         /// <summary>How many times the body went back.</summary>
-        int _retries;
+        int _back_count;
 
         /// <summary>The calls since the last look.</summary>
         int _calls;
@@ -97,7 +110,7 @@ namespace Modio.Core.Mind {
         // Constructor
 
         /// <summary>Makes the part for the ways given.</summary>
-        public Climber(Ways ways) {
+        public Climb(Ways ways) {
             _ways = ways;
         }
 
@@ -170,10 +183,10 @@ namespace Modio.Core.Mind {
                 }
             }
             if (_phase == HIT && time - _mark_time > STALL) {
-                if (_retries >= RETRIES) {
+                if (_back_count >= RETRIES) {
                     return giveUp(time: time);
                 }
-                _retries++;
+                _back_count++;
                 _phase = BACKING;
                 _back_x = x;
                 _back_z = z;
@@ -212,22 +225,22 @@ namespace Modio.Core.Mind {
                 return false;
             }
             float best = float.MaxValue, best_aim = 0f, best_top = 0f, best_x = 0f, best_z = 0f, best_face = 0f, best_across = 0f, best_ahead = 0f;
-            for (int axis = 0; axis < 360; axis += 90) {
-                float off = System.Math.Abs(Flat.Turn(from: heading, to: axis));
+            for (int way = 0; way < 360; way += 90) {
+                float off = System.Math.Abs(Flat.Turn(from: heading, to: way));
                 if (off > FAN) {
                     continue;
                 }
-                double radians = axis * (System.Math.PI / 180.0);
-                float across = (float)System.Math.Cos(radians), ahead = -(float)System.Math.Sin(radians);
+                double angle = way * (System.Math.PI / 180.0);
+                float across = (float)System.Math.Cos(angle), ahead = -(float)System.Math.Sin(angle);
                 for (float shift = -SHIFT_MOST; shift <= SHIFT_MOST + 0.01f; shift += SHIFT) {
                     float from_x = x + (across * shift), from_z = z + (ahead * shift);
-                    if (!_ways.BlockAhead(x: from_x, z: from_z, heading: axis, length: AHEAD, feet: feet, top: out float top, face: out float face)) {
+                    if (!_ways.BlockAhead(x: from_x, z: from_z, heading: way, length: AHEAD, feet: feet, top: out float top, face: out float face)) {
                         continue;
                     }
                     float value = System.Math.Abs(shift) + (face * 0.5f) + (off / 90f);
                     if (value < best) {
                         best = value;
-                        best_aim = axis;
+                        best_aim = way;
                         best_top = top;
                         best_x = from_x;
                         best_z = from_z;
@@ -263,7 +276,7 @@ namespace Modio.Core.Mind {
             _top = top;
             _first = time;
             _start_feet = feet;
-            _retries = 0;
+            _back_count = 0;
         }
 
         /// <summary>Starts a try at the face.</summary>
@@ -276,8 +289,8 @@ namespace Modio.Core.Mind {
 
         /// <summary>True when the body, and a point a little ahead of it along the aim, are over the top of the block (13.52).</summary>
         bool onTop(float x, float z) {
-            double radians = _aim * (System.Math.PI / 180.0);
-            return _ways.OnTop(x: x, z: z, top: _top) && _ways.OnTop(x: x + ((float)System.Math.Sin(radians) * TOP_AHEAD), z: z + ((float)System.Math.Cos(radians) * TOP_AHEAD), top: _top);
+            double angle = _aim * (System.Math.PI / 180.0);
+            return _ways.OnTop(x: x, z: z, top: _top) && _ways.OnTop(x: x + ((float)System.Math.Sin(angle) * TOP_AHEAD), z: z + ((float)System.Math.Cos(angle) * TOP_AHEAD), top: _top);
         }
 
         /// <summary>Marks the place, the feet and the time from which the body is seen to rise or move (13.51).</summary>

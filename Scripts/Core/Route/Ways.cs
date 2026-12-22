@@ -317,6 +317,49 @@ namespace Modio.Core.Route {
             float rise = _tree.LowUp(leaf: land) - _tree.LowUp(leaf: from);
             return Cap(room: Room(from: from, land: land), length: length, rise: rise);
         }
+        /// <summary>
+        /// True when, on the line along the heading (0 is ahead, 90 is across) from the place, the first solid column is a block that can be
+        /// climbed (13.45) and is at most length away, with floor all the way to it: top is the height of its top, face how far the block is (13.48).
+        /// </summary>
+        public bool BlockAhead(float x, float z, float heading, float length, float feet, out float top, out float face) {
+            double turn = heading * (System.Math.PI / 180.0);
+            int leaf = blockTop(from_x: x, from_z: z, across: (float)System.Math.Sin(turn), ahead: (float)System.Math.Cos(turn), length: length, feet: feet, whole: true, face: out face);
+            top = leaf == Tree.NO_LEAF ? 0f : _tree.LowUp(leaf: leaf);
+            return leaf != Tree.NO_LEAF;
+        }
+
+        /// <summary>
+        /// The middle of the face of the block that is met along the heading from the place (13.50), across the line, in m (right is positive,
+        /// as the heading turns right): true when the face is a block, 1 m wide or less; false for a wider face, which is a side of a floor, and
+        /// when there is no solid column at the distance given (a little past the face).
+        /// </summary>
+        public bool BlockSide(float x, float z, float heading, float at, float feet, out float middle) {
+            middle = 0f;
+            double turn = heading * (System.Math.PI / 180.0);
+            float ahead = (float)System.Math.Cos(turn), across = (float)System.Math.Sin(turn);
+            float side_x = ahead, side_z = -across;
+            float at_x = x + (across * at), at_z = z + (ahead * at);
+            if (!solidAt(x: at_x, z: at_z, feet: feet)) {
+                return false;
+            }
+            float low = 0f, high = 0f;
+            for (float t = SIDE_STEP; t <= SIDE_MOST && solidAt(x: at_x + (side_x * t), z: at_z + (side_z * t), feet: feet); t += SIDE_STEP) {
+                high = t;
+            }
+            for (float t = SIDE_STEP; t <= SIDE_MOST && solidAt(x: at_x - (side_x * t), z: at_z - (side_z * t), feet: feet); t += SIDE_STEP) {
+                low = -t;
+            }
+            if (high - low > BLOCK_WIDE + (SIDE_STEP / 2f)) {
+                return false;
+            }
+            middle = (high + low) / 2f;
+            return true;
+        }
+
+        /// <summary>True when a floor is under the place at the height of the top given (the body is over the top of a block, 13.52).</summary>
+        public bool OnTop(float x, float z, float top) {
+            return _joins.FloorAt(x: x, z: z, feet: top) != Tree.NO_LEAF;
+        }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
@@ -709,50 +752,6 @@ namespace Modio.Core.Route {
         /// <summary>True when the line from the take-off meets a block on the way: a piece that the body can climb (13.45).</summary>
         bool blockOn(float from_x, float from_z, float across, float ahead, float length, float feet) {
             return blockTop(from_x: from_x, from_z: from_z, across: across, ahead: ahead, length: length, feet: feet, whole: false, face: out _) != Tree.NO_LEAF;
-        }
-
-        /// <summary>
-        /// True when, on the line along the heading (0 is ahead, 90 is across) from the place, the first solid column is a block that can be
-        /// climbed (13.45) and is at most length away, with floor all the way to it: top is the height of its top, face how far the block is (13.48).
-        /// </summary>
-        public bool BlockAhead(float x, float z, float heading, float length, float feet, out float top, out float face) {
-            double turn = heading * (System.Math.PI / 180.0);
-            int leaf = blockTop(from_x: x, from_z: z, across: (float)System.Math.Sin(turn), ahead: (float)System.Math.Cos(turn), length: length, feet: feet, whole: true, face: out face);
-            top = leaf == Tree.NO_LEAF ? 0f : _tree.LowUp(leaf: leaf);
-            return leaf != Tree.NO_LEAF;
-        }
-
-        /// <summary>
-        /// The middle of the face of the block that is met along the heading from the place (13.50), across the line, in m (right is positive,
-        /// as the heading turns right): true when the face is a block, 1 m wide or less; false for a wider face, which is a side of a floor, and
-        /// when there is no solid column at the distance given (a little past the face).
-        /// </summary>
-        public bool BlockSide(float x, float z, float heading, float at, float feet, out float middle) {
-            middle = 0f;
-            double turn = heading * (System.Math.PI / 180.0);
-            float ahead = (float)System.Math.Cos(turn), across = (float)System.Math.Sin(turn);
-            float side_x = ahead, side_z = -across;
-            float cx = x + (across * at), cz = z + (ahead * at);
-            if (!solidAt(x: cx, z: cz, feet: feet)) {
-                return false;
-            }
-            float low = 0f, high = 0f;
-            for (float t = SIDE_STEP; t <= SIDE_MOST && solidAt(x: cx + (side_x * t), z: cz + (side_z * t), feet: feet); t += SIDE_STEP) {
-                high = t;
-            }
-            for (float t = SIDE_STEP; t <= SIDE_MOST && solidAt(x: cx - (side_x * t), z: cz - (side_z * t), feet: feet); t += SIDE_STEP) {
-                low = -t;
-            }
-            if (high - low > BLOCK_WIDE + (SIDE_STEP / 2f)) {
-                return false;
-            }
-            middle = (high + low) / 2f;
-            return true;
-        }
-
-        /// <summary>True when a floor is under the place at the height of the top given (the body is over the top of a block, 13.52).</summary>
-        public bool OnTop(float x, float z, float top) {
-            return _joins.FloorAt(x: x, z: z, feet: top) != Tree.NO_LEAF;
         }
 
         /// <summary>True when the column at the place has solid at the height of the feet.</summary>

@@ -839,7 +839,7 @@ own Need, closing the whole real loop in one, given JSON shape:
 }
 ```
 
-**6. Never step the same floor twice running (Ice Climber).**
+**6. Never step the same floor twice running (Ice Climb).**
 
 ```json
 {

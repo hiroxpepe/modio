@@ -194,7 +194,7 @@ flowchart TB
     EDGES["no: go to the edges of what has been seen, and look round"]:::no
     WALK["Walk: the steps of the way, as buttons"]:::normal
     BLOCK{"Is a block of 1 m or less on the line ahead?"}:::normal
-    CLIMB["yes: Climber climbs it, with no search"]:::yes
+    CLIMB["yes: Climb climbs it, with no search"]:::yes
     GO["no: keep walking the way"]:::no
     BODY["The body moves, and the log writes the frame"]:::normal
 
@@ -217,7 +217,7 @@ The parts, by the names in `Scripts/Core/`:
 | 1 | `Guide` (`Mind/Guide.cs`) | finds the leaf the body is in, plans a way with `Search`, gives the buttons step by step |
 | 2 | `Search` (`Route/Search.cs`) | plans the way over the tops, and puts a cost on each link, so the runs go over different tops |
 | 3 | `Walk` (`Route/Walk.cs`) | turns the steps of a way into buttons |
-| 4 | `Climber` (`Mind/Climber.cs`) | climbs a block of 1 m or less by itself (section 13.48 to 13.53) |
+| 4 | `Climb` (`Mind/Climb.cs`) | climbs a block of 1 m or less by itself (section 13.48 to 13.53) |
 | 5 | `Edges`, `Tops`, `Forward` (`Mind/`) | what to go to when Home is not known, and the sense of forward |
 | 6 | `MoveLog` (`Route/MoveLog.cs`) | the full record of the moves, for the check on the PC |
 
@@ -239,7 +239,7 @@ stateDiagram-v2
     GO --> OFF: given up after 8 seconds, or a fall
 ```
 
-The constants are in `Climber.cs`. After a climb that did not end, the part
+The constants are in `Climb.cs`. After a climb that did not end, the part
 waits 2 seconds.
 
 ---
@@ -250,8 +250,8 @@ Measured on 2026-12-21, on the master branch.
 
 | No. | What | Result |
 | --- | --- | --- |
-| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1335 passed, 3 skipped, 0 failed (1 minute 7 seconds) |
-| 2 | `Tests~/ConventionTests` | 106 passed, **5 failed**; all 5 are about `Climber.cs` (name, order, spacing and header rules) |
+| 1 | `Tests~/CoreTests`, run with `dotnet test` (2026-12-22) | 1335 passed, 3 skipped, 0 failed (54 seconds) |
+| 2 | `Tests~/ConventionTests` (2026-12-22) | 111 passed, 0 failed |
 | 3 | C# files in `Scripts/Core` | 105 |
 | 4 | C# files in `Runtime` | 13 |
 | 5 | Chapters of `docs/modio_spec.md` | 14, in 5183 lines |

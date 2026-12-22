@@ -46,9 +46,6 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        /// <summary>No face: for the mark of a way that has none.</summary>
-        static readonly float[] NO_FACES = new float[0];
-
         /// <summary>The seen flags and the true tree.</summary>
         readonly Known _know;
 
@@ -66,6 +63,12 @@ namespace Modio.Core.World {
 
         /// <summary>True for a square that is under a place of the way that was marked last.</summary>
         readonly bool[] _on_way;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private static Fields
+
+        /// <summary>No face: for the mark of a way that has none.</summary>
+        static readonly float[] NO_FACES = new float[0];
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor

@@ -4999,11 +4999,11 @@ This is the spec of TASK-148. The master: the search has not made the NPC climb 
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | `Ways.BlockAhead` | True when, on the line along the heading from the body, the first solid column is a block that can be climbed (13.45: the column before it is ground, and the floor over it is at most `CLIMB_MOST` over the feet), the floor is all the way to it (no gap on the line), and it is at most `Climber.AHEAD` (3 m) away. It gives the height of the top and the distance to the face. The check of 13.45 and this one are one piece of code. |
-| 2 | `Climber` | A part of the mind with no search and no way. When the body is on the ground, `BlockAhead` is true, and the pause is over, it begins: it keeps the heading of that time. |
+| 1 | `Ways.BlockAhead` | True when, on the line along the heading from the body, the first solid column is a block that can be climbed (13.45: the column before it is ground, and the floor over it is at most `CLIMB_MOST` over the feet), the floor is all the way to it (no gap on the line), and it is at most `Climb.AHEAD` (3 m) away. It gives the height of the top and the distance to the face. The check of 13.45 and this one are one piece of code. |
+| 2 | `Climb` | A part of the mind with no search and no way. When the body is on the ground, `BlockAhead` is true, and the pause is over, it begins: it keeps the heading of that time. |
 | 3 | The buttons | While it is on: when the heading is more than 8 degrees from the kept heading, the turn buttons (left or right) alone; if not, B and up (`Run` and `Up`). |
 | 4 | The end | It ends when the feet are within 0.1 m of the top (a climb that is done, counted in `Climbs`), or after 4 seconds (counted in `Failures`, and a pause of 2 seconds before it begins again). |
-| 5 | The guide | `Guide.Next` asks the `Climber` first, before the walk of a step and before any plan. When it gives buttons, those are the buttons of the call, with the code `G12` and the height of the top as the value; a way that was walked is let go, and a new way is planned when the climb ends. It is not asked in a jump, a climb or a drop that is walked. |
+| 5 | The guide | `Guide.Next` asks the `Climb` first, before the walk of a step and before any plan. When it gives buttons, those are the buttons of the call, with the code `G12` and the height of the top as the value; a way that was walked is let go, and a new way is planned when the climb ends. It is not asked in a jump, a climb or a drop that is walked. |
 | 6 | The log | `G12` is a new row of the table of the guide in `docs/npc_log_spec.md` 5.1. |
 | 7 | Not changed | The search, the costs, the jumps (13.45), the faces of the way (13.46) and the cost of 13.47. |
 | 8 | The switch | `Guide.BlockClimb` is true at the start. The tests of the search on the desk levels (`GuideLevelTests` for the way to Home, and the G10 test of `GuideMindTests`) put it off, because they are about the search and the desk body is not the real body. |
@@ -5015,17 +5015,17 @@ This is the spec of TASK-148. The master: the search has not made the NPC climb 
 | --- | --- | --- |
 | 1 | `BlockAhead` with a block of 1 m 2 m ahead | True, the top at the height of the block, the distance of the face |
 | 2 | `BlockAhead` with a block of 1.5 m, a block 4 m ahead, a block behind, a block to the side, and a floor only | False |
-| 3 | `Climber` with a block ahead, on the ground | Gives `Run` and `Up`, and is on |
-| 4 | `Climber` in the air, or in the pause | Does not begin |
-| 5 | `Climber` when the heading is 20 degrees from the kept heading | Gives a turn button alone |
-| 6 | `Climber` when the feet are at the top | Ends, `Climbs` is 1 |
-| 7 | `Climber` after 4 seconds | Ends, `Failures` is 1, and no new climb for 2 seconds |
-| 8 | `Climber` called 100 times | No memory is taken |
+| 3 | `Climb` with a block ahead, on the ground | Gives `Run` and `Up`, and is on |
+| 4 | `Climb` in the air, or in the pause | Does not begin |
+| 5 | `Climb` when the heading is 20 degrees from the kept heading | Gives a turn button alone |
+| 6 | `Climb` when the feet are at the top | Ends, `Climbs` is 1 |
+| 7 | `Climb` after 4 seconds | Ends, `Failures` is 1, and no new climb for 2 seconds |
+| 8 | `Climb` called 100 times | No memory is taken |
 | 9 | `BlockAhead` with a gap of 1 m before the block, and with floor all the way | False, and true |
 | 10 | `Guide` with a block 2 m ahead and Home to the side | The call gives `Run` and `Up`, and `Climbing` is true |
 | 11 | `Guide` with no block ahead, and with `BlockClimb` put off | The part does not climb |
 
-The tests are in `Tests~/CoreTests/ClimberTests.cs`. Changes of the code that make a test fail: no turn button, no end by time, no pause, a climb that begins in the air, an end by a wrong room, no call from the guide, no floor all the way. The whole set is 1312 passed, 3 skipped, 52 seconds.
+The tests are in `Tests~/CoreTests/ClimbTests.cs`. Changes of the code that make a test fail: no turn button, no end by time, no pause, a climb that begins in the air, an end by a wrong room, no call from the guide, no floor all the way. The whole set is 1312 passed, 3 skipped, 52 seconds.
 
 ### 13.49 With Home not known, a block is faced head-on and climbed (2026-12-20)
 
@@ -5035,7 +5035,7 @@ This is the spec of TASK-149. The master: while Home is not known the body goes 
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | The switch | `Climber.Next` has the argument `seek`. The guide gives `seek` true while Home is not known (`HomeKnown` is false), and false when it is known. With `seek` false the part is the part of 13.48, not changed. |
+| 1 | The switch | `Climb.Next` has the argument `seek`. The guide gives `seek` true while Home is not known (`HomeKnown` is false), and false when it is known. With `seek` false the part is the part of 13.48, not changed. |
 | 2 | Facing | The faces of the blocks lie square to the world, so a head-on heading is 0, 90, 180 or 270 degrees. With `seek` true the part looks along each of these four that is at most 100 degrees from the heading of the body. |
 | 3 | The shift | For each such direction it also looks from places that are shifted across it by 0, 0.5, 1, 1.5 m on both sides (`SHIFT`, `SHIFT_MOST`). A look is `Ways.BlockAhead` (13.48 rule 1, at most `AHEAD`, with floor all the way). |
 | 4 | The pick | The look that has the lowest value of: the shift in m, plus half the distance of the face in m, plus the turn from the body in degrees over 90. The look is made at most once in 6 calls while the part is not on (`LOOK_EVERY`). |
@@ -5057,7 +5057,7 @@ This is the spec of TASK-149. The master: while Home is not known the body goes 
 | 6 | `seek` true, called 100 times | No memory is taken |
 | 7 | `Guide` with Home not known and a block 1 m aside | `Climbing` is true, and with Home known it is not |
 
-The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+The tests are in `Tests~/CoreTests/ClimbTests.cs`.
 
 Changes of the code that make a test fail: a fan of 300 degrees (a block behind is climbed), no shift (a block aside is not found), the guide that gives `seek` false, B and up on the way to the place of the shift, and a place that is never reached. The tests of the search on the desk level that wants a top (`GuideMindTests`) put `BlockClimb` off, as in 13.48 rule 8. The whole set is 1319 passed, 3 skipped, 52 seconds.
 
@@ -5094,7 +5094,7 @@ This is the spec of TASK-150. The PoC of 13.49 (3 runs of level 1: 50.0 s over, 
 | 9 | The feet 0.6 m under the start | Ends as a failure |
 | 10 | The changed tests of 13.48 and 13.49 | The limit of all the tries is 8 s (it was 4 s); the body that goes to the place of a 1 m block arrives at its middle |
 
-The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+The tests are in `Tests~/CoreTests/ClimbTests.cs`.
 
 Changes of the code that make a test fail: no limit for a try with no rise, no going back, going back with B held, no check of the fall, a middle that is always 0, a wide face taken as a block, no limit of 2 s for a try, and a going back of 0 m. The whole set is 1328 passed, 3 skipped, 50 seconds.
 
@@ -5127,7 +5127,7 @@ This is the spec of TASK-151. The PoC of 13.50 after the fix of B and up (3 runs
 | 4 | A body that stands still with no rise for 1 s | Sent back with `Down` alone (as 13.50) |
 | 5 | Two times back and a third failed try | Gives up (as 13.50, with the places that the new rule needs) |
 
-The test of the limit of 2 s (13.50 test 7) is taken out. The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+The test of the limit of 2 s (13.50 test 7) is taken out. The tests are in `Tests~/CoreTests/ClimbTests.cs`.
 
 Changes of the code that make a test fail: an end of the climb in the air, a move that does not put the mark again, a rise that does not put the mark again, no limit of 1 s, and a move of 9 m. The whole set is 1330 passed, 3 skipped, 49 seconds.
 
@@ -5152,13 +5152,13 @@ This is the spec of TASK-152. The PoC of 13.51 (one run came back: 14.4 s, fell)
 | 2 | A run of 3.5 m from the start of the try | The part goes on |
 | 3 | A run of 4.5 m from the start of the try | Given up, `Failures` is 1 |
 
-The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+The tests are in `Tests~/CoreTests/ClimbTests.cs`.
 
 Changes of the code that make a test fail: no check that the body is over the top, a limit of 99 m, a limit of 1 m, and a point 5 m ahead. The whole set is 1332 passed, 3 skipped, 50 seconds.
 
 ### 13.53 A go that is held at a wall becomes a try (2026-12-20)
 
-This is the spec of TASK-153. The PoC of 13.52 (3 runs of level 1: over 50.0, over 50.0, clear 48.4, no fall) read from the log: the going back (`bdown`) was in no line of the 3 logs, and the longest stretches of `G12` (about 7 s) show the body at the same place with B and up held and the speed 0: in the first run at x −1.670 on the floor (feet 0.055), in the second run on a floor of 1.555 at z 9.330. The cause is in `Climber.Next`: the check for a body that stands still (13.51 rule 2) is made only in the try; the going to the place of the shift (the phase `GO`) ends only when the body is within `THERE` (0.25 m) of the place, so a body that is held at a wall on the way is never checked and holds B and up till the limit of `TIME` (8 s).
+This is the spec of TASK-153. The PoC of 13.52 (3 runs of level 1: over 50.0, over 50.0, clear 48.4, no fall) read from the log: the going back (`bdown`) was in no line of the 3 logs, and the longest stretches of `G12` (about 7 s) show the body at the same place with B and up held and the speed 0: in the first run at x −1.670 on the floor (feet 0.055), in the second run on a floor of 1.555 at z 9.330. The cause is in `Climb.Next`: the check for a body that stands still (13.51 rule 2) is made only in the try; the going to the place of the shift (the phase `GO`) ends only when the body is within `THERE` (0.25 m) of the place, so a body that is held at a wall on the way is never checked and holds B and up till the limit of `TIME` (8 s).
 
 #### 13.53.1 The rules
 
@@ -5178,6 +5178,6 @@ This is the spec of TASK-153. The PoC of 13.52 (3 runs of level 1: over 50.0, ov
 | 2 | A going that turns for 3 s | Left every time; 0.5 s after the last turn it is not held |
 | 3 | A going that moves 0.15 m every 0.5 s | B and up every time, never a try |
 
-The tests are in `Tests~/CoreTests/ClimberTests.cs`.
+The tests are in `Tests~/CoreTests/ClimbTests.cs`.
 
 Changes of the code that make a test fail: no limit of 1 s in the going, a turn that does not put the mark, and a move that does not put the mark. Not caught: no mark at the start of the going when the first call already faces the place (the code keeps the mark; a test for it is not made yet). The whole set is 1335 passed, 3 skipped, 49 seconds.

@@ -52,7 +52,7 @@ namespace Modio.Core.Mind {
         readonly Trail _trail;
         readonly MindUse _use;
         readonly Tops _tops;
-        readonly Climber _climber;
+        readonly Climb _climb;
         readonly Edges _edges;
 
         /// <summary>How many trips to an edge were made.</summary>
@@ -107,7 +107,7 @@ namespace Modio.Core.Mind {
             _trail = new Trail(tree: tree, known: known);
             _use = new MindUse();
             _tops = new Tops(trail: _trail, tree: tree, search: _search);
-            _climber = new Climber(ways: _ways);
+            _climb = new Climb(ways: _ways);
             _edges = new Edges(trail: _trail, tree: tree, search: _search, tops: _tops, use: _use);
         }
 
@@ -172,7 +172,7 @@ namespace Modio.Core.Mind {
         public bool OnTrip => _trail.OnTrip;
 
         /// <summary>True while the climb of a block is made by the part of its own (docs/modio_spec.md 13.48).</summary>
-        public bool Climbing => _climber.On;
+        public bool Climbing => _climb.On;
 
         /// <summary>True (the first value) when a block of 1 m or less on the line ahead is climbed by the part of its own; a test of the search puts it off.</summary>
         public bool BlockClimb { get; set; } = true;
@@ -309,10 +309,10 @@ namespace Modio.Core.Mind {
             if (Ended) {
                 return because(code: WHY_ENDED, value: 0f, held: WalkButtons.None);
             }
-            if (BlockClimb && !_touching && (!_walking || _step_move == CellMove.Run) && _climber.Next(x: x, y: y, z: z, heading: heading, grounded: grounded, time: time, seek: !_trail.HomeKnown, held: out WalkButtons climbing)) {
+            if (BlockClimb && !_touching && (!_walking || _step_move == CellMove.Run) && _climb.Next(x: x, y: y, z: z, heading: heading, grounded: grounded, time: time, seek: !_trail.HomeKnown, held: out WalkButtons climbing)) {
                 _walking = false;
                 _have_way = false;
-                return because(code: WHY_CLIMB, value: _climber.Top, held: climbing);
+                return because(code: WHY_CLIMB, value: _climb.Top, held: climbing);
             }
             WalkButtons held = WalkButtons.None;
             if (_walking) {
