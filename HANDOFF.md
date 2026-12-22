@@ -26,9 +26,9 @@ One thing at a time; the spec first, then the GO of the master, then the code.
 
 | No. | Task | What to do |
 | --- | --- | --- |
-| 1 | The stop to think (`G11`) | The PC logs of 13.53 show a stop of about 1 s with no button each time the body lands on a new top. Write spec 13.54: with Home not known the guide does not stop, it makes 1 leaf in each frame while it walks; with Home known it stops as before. Measure the longest call after the change |
-| 2 | The turn on the spot (`W06`) | 10 to 13 s in a run on the PC. Measure from the log how much is the turn to face a block and how much is the guide, before a spec |
-| 3 | The going back | `bdown` is in no line of the 6 runs of 13.52 and 13.53. See it on the PC. Add a test: the first call of a going that already faces the place puts the mark |
+| 1 | The stop to think (`G11`) | The spec is `docs/modio_spec.md` 13.54, made from the logs of 12 runs. It waits for the GO of the master, then the tests, then the code. Not taken: to plan with no stop, since the whole game would stand still for 0.2 to 1 s |
+| 2 | The turn on the spot (`W06`) | Measured from 12 logs (13.56): 11.5 s a run. The turn itself is right; the time comes from the ways, and 3.4 s of it is going back by 120 degrees or more. The logs are from before 13.40 and 13.41 were done, so read it again on the PC (3 runs of each level) before a spec |
+| 3 | The going back | `bdown` is in no line of the 6 runs of 13.52 and 13.53. See it on the PC |
 | 4 | The aim | 3 climbs or more in each of 3 runs of `Level_1`, no fall, 50 s or less |
 | 5 | The levels | `Level_2` and `Level_3` are not run with the climb |
 | 6 | The log tools | Make the reading of the stretches of `G12`, the seconds of each code and `bdown` C# in `Tools~/Measure`, with tests; take the seconds of a line from its `dt` |

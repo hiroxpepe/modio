@@ -314,6 +314,26 @@ namespace Modio.Tests.Core {
         }
 
         [Test]
+        public void Next_ASecondGoFromTheSamePlace_ThatFacesItAtItsFirstCall_IsGiven1SecondAgain() {
+            using var rig = new Rig(rise: 1f);
+            // 2.2 ahead: the side of the block is out of reach, so its face at the place of the shift is taken.
+            Assert.That(rig.Climb.Next(x: 1.25f, y: Stand(), z: 2.2f, heading: -90f, grounded: true, time: 10.0, seek: true, held: out WalkButtons held), Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "it faces the place: it goes");
+            Assert.That(rig.Climb.Next(x: 1.25f, y: Stand() - 1f, z: 2.2f, heading: -90f, grounded: true, time: 10.1, seek: true, held: out _), Is.False, "it fell: the climb ends");
+            double time = 13.0;
+            for (int n = 0; n < Climb.LOOK_EVERY && !rig.Climb.On; n++) {
+                time += 0.01;
+                rig.Climb.Next(x: 1.25f, y: Stand(), z: 2.2f, heading: -90f, grounded: true, time: time, seek: true, held: out held);
+            }
+            Assert.That(rig.Climb.On, Is.True);
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "the time of the first go does not count");
+            rig.Climb.Next(x: 1.25f, y: Stand(), z: 2.2f, heading: -90f, grounded: true, time: time + 0.9, seek: true, held: out held);
+            Assert.That(held, Is.EqualTo(WalkButtons.Run | WalkButtons.Up), "not yet 1 second");
+            rig.Climb.Next(x: 1.25f, y: Stand(), z: 2.2f, heading: -90f, grounded: true, time: time + 1.2, seek: true, held: out held);
+            Assert.That(held, Is.EqualTo(WalkButtons.Right), "held for 1 second: the try begins and turns to the face");
+        }
+
+        [Test]
         public void Next_AGoThatTurnsFor3Seconds_IsNotHeld() {
             using var rig = new Rig(rise: 1f);
             rig.Climb.Next(x: 1.25f, y: Stand(), z: 2.5f, heading: 0f, grounded: true, time: 0.0, seek: true, held: out _);

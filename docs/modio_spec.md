@@ -5164,7 +5164,64 @@ This is the spec of TASK-153. The PoC of 13.52 (3 runs of level 1: over 50.0, ov
 
 The tests are in `Tests~/CoreTests/ClimbTests.cs`.
 
-Changes of the code that make a test fail: no limit of 1 s in the going, a turn that does not put the mark, and a move that does not put the mark. Not caught: no mark at the start of the going when the first call already faces the place (the code keeps the mark; a test for it is not made yet). The whole set is 1335 passed, 3 skipped, 49 seconds.
+Changes of the code that make a test fail: no limit of 1 s in the going, a turn that does not put the mark, and a move that does not put the mark. The mark at the start of the going has its test from 2026-12-22: it is needed only for a second going from the same place, since a body that is far from the old mark puts a new one by itself. The whole set is 1335 passed, 3 skipped, 49 seconds.
+
+### 13.54 The guide stops to think only when it needs a new way (2026-12-22)
+
+The spec of the stop `G11`. No code is written yet: it waits for the GO of the master.
+
+#### 13.54.1 What was measured
+
+The move logs of 12 runs on the PC (2026-12-19 and 2026-12-20) have 122 stops, 93.7 s in all, 7.8 s in a run.
+
+| No. | Point | Fact |
+| --- | --- | --- |
+| 1 | Stops with no need | In 34.8 s of the 93.7 s the body was on the leaf it wanted, with steps of its way still to walk. After the stop it went on with the same way |
+| 2 | The other stops | The way was at its end or had failed, so a new way was needed, and the steps of the leaves near a box that was just seen were not made yet |
+| 3 | The time of a frame | 13.4 ms in a frame that thinks (5 leaves), 10.4 ms in the others (1 leaf): 0.74 ms for a leaf |
+| 4 | The size of a stop | 57 frames, 286 leaves in the mean; 262 frames (4.9 s), 1310 leaves at the most |
+
+The plan of before (`HANDOFF.md`: with Home not known, do not stop) is not taken. The search would then make all the leaves that wait in one frame: 286 leaves are 0.2 s and 1310 leaves are 1 s in which the whole game stands still.
+
+#### 13.54.2 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | A way is still held | When there is a way, a step of it is left, the body is on the leaf it wants and no turn to look is being made, the guide does not think. It begins the next step in the same call |
+| 2 | A new way is needed | As before: it gives no button till the line of the leaves is empty (13.28 rule 6) |
+| 3 | A turn to look | As before: it thinks first, since the turn asks the search if a way is in view |
+| 4 | More leaves while it walks | `WARM` goes from 1 to 3 leaves in a frame, so that not so many are left when the body stops. `THINK` stays 4 |
+| 5 | Not changed | The search, the costs, the ways, the climb of a block (`G12`), the look, zero garbage |
+
+#### 13.54.3 Decision table
+
+| No. | A way with a step left | On the leaf it wants | A turn to look | Leaves wait | What the guide does |
+| --- | --- | --- | --- | --- | --- |
+| 1 | yes | yes | no | yes | walks on (new) |
+| 2 | yes | yes | yes | yes | thinks |
+| 3 | yes | no | any | yes | thinks |
+| 4 | no | any | any | yes | thinks |
+| 5 | any | any | any | no | as before |
+
+#### 13.54.4 The tests
+
+| No. | Test | What it shows |
+| --- | --- | --- |
+| 1 | The tree learns a box near while a step is walked, and the step ends on the leaf it wants | The next call gives buttons, `Thinking` is false |
+| 2 | The same, and the body is on another leaf | It thinks, with no button |
+| 3 | The same, and the way has no step left | It thinks, with no button |
+| 4 | The same, and a turn to look is on | It thinks, with no button |
+| 5 | A step that failed | It thinks before the new way |
+| 6 | A frame of a walk | 3 leaves are made at the most |
+| 7 | 100 calls of case 1 | 0 bytes of garbage |
+
+#### 13.54.5 What to look for on the PC
+
+From the same 12 logs the stops go from 7.8 s to near 2.7 s in a run. This is worked out from the logs and not seen. The cost is near 1.5 ms more in a frame of a walk (10.4 to 11.9 ms).
+
+1. The seconds of `G11` in 3 runs of `Level_1`: under 4 s in each (6.0, 9.7 and 9.2 s in the last 3 runs of 2026-12-20).
+2. No new fall, and no new stop at a wall: the body may walk on for a short time before the leaves near a new box are made. Before this part it went on with the same way too, only later.
+3. The longest frame is not longer than before.
 
 ### 13.55 The checks that need no engine (2026-12-22)
 
@@ -5177,3 +5234,27 @@ The sandbox has no Unity. Three checks still hold the code to the C# 9 of Unity 
 | 3 | `BuildConventionTests`: `Runtime` and `Editor` are read as C# 9, with the Unity names of `#if` set; only mistakes of form and of version are kept | No mistake in the form of the code, and no newer form of C# that the reader can see with no engine | A wrong type or call; how it runs |
 
 A wrong type or call in `Runtime` and `Editor`, and how the body moves, are seen only on the PC.
+
+### 13.56 Where the turns on the spot come from (2026-12-22)
+
+This is a measure, and no rule is changed. It answers row 2 of the next work in `HANDOFF.md`: how much of `W06` is needed.
+
+What was read: 12 logs of the PC with a clear (`Measures~/2026-12-19_2`, `Measures~/2026-12-20_watch`, and one run of `Level_1` of 2026-12-20 at 12:04). The turns that `Climb` makes (`G12`) are in none of them: the full logs of those runs are not kept here.
+
+| No. | Point | Read |
+| --- | --- | --- |
+| 1 | Turns, and their time | 317 turns, 16496 degrees, 11.5 s a run |
+| 2 | The speed of a turn | The time is the degrees over 120 a second. Nothing is lost there |
+| 3 | A turn that goes past its end and comes back | 0.1 s in all the runs. Nothing to put right |
+| 4 | Turns of 120 degrees or more (the body goes back) | 32 turns, 3.4 s a run (30 in 100) |
+| 5 | Turns of 60 to 120 degrees | 60 turns, 3.5 s a run (31 in 100) |
+| 6 | Turns under 60 degrees | 225 turns, 4.5 s a run (39 in 100) |
+| 7 | The first step of a new way to an edge or a top | 91 turns, 4.6 s a run (40 in 100). They hold 26 of the 46 turns of 90 degrees or more |
+
+What it says:
+
+1. The way a turn is made is right. The time comes from how many degrees the ways ask for, so a change of `Walk` would not make it less.
+2. The most in one run was 22.9 s (`Level_1`, 57.4 s). In it the body went from the top at (2.2, 3.2) back to the edge at (1.5, 3.5) again and again: 8.2 s of turns were at a place where it had turned before. This log is from before the rule of forward (13.40) and the memory of tops (13.41), which were made for this.
+3. The one log after the first form of 13.40 has 3.4 s of turns in 20.1 s. One run does not show that the fault is gone.
+
+So no spec is written for `W06` now. The next step is on the PC: 3 runs of each level with the code of now, and the same reading. If the turns of row 4 are still 3 s a run or more, the pick of the goal (`Edges`, `Tops`) is looked at, and not the turn.
