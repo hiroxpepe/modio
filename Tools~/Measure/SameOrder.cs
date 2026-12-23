@@ -11,7 +11,7 @@ namespace Modio.Measure {
     // public Classes
 
     /// <summary>
-    /// How much two runs are the same (docs/modio_spec.md 13.31.4 row 4): the longest order that is in the two of them, over the
+    /// How much two runs are the same (Tools~/Measure/README.md): the longest order that is in the two of them, over the
     /// longer of the two.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>

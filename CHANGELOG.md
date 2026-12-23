@@ -3,7 +3,9 @@
 ## 2026-12-23
 
 + The papers are set against the code and the runs on the PC again. `docs/modio_spec.md` has "What holds now" at its top.
-+ `TASK-067`, `TASK-122` and `TASK-155` are over.
++ `TASK-067`, `TASK-122` and `TASK-155` are over. `TASK-125` and `TASK-136` are given up.
++ The spec of where the NPC goes is written again (`docs/modio_spec.md` 13.4, `docs/route_points_spec.md`): no way of least cost any more; it goes where it can go, and looks again. No code of it is made yet (`TASK-156`). The numbers got with a copy of the body are taken out.
++ The aim for different routes is by the panels: the middle one of the pairs of 3 runs is 75 percent or more different (13.61). `Tools~/Measure` reads it from the move logs.
 
 ## 2026-12-22
 

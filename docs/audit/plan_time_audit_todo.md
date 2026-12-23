@@ -38,7 +38,7 @@ In this order, and each step is judged by its number before the next:
 
 ## Near tasks
 
-`TASK-124` (step 4, the frame time with the log off) and `TASK-125`.
+`TASK-124` (step 4, the frame time with the log off).
 
 ## How it was measured
 

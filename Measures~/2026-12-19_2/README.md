@@ -18,7 +18,7 @@ Nine runs of the NPC on the PC, 3 for each level, made the same way as group 1 a
 
 ## The measures of the aim
 
-The aim is in `docs/modio_spec.md` 13.31.5.
+The aim of that day. It was changed on 2026-12-23: the aim of now, and these logs read by it, are in `docs/modio_spec.md` 13.61.3 and 13.61.4.
 
 | No. | Measure | Aim | `Level_1` | `Level_2` | `Level_3` |
 | --- | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ The aim is in `docs/modio_spec.md` 13.31.5.
 + A file here is the log of the moves of one run, as the PC made it (`docs/npc_log_spec.md`). No byte is changed. It was sent from the PC with its SHA-256, and the number was the same here.
 + The boxes are named by their place: the line `boxes` of a log gives every box of the level, and they are put in order by z, then x, then y, and numbered from 1.
 + A box is stood on when the body is on the ground, its feet are within 0.15 m of the top of the box, and it is within 0.2 m of the box at the sides. A box that comes a second time takes away all that is after its first time (loops out).
-+ How much two runs are the same: the longest order that is in the two of them, over the longer of the two (`docs/modio_spec.md` 13.31.4 row 4). The floor of the start and the floor of Home are in every run.
++ How much two runs are the same: the longest order that is in the two of them, over the longer of the two. The floor of the start and the floor of Home are in every run.
 + The rate of the seconds is the mean of the 3 runs over the quickest of the 3, by the sum of the log.
 + A long jump is a time when reason `W27` starts.
 + The seed of the mind comes from the clock and is not in the log, so a run is not made again; only what it did is kept.

@@ -11,7 +11,7 @@ namespace Modio.Measure {
     // public Classes
 
     /// <summary>
-    /// The boxes that a run stood on, in order, with the loops taken out (docs/modio_spec.md 13.31.4): a box that comes a second
+    /// The boxes that a run stood on, in order, with the loops taken out (Tools~/Measure/README.md): a box that comes a second
     /// time takes away all that is after its first time. The boxes are numbered from 1 in the order that the log puts them.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>

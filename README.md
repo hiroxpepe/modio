@@ -219,7 +219,7 @@ The parts, by the names in `Scripts/Core/`:
 | No. | Part | What it does |
 | --- | --- | --- |
 | 1 | `Guide` (`Mind/Guide.cs`) | finds the leaf the body is in, plans a way with `Search`, gives the buttons step by step |
-| 2 | `Search` (`Route/Search.cs`) | plans the way over the tops that the NPC has seen, and puts a cost on each link, so the runs go over different tops |
+| 2 | `Search` (`Route/Search.cs`) | plans the way over the tops that the NPC has seen, by the least cost. It is to go out: the NPC will go where it can go, and look again (section 13.4, not made yet) |
 | 3 | `Walk` (`Route/Walk.cs`) | turns the steps of a way into buttons |
 | 4 | `Climb` (`Mind/Climb.cs`) | makes each climb of a way, up to 1 m (section 13.48 to 13.53, 13.58 and 13.59) |
 | 5 | `Edges`, `Tops`, `Forward` (`Mind/`) | what to go to when Home is not known (a block to climb comes first), and the sense of forward |
@@ -333,7 +333,7 @@ sequenceDiagram
 + `docs/modio_spec.md`: the full reference spec
 + `ROADMAP.md`: the phases
 + `TASKLIST.md`: the open work
-+ `docs/route_points_spec.md`: the points where one NPC walks a different way each run
++ `docs/route_points_spec.md`: the points where one NPC goes another way each run
 + `docs/npc_log_spec.md`: the full record of what an NPC does and why
 + `docs/level_values_2026-12-13.md`: the real values of the three levels, read from the editor
 + `HANDOFF.md`: where things stand now

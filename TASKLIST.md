@@ -31,17 +31,16 @@ after the greatest one of the two files.
 + [ ] TASK-113 [PHASE-06]: Switch CellWalkEdge to the cell tree and judge it by 13.10 on the PC
 + [ ] TASK-120 [PHASE-06]: Make the tree, the route and the panels work with boxes that move
 + [ ] TASK-124 [PHASE-06]: Write the full log of an NPC frame by frame, with the reason of each button (`docs/npc_log_spec.md`)
-+ [ ] TASK-125 [PHASE-06]: Put the cost of a turn in the search, so that the body turns less at rest (13.22)
-+ [ ] TASK-126 [PHASE-06]: Ask for room to stop after a landing before a jump is put in the search (13.23)
++ [ ] TASK-126 [PHASE-06]: Measure on the PC how much `Down` slows the body after a landing (13.23)
 + [ ] TASK-127 [PHASE-06]: Hold the speed at a landing under a cap from the room, and ask for the room at the least speed (13.24)
-+ [ ] TASK-132 [PHASE-06]: Keep every frame of the guide under 0.020 s, and the first two frames of a level short (13.28, 13.60.7)
-+ [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
-+ [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38; made; the aims are to be set again)
-+ [ ] TASK-138 [PHASE-06]: Find why the new jumps from small floors to small low blocks do not land (13.38.12)
++ [ ] TASK-132 [PHASE-06]: Keep every frame of the guide under 0.020 s, and the first two frames of a level short (13.60.7)
++ [ ] TASK-134 [PHASE-06]: Read from the logs how the long jumps come to rest (13.31)
++ [ ] TASK-138 [PHASE-06]: Read from the logs of the PC which jumps do not get to their landing (13.26)
 + [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests; the repair with WatchRun is not yet seen on the PC)
 + [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13; spec 13.41, made with tests; seen on `Level_1` only)
 + [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests; seen on `Level_1` only)
-+ [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 to 13.59; made and seen on the PC; the aim is to be set again)
++ [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 to 13.59; made and seen on the PC)
++ [ ] TASK-156 [PHASE-06]: Take out the way of least cost: the NPC goes where it can go, and looks again (13.4)
 
 ## Detail
 
@@ -1128,7 +1127,7 @@ Today these two presses are made by Webio, with `runtime.simulate_key`. A part o
 
 ### TASK-089
 
-State on 2026-12-23: With the code of 13.60, `Level_1` got to Home in 3 of 3 runs (2026-12-22). `Level_2` and `Level_3` were not run with it, and 10 runs of a level were never made.
+State on 2026-12-23: With the code of 13.60, `Level_1` got to Home in 3 of 3 runs (2026-12-22). `Level_2` and `Level_3` were not run with it, and 10 runs of a level were never made. The aim is now 13.61.3: 3 runs of each level, all at Home, no fall, and the middle one of the three pairs 0.75 or more different by the panels.
 
 Make each run reach Home for every seed. The master wants the body to take a different way each run and to reach the goal every time.
 
@@ -1266,27 +1265,9 @@ The log of a whole play (`docs/npc_log_spec.md` 14; the master said GO zeroGC on
 
 The place of the body to the level (`docs/npc_log_spec.md` 15; GO zeroGC on 2026-12-19 after the fall of `Level_3` at 9.55 seconds, which the log could not tie to a box): `MoveWorld` gives the box under the body, the four edges and the way to the edge; the head of the file lists every box with its id; each record has the known boxes and the floor leaf near the feet. The tests are `MoveWorldTests` (8) and the line of `MoveLogTests`. The fall itself was read from the log of 2026-12-19: the body landed from a jump with a speed of 4.9 on a top and went off its edge 1.4 on, with `W03` (no button) the whole time.
 
-### TASK-125
-
-State on 2026-12-23: Read again from 12 logs (13.56): 11.5 s of turns in a run, 3.4 s of it going back. It was 14.09 s in the one run of before. With the code of 13.60 on `Level_1` (2026-12-22): 5.7, 5.6 and 12.1 s. Left: the same reading on `Level_2` and `Level_3` with the code of now.
-
-Spec: `docs/modio_spec.md` 13.22. Written on 2026-12-18 after the first real run with the log of TASK-124. The master said GO for the spec, and that the work is to make no garbage. The code was written on 2026-12-19 (the master said "all the recommended, in one go").
-
-Done on the desk: `Search` has the states (a leaf and a part of 45 degrees), `Search.Heading`, `Search.Turn` (the cost of a turn, with `Walk.RUN_OFF` and `Walk.TURN_SPEED` made public) and `Search.WayCost` (the cost of the way found); `Guide.Next` gives the heading to the search; `Guide.Fill` gives the wish (1 to 5, the steps and the cost). `SearchTurnTests` has 18 cases and `GuideMindTests` 6 more; the old tests pass with no change, and the tests of the garbage read 0 bytes.
-
-Why: in `Level_2` the body spent 14.09 of 29.7 seconds (47%) at rest to turn, and 6.3 seconds in 5 turns of 130 degrees or more. The search does not know that a turn costs time.
-
-To do: the same run on the PC (`Level_2` and `Level_3`, three runs each) with the numbers beside the old ones: 14.09 s (47%) at rest to turn and 5 turns of 130 degrees or more (6.3 s).
-
 ### TASK-126
 
-State on 2026-12-23: The 3 runs of `Level_3` and the 3 of `Level_2` were made on 2026-12-19 (13.31.7), with no fall. Left: the run that measures `Down` after a landing (13.23 row 7).
-
-Room to stop after a landing (`docs/modio_spec.md` 13.23). The spec was settled by the master on 2026-12-19 in the form of a cost (the first form, a test that took the jump out, lost the way to Home on `Level_2` and `Level_3`, and he turned it down: not to forbid the jump, and not to make the NPC one that never fails). Two falls of `Level_3` were read in the log: the body landed from a jump at 4.8 m/s with 1.4 m of room and went off the edge.
-
-Done on the desk: `Ways.Room`, `Ways.StopWay`, `Ways.RiskCost` (10 s a fall, by the part of the room that is short), and the cost of a jump in `Ways.jump`. 993 tests of the core pass.
-
-To do on the PC: 3 runs of `Level_3` and 3 of `Level_2` with the log, and the falls read at the landing of a jump; the run that measures `Down` after a landing (13.23 row 7).
+State on 2026-12-23: Made, and changed on paper: the room is a yes or a no and not a cost (`docs/modio_spec.md` 13.23). The code of it is step 1 of `TASK-156`. No fall in the 18 runs of 2026-12-19. Left here: the run on the PC that measures `Down` after a landing (13.23, rule 6).
 
 ### TASK-127
 
@@ -1298,49 +1279,16 @@ Spec written 2026-12-19; the master said GO zeroGC TDD the same day. Done on the
 
 ### TASK-132
 
-State on 2026-12-23: The first part is over: the steps are made once, at the start of the level (13.60), so no search waits for `Ways.Steps`. Left: a frame is still up to 0.084 s while the body moves, and the first two frames of a level take near 3.6 and 1.2 s, of which the table is 0.51 s.
-
-Still to do of 13.28: `Ways.Steps` takes 2 to 5 ms for a leaf on `Level_2` and `Level_3`, so the guide thinks for seconds; 4, 43 and 89 frames of 8 runs are over 0.020 s (up to 0.110 s, 3 to 7 searches in a frame). No spec yet; not started.
+State on 2026-12-23: The first part is over: the steps are made once, at the start of the level (13.60), so no search waits for `Ways.Steps`. Left: a frame is still up to 0.084 s while the body moves, and the first two frames of a level take near 3.6 and 1.2 s, of which the table is 0.51 s. The pick of 13.4 is made in one frame, and its time is read with `TASK-156` (13.4.10 row 2).
 
 ### TASK-134
 
-State on 2026-12-23: The runs of the three levels are made and the work was stopped by the master. `Ways.cs` is now 889 lines, `Tree.cs` 757 and `Walk.cs` 480; the cut of the long parts was turned down by the master (`TASK-121`), so that row below is not work.
+State on 2026-12-23: The long jumps are made and seen on the PC: 47 in 18 runs, with no fall (`docs/modio_spec.md` 13.31). The aim for different ways that was here is now in 13.61.3, and the work for it is `TASK-156`.
 
-Long jumps, room round every flight and a quicker look at the columns (`docs/modio_spec.md` 13.31), by the word of the master on 2026-12-19: the ways on the PC were much the same, and a person has 10 ways or more on `Level_3`.
+Still to do, from the logs of the PC:
 
-Made on 2026-12-19, on the desk: `Ways.Fast` and the long jump in `Ways` and `Walk` (reason `W27`), the room at the sides of the other jumps, `Tree.BoxesIn`, `Tree.FitsAmong` and `Tree.TopUnder`. The jumps of `Steps` that do not get to the landing went from 30, 23 and 21 to 1, 3 and 16. The measure of how much the ways of 12 seeds are the same went from 0.95 to 0.71 on desk level 3.
-
-Still to do:
-
-+ The runs on the PC were made on 2026-12-19 for `Level_2` and `Level_3` (13.31.7): no fall in 6 runs, but the aim for different ways is not got (0.92 on `Level_3`, and one pair with the same order on each level). `Level_1` is not yet run.
-+ The things not done of 13.31.7: the quickest way, the long jumps that came to rest away from the landing, the speed and the run-up on the PC, the seconds that are not the same, more runs.
-+ `Level_1` was run on the PC on 2026-12-19 (13.32.1): no fall, and the ways of its 3 runs were different (0.55).
-+ The cause was measured on the desk (13.32.2): almost every difference comes from the chance on the prices, the doors of the mind do almost nothing, and more chance gives no more difference.
-+ A head that takes the next top at each place was tried (13.32.3): it was under the present head.
-+ A mix was measured (13.33): the angle to Home in the price does nothing; one head that changes its way of thinking (to be quick, to go for Home, to go and see) took the way of the master in 7 of 12 runs of desk level 3 with no fall, but no set of numbers is over the present head on all three levels.
-+ The master stopped the use of animo for this on 2026-12-19: different ways are to come from modio by itself first.
-+ The last measures (13.34): Home is seen only after half of a run, and the first half is the same for every NPC; a way taken by the seed after Home is seen, and a liking for a direction of an edge, gave no more difference. The work was stopped there by the master.
-+ The aim was measured a second time on the PC with the same code (13.35): no level gets all the rows; the logs of the two times are kept in `Measures~/`.
-+ Next, when the master says: why no NPC goes out of the floor of the start of desk level 3 by the blocks at the right.
-+ Row 2 of 13.31.5 (no two runs with the same order): the pick of the way over the tops by the seed.
-+ The 20 jumps that are left: 6 fall past a landing with little room, 14 come to rest away from the landing.
-+ `Ways.cs` is now 776 lines, `Walk.cs` 504 and `Tree.cs` 669: to be cut in parts.
-
-### TASK-136
-
-State on 2026-12-23: The runs of this step were made on 2026-12-20, and showed the bug of `TASK-139`. Since 13.58 a block comes before a near top. Left: the runs of `Level_2` and `Level_3` with the code of now, and the aims of 13.38.6.
-
-Near tops as stops on the way (`docs/modio_spec.md` 13.38), by the word of the master on 2026-12-19: the points that the way is made to are too far, so the near tops are not used.
-
-Made on 2026-12-19: the design (13.38): `Tops` (rule H) is there already, so the design widens its goal and does not make a new part.
-
-Still to do:
-
-+ The master fixes the design, and says GO for the code. Tests first (the table of 13.38.5).
-+ The measure of how many near boxes are 0.5 m or more over the stand, and how many NPCs want tops at the start, is done (13.38.7); the aims of the change are set with the master, with numbers (13.38.6).
-+ Step 1, then the measure of 13.38.6; step 2 only if the ways are not more different.
-
-Made on 2026-12-20: step 1 (the goal of `Tops` is wide), step 2 (the stop is taken by the seed) and the cut of the tree (13.38.10), with tests first; the whole set of the core is green. Still to do: the real-machine run on the PC (3 runs per level, 13.31.5) and the aims of 13.38.6 set again with the numbers of that run.
++ How many long jumps come to rest away from the landing.
++ The run-up of a long jump against 0.33 m.
 
 ### TASK-140
 
@@ -1359,46 +1307,40 @@ Still to do:
 
 ### TASK-139
 
-State on 2026-12-23: The spec is 13.41, and the code is made (`TopSet`, `Trail.StoodTops`). `Level_1` got to Home in 3 of 3 runs on 2026-12-22. Left: `Level_2` and `Level_3` on the PC.
-
-A bug found on the PC on 2026-12-20 (`docs/modio_spec.md` 13.38.13). The run on the PC (`c7d0714`) got to Home in 2 of 3 runs of `Level_1`, 3 of 3 of `Level_2` and 1 of 3 of `Level_3` (it was 3, 3, 3); the order is more different (0.32, 0.72, 0.46). `Level_3` runs 1 and 2 walked on the floor of the start for about 40 s and went to the same targets again and again. The cause that is known: `Stood`, `Done` and `Blocked` mark a leaf, and `Tops` takes the nearest leaf of a top, so a top that was stood on is a stop again by another leaf (shown on the desk).
-
-Still to do:
-
-+ The spec of the memory by the key of the top (what is kept, how many, when it is cleared, no garbage), with the decision table (13.38.13 has the facts).
-+ The master says GO; tests first (the table of the spec), then the code; the desk test of 13.38.13 becomes a test that is kept.
-+ The run on the PC again (3 runs for each level), and the aims of 13.38.6 are set again with the numbers.
+State on 2026-12-23: Made (`TopSet`, `Trail.StoodTops`, `docs/modio_spec.md` 13.41), and used by the pick of 13.4. Before it, two runs of `Level_3` went to the same targets again and again for about 40 s (13.38.13). `Level_1` got to Home in 3 of 3 runs on 2026-12-22. Left: `Level_2` and `Level_3`, which are seen in the runs of `TASK-156`.
 
 ### TASK-138
 
-State on 2026-12-23: The counts below were got with a copy of the body that is gone (11.6), so they are no proof. To be read from the logs of the PC first.
+State on 2026-12-23: The counts that were here came from a copy of the body that is gone (11.6), and are taken out.
 
-The new jumps from small floors to small low blocks that do not land (`docs/modio_spec.md` 13.38.12). Bad jumps of `Steps` on the desk: `Level_1` 1 to 3, `Level_2` 3 to 22, `Level_3` 16 to 16.
-
-Still to do:
-
-+ Find why they do not land, with numbers from the walk (the place to stand at, the flight, the edge).
-+ Fix the cause, tests first; the known counts of the test go down.
+Whether the jumps from small floors to small low blocks get to their landing is to be read from the logs of the PC: `W22` against the leaf to come to (`docs/modio_spec.md` 13.26).
 
 ### TASK-141
 
-State on 2026-12-23: The reader is made (`Tools~/Measure`, "went back more than 1 m"). On `Level_1` with the code of 13.60 (2026-12-22): 0.3, 1.0 and 3.9 m back at the most in the first 25 s, so 1 run of 3 goes back more than 1 m. It was 1 of 3 in each of the two sets of runs before it too, and 8 of 18 on 2026-12-19. Left: why run 3 goes back 3.9 m, and `Level_2` and `Level_3`.
+State on 2026-12-23: Made (`Scripts/Core/Mind/Forward.cs`, `docs/modio_spec.md` 13.40). On `Level_1` with the code of 13.60: 0.3, 1.0 and 3.9 m back at the most in the first 25 s. Left: the side of Home as forward (13.40.3 rule 6), which is step 2 of `TASK-156`, and the value of `M` from the runs on the PC. How far a run goes back is told, and is no aim any more (13.61.3).
 
-The sense of forward before Home is seen (`docs/modio_spec.md` 13.40). The master saw the NPC go round the boxes of the start and back; the logs of 2026-12-19 show a go back of more than 1 m in the first 25 s in 8 of 18 runs. Made on 2026-12-20, tests first: `Scripts/Core/Mind/Forward.cs`, `Trail.Forward`, `Guide.Next` (the heading of the first call is forward), `Edges.PickEdge` and `Tops` (a goal behind the body by more than 1 m is left out before Home is seen; with no goal left the edge that is the least behind is taken and the note has `back;`). `ForwardTests` 27; 11 changes of the code each make a test fail.
+### TASK-156
 
-Still to do:
+The word of the master on 2026-12-23: the way of least effort is the root of all the trouble, and it goes out. The spec is `docs/modio_spec.md` 13.4, with 13.23 to 13.26, 13.40, 13.41, 13.58 and `docs/route_points_spec.md`. The aim is 13.61.3. Not started: no code before the master says GO.
 
-+ On the PC, 3 runs for each level; count the goes back of more than 1 m in the first 25 s (a reader in `Tools~/Measure`); set the value of `M` from the numbers.
-+ The rule that prefers the goals that are more ahead (13.40.8 row 2), if the runs show that it is needed.
+Tests first in each step.
+
+| No. | Step | Files | Done when |
+| --- | --- | --- | --- |
+| 1 | The table of the steps holds every jump, with the mark of room and no cost | `Ways.cs`, `StepTable.cs` | The tests of 13.23 to 13.25 pass, and each level has its table in 1 s or less |
+| 2 | The rows of 13.4.5 and the pick of 13.4.6 | A new part in `Scripts/Core/Mind`, `Forward.cs`, `Trail.cs` | Tests 1 to 11 of 13.4.9 pass |
+| 3 | The guide goes by the pick | `Guide.cs`, `Edges.cs` (the look round stays), `Tops.cs` | One move at a time, and a new pick at rest |
+| 4 | What is of cost goes out, with its tests | The list of 13.4.8 | No name of that list is in `Scripts` |
+| 5 | The log has the row of the pick; the tool writes the middle pair | `docs/npc_log_spec.md`, `MoveRecord.cs`, `Tools~/Measure` | The tests of the log and of the tool pass |
+| 6 | On the PC, after the check of `TASK-115` of `germio` | | 3 runs of each level against 13.61.3 |
 
 ### TASK-154
 
-State on 2026-12-23: Steps 1 to 3 and the mend of the end are made. On the PC (`Level_1`, 2026-12-22): 1, 0 and 5 climbs with 13.58; 4, 0 and 2 with 13.59; 2, 2 and 3 with 13.60. The count changes with the mind: a tired NPC does not climb, and the master sees that as good. Left: the aim of 3 climbs is to be set again with him, and the older crossing by pieces is to be taken out (13.57.4 row 6).
+State on 2026-12-23: Steps 1 to 3 and the mend of the end are made. On the PC (`Level_1`, 2026-12-22): 1, 0 and 5 climbs with 13.58; 4, 0 and 2 with 13.59; 2, 2 and 3 with 13.60. The count changes with the mind: a tired NPC does not climb, and the master sees that as good. The count of the climbs is told, and is no aim any more (13.61.3). Which block is picked is by chance now (13.4.6), and that is `TASK-156`. Left: the older crossing by pieces is to be taken out (13.57.4 row 6).
 
 The blocks are to be in the way, and the body is to climb them. The master (2026-12-22): look for the same work done in two places first, and do not add by chance.
 
 + **Step 1, made on 2026-12-22** (`docs/modio_spec.md` 13.57): `Trail.Closed`, `Trail.TakeView`, `Flat.Ray`, and one number for the height of the feet. The body does nothing new. 8 tests for places that no test looked at, and 9 for the new parts.
 + **Steps 2 and 3, made on 2026-12-22** (13.58): `Tops.FindBlock` picks a block before Home is seen, with no want of the mind; `Walk` goes to the place before it; `Climb` makes every climb, with no look for a block of its own; a climb that is given up is kept in `Trail.FailedTops`; a climb that is done keeps the way, and the mind is told. The way it climbs is not changed.
 + **The end of a climb, mended on 2026-12-22** (13.59): the first 3 runs were 33.2, 29.8 and 49.3 s, no fall, 1, 0 and 5 climbs. On one block the climb did not end, and the body ran off the far side. The climb is now done as soon as the middle of the body is over the top.
-+ Then 3 runs of `Level_1` on the PC: 3 climbs or more in each run, no fall, 50 s or less.
 + Take out the older crossing by pieces when it is seen on the PC that no game uses it (13.57.4 row 6).

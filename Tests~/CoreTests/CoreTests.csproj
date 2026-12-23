@@ -120,6 +120,7 @@
     <Compile Include="..\..\Tools~\Measure\BoxOrder.cs" />
     <Compile Include="..\..\Tools~\Measure\SameOrder.cs" />
     <Compile Include="..\..\Tools~\Measure\RunFacts.cs" />
+    <Compile Include="..\..\Tools~\Measure\PanelPath.cs" />
     <Compile Include="..\..\Tools~\Measure\LevelRuns.cs" />
           </ItemGroup>
 
@@ -222,6 +223,7 @@
     <Compile Include="SharedMindBeginTests.cs" />
     <Compile Include="MeasureRunTests.cs" />
     <Compile Include="MeasureBackTests.cs" />
+    <Compile Include="MeasurePanelTests.cs" />
     <Compile Include="StoodTopsTests.cs" />
     <Compile Include="LeafWayTests.cs" />
     <Compile Include="ClimbCostTests.cs" />

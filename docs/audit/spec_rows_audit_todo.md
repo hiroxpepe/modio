@@ -5,6 +5,8 @@
 >
 > Done on 2026-12-19 for row 8: `Steps_FromALeafOfLevel3WithMoreJumpsThanTheMost_GivesSixtyFourAndTheyAreTheCheapest`. A world made by the test did not give 64 jumps (24 at the most), so the test uses a leaf of `Level_3`. `Ways.Calls` is as it was.
 >
+> Changed again on 2026-12-23: row 8 is ended. No jump is left out any more, so there is no 64 of least cost (13.25 rule 9), and the test goes out with `TASK-156`.
+>
 > Looked at again on 2026-12-23: row 9 can not be a test, since no test walks a body (11.6). The rest is as it was.
 
 ## What stands

@@ -15,7 +15,7 @@ namespace Modio.Tests.Core {
 
     /// <summary>
     /// The tool that measures the runs of the NPC from the move logs (Tools~/Measure): the reading of a log, the order of the boxes
-    /// stood on, how much runs are the same, the facts of a run, and the report of a level (docs/modio_spec.md 13.31.5, 13.35).
+    /// stood on, how much runs are the same, the facts of a run, and the report of a level (docs/modio_spec.md 13.35).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]

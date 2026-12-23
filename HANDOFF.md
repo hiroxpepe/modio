@@ -13,14 +13,14 @@ Looked at again on 2026-12-23, against the code and the runs on the PC.
 | 3 | The tests | All pass. No test walks or jumps a body (11.6). A run, a jump or a climb is seen only on the PC, from the move log |
 | 4 | Home | Found only when its middle is in sight, with no box on the line from the eye (13.60 rule 8). Seen on the PC in 3 of 3 runs |
 | 5 | The climb of a block | Before Home is seen `Tops` picks a near block first, `Walk` goes to the place before it, and `Climb` makes every climb (13.58, 13.59). Seen on the PC: 2, 2 and 3 climbs in the last 3 runs, each to its end |
-| 6 | The goal behind | A goal behind the body by more than 1 m is left out before Home is seen (13.40, `TASK-141`). On the PC, 1 run of 3 still went back 3.9 m in the first 25 s; the cause is not known |
+| 6 | Where the NPC goes | **To be made again** (the word of the master, 2026-12-23). The code of now takes the way of least cost, so the routes are alike: the middle pair is 72 percent different on `Level_1` (2026-12-22), and 29 to 68 percent in the 6 groups of 2026-12-19. The new rule is written (13.4) and no code of it is made |
 | 7 | The memory of tops | 13.41, `TASK-139`. `Level_1` is good; `Level_2` and `Level_3`, where the bug was seen most, are not run again |
-| 8 | Jumps that do not land | 13.38.12, `TASK-138`: its counts came from a copy of the body that is gone. Read it from the logs first |
+| 8 | Jumps that do not land | Not known (`TASK-138`). To be read from the logs of the PC |
 | 9 | The mode to watch | `Tools/Modio/NPC play` and `NPC log` (13.39, `TASK-140`). Fall and over, tick off, stop by hand, a failed push and `NPC log` off are not seen on the PC |
 | 10 | The side panels | The orange panels of the sides of a block (13.46) are not seen on the PC |
 | 11 | The mind | A stand-in, `StubMind`. The true `Engine` of `animo` is not joined, and no code hears a deed that `germio` asks for |
 | 12 | For the master to decide | 13.1: a floor leaf over a top whose edge is not on a line of 1 m has no floor leaf in the band 0.5 to 0.75 m from the edge |
-| 13 | The PC | Unity read the code of `28401ee` with no error (2026-12-22). After it only papers have changed here |
+| 13 | The PC | Unity read the code of `28401ee` with no error (2026-12-22). After it only papers and `Tools~` have changed here |
 | 14 | Points to make better | `docs/audit/`, each with its state of 2026-12-23 |
 
 ## Next work
@@ -30,14 +30,13 @@ One thing at a time; the spec first, then the GO of the master, then the code.
 | No. | Task | What to do |
 | --- | --- | --- |
 | 1 | The bug of the body in `germio` (`TASK-115` there) | `Human.cs` took the touch of the next floor in a jump as a landing, and the body fell. The code to put it right is made and pushed in `germio` (`bfc026a`). Left: the check on the PC, in the order written in `TASK-115` there (the old code first). Then make `Touch.SideOf` here one with `FootState` of `germio` |
-| 2 | The levels (`TASK-089`, `TASK-139`) | Run `Level_2` and `Level_3` 3 times each with the code of now |
-| 3 | The aim of the climbs (`TASK-154`) | The count changes with the mind (a mind with little fear sees Home early and goes to it; a tired one does not climb), and the master sees that as good (2026-12-22). The old aim, 3 climbs in each run, no fall and 50 s or less, is to be set again with him. Then take out the older crossing by pieces |
-| 4 | The first two frames of a level (`TASK-132`) | 3.6 and 1.2 s, 0.51 s of it for the table of the ways. The rest was never measured before, so it is not known if it got longer |
-| 5 | The turn on the spot (`W06`) | 5.7, 5.6 and 12.1 s in the last 3 runs (11.5 s in the mean of the 12 logs before, 13.56). The turn itself is right; the time comes from the ways |
-| 6 | The going back (`TASK-141`) | Find why run 3 of 2026-12-22 went back 3.9 m. The `Down` of a climb (`bdown`) is in no log yet |
-| 7 | The buttons (`TASK-066`) | Give them to the body of the NPC only |
-| 8 | The log tools | Make the reading of the climbs, the stretches of `G12` and `bdown` C# in `Tools~/Measure`, with tests |
-| 9 | **Only after rows 1 to 8 are done**: the part that takes a deed and carries it out (`TASK-039` `DeedRunner`, `TASK-015`) | On the word of the master (2026-12-22): the way of the NPC comes first. Today no code hears `DeedRequested` or `NeedRequested` of `germio`, so a want of an NPC does nothing in a game. The first aim then: in `stemic`, one NPC with the body of Pete wants a new place, goes there by itself, and is content when it gets there. The spec comes first |
+| 2 | Where the NPC goes (`TASK-156`) | The spec is 13.4. The tests first and then the code, on the GO of the master. The steps are in the task |
+| 3 | The runs (`TASK-156` step 6, `TASK-089`, `TASK-139`, `TASK-141`) | 3 runs of each level against the aim of 13.61.3: all at Home in 50 s, no fall, and the middle one of the three pairs 75 percent or more different by the panels |
+| 4 | The first two frames of a level (`TASK-132`) | 3.6 and 1.2 s, 0.51 s of it for the table of the steps. The rest was never measured before, so it is not known if it got longer |
+| 5 | The buttons (`TASK-066`) | Give them to the body of the NPC only |
+| 6 | The log tools | Make the reading of the climbs, the stretches of `G12` and `bdown` C# in `Tools~/Measure`, with tests |
+| 7 | The older crossing by pieces (`TASK-154`) | Take it out |
+| 8 | **Only after rows 1 to 7 are done**: the part that takes a deed and carries it out (`TASK-039` `DeedRunner`, `TASK-015`) | On the word of the master (2026-12-22): the way of the NPC comes first. Today no code hears `DeedRequested` or `NeedRequested` of `germio`, so a want of an NPC does nothing in a game. The first aim then: in `stemic`, one NPC with the body of Pete wants a new place, goes there by itself, and is content when it gets there. The spec comes first |
 
 ## What is settled
 

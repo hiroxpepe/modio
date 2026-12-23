@@ -8,7 +8,7 @@
 
 ## About this document
 
-**No test walks or jumps a body (2026-12-22, 11.6).** Where a part of this document speaks of a run, a walk or a jump on the desk, or of a number got there, it tells of work done with a copy of the body that is gone. Such a number is no proof of what the game does.
+**No test walks or jumps a body (2026-12-22, 11.6).** Where a part of this document speaks of a run, a walk or a jump on the desk, or of a number got there, it tells of work done with a copy of the body that is gone. Such a number is no proof of what the game does, and no rule may stand on it (the master, 2026-12-23).
 
 This is the **English reference spec** for Modio, the HOW layer.
 It follows the project writing rule
@@ -26,7 +26,7 @@ Style rules:
 
 ### What holds now (2026-12-23)
 
-This document keeps the older parts, so the way to each rule can be read. Where two parts do not agree, the later one holds.
+This document keeps the older parts, so the way to each rule can be read. Where two parts do not agree, the later one holds, but for 13.4 (written again on 2026-12-23): on where the NPC goes, 13.4 holds over every other part.
 
 | No. | Part | State |
 | --- | --- | --- |
@@ -36,12 +36,15 @@ This document keeps the older parts, so the way to each rule can be read. Where 
 | 4 | 11.1 to 11.4 and 11.7 (the cells of 1 m) | Ended with their code (`TASK-114`). 13.6 says what each part is now |
 | 5 | 11.5 and 11.6 (the moves of the body, and the NPC made again) | Hold. The landing of 11.5 has changed: see `TASK-115` of `germio` |
 | 6 | 12 (the measure of the world) | Holds |
-| 7 | 13.1 to 13.4 (the tree, the floor, the ways, the search) | Hold |
-| 8 | 13.5 and 13.12 (what the NPC has seen) | Hold but for the second tree: there is one tree, and an NPC has only flags (13.60) |
-| 9 | 13.28 and 13.54 (steps that are kept, and the stop to think) | Ended by 13.60 |
-| 10 | 13.44 to 13.53 (the climb of a block) | The turn, the try, the going back and the giving up hold. Who picks a block, who climbs it, and when a climb is done are in 13.58 and 13.59 |
-| 11 | 13.38, 13.40 and 13.41 (near tops, forward, the memory of tops) | Hold |
-| 12 | 13.57 to 13.60 | Hold, and are the newest |
+| 7 | 13.1 to 13.3 (the tree, the floor, the steps) | Hold |
+| 8 | 13.4 (the next place) | The rule for how the NPC picks where to go. **Not made yet**: the code of now still takes the way of least cost |
+| 9 | 13.5 and 13.12 (what the NPC has seen) | Hold but for the second tree: there is one tree, and an NPC has only flags (13.60) |
+| 10 | 13.22, 13.27, 13.28, 13.32 to 13.34, 13.42, 13.43, 13.46, 13.47 and 13.54 | Ended. Each has its heading and one line on what took its place |
+| 11 | 13.44 to 13.53 (the climb of a block) | The turn, the try, the going back and the giving up hold. Who picks a block, who climbs it, and when a climb is done are in 13.58 and 13.59 |
+| 12 | 13.23 to 13.26, and 13.31 (the jumps) | Hold. Room and margin are a yes or a no, and not a cost |
+| 13 | 13.38, 13.40 and 13.41 (the floor on small tops, forward, the memory of tops) | Hold, as 13.4 uses them |
+| 14 | 13.57 to 13.60 | Hold. Which block is picked is in 13.4 |
+| 15 | 13.61 | The aim, and how it is measured |
 
 ### Why this was written twice over
 
@@ -1374,21 +1377,7 @@ next deed faces `Home` again.
 
 | No. | Where | What | Passes when |
 | --- | --- | --- | --- |
-| 1 | the desk (`dotnet test`) | the 22 boxes of each level, taken from the scene files as data, and a body moved by the numbers of a jump above, at `1/120` a frame | the NPC meets `Home` in all three levels, with no deed over 30 seconds (§5.3) |
-| 2 | the PC (`stemic`, through MCP) | the same NPC in the real levels | `HomeReturned fired` in the log of each of the three levels |
-
-The desk check is only as good as the numbers of a jump. Where the PC
-check goes wrong and the desk check does not, the numbers are put
-right from the master's play first, and the desk check is run again.
-
-**The first run on the desk (2026-12-12, `TASK-043`):** the NPC gets to
-`Home` in `Level_1` in 8.7 seconds, with 2 jumps. In `Level_2` and
-`Level_3` it jumps past a small ground and falls away. A jump is
-always the longest one, and in the air `Human` takes no stop (its
-`Ready` needs the ground). So the length of a jump must be set before
-it starts: by the speed on the ground (a walk or a run), and by cutting
-the jump short (`abort_jump`). For that, the NPC must see how long the
-next ground is, past the gap. This is the next design of this section.
+| 1 | the PC (`stemic`, through MCP) | the same NPC in the real levels | `HomeReturned fired` in the log of each of the three levels |
 
 **The length of a jump (put in 2026-12-12, after the first run).** The
 ground ahead gives one more number, `NextLength`: how long the ground
@@ -1412,19 +1401,6 @@ Going down off an edge is worked out the same way, at a walk or a run.
 How `Human` takes these (a walk at once after a run, a push in the air)
 is worked out from its code and is checked only on the PC.
 
-**The second run on the desk (2026-12-12, `TASK-044`):** the NPC gets to
-`Home` in `Level_1` and `Level_2`. In `Level_3` it gets up to a height
-of 3.75 (a still jump up onto a box of 1), and on the last jump its
-head meets a box over it, and it falls. The plan does not yet look over
-the head.
-
-**The third run on the desk (2026-12-12, `TASK-045`):** with the room
-over the head (`HeadRoom`) in the plan, a jump that would meet what is
-over the head is not taken, and the NPC tries another way. It gets to
-`Home` in all three levels: `Level_1` in 8.8 seconds, `Level_2` in 19,
-and `Level_3` in 25. The second check, in the real `stemic` on the PC,
-is next.
-
 #### 5.7.1 Crossing by pieces and by touch (settled 2026-12-12)
 
 **Why it was made again.** In the real `stemic` (`TASK-047`, `TASK-048`),
@@ -1444,7 +1420,7 @@ out of a stop.
 | --- | --- | --- | --- |
 | 1 | Eye | the seeking of §3 and §3.7: `SightEdge`, `BroadPhaseEdge`, `RayEdge`, `HeadingEdge`, and the name of a thing (`INameSource`) | each piece in sight, with its kind (`Ground`, `Block`, `Wall`, as `germio` names them) and its bounds: the lowest and highest x, y and z of its collider. This takes the place of the lines that `CrossingEdge` threw down and up by itself |
 | 2 | Touch | a new thin part on the body, `ContactEdge` | the piece the body stands on, and each piece it is against, with the side (north, east, south or west; +z is north, +x is east), from `OnCollisionEnter`, `OnCollisionStay` and `OnCollisionExit`; and the piece the `RayBox` of `stemic` is in, from its `OnTriggerEnter` and `OnTriggerExit` |
-| 3 | Mind | `Scripts/Core`, no Unity | the map of pieces, the links between them, the path, and getting out of a stop. Tested on the desk |
+| 3 | Mind | `Scripts/Core`, no Unity | the map of pieces, the links between them, the path, and getting out of a stop |
 
 Both edges only give what they get; they make no choice (§3.2).
 
@@ -2415,12 +2391,7 @@ The real body has no limit of height in a climb (row 8 of the table of 5.7: "The
 
 ### 11.3 The way over the cells
 
-The way from a cell to the cell of Home is the way of least cost over
-the steps walk, climb, drop and jump, in 8 ways. The rules and their
-numbers are in `TASK-057`: each number comes from the PoC (§11.2) or
-from the trace of the master. On the three levels of `stemic`, the way
-of `Level_3` goes as the master went: up onto the block, a jump on a
-corner way to the high ground, then up by climbs and jumps to Home.
+Ended on 2026-12-23. It was the way of least cost over the cells. Where the NPC goes is in 13.4.
 
 ### 11.4 Walking the way
 
@@ -2506,7 +2477,7 @@ here, in this order, and each is written in the list of tasks.
 | 3 | The seen cells | A cell is seen when its middle is in the wedge and no seen solid box is in the way (11.7.3) | `Scripts/Core/SeenCells.cs` |
 | 4 | The map | `CellMap` takes a box only when it is given, one at a time (11.7.4) | `Scripts/Core/CellMap.cs` |
 | 5 | Home | Home is known only after it has been seen (11.7.5) | `Scripts/Core/CellGuide.cs` |
-| 6 | The edge of the known | When Home is not seen, the way goes to the nearest cell that touches a cell not yet seen (11.7.5) | `Scripts/Core/Edge.cs` |
+| 6 | The edge of the known | Ended: where it goes is in 13.4 | `Scripts/Core/Edge.cs` |
 | 7 | Looking around | When nothing in view gives a way, the body turns to look, by the rules of 11.7.6 | `Scripts/Core/Look.cs` |
 | 8 | The way and the walk | `CellWay`, `Walk` and `JumpFlight` stay as they are (§11.3, §11.4) | `Scripts/Core` |
 | 9 | The buttons | The set of buttons goes to the `InputMapper` of the body that holds the part, and to no other (`TASK-066`) | `Runtime/CellWalkEdge.cs` |
@@ -2550,12 +2521,8 @@ is to be measured on the PC; a test of the core must keep to 0.1 second.
 #### 11.7.5 Home, and the edge of the known
 
 Home is not given to the guide at the start. It is known when a box with the
-name `Home` has been seen (by the way of `Tag` and `INameSource`, §3.6). Until
-then the way goes to the nearest cell that can be stood on and touches a cell
-that is not yet seen (`Edge`). When Home is seen, the way goes to Home.
-When Home is seen but no way to it is known yet (the cells between are not yet seen),
-the way goes to the nearest edge in the same manner, and the plan is made again at each
-step. The guide ends only when it has no way to Home and no edge to go to.
+name `Home` has been seen (by the way of `Tag` and `INameSource`, §3.6). Where
+the body goes before that and after it is in 13.4. No way to Home is made.
 Three levels have Home 28.75 ahead of the start, so Home is not seen from the
 start, and the NPC has to go and look.
 
@@ -2566,20 +2533,20 @@ the log. The rules:
 
 | No. | Rule | What it says |
 | --- | --- | --- |
-| 1 | When | Only when no cell of the edge of the known is in view and Home is not in view. If one is in view the body walks to it; if Home is in view it goes to Home. |
+| 1 | When | Only when no new top can be gone to with room (row 6 of 13.4.5). |
 | 2 | What is kept | The place where the body stands is cut in 8 directions of 45 degrees (as the moves are). Each is marked seen or not seen. |
 | 3 | Where to turn | To the nearest direction that is not seen, by the shorter way round. |
 | 4 | When to stop | When the wedge covers that direction, it is marked seen, and the body goes on to the next. At once, if a new edge or Home comes into view. |
 | 5 | The limit | When all 8 are seen, the place is done. **The body never looks around again in that place.** |
-| 6 | When nothing is found | The body goes to the next nearest edge of the known. |
+| 6 | When nothing is found | The next rows of 13.4.5. |
 | 7 | The reason | Every turn has a reason in the log (`no_edge_in_view`, for example). A turn with no reason fails a test. |
 | 8 | In the log | The place, the reason and the angle turned, for each look. On the PC the total turned in one place must not be over 360 degrees, and no place is looked at twice. |
 
 The guide uses these rules as follows (2026-12-13, on the word of the master, after Level_2 stopped on the PC):
 
-+ When no way to Home is known, the guide goes to the nearest edge. If the nearest edge is under its feet, or there is no edge at all, it looks around at the cell where it stands, by rows 2 to 5 above.
++ It looks around where it stands, by rows 2 to 5 above, only when rows 1 to 5 of 13.4.5 have no move.
 + It turns to the direction that `Look.Next` gives, holds the button for that side until the heading is within 4 degrees of the aim, and asks again. While it turns, it looks every 12 calls for an edge or a way, and stops the turn at once if one is found.
-+ When the place is done and there is still no edge, the body waits if Home is not known (it does not end), and ends if Home is seen and no way to it is known.
++ When the place is done and there is still no move, the next rows of 13.4.5 are read.
 + A place that is done is never looked at again.
 
 Not known yet: how fast the body turns (a number was measured earlier, to be
@@ -2686,11 +2653,11 @@ The bar of 3.7 holds for the guide too: a call of `Next` makes no garbage once t
 + It does not make the reach of the jump right. The plan of `Jump 4 from (-1,-2,18) to (-1,-5,22)` took the landing for a lower floor, and the walk does not reach it (11.2, the end). Only the landing is now seen. The run-up and the reach of a jump are the next task.
 + It does not make a floor known that the eye has not seen. No box comes in by touch.
 
-**The check on the PC.** On Level_2, the seeds 12, 28 and 29: after the `failed;` of the landing, the log has `feet_not_seen`, then a new way (a `way` line), and the body goes on. At the start of each level the log has one `feet_not_seen`, and the cells round the body show as seen in `capture.game_view`. Level_1 and Level_3 keep their results. The test of the core uses the seeds 0 to 40 on the three levels (before this task, 38 of 41 reached Home on Level_2).
+**The check on the PC.** On Level_2, the seeds 12, 28 and 29: after the `failed;` of the landing, the log has `feet_not_seen`, then a new way (a `way` line), and the body goes on. At the start of each level the log has one `feet_not_seen`, and the cells round the body show as seen in `capture.game_view`. Level_1 and Level_3 keep their results.
 
 #### 11.7.12 The guide says why it ends (2026-12-13, `TASK-095`)
 
-**What was found.** On the PC, a run of Level_2 (seed 638963167) ended with `no way from (0,-2,14)`. The body had seen Home, and it had turned twice. A run of the same seed, doors and sight on the desk did not end, so the cause of that end is not known. The master asked for the cause to be put right, and not only its sign (2026-12-13). The note of the end says only where the body stood, and that is not enough to find the cause.
+**What was found.** On the PC, a run of Level_2 (seed 638963167) ended with `no way from (0,-2,14)`. The body had seen Home, and it had turned twice. The cause of that end is not known. The master asked for the cause to be put right, and not only its sign (2026-12-13). The note of the end says only where the body stood, and that is not enough to find the cause.
 
 **The rule.** When the guide ends, the note goes on after `no way from (i,k,j)` with the counts of its map, in this form:
 
@@ -2743,7 +2710,7 @@ The rule is for the choice of the edge. It does not change when the guide ends (
 + A turn with `own_edge` and `F` more than 0 is a fault: the test of the guide holds that it does not happen.
 + The edges are counted only when a turn is begun, in a block of about 4 000 cells. No string is made and no garbage is made (11.7.10).
 
-**The check on the PC.** Level_2, three runs: the turns are not as many as 11, 3 and 7, and none is at the start; each run reaches Home. The seeds 0 to 40 on the three levels on the desk (123 runs) reach Home in a number of runs that is not smaller than before (116).
+**The check on the PC.** Level_2, three runs: the turns are not as many as 11, 3 and 7, and none is at the start; each run reaches Home.
 
 #### 11.7.14 The way of Look-3 does not look first (2026-12-13, `TASK-097`)
 
@@ -2758,17 +2725,14 @@ The way of Look-3 made the body turn in each new place, also with an edge in vie
 | 5 | The number of ways | It stays 4. No number is moved, so the notes of the old runs keep their sense |
 | 6 | Garbage | None. The first turn adds no string and no list |
 
-**The check on the desk.** The seeds 0 to 40 on the three levels (123 runs, `StubMind`): Home is reached in a number of runs that is not smaller than 116, and the turns of the 123 runs are not as many as 2 227 (the number with the way of Look-3 as it was).
-
 **The check on the PC.** Level_2, three runs: no line of the log has `look_first`, and in each run that has the way of Look-3 the turns are not more than in the other runs by more than 2.
 
 **What was found (2026-12-13).**
 
 | No. | Check | Result |
 | --- | --- | --- |
-| 1 | The desk, 123 runs | Before: Home in 116 runs, 2 227 turns, all of them in the 45 runs of the way of Look-3. After: Home in 119 runs, no turn |
-| 2 | The PC, Level_2, three runs (commit `e699f26`) | Home in 25, 22 and 35 seconds. No turn, no `look_first`. The habits were 0 2 2, 0 1 3 and 2 3 0 |
-| 3 | The steps that failed | 2, 3 and 6 in the three runs. They are jumps (the run-up and the reach, not in this task) |
+| 1 | The PC, Level_2, three runs (commit `e699f26`) | Home in 25, 22 and 35 seconds. No turn, no `look_first`. The habits were 0 2 2, 0 1 3 and 2 3 0 |
+| 2 | The steps that failed | 2, 3 and 6 in the three runs. They are jumps (the run-up and the reach, not in this task) |
 
 The real values of the levels, read from the editor on the same day, are in `docs/level_values_2026-12-13.md`.
 
@@ -3053,7 +3017,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   11.1.2 (the `RayBox`) are kept as they are: they ask the real boxes,
   not the cells.
 
-### 13.3 The leaves that are joined, and the ways
+### 13.3 The leaves that are joined, and the steps
 
 + Two floor leaves are **joined** when a side of one and a side of the
   other are on one plane and have a part in common that is more than
@@ -3073,19 +3037,14 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   place to stand at keeps `0.25` in from the edge (D3) and so the first
   leaf over the higher top is not a floor leaf; that step is a climb, and
   TASK-109 has the test of it.
-+ The ways over the leaves are made by `Ways` (TASK-109), from a floor leaf, at the cost of the place to stand at
-  of one leaf to the place of the next, in m, times `RUN_COST` (`0.28`). The run is a join (above). The climb is over
++ The steps over the leaves are made by `Ways` (TASK-109), from a floor leaf. A step has no cost (13.4). The run is a join (above). The climb is over
   a side: the leaf out of the side at the feet is solid, and the first floor leaf over the wall, asked at `0.125`,
   `0.375`, `0.625`, `0.875` and `1.125` into it, is the end. It is a climb only when `RayReaches` is true for the place
   of that leaf (one box, with that top, whose bottom is under the RayBox over the feet), so two pieces one on the other
   give no climb to the top of the second (the game stops there, TASK-103), and when the leaves over the start, up to
-  `0.875` over the top, are not solid. Its cost is `1.6` for a rise up to 1 m, and over that `1.6` and the rise over 1 m
-  divided by `1.5`. The drop is over a side with no run: the leaf out of the side is free for the body, and the first
-  floor leaf under it, not more than `3` m down, is the end; its cost is `1` and `0.3` for each m of the fall. The jump is
-  along each of the 8 ways, for 2 to 5 steps (`1` m on a side way, the root of two on a corner way): the points between
-  must be free for the body and not solid up to 2 m over the feet, and the end is the first floor leaf under the point
-  from 2 m over the feet to 3 m under; the jump is made when the flight of 11.2.3 reaches (`reach`, the same as the old
-  code), and costs `1.2` and `0.25` for each step. The drop is made over the 4 sides only; the old code had it over the
+  `0.875` over the top, are not solid. The most rise is in 13.44. The drop is over a side with no run: the leaf out of the side is free for the body, and the first
+  floor leaf under it, not more than `3` m down, is the end. The jump is
+  in 13.25, 13.26 and 13.31. The drop is made over the 4 sides only; the old code had it over the
   corners too, and a drop over a corner is now a run or a jump and a drop (to be asked in TASK-113).
 + A way of the NPC keeps its four kinds (11.2): run (the leaf that it is
   joined to, on the same floor), climb (a wall that the body goes up, as
@@ -3096,44 +3055,150 @@ goes through a cell, it stays one cell of 1 m, as it is now.
 + The 8 ways: 4 by the sides of a leaf, and 4 by its corners. A way by a
   corner is taken when the two leaves at the sides of the corner fit the
   body (`Fits`), as it is now.
-+ The cost of a step is the true distance, in m, from the middle of
-  one leaf to the middle of the next, times the cost of 1 m. The cost
-  of 1 m is `RUN_COST` (now `0.28` for a cell of 1 m, so `0.28` for
-  1 m). `CORNER` (`1.414`) goes, as a corner way has its own distance.
 + The climb and the jump are asked with the real boxes (`RayReaches`),
   as in 11.2.2, so a leaf of any size is the same to them.
 
-### 13.4 The search over the leaves
+### 13.4 The next place: go where it can go, and look again (2026-12-23)
 
-+ A node of the search is a floor leaf. The arrays of the search (the
-  cost, the leaf before, the heap) are made once, with one place for each
-  node of the pool (13.7), and are not made again in a run, so the search
-  makes no garbage (as now, `CellSearch`).
-+ `Far`, the least cost to the goal, is `RUN_COST` times the straight
-  distance in m across and ahead. It is never more than the true
-  cost, so the way found is the least one.
-+ The goal is the leaf that the place of `Home` is in, or the floor leaf
-  nearest to it.
-+ The chance of the cost of a step (`Chance.Unit(seed, cell, step)`,
-  `BAND`) is kept. The **number of a leaf** is `root * 73 + node`, where
-  `root` is the number of its root and `node` is `0` for the root,
-  `1 + c` for a child and `9 + 8 * c + d` for a child of a child (`c`
-  and `d` are the child numbers of 13.1). It is the same in every run,
-  and does not change when other roots are cut.
-+ The **number of a root** `(i, k, j)` in a range of roots is
-  `(i - low_across) * ups * aheads + (k - low_up) * aheads + (j - low_ahead)`,
-  where `ups` and `aheads` are the sizes of the range up and ahead. The
-  size and the low corner of a leaf are made from its number: the root
-  gives the low corner of the 1 m cube; for `node` 1 to 8 the size is
-  `0.5` and the low corner is moved by `0.5` in each way where the bit of
-  `c` is set; for `node` 9 to 72 the size is `0.25` and the corner is moved
-  by `0.5` for the bits of `c` and by `0.25` for the bits of `d`.
-+ Made in TASK-110 (`Search`): the arrays of the search have one place for each leaf number (`Tree.LeafRoom`, the roots
-  times 73), not one for each node of the pool, so no table of leaf numbers is needed; a level much larger than the desk levels
-  may need such a table, and that is to be asked when it is met. The goal of `Find` is a point: a floor leaf holds it when the
-  point is in the leaf, or out of it by not more than `0.25` (`GOAL_MARGIN`, how far in from the edge the place to stand at is), as a point on
-  the edge of a top has no floor leaf of its own. The start must be a floor leaf. The doors, the line and its give, the chance
-  (`Chance.Unit` with the leaf number as the cell) and `BAND` are as in 11.7.10 and the route spec 5.
+The word of the master on 2026-12-23: the way of least effort is the root of all the trouble, and it goes out. A person or a cat does not think of the way of least effort. It goes where it can go. On 2026-12-13 he had said the same (`docs/route_points_spec.md` 5), and the code did not do it: it put a chance on the costs, and still took the way of least cost.
+
+**State: not made yet.** The code of `f5ffc86` still takes the way of least cost. This part says what it is to become. No code is written before the master says GO.
+
+#### 13.4.1 What was seen on the PC
+
+| No. | Runs | What was the same |
+| --- | --- | --- |
+| 1 | `Level_3`, 2 runs of 2026-12-19 (`123519` and `123753`) | The first 9 targets, with the same numbers and in the same order: about 16 s. The two runs are 29 percent different by the panels (13.61) |
+| 2 | `Level_1`, runs 1 and 3 of 2026-12-22 (`141020` and `141123`) | The last 7 targets. The two runs are 39 percent different |
+
+#### 13.4.2 Words
+
+| No. | Word | Meaning |
+| --- | --- | --- |
+| 1 | Top | The top of one box, by its number (`Tree.TopKey`) |
+| 2 | Crossing | One step that takes the body from the top it is on to another top: a run, a climb, a jump or a drop of `StepTable`. It has a leaf to leave from and a leaf to come to |
+| 3 | Move | A straight walk on the top to the leaf to leave from, and then the crossing |
+| 4 | New top | A top that the body has not stood on in this run (`Trail.StoodTops`) |
+| 5 | Used up | A top that the body went back from, since it had nowhere new to go. It is not gone to again in this run |
+| 6 | Place | A floor leaf of the top that the body is on, more than 1 m from each place that was walked to, with floor all along the line to it, that gives something new: a leaf beside it is not seen; or the line from it to Home, or to a leaf to leave from, has floor where the line from the body has none |
+
+#### 13.4.3 The loop
+
+| No. | Step |
+| --- | --- |
+| 1 | See: find each move that can be made from here |
+| 2 | Pick one by chance (13.4.6), and make it. It is not changed till it is done or has failed |
+| 3 | At rest on the new top, begin again at step 1 |
+
+No way to Home is made at any time. The route is what is left behind the body.
+
+#### 13.4.4 What can be gone to
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | The crossing | It is in `StepTable`, and its leaf to come to is seen |
+| 2 | The walk to it | The line from the body to the leaf to leave from has floor all the way (`Ways.FloorLine`), and that leaf is seen |
+| 3 | The line of no | As in rule E of `docs/route_points_spec.md`: with much Fear no jump and no drop, with much Fatigue no climb |
+| 4 | Never | A top that is used up, a top that was given up (`Trail.FailedTops`), a leaf that is blocked |
+| 5 | Room | A crossing has room when the landing has the room to stop (13.23) and the margin (13.25). A run, a climb and a drop always have room |
+| 6 | Forward | Before Home is seen: not more than 1 m behind the highest ahead place (13.40). After it: the line from the body to the leaf to come to is within 90 degrees of the line from the body to Home |
+
+#### 13.4.5 Which moves are in the pick
+
+The rows are read from the top. The first row that has a move is used, and the moves of the other rows are not looked at.
+
+| No. | Row | Top | Forward | Room |
+| --- | --- | --- | --- | --- |
+| 1 | Home | Home is seen, it is on the top of the body, and the line to it has floor: walk to it | any | any |
+| 2 | The top of Home | Home is seen, and its top is one crossing away | any | yes |
+| 3 | A near block (13.58), before Home is seen | new | yes | yes |
+| 4 | A top 0.5 m or more higher, when the mind wants to climb (rule H) | new | yes | yes |
+| 5 | Another top | new | yes | yes |
+| 6 | Look round, one time at each place (`Edges.lookRound`), then read rows 1 to 5 again | | | |
+| 7 | A place on this top that was not walked to yet | | yes | |
+| 8 | The top of Home, or another top | new | yes | no |
+| 9 | Another top | new | no | yes, and then no |
+| 10 | Go back to a top that was stood on; the top that is left is used up | stood on | any | yes, and then no |
+| 11 | Nothing: the line of no is moved back a step (rule B), and the rows are read again. After the last step the run ends, with the reason in the log | | | |
+
+Four points on the table:
+
++ The floor that a block of 1 m or less stands on is read as a new top while the body is on that block. To come down from a block is not to go back, and the block is not used up by it.
++ A jump with little room is not shut out for good. It is taken only when there is no other new top that is forward. Two runs on the PC fell at a landing with little room (13.23).
++ A place has to give something new (13.4.2 row 6), so that the body does not walk about on a floor that it has seen. On 2026-12-20 two runs of `Level_3` were on the floor of the start for 40 s (13.38.13).
++ When Home comes into view, the tops that are used up are free again, one time in a run.
+
+#### 13.4.6 The pick
+
+| No. | Step | Rule |
+| --- | --- | --- |
+| 1 | The top | Each top in the row has the same chance, if 1 crossing goes to it or 50. A wide floor with many leaves is not picked more |
+| 2 | The leaf to leave from | By its area: a leaf of 1 m has 16 times the chance of a leaf of 0.25 m, since a floor near a box is cut in many small leaves |
+| 3 | The leaf to come to | The same, by its area |
+| 4 | A place (row 7) | By its area |
+| 5 | The chance | `Chance.Unit(seed, leaf of the body, number of the pick)`. The number goes up by 1 at each pick, so the same place gives another pick the next time. The same seed gives the same run |
+
+No distance, no seconds, no turn and no count of steps is in the pick.
+
+#### 13.4.7 Edge cases
+
+| No. | Case | What is done |
+| --- | --- | --- |
+| 1 | A box is on the line to the leaf to leave from | That move is not in the pick from here. From another place it may be |
+| 2 | Home is on the top of the body, with a box on the line | Rows 3 to 5 as they are, then a place (row 7), and the line is asked again there |
+| 3 | The move fails | A block that was given up is in `Trail.FailedTops`; for another crossing the leaf to come to is blocked. Then step 1 of the loop |
+| 4 | Home comes into view in a move | The move is ended first |
+| 5 | The body falls and is at the start again | The run is not a good one (13.61.3). The tops that were stood on are made new again, and the crossing that failed stays blocked |
+| 6 | The body comes down on another top than the one that was picked | It is at rest there, and begins again |
+| 7 | A drop to a place with no way back | Rows 5 to 10 as they are. When there is nothing, row 11 |
+| 8 | The scene has no Home | The run ends at row 11 |
+| 9 | Will it end | Each top is new one time, each place is walked to one time, and each going back uses up a top. So the picks of a run have an end |
+
+#### 13.4.8 What goes out
+
+| No. | Part | What it did |
+| --- | --- | --- |
+| 1 | `Search`: `Find`, `FindLeaf`, `Nearest`, `Best`, `Several`, the heap, the states, `Turn`, `BAND`, `LINK_MOST`, `WayCost` | Took the least cost |
+| 2 | `Cost`, and the numbers of cost in `Ways` (`RUN_COST`, `CLIMB_LIKE`, `DROP_BASE`, `DROP_PER`, `JUMP_BASE`, `JUMP_PER`, `FALL_COST`, `RiskCost`, `MarginCost`) | Gave each step a cost |
+| 3 | `Ways.dearest`, and the limit of 64 jumps for a leaf (`MOST_JUMPS`) | Kept the 64 jumps of least cost. All the jumps are kept now, and the room is set from the levels |
+| 4 | The ways 0 to 4 of Edge, and `Goal-2` and `Goal-3` with the trips (`Habit`, `GoalWay`) | Took the nearest, the dearest, the least turn, or the most not seen. Each of them is a "best" |
+| 5 | `NEAR_BAND` in `Tops` | Took the tops of a like cost |
+
+What stays: `StepTable` (which steps the body can make), `Climb`, `Walk`, `Forward`, `Known`, the eye, the panels, `StubMind`, the four ways to look round, and the line of no.
+
+#### 13.4.9 The tests to write first
+
+Each test writes the place and the heading as numbers. No test moves a body (11.6).
+
+| No. | Test | Expected |
+| --- | --- | --- |
+| 1 | Two tops that are both new, one 2 m away and one 8 m away, 200 seeds | Each is picked in 40 to 60 of 100 |
+| 2 | A top with 1 crossing and a top with 50, 200 seeds | The same |
+| 3 | A floor of which one half is cut in leaves of 0.25 m, 200 seeds | Each half is left from in 40 to 60 of 100 |
+| 4 | Each row of 13.4.5 with all the rows before it empty | The move is of that row |
+| 5 | A jump with little room, beside one with room | It is never picked. With it alone, it is picked |
+| 6 | On a block on a floor, with nothing else | Down to the floor, and the block is not used up |
+| 7 | A dead end | Back one time, and it is not gone to again |
+| 8 | A box on the line to the only leaf to leave from | No move over that line. A place at the side of the box is picked, and the move is made from there |
+| 9 | Home seen on the next top | The top of Home is picked |
+| 10 | The same seed two times, and two seeds | The same picks, and other picks |
+| 11 | 100 picks | 0 bytes of garbage |
+| 12 | The tests of what goes out (`SearchTests`, `SearchTurnTests`, `SearchWaysTests`, `CostTests`, `ClimbCostTests`, and the rows of cost in the others) | Go out with it |
+
+#### 13.4.10 To be seen on the PC only
+
+| No. | Point | How |
+| --- | --- | --- |
+| 1 | How much the routes are different, Home, the falls and the 50 s | 13.61.3 |
+| 2 | The time of a pick | 0.020 s or less in the move log. Up to 128 steps are read for each leaf of the top |
+| 3 | A body that wanders | The rows 7, 9 and 10 are in the log, with the number of the row |
+| 4 | Whether near blocks first (row 3) makes the start of the runs alike | The panels of the first floor. The blocks near the start are the same in each run; only their order is by chance |
+
+#### 13.4.11 The number of a leaf
+
+The **number of a leaf** is `root * 73 + node`, where `root` is the number of its root and `node` is `0` for the root, `1 + c` for a child and `9 + 8 * c + d` for a child of a child (`c` and `d` are the child numbers of 13.1). It is the same in every run, and does not change when other roots are cut.
+
+The **number of a root** `(i, k, j)` in a range of roots is `(i - low_across) * ups * aheads + (k - low_up) * aheads + (j - low_ahead)`, where `ups` and `aheads` are the sizes of the range up and ahead. The size and the low corner of a leaf are made from its number: the root gives the low corner of the 1 m cube; for `node` 1 to 8 the size is `0.5` and the low corner is moved by `0.5` in each way where the bit of `c` is set; for `node` 9 to 72 the size is `0.25` and the corner is moved by `0.5` for the bits of `c` and by `0.25` for the bits of `d`.
 
 ### 13.5 What the NPC has seen
 
@@ -3142,8 +3207,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   memory) are kept, but they are asked of leaves.
 + **Learn.** A box that is new to the map in a run may cut leaves that are not cut yet.
   Only those leaves are cut again; the others stay as they were. The flags
-  go down to the children, and the way is found again from the leaf that
-  the body is in, as in 11.4. A leaf that the NPC stood on is never
+  go down to the children. A leaf that the NPC stood on is never
   taken from under it: the floor leaves of the same place are found again
   from the children.
 + **Made in TASK-111a.** The flag is kept for each leaf number, and the flag
@@ -3162,21 +3226,13 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   that touches a box gives the span of the box that it touches; the box is put
   in the known tree, cut to that span across and ahead, with its whole height.
   The air leaf over a top touches the top, so a far top is taken in when its
-  air is seen. The guide with Home not known goes to the nearest edge leaf (a
-  seen floor leaf with a leaf that is not seen beside it), turns round there
-  in eight directions, and goes on to the next one, until Home is seen. The
+  air is seen. Where the guide goes, with Home known or not, is in 13.4. The
   eye follows its line from leaf to leaf, and looks only at the leaves that are
   within 1.5 m of a box of the world.
 + **Made in TASK-111b-3.** The guide over the leaves has the mind and the
-  habit of 11.7: the three ways of the habit come from the seed, the want of
-  the top from the doors, and the first call writes them in the note. The edge
-  is taken by the way of Edge (the nearest by cost, the one that costs most, the nearest
-  to Home, the least turn, or the most not seen round it), a seen top that is
-  0.5 m or more over the stand of the body is gone to first when it is wanted
-  and the way to it has a climb, and with Home known the body may go to an edge
-  first (the trip, at most two times). With Home known and no way to it, the
-  guide goes to the edges, and ends only when none is left, with the counts in
-  its note.
+  habit of 11.7: the way to look round comes from the seed, the want of
+  the top from the doors, and the first call writes them in the note. Where it
+  goes is in 13.4: the ways of Edge and the trips are ended.
 + **The panels** (11.7.17) are the true faces of the leaves: a panel on the
   top of each seen floor leaf, and a panel on each side of a solid leaf
   that is joined to a seen floor leaf. A panel is a square of the leaf
@@ -3199,7 +3255,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
 | 1 | 11.1 The cells | 13.1 and 13.2; the rule of `COVER` and of `INSET` goes |
 | 2 | 11.1.1 The body | Kept as it is |
 | 3 | 11.1.2 The `RayBox` | Kept as it is |
-| 4 | 11.2 The moves | The moves are kept; the cost and the cells in the rules are made m (13.3 and 13.8) |
+| 4 | 11.2 The moves | The moves are kept; the cells in the rules are made m (13.3 and 13.8). They have no cost |
 | 5 | 11.2.2 A climb has no top height | Kept; the wrong rule of `RayClimbs` is ended in the same work (see the note of `TASK-103`): a climb is asked with `RayReaches` |
 | 6 | 11.3 The way | 13.3 and 13.4 |
 | 7 | 11.4 Walking the way | The same; the walk goes to the middle of a leaf |
@@ -3219,7 +3275,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   seen). The size and the low corner of a leaf come from its number
   (13.4), so they are not kept. A table from the number of a root to its
   node is made once for the range of the roots.
-+ The pool has `16384` nodes. A count made once on the desk, on the three
++ The pool has `16384` nodes. A count of the cuts, made once from the boxes of the three
   levels (the roots from the lowest face to the highest face in each way,
   the cuts of 13.1), gave `7070`, `7394` and `7483` nodes, for `438`,
   `442` and `443` cut roots: the pool is more than twice what a level
@@ -3227,7 +3283,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
   `9257`, `12202` and `11940`: that is why a root that is not cut has no node.
 + When the pool is full, no cell is cut more, and one line is written
   (`[Modio Cells] pool full`). The walk goes on with the cells that it has.
-+ After the pool is made, no call of the map, the search or the guide
++ After the pool is made, no call of the map or the guide
   makes garbage (the test of the garbage of each, as now).
 
 ### 13.8 The numbers that were of a cell of 1 m
@@ -3239,10 +3295,10 @@ goes through a cell, it stays one cell of 1 m, as it is now.
 | 3 | `EDGE` | `0.1` | Goes: after the cuts a leaf middle is `0.125` or more from every face (a face within `SNAP` of a side is taken on the side) |
 | 4 | `SAMPLE` | `0.125` | Kept; it is a distance in m, and is the least leaf over 2 |
 | 5 | `ROOM` | `8` | Kept: cells of 1 m past the boxes, each way |
-| 6 | `RUN_COST` | `0.28` | Kept, for 1 m |
+| 6 | `RUN_COST` | `0.28` | Goes (13.4.8) |
 | 7 | `CORNER` | `1.414` | Goes (13.3) |
 | 8 | `MOST_STEPS` | `64` | Is read again: the most joins of a leaf (13.3) may be 16 on one side, so the number is to be as large as the most that the tree gives (a test finds it) |
-| 9 | `HEAP_ROOM`, `WAY_ROOM` | `32768`, `512` | Set from the pool (13.7) |
+| 9 | `HEAP_ROOM`, `WAY_ROOM` | `32768`, `512` | `HEAP_ROOM` goes with the search (13.4.8) |
 | 10 | `MARKS_MOST` | `6000` | Set from the number of floor leaves that the 3 levels give (`840` the most, with `4` panels of side to a leaf, so a little over `6000`; to be read) |
 | 11 | `AROUND`, `AROUND_UP` | `12`, `3` | They count cells of 1 m round the body; they are made m (`12` and `3`) |
 | 12 | `HEIGHT_ROOM`, `PLACE_ROOM` | `0.3`, `0.9` | Kept; they are m |
@@ -3277,13 +3333,13 @@ are the judge. The master took these as proposed on 2026-12-16:
 | 4 | Seen sides covered, the mean | `0.60` to `0.65` | Read only (changed on 2026-12-17: see 13.18, point 9) |
 | 5 | Tops with no panel | `1`, `1`, `5` | `0` |
 | 6 | The runs of each level that clear, in 3 | `3`, `2`, `3` | Not less than the base, in 3 runs |
-| 7 | The mean seconds of the clears | `25.4`, `27.3`, `35.0` | Not more than the base by `10` of 100 |
-| 8 | The different routes in 3 runs | `3`, `3`, `3` | `2` or more |
+| 7 | The mean seconds of the clears | `25.4`, `27.3`, `35.0` | Told only (changed on 2026-12-23: 13.61.3) |
+| 8 | The different routes in 3 runs | `3`, `3`, `3` (by the order of the tops) | By the panels now: 13.61.3 |
 | 9 | The mean frame time | `0.010` to `0.012` | `0.020` or less |
 
 ### 13.11 The order of the work, and what is not done
 
-+ The order: the tree of cuts and the pool (on the desk levels, no
++ The order: the tree of cuts and the pool (no
   garbage); the solid and floor leaves; the joins; the ways; the search;
   the guide, the eye and the seen flags; the panels; the switch of
   `CellWalkEdge` to the new map, with the reading of 13.10 on the PC; the
@@ -3499,135 +3555,60 @@ The log of 13.17 is taken in the own spec `docs/npc_log_spec.md` (the master sai
 
 ### 13.22 The cost of a turn in the search (2026-12-18)
 
-The log of the real run of `Level_2` (2026-12-18, 29.7 seconds, 3301 frames, `docs/npc_log_spec.md`) shows where the time goes. The master said "GO, zeroGC": the part is to be specified now, and it is to make no garbage.
+Ended on 2026-12-23. No cost is in the pick of the next place (13.4). A turn is made when it is needed, and it is not weighed.
 
-| No. | What was read | Number |
-| --- | --- | --- |
-| 1 | Time at rest to turn (`W06`) | 14.09 s of 29.7 s: 47%, in 33 turns (Level_3 on 2026-12-17: 37%). |
-| 2 | Turns of 130 degrees or more | 5 turns, 6.3 s: 21% of the run (173, 172, 175, 137 and 106 degrees). |
-| 3 | Time of a turn | 172 degrees in 1.43 s: 1 second for 120 degrees, as in 11.5 row 1. |
-| 4 | Cost of running 1 m | `Ways.RUN_COST` is 0.28: a run of 1 m is 0.28 of a second at about 3.6 m/s (the mean speed read in the log of the run was 3.96 m/s). The costs of the search are seconds. |
-| 5 | What the search does not know | The cost of a way is the length of its steps only. A way with turns and a way with none, of the same length, cost the same, and the way is made from the middles of the leaves, which are not on a line. So a turn is paid for in the real run and not in the search. |
+### 13.23 Room to stop after a landing (2026-12-19, written again on 2026-12-23)
 
-#### The rule
+The log of the real run of `Level_3` (2026-12-19, `docs/npc_log_spec.md` 14 and 15) shows two falls with one cause: the body could not stop after the landing. The master said that a jump with too little room is to be less likely, and is not to be shut out.
 
-| No. | Point | Rule |
-| --- | --- | --- |
-| 1 | The cost | A turn of more than `RUN_OFF` (10 degrees, 13.19) between a step and the step before it (or the heading of the body, for the first step) costs the degrees divided by `TURN_SPEED` (120 degrees a second), in seconds. A turn of `RUN_OFF` or less costs 0: it is made while running. 180 degrees costs 1.5. |
-| 2 | Where it is added | In `Search.spread`: the cost of a step is its own cost plus the cost of the turn into it. `Find`, `Best` and `Nearest` all use it, so the choice of the goal (the nearest edge, the best edge, the top) also feels the turn: a goal behind the body costs more than a goal ahead of it. |
-| 3 | The start | `Search.Heading` (degrees, a property like `Doors` and `Seed`) is the heading of the body. `Guide.Next` sets it once for each call. When it is not a number (the value at the start), the first step costs no turn: the search is as it is today. |
-| 4 | The state | A state is a leaf and the part of 45 degrees (8 parts) that the step into it points to. A leaf can so be reached from two sides with two costs, and the cheaper one on each side is kept. The turn is read from the exact bearing of the step that came in, stored for each state (a float), so that a bearing of 20 degrees and one of 40 degrees in one part are not taken as the same. |
-| 5 | The bearing of a step | From the place to stand at in the leaf the step leaves to the place to stand at in the leaf it enters, by `Flat.Bearing` (13.20). A step with no length across and ahead (a climb or a drop straight) keeps the bearing before it, so it costs no turn. |
-| 6 | The doors | The cost of a turn is not changed by the doors or the seed in this round: the doors are about fear and fatigue, and no number says how they change a turn. |
-| 7 | The guess | The straight cost to the goal (`farFrom`) stays the same, and it is still never over the real cost, since a turn costs 0 or more. |
-| 8 | Zero garbage | All the memory is made in the constructor, one place for each state (the leaf room times 8) for the cost, the round, the leaf before, the part before, the move, the length and the bearing. No list, no string, no box. A test reads the bytes taken by 100 searches after the first one with `GC.GetAllocatedBytesForCurrentThread`: 0. |
-| 9 | What is not in this round | The joins of `Runs.Join` (a floor check with a wider room than 0.1 m); a corner taken with no stop; the targets that are very near after a landing (rows 4 and 5 of the table below). Each needs its own spec. |
-
-#### The turns that are not of the search
-
-| No. | Turn in the log | What is known | What is not known |
-| --- | --- | --- | --- |
-| 1 | 173 and 172 degrees at 5.89 s and 11.91 s | A way ended (step 11 of 11), and the new way began with a run of 3 to 4 m to a place behind the body. | Why that goal was taken. The rule 2 above makes a goal behind cost 1.5 s more, which may or may not change the choice: it is read on the PC. |
-| 2 | 137 and 175 degrees at 21.1 s and 22.4 s | After a jump the body turned for a target 0.7 m away, and then for another 0.64 m away: 2.6 s for 0.6 m. | Which way and which goal gave these targets. The log has no field for it yet (step 3 of the order). |
-
-#### The order of the work
-
-| No. | Step | Done when |
-| --- | --- | --- |
-| 1 | `Flat` and its tests (13.20, steps 1 and 2 of its order: `Flat`, then `Runs`), since the rule 5 uses `Flat.Bearing`. | the tests pass |
-| 2 | The tests of the next section (RED), then `Search` with the states and `Search.Heading` (GREEN). | all the tests pass, the old ones with no change |
-| 3 | `Guide.Next` sets `Search.Heading`; `Guide.Fill` gives the wish (a number and two values) for the way chosen: 1 way to Home, 2 way to an edge, 3 trip to an edge, 4 way to a top, 5 no way; the values are the steps in the way and its cost. | the tests pass |
-| 4 | The run on the PC: `Level_2` and `Level_3`, three runs each, read from the log: the time at rest to turn, the turns of 130 degrees or more, the falls and the clears. Before: 14.09 s (47%) and 5 turns (6.3 s) in `Level_2`. | the numbers are put in the task list, with the old ones beside them |
-
-#### The tests
-
-| No. | Test | Expected |
-| --- | --- | --- |
-| 1 | No heading (not a number) on every floor of the tests of `Search` | the same ways and the same costs as before (all the old tests pass with no change) |
-| 2 | A straight way between two walls, the body facing along it | the cost is the length cost only: no turn |
-| 3 | A way of 2 turns of 90 degrees and a way of 1 turn of 90 degrees, the same length | the way of 1 turn is taken, and its cost is the length cost plus 0.75 |
-| 4 | A way of 12 m with a turn of 9 degrees, and a way of 12.1 m with no turn | the first is taken: 9 degrees costs 0 |
-| 5 | The same body with the goal ahead at 5 m and the goal behind at 4.5 m, heading to the first (`Nearest`) | the goal ahead is taken; with no heading the one behind is taken, as today |
-| 6 | The body facing away from the only way | the first step costs 1.5 more than with the body facing it, at 180 degrees, and -180 and 180 cost the same |
-| 7 | A leaf reached from two sides | the cheaper of the two costs on each side is kept, and the way read back is the way that was counted |
-| 8 | The levels of the desk (`DeskLevel`, 1 to 3) with every edge way | the body still gets to Home as in the tests that pass today |
-| 9 | 100 searches after the first | 0 bytes of garbage |
-| 10 | Each new test | under 100 ms, with data made by the test |
-
-### 13.23 Room to stop after a landing (2026-12-19)
-
-The log of the real run of `Level_3` (2026-12-19, `docs/npc_log_spec.md` 14 and 15) shows two falls with one cause. The master said that to jump there is the mistake: the plan of a jump does not ask whether the body can stop after it.
-
-| No. | What was read | Number |
+| No. | What was read on the PC | Number |
 | --- | --- | --- |
 | 1 | The fall at 14.57 s (the second fall) | The body was over the top of the box -21330 at 12.98 s, at 4.77 m/s, 1.38 m from the edge in the way of its speed. It had no button (`W03`) and went off the edge at 13.47 s at 1.80 m/s. The first fall (9.55 s) was the same jump, the same code, and the same edge |
-| 2 | What the plan asks | `Ways.reach` asks only whether the jump is in the air for the time that a speed of 3.3 to 4.9 m/s needs. It does not ask what is after the landing |
-| 3 | The speed at the landing | The jump holds `Run` and `Up` up to the landing (codes 20 to 25 of `Walk`), so the speed at the landing is the speed of a run, `HIGH_SPEED` (4.9 m/s) |
-| 4 | The slowing on the floor | With no button: 4.27 to 2.13 m/s in 1.29 m and 0.45 s, and 4.24 to 1.79 m/s in 1.34 m and 0.50 s: about 4.8 m/s a second less each second (two cases only). The body has no drag (`Rigidbody` drag 0) and the collider has no material, so the rub of the floor is all: 0.6 times 9.81, at most 5.9 |
-| 5 | The way to stop | From the speed `v` the way is `v * v / (2 * 4.8)`: 1.1 m from 3.3 m/s and 2.5 m from 4.9 m/s. The frame by frame numbers of the log (about 10) are noise and are not used |
+| 2 | The slowing on the floor | With no button: 4.27 to 2.13 m/s in 1.29 m and 0.45 s, and 4.24 to 1.79 m/s in 1.34 m and 0.50 s: about 4.8 m/s a second less each second (two cases only) |
+| 3 | The way to stop | From the speed `v` the way is `v * v / (2 * 4.8)`: 1.1 m from 3.3 m/s and 2.5 m from 4.9 m/s |
 
 #### The rule of the room after a landing
 
-The first form of this rule took the jump out of the search when the room was short. The desk showed that `Level_2` and `Level_3` then lost the way to Home (7 of the guide tests failed), and the master said that the jump is not to be forbidden: only a jump that clearly has too little room is to be less likely, and the NPC is not to be a body that never fails. So the rule is a cost, not a test that shuts the jump out.
-
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | The room | The room of a landing is the way, from the place to stand at in the landing leaf, in the bearing of the jump (from the place to stand at in the leaf of the jump to the place to stand at in the landing leaf), over floor leaves of the height of the landing, to the edge of the last one (a walk of 0.25 m steps, 8 m at the most, with the last step cut in two 10 times). The body goes off when its middle is off the edge, so the room is measured to the edge itself |
-| 2 | The room that is needed | `StopWay(HIGH_SPEED)` plus `EDGE_ROOM`: 2.50 m plus 0.1 m. The speed at the landing is `HIGH_SPEED` (row 3 above) |
-| 3 | The cost | The cost of a jump is its own cost plus `RiskCost(room)`. `RiskCost` is `FALL_COST` times the part of the needed room that is short: 0 when the room is the needed room or more, `FALL_COST` when there is no room. `FALL_COST` is 10 seconds: a fall sends the body to the start, and the two falls were 9.6 and 14.6 seconds into a run |
-| 4 | The values | `STOP_SLOW` 4.8 m/s a second (row 4), `EDGE_ROOM` 0.1 m, `FALL_COST` 10 s: named constants of `Ways`, with this section as the source |
-| 5 | What it does | A landing with 1.5 m of room costs 4.2 s more; with 2.5 m, 0.39 s more; with the needed room, nothing. A jump is still in the search for every landing, so a way that has only that jump is taken, and the body may still fall. The search takes a jump with room and a run after it, in place of a long jump to a leaf near the edge, when the cost of the run is less than the risk |
-| 6 | Where | In `Ways.jump`: the cost of the step. No test that takes a jump out. A new method `Room` and a static `StopWay` and `RiskCost`. No new class |
-| 7 | The brake | The body may be slowed by `Down` after a landing, which would make the room smaller. It is not known how much `Down` slows the body (it is used only at the start, `W04`). A run on the PC is to measure it: a `Down` of 0.2 s after a landing, and the speed read in the log. Until then the cost does not count the brake |
-| 8 | Zero garbage | No list and no new memory: the walk along the line uses floats only. A test reads the bytes of 100 calls |
-| 9 | The check on the desk | The guide tests of the levels 1 to 3 (every edge way, and the habit) still reach Home: they did not when the jump was taken out (7 failed) |
-| 10 | The check on the PC | `Level_3`, 3 runs, with the log: no fall at the landing of a jump (a record with the event 1 whose `W22` is in the 2 s before it) is the aim. A fall may still come; it is read in the log |
+| 1 | The room | The way, from the place to stand at in the landing leaf, in the bearing of the jump, over floor leaves of the height of the landing, to the edge of the last one (a walk of 0.25 m steps, 8 m at the most, with the last step cut in two 10 times) |
+| 2 | The room that is needed | `StopWay(LandSpeed)` plus `EDGE_ROOM` (0.1 m); `LandSpeed` is in 13.24 |
+| 3 | Yes or no | A jump has room when the room is the needed room or more. It is not a cost. A jump with no room is in row 8, 9 or 10 of 13.4.5: it is taken only when the rows before have nothing |
+| 4 | Where it is kept | One mark for each jump in `StepTable`, made at the start of the level with the margin of 13.25 |
+| 5 | The value | `STOP_SLOW` 4.8 m/s a second, with row 2 of the table above as the source |
+| 6 | Not known | How much `Down` slows the body after a landing (it is used only at the start, `W04`). A run on the PC is to measure it. Till then the room does not count on it |
 
 #### The tests of the room after a landing
 
 | No. | Case | Expected |
 | --- | --- | --- |
 | 1 | `StopWay` of 4.9, of 3.3 and of 0 | 2.50 m, 1.13 m, 0 |
-| 2 | `RiskCost` with the needed room, and over it | 0 |
-| 3 | `RiskCost` with no room, with half the needed room, with 1.5 m, with a room under 0 | 10 s, 5 s, 4.23 s, 10 s |
-| 4 | A landing with room (3.5 m) | The jump costs its old cost, 1.95 |
-| 5 | A landing with 1.5 m of room | The jump is in the search, at 1.95 plus 4.23 |
-| 6 | A landing with 2.5 m of room | The jump costs 0.39 more |
-| 7 | A gap that has only a landing with no room | The jump is kept, at a cost over 6.95 |
-| 8 | A floor that goes on past the leaf, a step down, a corner (45 degrees) | The room is read to the last leaf, ends at the step, and is read in the bearing |
-| 9 | A gap with floor to 8 m, the goal 1.5 m on | The search takes a jump of 3 steps and a run, and not a jump of 4 steps |
-| 10 | 100 calls of `Room` | 0 bytes of garbage |
-| 11 | Each new test | under 100 ms, with data made by the test |
+| 2 | A landing with the needed room, with 0.01 m more, and with 0.01 m less | Room, room, no room |
+| 3 | A gap that has only a landing with no room | The jump is in the table, with the mark of no room |
+| 4 | A floor that goes on past the leaf, a step down, a corner (45 degrees) | The room is read to the last leaf, ends at the step, and is read in the bearing |
+| 5 | 100 calls of `Room` | 0 bytes of garbage |
 
-### 13.24 The speed at a landing that has short room (2026-12-19)
+### 13.24 The speed at a landing that has short room (2026-12-19, written again on 2026-12-23)
 
-The run of `Level_3` of 2026-12-19 on the PC with the cost of 13.23 fell again at the same jump (the log `modio_move_20261218_234659.log`, the fall at 16.02 s of the log). The boxes of its head line were put in the search on the desk, and the search was read.
+The run of `Level_3` of 2026-12-19 on the PC fell again at the same jump (the log `modio_move_20261218_234659.log`, the fall at 16.02 s). The wrong thing was the speed, not the jump.
 
-| No. | What was read | Number |
+| No. | What was read on the PC | Number |
 | --- | --- | --- |
-| 1 | The only jump out of the start place | From the leaf at (-4.5, 2.5) to the leaf at (-6.25, 1.5, 4.75), on the corner of a box 5 m wide. There is no other jump in that place, and no climb |
-| 2 | The cost of that jump | 7.00 s: 1.70 s of its own and 5.30 s of the risk of 13.23, for a room of 1.22 m. The whole way to Home costs 26.47 s, and it still goes over that jump. The cost cannot send the body another way, as there is none |
-| 3 | The landing on the PC | 5.05 m/s, 1.894 m from the edge in the way of its speed, with no button after it (`W03`). The speed fell at about 5.9 m/s a second, the rub of the floor, and the body was 0.046 m from the edge at 1.28 m/s. It went off the edge at 0.7 m/s |
-| 4 | Why the speed is 5.05 | The jump holds `Run` and `Up` in the air (codes 23 and 25 of `Walk`), and the run-up is 0.15 m. The body was at 1.7 m/s at the start and 5 m/s 0.1 s later: the push of `Run` in the air makes the speed. The flight was 0.54 s for 2.7 m |
-| 5 | The flight that a long hold gives | For a rise of 1.5 m, the time in the air is 0.35 s (the least hold) to 0.873 s (the full hold of 0.5616 s), by `JumpFlight` |
-| 6 | The least speed of this jump | (2.9 m less `JUMP_RUN` 0.2 m) / 0.873 s = 3.1 m/s. The way to stop from 3.1 m/s is 1.0 m, and the room is 1.22 m (the plan) and 1.894 m (the PC). So the jump can be done with room to stop |
-
-The wrong thing is the speed, not the jump. The master said that the jump is not to be forbidden. The plan has asked for the room as if every landing were at `HIGH_SPEED`, and the walk has made it so, as it pushes `Run` to the landing.
+| 1 | The landing | 5.05 m/s, 1.894 m from the edge in the way of its speed, with no button after it (`W03`). It went off the edge at 0.7 m/s |
+| 2 | Why the speed was 5.05 | The jump holds `Run` and `Up` in the air (codes 23 and 25 of `Walk`). The body was at 1.7 m/s at the start and 5 m/s 0.1 s later: the push of `Run` in the air makes the speed. The flight was 0.54 s for 2.7 m |
 
 #### The rule of the speed at a landing
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | The least speed of a jump | `Ways.LandSpeed(length, rise)` is (the length less `JUMP_RUN`) divided by `JumpFlight.AirTime(FULL_HOLD, rise)`: the speed of the longest flight. The jump is in the search only when `reach` is true, so this speed is one that a flight of that length can be made at |
-| 2 | The room that is needed | `StopWay(LandSpeed)` plus `EDGE_ROOM`, in place of `StopWay(HIGH_SPEED)` plus `EDGE_ROOM` (13.23 row 2). `RiskCost` gets the speed: `RiskCost(room, speed)`. For the jump of row 1 above the needed room is 1.1 m, the room is 1.22 m, and the risk is 0 |
-| 3 | The cap | For a jump the plan gives the walk a cap of the speed at the landing: `sqrt(2 * STOP_SLOW * (room - EDGE_ROOM))`, not over `HIGH_SPEED` and not under `LandSpeed`. With the room of `StopWay(HIGH_SPEED)` plus `EDGE_ROOM` or more it is `HIGH_SPEED`, as before. For the room of 1.22 m it is 3.28 m/s |
-| 4 | The walk | In the air, from 0.05 s after the jump button, when the speed is at the cap or over it, the walk lets go of `Run` and holds `Up`. The wait is for the power of the jump: in `Human` the power of a jump is read from the buttons at the first step of the forces after the press, and a jump with `Run` let go has the power of a walk (4.8 m/s up, not 6). The 0.05 s is 2.5 steps of 0.02 s and is not measured on the PC A new code `W26` (speed at the cap). The rule of the hold of the jump stays: `b` is held till the body would come down at the target, by the speed that it has, so a body at a lower speed holds `b` longer |
-| 5 | What is not known | What `Up` alone does to the speed in the air. A run on the PC is to read it: the speed in the 10 frames after the let go of `Run`. If the speed still rises, the walk lets go of `Up` too (row 4 is then changed, by the numbers) |
-| 6 | The start of a move | The cap is a new argument of the call that starts a move of the walk, with `HIGH_SPEED` for no cap (the old calls keep their meaning). The place that reads the step and the room is the guide; the call is read in step 1 of the work |
-| 7 | The log | The cap goes in the record of a move (a new field `P`, in `docs/npc_log_spec.md` 16; 0 when there is none), so that a landing is read with the speed it was asked for |
-| 8 | Zero garbage | Floats only, as in 13.23 row 8 |
-| 9 | The check on the desk | The guide tests of the levels 1 to 3 still reach Home, and a jump with short room lands at a speed under the cap plus 0.3 m/s in the desk model of the jump |
-| 10 | The check on the PC | `Level_3`, 3 runs, with the log: no fall at the landing of a jump is the aim, and the speed at each `W22` is read against the cap of its record |
+| 1 | The least speed of a jump | `Ways.LandSpeed(length, rise)` is (the length less `JUMP_RUN`) divided by `JumpFlight.AirTime(FULL_HOLD, rise)`: the speed of the longest flight |
+| 2 | The room that is needed | `StopWay(LandSpeed)` plus `EDGE_ROOM` (13.23 row 2) |
+| 3 | The cap | For a jump the plan gives the walk a cap of the speed at the landing: `sqrt(2 * STOP_SLOW * (room - EDGE_ROOM))`, not over `HIGH_SPEED` and not under `LandSpeed` |
+| 4 | The walk | In the air, from 0.05 s after the jump button, when the speed is at the cap or over it, the walk lets go of `Run` and holds `Up` (`W26`). The wait is for the power of the jump: in `Human` the power is read from the buttons at the first step of the forces after the press. The 0.05 s is not measured on the PC |
+| 5 | The rule of the hold | Not changed: `b` is held till the body would come down at the target, by the speed that it has |
+| 6 | The log | The cap is in the record of a move (`P`, in `docs/npc_log_spec.md` 16; 0 when there is none) |
+| 7 | Memory | No garbage |
+| 8 | Not known | What `Up` alone does to the speed in the air. It is to be read on the PC in the 10 frames after `Run` is let go. If the speed still rises, the walk lets go of `Up` too |
 
 #### The tests of the speed at a landing
 
@@ -3635,85 +3616,60 @@ The wrong thing is the speed, not the jump. The master said that the jump is not
 | --- | --- | --- |
 | 1 | `LandSpeed` of a jump of 2.9 m up 1.5 m | 3.1 m/s, in 0.05 |
 | 2 | `LandSpeed` of a jump on the same floor | Over 0 and under `HIGH_SPEED` |
-| 3 | `RiskCost` with the room 1.22 m and the speed 3.1 m/s | 0 |
-| 4 | `RiskCost` with the room 1.0 m and the speed 4.9 m/s | As in 13.23 row 3 of its tests |
-| 5 | The cap for the room 1.22 m, 0.5 m, 3.5 m, and 0 m | 3.28 m/s, `LandSpeed` (the least), `HIGH_SPEED`, `LandSpeed` |
-| 6 | The walk in the air at a speed under the cap, at the cap, and at the cap in the first 0.05 s | `Run` and `Up` held (`W23` or `W25`); then `Up` only (`W26`); and `Run` and `Up` held in the first 0.05 s |
-| 7 | The walk with the cap of `HIGH_SPEED` | The same codes as before this section (every old test of `Walk` passes) |
-| 8 | A jump of the desk model, with a cap of 3.3 m/s | The speed at the landing is under 3.6 m/s, and the body is on the target leaf |
-| 9 | The way of the box of the log (the corner, room 1.22 m) | The search keeps the jump, at its own cost, with no risk |
-| 10 | 100 calls of `LandSpeed` and of the cap | 0 bytes of garbage |
-| 11 | Each new test | under 100 ms, with data made by the test |
+| 3 | The cap for the room 1.22 m, 0.5 m, 3.5 m, and 0 m | 3.28 m/s, `LandSpeed` (the least), `HIGH_SPEED`, `LandSpeed` |
+| 4 | The walk in the air at a speed under the cap, at the cap, and at the cap in the first 0.05 s | `Run` and `Up` held; then `Up` only (`W26`); and `Run` and `Up` held in the first 0.05 s |
+| 5 | The walk with the cap of `HIGH_SPEED` | The same codes as with no cap |
+| 6 | 100 calls of `LandSpeed` and of the cap | 0 bytes of garbage |
 
-### 13.25 Jumps made from the landing, not from the edge (2026-12-19)
+### 13.25 Jumps made from the landing, not from the edge (2026-12-19, written again on 2026-12-23)
 
-The run of `Level_3` of 2026-12-19 with the cap of 13.24 fell again at the same jump. The master said that the plan of the jump itself is wrong: a man sees very many places to jump to, and the NPC has one, a jump over the corner of a box. The way is to be made again, not mended.
+The run of `Level_3` of 2026-12-19 with the cap of 13.24 fell again at the same jump. The master said that a man sees very many places to jump to, and the NPC has one, a jump over the corner of a box.
 
-| No. | What was read | Number |
-| --- | --- | --- |
-| 1 | The jumps from the start place to the box | One: from the leaf at (-4.5, 2.5) to the corner leaf at (-6.25, 1.5, 4.75), in the direction of 322 degrees (not straight at the box) |
-| 2 | Why there is one | `Ways.jump` makes a jump only when the floor of the same height ends in its way (`reach_out`). The ground is on, so no jump is made in a straight way. The one jump is a mistake of the leaves: the ground ends at x -5.25, which is not on a line of the leaves of 0.5 m, so the floor seems to end at x -5. The plan has no thought of going up to a higher top |
-| 3 | How the plan chooses the landing | By the step count along one of 8 ways. The distance of the landing to the edges is not asked, except along the bearing (13.23) |
-| 4 | How far the jump misses | The two jumps on the PC came down 0.25 m short of and 0.17 m past the target of the leaf: about 0.25 m |
-| 5 | The jumps that a landing-first rule gives, found on the desk for the same place | 10 different pairs of a start leaf and a landing leaf, all within 15 degrees of straight at the box, the landing 0.75 to 0.88 m from the nearest edge, the room 3.8 m or more along the direction of the jump (the needed room is about 1.0 m). The corner jump is not among them: a straight jump of 2.8 m reaches the top of the box only about 0.75 m from its near edge |
-
-The first count of row 5 gave 33, with each pair 4 times: the cause of the copies is not known. It is not used.
+What was read on the PC: the two jumps came down 0.25 m short of and 0.17 m past the target of the leaf, so a jump misses by about 0.25 m.
 
 #### The rule of the candidates
 
 | No. | Point | Rule |
 | --- | --- | --- |
 | 1 | What a candidate is | A pair: the leaf that is stood on and a floor leaf to land on. `Ways.Steps` lists every pair that holds rules 2 to 6, for the leaf that is stood on |
-| 2 | Where the landing is | A floor leaf (a top that can be stood on) from `JUMP_LEAST` 1 m to `JUMP_MOST` 5 m away on the ground, with the rise of the top over the feet not over `JUMP_UP` (1.5 m) and the fall not over `DROP_MOST`. The leaves are taken by columns of the tree in a square round the leaf, and a column may have more than one top |
-| 3 | What it need not be | The floor of the same height need not end in the way. The old test (`reach_out`), the eight ways and the step count (`JUMP_STEPS`) are taken out |
-| 4 | When there is no jump | When the landing is joined to the start by a run, a climb or a drop that `Steps` already makes, there is no jump to it. Two floors of one height (the rise under 0.25 m) with a floor all along the line between them (read at the middle of the column of 0.5 m of each point, at the pitch of 0.25 m) are joined by runs: there is no jump between them |
-| 5 | The reach | `reach(length, rise)` as now, with the length that of the two places to stand at |
-| 6 | The flight is clear | The line from the start to the landing is walked in steps of 0.0625 m. At each step the column of the body (0.15 m out, from the feet of the flight to 0.8 m over them) holds no solid leaf. A box over the head, like the under side of a top, shuts the way. Which flights are walked is in 13.26 (changed on 2026-12-19: before, one flight at `LandSpeed` with the full hold) |
-| 7 | The cost | `JUMP_BASE` plus `JUMP_PER` for each meter of the length, plus `RiskCost(room, LandSpeed)` of 13.23, plus `MarginCost(margin)`. The margin is the least distance from the place to stand at in the landing leaf to a place where there is no floor of the height, in 16 directions, at most 2 m. `MarginCost` is `FALL_COST` times the part of `MARGIN_WANT` that is short: 0 when the margin is `MARGIN_WANT` or more. `MARGIN_WANT` is 0.75 m, the miss of row 4 (0.25 m) three times. It is a cost, not a test: a jump with little margin is still in the search |
-| 8 | The turn | No rule of the angle of approach. The cost of the turn of 13.22 makes a jump that needs a turn at rest dearer, and the room and the margin make a jump at a corner dearer |
-| 9 | The count | At most `MOST_JUMPS` 64 for a leaf; when there are more, the 64 of least cost are kept. `MOST_STEPS` is 128 and has room for the runs, the climbs and the drops |
-| 10 | The time | The cheap tests come first (the reach, then the join, then the margin and the flight), so that most pairs end at the reach. A call of `Steps` for a leaf takes under 1 ms on the desk in the world of `Level_3` (1000 calls in under 1 s). It is kept so by: the answers of `Tree.Floor` kept in a table that `Learn` empties; a quick test of the rise and the way before a leaf is looked at; a column on a floor of the height that runs reach is passed at once; the walks of the room and the margin stop where the cost no more changes (the room at the stop way plus 0.25 m, the margin at `MARGIN_WANT`); `Search` calls `Steps` for a leaf once in a search and keeps the answer for the other ways of facing from the leaf (`Ways.Calls` counts the calls, and a test holds it to one for each floor leaf). A plan in `Level_3` took 3.4 s and takes about 0.65 s |
-| 11 | Zero garbage | No list and no new memory: arrays that `Ways` has, and floats |
-| 12 | What is kept | The room of 13.23 (`Room`, `RiskCost`), the speed of 13.24 (`LandSpeed`, `Cap`, `CapFor` and the cap in `Walk`). The `+1.8 m/s` of the push at the start of a jump (log of 2026-12-19, the frame of `W23`) is not mended here: it is the next spec |
+| 2 | Where the landing is | A floor leaf from `JUMP_LEAST` 1 m to `JUMP_MOST` 5 m away on the ground, with the rise of the top over the feet not over `JUMP_UP` (1.5 m) and the fall not over `DROP_MOST`. The leaves are taken by columns of the tree in a square round the leaf, and a column may have more than one top |
+| 3 | What it need not be | The floor of the same height need not end in the way |
+| 4 | When there is no jump | When the landing is joined to the start by a run, a climb or a drop that `Steps` already makes, there is no jump to it. Two floors of one height (the rise under 0.25 m) with a floor all along the line between them are joined by runs: there is no jump between them |
+| 5 | The reach | `reach(length, rise)`, with the length that of the two places to stand at |
+| 6 | The flight is clear | The line from the start to the landing is walked in steps of 0.0625 m. At each step the column of the body (0.15 m out, from the feet of the flight to 0.8 m over them) holds no solid leaf. Which flights are walked is in 13.26 and 13.31 |
+| 7 | The margin | The least distance from the place to stand at in the landing leaf to a place where there is no floor of the height, in 16 directions, at most 2 m. A jump has margin when it is `MARGIN_WANT` (0.75 m, three times the miss that was read) or more |
+| 8 | Yes or no | A jump has room (13.4.4 row 5) when it has the room of 13.23 and the margin of rule 7. It is not a cost |
+| 9 | How many | All of them. No jump is left out for being dear or far (13.4.8 row 3) |
+| 10 | Memory | No garbage after the start of the level |
 
 #### The tests of the candidates
 
 | No. | Case | Expected |
 | --- | --- | --- |
-| 1 | The boxes of the log, the start leaf at (-4.5, 2.5) | At least 4 jumps up to the box. None of them has the corner leaf (-6.25, 1.5, 4.75) at a lower cost than the cheapest straight one. Every jump has a margin of 0.75 m or more or is dearer for it |
-| 2 | A gap of 2 m and of 3 m between two floors of one height | The jumps over the gap are made, as before |
-| 3 | A top of 1.5 m with the ground going on under and in front of it | A jump up to the top is made, with the floor of the same height going on |
+| 1 | The boxes of the log, the start leaf at (-4.5, 2.5) | At least 4 jumps up to the box |
+| 2 | A gap of 2 m and of 3 m between two floors of one height | The jumps over the gap are made |
+| 3 | A top of 1.5 m with the ground going on under and in front of it | A jump up to the top is made |
 | 4 | A top with its under side at 1 m, a start whose flight goes under it | No candidate whose flight is shut by the under side |
 | 5 | A landing joined to the start by a run | No jump to it |
-| 6 | A top 5.5 m away, and a top 1.5 m over by 1.5 m | No jump to the first (`JUMP_MOST`); the second is a jump |
-| 7 | A landing 0.25 m from the edge, and one 0.75 m from it | The first costs `FALL_COST` times 2/3 more, the second nothing more |
-| 8 | A world with more than 64 jumps from one leaf | 64 are given, and they are the cheapest |
-| 9 | The levels 1 to 3 on the desk (the guide, every edge way, the habit) | Taken out on 2026-12-19 by the master: the desk runs of the guide got slow (10 to 67 s for a run) and were removed. The check of Home is the run on the PC. Faster tests in `GuideFastTests.cs` keep what they held: a way from the start to Home on each level, one call of `Steps` for each floor leaf, and a `Walk` of each jump of that way to its landing |
-| 10 | 1000 calls of `Steps` in the world of `Level_3` | Under 1 s, and 0 bytes of garbage |
-| 11 | Each new test | under 100 ms (except row 10), with data made by the test |
+| 6 | A top 5.5 m away, and a top 1.5 m over by 1.5 m | No jump to the first; the second is a jump |
+| 7 | A landing 0.25 m from the edge, and one 0.75 m from it | No margin, and margin |
+| 8 | A world with more than 64 jumps from one leaf | All are given |
 
-The check on the PC: `Level_3`, 3 runs, with the log. The aim is no fall at the landing of a jump and a jump in a bearing near straight at the box; each landing is read with its margin and its room.
-
-### 13.26 The flight of a jump at the two speeds of a run (2026-12-19)
-
-What was found (`docs/audit/evidence_2026-12-19.md`, parts 5 and 6):
+### 13.26 The flight of a jump at the two speeds of a run (2026-12-19, written again on 2026-12-23)
 
 | No. | Point | Fact |
 | --- | --- | --- |
 | 1 | The speed of a run | The body gets its speed by pushes. One push adds 1.8 m/s, and a push comes while the speed is under 3.25 m/s, on the ground and in the air. So a run is between 3.25 and 5.05 m/s, and which it is when the body goes up is not ruled by the walk |
 | 2 | The log of the PC | Three jumps from a run went up at 3.247 m/s and were in the air at 5.047 m/s |
-| 3 | The search before this | It walked one flight, at `LandSpeed` or at `LOW_SPEED` |
-| 4 | Every jump of `Steps` on the three desk levels, walked on the desk body | 274 of 23857 did not get to the landing (236 different ones over the three levels). In 128 of the 236 the body came down on a top between the start and the landing |
 
 The rule:
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | The numbers | `Push.PUSH` 1.8, `Push.RUN_LIMIT` 3.25 and `Push.MOST` 5.05 (the two together), in `Scripts/Core/Route/Push.cs`. The desk body takes them from there |
+| 1 | The numbers | `Push.PUSH` 1.8, `Push.RUN_LIMIT` 3.25 and `Push.MOST` 5.05 (the two together), in `Scripts/Core/Route/Push.cs` |
 | 2 | The two flights | A jump is given only when the body goes clear in the two: the flight at `LOW_SPEED` and the flight at `Push.MOST`. In each, `b` is held for the time that takes the body to the landing at that speed, as near as a hold may be (`JumpFlight.HoldFor`), and the body is taken along the line in the time of that flight |
 | 3 | One flight | When the hold is the same in the two (within 0.001 s), one flight is walked |
-| 4 | The room under the feet | Taken out (`FLIGHT_ROOM`). With it 66 of 17653 were bad, and with no room 74 of 20387: it took away 2734 jumps to stop 8 |
-| 5 | What is not changed | The reach, the cost, the room, the margin and the cap of 13.23 to 13.25. `Ways.JUMP_RUN` stays 0.2 and `Walk.JUMP_RUN` stays 0.15 |
+| 4 | Not changed | `Ways.JUMP_RUN` stays 0.2 and `Walk.JUMP_RUN` stays 0.15 |
 
 The tests:
 
@@ -3722,150 +3678,25 @@ The tests:
 | 1 | A top of 1.5 m, the start 2.5 m from its wall | A jump up to the top |
 | 2 | The same top, the start 1.5 m from its wall | No jump up: at 5.05 m/s the body is at the wall before it is up |
 | 3 | `Push.AirSpeed` | 3.6 for 0, 5.047 for 3.247, 3.3 for 3.3 |
-| 4 | Every jump of `Steps` on the three desk levels, walked on the desk body (`GuideLevelTests`, the group `Long`, not in the run of every time) | Each gets to its landing. Not yet: 74 of 20387 do not (it was 274 of 23857) |
-| 5 | A leaf of `Level_3` with more jumps than 64 (row 8 of the tests of 13.25) | 64 are given; with room for one less, the dearest is the one left out |
 
-Tried and not taken, with the numbers:
-
-| No. | What | Result |
-| --- | --- | --- |
-| 1 | One number for the two `JUMP_RUN`, 0.15 | 79 of 19744 bad, and 3 tests of the cost changed. Not better |
-| 2 | No jump to a landing with a margin under 0.6 m | `Level_3` has no way to Home |
-| 3 | The pitch of the flight 0.125 m | 105 bad. The pitch stays 0.0625 m |
-
-Still to do: the 74 (66 different ones: the body goes to the side of the line in 42, and past the landing on the line in 11); the walk does not rule the speed in the air, so the search has to take the two; the check on the PC.
+How many of the jumps of the table do not get to their landing is not known. It is read from the logs of the PC: `W22` against the leaf to come to.
 
 ### 13.27 Different ways to Home, by the seed of the run (2026-12-19)
 
-The master asked on 2026-12-19 if the NPC goes to its goal by itself, by its own wish, by different ways. What was measured (`docs/audit/evidence_2026-12-19.md`, parts 14 to 16):
-
-| No. | Question | Fact, before this part |
-| --- | --- | --- |
-| 1 | By itself | Yes. With only what the eye has seen, 24 runs of 24 got to Home on the desk (3 levels, 8 seeds), with no fall |
-| 2 | By different ways | No. The levels give 140, 254 and 127 ways over the tops (9 moves or less). With all tops known, 24 seeds gave 1, 2 and 1 ways. The walks of `Level_3` took one way in 8 runs of 8 |
-| 3 | Why, as read from the code | The chance of a run was put on each step of a leaf (`Search.BAND` 0.5, "a first guess, set and not measured"). A way is a great number of such steps, so the chance comes to almost the same sum for every way, and the tops of the way do not change |
-
-The rule:
-
-| No. | Point | Rule |
-| --- | --- | --- |
-| 1 | The number of a top | `Tree.TopKey(leaf)`: a number made from the place of the box that the leaf stands on (its middle across and ahead and its top, in parts of 1/8 m). It is the same in every tree that holds the box, in any order; 0 when the leaf is on no top |
-| 2 | The chance of a link | In `Search`, when the seed of the run is not 0, a step from one top to another costs more by `LINK_MOST` (30 s) times `Chance.Unit(seed, the two numbers of the tops, 0)`. The two numbers are put in one order, so the link costs the same in the two directions |
-| 3 | What it gives | One run does not like some links between tops and takes others. It is the same for the whole run, so the NPC does not change its mind at every search |
-| 4 | With no seed | Nothing changes: the cheapest way |
-| 5 | Zero garbage | Whole numbers and floats only |
-| 6 | Not changed | `BAND`, the doors of the mind, the habit, the turn cost, and every rule of the steps |
-
-The tests:
-
-| No. | Case | What is looked for |
-| --- | --- | --- |
-| 1 | Two leaves on one top; a leaf of another top; a leaf that is no floor; the boxes in another order | The same number; another number; 0; the same number |
-| 2 | A world of a start top and a goal top with a straight top between them and a long way at the side, no seed | The straight way |
-| 3 | The same world, 6 seeds | The straight way one time or more, and the long way one time or more |
-| 4 | The same world, one seed, two searches | The same way |
-| 5 | The same world, a search with a seed after the first | 0 bytes of garbage |
-| 6 | The three desk levels, the guide with only what it has seen, 8 runs with 8 seeds (`GuideLevelTests`, the group `Long`, 4 minutes) | Every run gets to Home with no fall, and the runs of a level take 3 different ways over the tops or more |
-
-The tests of rows 2 to 5 make a `Search` for a small world, and that takes some of 0.1 s the first time; they are 10 to 75 ms after it.
-
-The result on the desk, 8 runs a level, the same seeds:
-
-| No. | Reading | `Level_1` | `Level_2` | `Level_3` |
-| --- | --- | --- | --- | --- |
-| 1 | Runs at Home, before and after | 8 and 8 | 8 and 8 | 8 and 8 |
-| 2 | Different ways over the tops, with `LINK_MOST` 0, 6 and 30 | 3, 4 and 6 | 3, 4 and 5 | 1, 1 and 4 |
-| 3 | The mean seconds to Home, with 6 and with 30 | 23.3 and 23.1 | 21.5 and 26.2 | 30.4 and 30.4 |
-
-What is not made here, and is the next part (the design is not yet agreed):
-
-| No. | Point | Fact | The way |
-| --- | --- | --- | --- |
-| 1 | The time of one call of the guide | 0.2 to 6.1 s at the most in a run on the desk; the aim of a frame is 0.020 s | A map of the tops over the leaves: the way over the tops is found there, and the leaves are searched only from one top to the next |
-| 2 | The room of a `Search` | 30 to 64 MB for each NPC | The same map, and one search for the scene |
-| 3 | The walk and the search | 74 of 20387 jumps do not get to the landing on the desk body | The walk rules the speed in the air (13.26) |
-| 4 | The desk and the PC | 24 of 24 on the desk; 4 of 9 on the PC on 2026-12-17, with the code of that day | The runs on the PC come first |
+Ended on 2026-12-23. It put a chance on the costs of a way of least cost, and the ways stayed alike (13.4.1). The chance is now in the pick itself (13.4.6). `Tree.TopKey(leaf)` stays: a number made from the place of the box that the leaf stands on (its middle across and ahead and its top, in parts of 1/8 m), the same in every tree that holds the box, and 0 when the leaf is on no top.
 
 ### 13.28 A search that is short and small: the steps are kept, and the guide thinks over frames (2026-12-19)
 
-The next part of 13.27, with the GO of the master on 2026-12-19. What was measured first (`docs/audit/evidence_2026-12-19.md`, parts 17 and 18):
+Ended on 2026-12-23. 13.60 took the place of the kept steps and of the stop to think, and 13.4 takes the place of the search.
 
-| No. | Point | Fact, before this part |
-| --- | --- | --- |
-| 1 | The longest call of `Guide.Next` in a run | 2.9, 6.1 and 5.2 s on the three desk levels |
-| 2 | Where the time went | `Ways.Steps` was called 2356 to 7747 times in a run for 500 to 700 floor leaves: every search made the steps of every leaf again. The longest frame had 3 searches and 1900 calls |
-| 3 | The search with no call of `Steps` | Still 47 to 125 ms: `Tree.Stand` was called for each step only to read the middle of a leaf, and it looks at every box |
-| 4 | The room of a `Search` | 30.6, 63.5 and 59.5 MB: 6 tables with a place for each leaf number and each of 8 parts, when a search touches 3000 to 4700 states |
+### 13.29 The tests are one run under a minute (2026-12-19, written again on 2026-12-23)
 
-The rule:
+The master said on 2026-12-19: the slow tests go out, the whole of the tests is within 1 minute, and what the tests held is still held. On 2026-12-22 and 2026-12-23 he said that there are no tests of a body on the desk any more, and that what they gave is no ground for anything.
 
-| No. | Point | Rule |
-| --- | --- | --- |
-| 1 | The steps are kept | `Kept` (`Scripts/Core/Route/Kept.cs`) keeps the steps of a leaf, with their base costs, from search to search. With each step it keeps the number of the top of its target (13.27), and with the leaf its own top. The line, the doors, the give and the seed are put on the costs in `Search.feel`, at each search |
-| 2 | When the tree learns | The steps of a leaf are made again only when the tree has a new box whose sides are within `NEAR_BOX` (7 m: `JUMP_MOST` and 2 m) of the place of the leaf, across and ahead. The others stay |
-| 3 | The room | 8192 leaves and 65536 steps. When one of the two is full, all is put out and made again (`Emptied` counts it) |
-| 4 | The line | The targets of the steps that are made, and the leaves that a new box put out, go in a line. `Kept.Warm(leaf, most)` makes the steps of the leaf and then of the leaves of the line, `most` of them at the most |
-| 5 | The guide makes steps in every frame | `Guide.Next` calls `Warm` for 1 leaf (`WARM`) in every frame, so the steps are made while the body walks |
-| 6 | The guide thinks | When the body is on the ground with no step to walk, the guide calls `Warm` from the leaf of the body for 4 leaves more (`THINK`). While the line is not empty it gives no button, `Thinking` is true and the reason is `G11` with the count of the line. So every leaf that a search from the body may get to is kept before the search, and the search calls `Ways.Steps` no more |
-| 7 | The note | The note of the call is not put out while the guide thinks, so the first note of a run is still there when the plan is made |
-| 8 | The tables of the search | The states of a search have 32768 places, found by a number made from the state; a place is free when it was not taken in this search. A search that needs more than 24576 ends with no way and `Search.Full` is true. The size does not grow with the tree |
-| 9 | The middle of a leaf | `Tree.Middle(leaf)` gives the middle from the number alone, and the search uses it in the place of `Tree.Stand` |
-| 10 | Zero garbage | All the tables are made with the search. No call makes memory |
-| 11 | Not changed | The ways that are found: the 1027 tests of before pass with no change in what they look for. The tests of one call in `GuideMindTests` and `GuideFastTests` now call till the guide does not think (`GuideCalls.Plan`), and one test has more frames (600 for 120) |
-
-The tests (`KeptTests.cs`, 9 tests, 85 ms together):
-
-| No. | Case | What is looked for |
-| --- | --- | --- |
-| 1 | The steps of a leaf, two times | The second time the ways are not called, and the steps and the costs are the same |
-| 2 | The tops | The top of the leaf and of each target is `Tree.TopKey` of it |
-| 3 | The tree learns a box 20 m away, then a box 1 m away | The steps stay; then they are made again and are those of the ways |
-| 4 | A room of 24 steps | All is put out, and the steps are still those of the ways |
-| 5 | `Warm` with 2 | 2 calls of the ways or less; when the line is empty a search calls the ways no more |
-| 6 | The steps and `Warm` after all is kept | 0 bytes of garbage |
-| 7 | A search two times | The second calls the ways no more, and gives the same way |
-| 8 | A new `Search` for the tree of `Level_3` | Under 4 MB |
-| 9 | The guide on two floors | It thinks with no button, then it gives a way; the line is empty |
-
-The long tests (`GuideLevelTests`): on `Level_2` and `Level_3`, while the guide walks and the tree learns, each second every leaf that is kept is set against the ways (26967 and 41477 leaves, all the same); the 8 runs of each level of 13.27 still get to Home by 3 ways or more.
-
-The result on the desk, 8 runs a level, the same seeds:
-
-| No. | Reading | `Level_1` | `Level_2` | `Level_3` |
-| --- | --- | --- | --- | --- |
-| 1 | The longest call of `Guide.Next`, before and after | 2.9 s and 0.041 s | 6.1 s and 0.110 s | 5.2 s and 0.056 s |
-| 2 | The frames with a call over 0.020 s, of all the frames of the 8 runs | 4 of 24051 | 43 of 30634 | 89 of 34599 |
-| 3 | A new `Search`, before and after | 30.6 and 2.5 MB | 63.5 and 2.5 MB | 59.5 and 2.5 MB |
-| 4 | A search to Home with all kept (it was 0.36, 0.58 and 0.68 s) | 6 ms | 20 ms | 15 ms |
-| 5 | A search of the whole level with all kept | 31 ms | 62 ms | 49 ms |
-| 6 | Runs at Home, and the different ways | 8, and 6 | 8, and 5 | 8, and 4 |
-| 7 | The mean seconds to Home, before and after | 23.1 and 25.1 | 26.2 and 31.9 | 30.4 and 36.0 |
-
-Row 7 is the cost: the body is at rest while the guide thinks, 2 to 6 s in a run.
-
-Tried and not taken: 8 leaves in a thinking frame (36 to 50 ms a frame on `Level_2` and `Level_3`); 3 leaves (one run of `Level_3` was not at Home in 90 s).
-
-Still to do, with the numbers:
-
-| No. | Point | Fact | The way |
-| --- | --- | --- | --- |
-| 1 | `Ways.Steps` is slow | 2 to 5 ms for a leaf on `Level_2` and `Level_3`, so 5 leaves are a frame, and the guide thinks for seconds | Make `Steps` quicker (the jumps are the cost); then more leaves in a frame |
-| 2 | Some frames are still over 0.020 s | Up to 0.110 s: 3 to 7 searches in one frame, each 15 to 60 ms | One search in a frame; or the map of the tops, so that a search is of two tops only |
-| 3 | The PC | Nothing of 13.23 to 13.28 has been run there | The runs on the PC come first |
-
-### 13.29 The tests are one run under a minute (2026-12-19)
-
-The master said on 2026-12-19: the slow tests go out, the whole of the tests is within 1 minute, and what the tests held is still held. So there is no group `Long` any more. What 13.26 to 13.28 say of that group, of its 4 minutes and of its command is old; `GuideLongTests` is now `GuideLevelTests`, in the run of every time.
-
-| No. | The long test that went out | Time | What holds it now | Time |
-| --- | --- | --- | --- | --- |
-| 1 | 8 runs of the guide on each level: every run at Home, no fall, 3 ways or more | 20, 58 and 64 s | `Find_OnEachDeskLevel_WithEachSeed_GivesAWayToHome_AndTheSeedsTakeDifferentWays`: with all tops known, 12 seeds each give a way to Home, and they take 3 ways or more. And `Next_OnEachDeskLevel_SeeingOnly_GetsToHome_AndTheKeptStepsAreThoseOfTheWays`: one run of the guide on each level, with only what it has seen, to Home with no fall | 1 s a level; 3, 8 and 9 s |
-| 2 | Each second of a run on `Level_2` and `Level_3`, every kept leaf set against the ways | 55 and 79 s | In the same one run of each level: at each frame in which the tree got a new box, one kept leaf in 3 is set against the ways (434, 532 and 570 leaves, all the same) | In the run of row 1 |
-| 3 | Every jump of `Steps` walked on the desk body, with 0 looked for (red with 74) | 1, 2 and 3 s | The same walk, in the run of every time: `Walk_EveryJumpOfSteps_GetsToItsLanding_ButForTheKnownOnes`. The count may not go over the known 3, 22 and 16 (13.38.12); the aim is still 0 (13.26) | The same |
-
-What is held less than before, said plainly: the guide is walked to Home by one seed a level and not by 8, and the kept steps are checked at the frames of a new box and not each second.
-
-The time of the whole, 3 runs: the core tests 37 s (1045 pass, 3 set off), the convention tests 5 s. With the link chance at 0 the test of the 12 seeds is red on the three levels (1, 2 and 1 ways).
+| No. | Rule |
+| --- | --- |
+| 1 | The whole of the tests is one run, under 1 minute. A new test is 100 ms at the most, with data made by the test |
+| 2 | No test moves a body (11.6). How the body moves, how much the routes are different, and whether it gets to Home are read from the move logs of the PC |
 
 ### 13.30 The trial panels of the planes are taken out (2026-12-19)
 
@@ -3879,21 +3710,13 @@ The master said on 2026-12-19: no panels that fill the planes in `Level_1` and `
 | 4 | What stays | `PlaneCells` and `WallCells`, which the panels of the NPC are made of (`Panels`, `UnseenTint`, 13.18): yellow for a cell in view, pale yellow for a cell that is only kept in mind. They are in a scene only when `UnseenTint` is put on an object |
 | 5 | The check | The same play of `Level_1` and `Level_2` on the PC: no object `/PlanePanelPocSquares`, and no error in the console |
 
-### 13.31 Long jumps, room round every flight, and a quicker look at the columns (2026-12-19)
+### 13.31 Long jumps, room round every flight, and a quicker look at the columns (2026-12-19, written again on 2026-12-23)
 
-The master said on 2026-12-19 that the ways of the three runs on the PC were much the same, and that on `Level_3` a person has 10 ways or more: for one, over the block at the right and from its top to the floor of Home with a jump. He was right. The search took the far end of a jump from the low speed of a run (3.3 m for each second), because the walk did not rule the speed at which the body goes up. The body gets over a much longer way just after the push of a run.
+The master said on 2026-12-19 that the ways of the three runs on the PC were much the same, and that on `Level_3` a person has 10 ways or more: for one, over the block at the right and from its top to the floor of Home with a jump. The body gets over a much longer way just after the push of a run, and no step was made for that.
 
-#### 13.31.1 The numbers before
+The jump of the master, from the top of the block at the right (2.0, 3.5, 19.3) to the floor of Home, has a gap of 2.8 m and goes up 1.5 m.
 
-| No. | Level | Joins of two tops in the search | Joins that the body can make | Ways of 7 moves or less: search | Ways of 7 moves or less: body |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `Level_1` | 54 | 109 | 103 | 6481 |
-| 2 | `Level_2` | 43 | 73 | 154 | 2602 |
-| 3 | `Level_3` | 61 | 100 | 22 | 876 |
-
-The jump of the master, from the top of the block at the right (2.0, 3.5, 19.3) to the floor of Home, has a gap of 2.8 m and goes up 1.5 m. No step of the search made it.
-
-#### 13.31.2 The rules
+#### 13.31.1 The rules
 
 | No. | Part | Rule | Value |
 | --- | --- | --- | --- |
@@ -3909,321 +3732,51 @@ The jump of the master, from the top of the block at the right (2.0, 3.5, 19.3) 
 | 10 | `Tree.BoxesIn`, `Tree.FitsAmong` | The boxes that a flight may meet are taken one time for each jump; with none, every flight of the jump is clear | At most `NEAR_BOXES` 32, or every box is asked |
 | 11 | `Tree.TopUnder`, `Ways` | A floor is on the top of a box, so a column is looked at by the tops of its boxes, from the highest down | The leaves between the tops are not asked |
 
-#### 13.31.3 Why each rule (measured on the desk body, every jump of every floor leaf of the three desk levels)
+#### 13.31.2 Seen on the PC
 
-| No. | State of the code | Long jumps that did not get to the landing |
+The logs are in `Measures~/2026-12-19_1` and `Measures~/2026-12-19_2` (18 runs, 6 for each level).
+
+| No. | Point | What was read |
 | --- | --- | --- |
-| 1 | Only the far end at the high speed, and the jump started at 4.8 or more | 907 of 14440 |
-| 2 | With rule 9 (before, the walk let go of the button early, and with no push in the air the flight was up to 0.4 m lower than the plan) | 503 of 15185 |
-| 3 | With the room of 0.3 m at the back, the front and the sides (the plan went a small way from the corners of boxes) | 0 of 11034, but 13 of the jumps up 1.5 m landed early, so these were kept out |
-| 4 | With the room of 0.12 m under the feet (the body is up to 0.07 m lower than the plan when it goes up) | 0 of 11406, with the jumps up 1.5 m |
+| 1 | Long jumps | 47 in the 18 runs, with no fall. The body went up at 4.93 m/s in most of them, and at 4.04 to 4.97 in the others |
+| 2 | Home | 18 of 18 |
+| 3 | The way over the block at the right of `Level_3` | In none of the 6 runs |
+| 4 | How much the routes were different | 13.61.4 |
 
-Tried and not taken: room flights at a pitch of 0.125 m (4 long jumps fell again); one flight of a wider body in place of the flights at the sides (the jumps up to a box from near it were lost).
+Not read yet: how many long jumps came to rest away from the landing, and the run-up of a long jump against 0.33 m.
 
-With rule 8 and rule 7 the run of `Level_2` that sees only (13.29) fell no more: its fall was a jump that is not long, which went by the side of a box.
+#### 13.31.3 The aim for different ways
 
-#### 13.31.4 The numbers after (desk)
+The aim that was here (the order of the tops, and the seconds against the quickest way) is ended. The aim is in 13.61.3.
 
-| No. | Point | `Level_1` | `Level_2` | `Level_3` |
-| --- | --- | --- | --- | --- |
-| 1 | Jumps of `Steps` that do not get to the landing: before | 30 | 23 | 21 |
-| 2 | The same, after (none of them a long jump) | 1 | 3 | 16 |
-| 3 | Joins of two tops in the search: before to after | 54 to 59 | 43 to 44 | 61 to 66 |
-| 4 | How much the ways of 12 seeds are the same (the order of the tops: the common part over the longer one, 1 for the same order), mean: before to after | 0.64 to 0.67 | 0.76 to 0.65 | 0.95 to 0.71 |
-| 5 | Pairs of seeds with the same order, of 66: before to after | 6 to 6 | 11 to 7 | 45 to 6 |
-| 6 | Seeds of 12 that go over the block at the right to the floor of Home | | | 0 before, 2 or more after (the test) |
+#### 13.31.4 Tests
 
-Of the 20 jumps that are left, 6 fall past a landing with little room and 14 come to rest away from the landing. None is a long jump.
-
-Rule 11 gives the same steps as the look at every leaf of the column, for every floor leaf of the three desk levels (1842 leaves, 0 different), in 21 to 30 percent less time. With rules 10 and 11, a thousand calls of `Steps` at the start of `Level_3` take under a second, as the test of the time asks. With the long jumps and without the two rules the same calls took about a quarter more than before, and the test did not go through. The time before and after was not measured side by side with the last code.
-
-#### 13.31.5 The aim for different ways (the word of the master on 2026-12-19: fix a number and go for it)
-
-| No. | Measure, of 3 runs on the PC with 3 seeds, for each level | Aim |
-| --- | --- | --- |
-| 1 | How much the order of the tops is the same (loops out, the measure of 13.31.4 row 4), mean of the 3 pairs | 0.75 or less |
-| 2 | Pairs with the same order | 0 |
-| 3 | Home and falls | 3 of 3, and 0 |
-| 4 | Mean seconds | within 1.3 times the quickest way |
-| 5 | Jumps of `Steps` that do not get to the landing | not more than before |
-
-Row 2 is not yet got on the desk (6 or 7 pairs of 66 are the same), and no row is yet measured on the PC with this code. No level is kept out of the aim.
-
-#### 13.31.6 Tests
-
-`LongJumpTests` (8: the 6 of the long jump, the room at the sides with a post near the flight, and the start from rest), `TreeReachTests` (5 new: `BoxesIn`, `FitsAmong` and `TopUnder`), `GuideLevelTests`: the known bad jumps are 1, 3 and 16 with no long one, and some of 12 seeds go over the block at the right of desk level 3 with a long jump to the floor of Home. `WaysTests`: a gap of five has no jump (a gap of four now has a long one). `WalkCapTests`: the jump of the cap tests is one that is not long.
-
-Each of the three rules that had no test of its own at first (11, 7 and 8) now has one, and each test was seen to fail with its rule taken out: `TopUnder` that gives no top, `SIDE_ROOM` of 0, and no wait for rest.
-
-One test is not as the rule of new tests asks (100 ms at most, and its own data): `Find_OnDeskLevelThree_WithSomeSeeds_GoesOverTheBlockAtTheRight_WithALongJumpToTheFloorOfHome` takes about a second and uses the boxes of desk level 3. It is kept so, as the level tests of 13.29 are: what it makes sure of is a thing of that level, the way that the master named.
-
-#### 13.31.7 The runs on the PC (2026-12-19, modio `afd333e`, 3 runs for each of two levels)
-
-| No. | Run | End | Seconds | Falls | Tops in order (named by place, loops out) | Long jumps |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | `Level_3` 1 | clear | 48.5 | 0 | 3>6>9>11>12>15>21 | 4 |
-| 2 | `Level_3` 2 | clear | 25.4 | 0 | 3>6>9>11>12>15>21 | 3 |
-| 3 | `Level_3` 3 | clear | 28.9 | 0 | 3>1>6>9>11>12>15>21 | 5 |
-| 4 | `Level_2` 1 | clear | 23.3 | 0 | 3>8>14>13>17>20 | 0 |
-| 5 | `Level_2` 2 | clear | 47.6 | 0 | 3>6>11>10>13>17>20 (after 3>1>3) | 3 |
-| 6 | `Level_2` 3 | clear | 44.4 | 0 | 3>8>14>13>17>20 (after 3>6>11>6>3) | 3 |
-
-| No. | Measure of 13.31.5 | Aim | `Level_3` | `Level_2` |
-| --- | --- | --- | --- | --- |
-| 1 | How much the order is the same, mean | 0.75 or less | 0.92 (before 0.75): not got | 0.71 (before 0.89): got |
-| 2 | Pairs with the same order | 0 | 1: not got | 1: not got |
-| 3 | Home and falls | 3 of 3, and 0 | got | got |
-| 4 | Mean seconds | within 1.3 times the quickest way | 34.3 (before 47.3): not judged | 38.4 (before 29.9): not judged |
-
-What this says, and what it does not:
-
-+ The long jumps are in use on the PC (reason `W27` is in every log but one) and no run fell.
-+ The aim is not got. On `Level_3` the three runs went the same way but for one top, and the way over the block at the right to the floor of Home was not taken in these runs.
-+ `Level_2` was slower because two runs went one way and came back.
-+ Not done: `Level_1` on the PC; the quickest way for row 4; how many long jumps came to rest away from the landing; the speed and the run-up of a long jump on the PC against 4.84 and 0.33; why the seconds of the result (48.5) and the sum of the log (43.7) are not the same; more than 3 runs.
-+ The cause that the master named on 2026-12-19: the way is the one of least price, so every NPC goes for the same one. The mind gives only a seed and two doors that start in the middle for every NPC (`Cost.Of`: fear for a jump and a drop, fatigue for a climb), and the mind on the PC is `SharedMind` of modio, not the mind of animo. The next spec is to be on this.
+`LongJumpTests` (the long jump, the room at the sides with a post near the flight, and the start from rest), `TreeReachTests` (`BoxesIn`, `FitsAmong` and `TopUnder`), and `WaysTests` (a gap of five has no jump).
 
 ### 13.32 Why the ways are the same: the measures of 2026-12-19, and a trial of another head
 
-After 13.31 the master said that the price itself is the cause: when the best way is known from the start, the NPC goes to it. He asked how the world does this, and how a person takes different ways. This part keeps what was measured. No code of the repository was changed for it; the trial code is not in the repository.
-
-#### 13.32.1 The runs on the PC with `Level_1` (modio `d13c05e`, the same code as `afd333e` for the game)
-
-| No. | Run | End | Seconds | Falls | Tops in order (named by place, loops out) | Long jumps |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | `Level_1` 1 | clear | 20.9 | 0 | 3>10>14>17>20 | 4 |
-| 2 | `Level_1` 2 | clear | 42.1 | 0 | 3>6>9>13>16>17>20 | 1 |
-| 3 | `Level_1` 3 | clear | 22.0 | 0 | 3>8>14>17>20 | 1 |
-
-| No. | Measure of 13.31.5, 3 runs on the PC | Aim | `Level_1` | `Level_2` | `Level_3` |
-| --- | --- | --- | --- | --- | --- |
-| 1 | How much the order is the same, mean | 0.75 or less | 0.55 | 0.71 | 0.92 |
-| 2 | Pairs with the same order | 0 | 0 | 1 | 1 |
-| 3 | Home and falls | 3 of 3, and 0 | got | got | got |
-| 4 | Mean seconds of the log over those of the quickest of the 3 runs | 1.3 or less | 1.50 | 1.81 | 1.42 |
-
-Row 4 uses the quickest of the 3 runs in place of the quickest way, which is not measured.
-
-The long jumps on the PC: 21 in the 9 runs, with no fall. The speed when the body went up was 4.93 m for each second for 18 of them (the desk body: 4.84), and 4.81, 4.16 and 4.13 for the other 3. The run-up and the long jumps that came to rest away from the landing are still not measured.
-
-#### 13.32.2 The present head on the desk, seeing only (12 seeds for each level; every run got to Home with no fall)
-
-How much the order of the tops is the same, mean of 66 pairs (the second number: pairs with the same order):
-
-| No. | State | `Level_1` | `Level_2` | `Level_3` |
-| --- | --- | --- | --- | --- |
-| 1 | No chance on the prices (the seed of the search is 0), doors of 4 kinds | 0.83 (22) | 0.89 (45) | 0.82 (19) |
-| 2 | The chance on a step from one top to another up to 15 | 0.66 (7) | 0.77 (14) | 0.76 (7) |
-| 3 | Up to 30: the code as it is | 0.58 (6) | 0.69 (5) | 0.77 (10) |
-| 4 | Up to 60 | 0.57 (4) | 0.68 (3) | 0.75 (7) |
-| 5 | Doors of 12 kinds, 3 times as strong (`Cost.MOST_RISE` 3), with the chance of row 3 | 0.61 (4) | 0.74 (7) | 0.74 (10) |
-| 6 | As row 5, with no chance on the prices | 0.84 (24) | 0.80 (14) | 0.82 (17) |
-
-The mean seconds in which the body was not waiting for the guide to think were 22 to 29 in rows 2 to 4.
-
-What the table says:
-
-+ Almost every difference between the ways comes from the chance on the prices (rows 1 and 3).
-+ The doors of the mind (fear on every jump and drop, fatigue on every climb) do almost nothing, even with 12 kinds and 3 times the strength (rows 1 and 6): one factor on every jump does not change which way is the least.
-+ More chance than now gives no more difference (rows 3 and 4). About 0.75 on `Level_3` is the end of what this head gives.
-
-#### 13.32.3 A trial of another head: the choice of the next top at each place
-
-The reading of the day said that a person does not work out the least way: most take a way that is near the best and not the best, a person on foot goes for the way that points at the goal, and the first part that goes straight is liked. So a head was tried that, each time the body is at rest on a top, takes every top that the steps of the leaves of that top go to, gives each a number (the angle to Home when Home is seen, the turn from the heading, the cost of the step, the rise, and how many times the top was stood on, each with a weight from the seed), and goes to the best. The legs were the present guide, sent to the landing. A second form gave each NPC its own liking for each top, from the seed.
-
-| No. | Liking for a top, up to | `Level_1` | `Level_2` | `Level_3` | Home, of 36 | Falls |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | None | 0.94 | 0.83 | 0.89 | 35 | 0 |
-| 2 | 4 | 0.84 | 0.67 | 0.88 | 34 | 0 |
-| 3 | 8 | 0.86 | 0.69 | 0.89 | 34 | 1 |
-| 4 | 16 | 0.88 | 0.68 | 0.88 | 31 | 3 |
-
-The mean seconds of moving were 25 to 38.
-
-How many tops the trial head had to take from at a choice (rows 3 and 4, 72 runs):
-
-| No. | Level | Choices | Mean number of tops | Choices with one top or none | At the first top |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `Level_1` | 267 | 5.9 | 0 | 5 |
-| 2 | `Level_2` | 282 | 6.6 | 0 | 5 |
-| 3 | `Level_3` | 317 | 5.3 | 0 | 3 |
-
-What this says:
-
-+ There is more than one top to go to at every choice. But see 13.34.4: the tops of this table are parts of a floor, not boxes, so this does not say that the ground gives more than one way.
-+ The trial head is under the present head at every strength: the ways are more the same, the runs take longer, and with a strong liking some runs fall or do not get to Home.
-+ So these measures give no ground to make the head again for the sake of different ways.
-+ One thing the trial head did: with no liking, 9 of its 12 runs of `Level_3` went by the way that the master named (the floor at the right, the block, the floor of Home). The present head took it in 2 of 12. The angle to Home sends the NPC that way.
-
-What it does not say:
-
-+ The trial was made in one night, with weights that were set one time and legs from the present guide. It is not a judge of every head of this kind.
-+ Only the ways, the seconds, Home and the falls were measured. The time of thinking of the present head (4.6 to 13.7 seconds of a run on the PC) and how much the moves are like those of a person were not.
-
-#### 13.32.4 The measure itself
-
-The order is that of the boxes stood on. The floor of the start and the floor of Home are in every run, so two ways of 7 tops are 0.29 the same at the least; 0.75 is 5 tops or a little more of 7 in common. With 3 to 10 pairs of 66 the same on the desk, 3 runs have one pair the same quite often, so row 2 of 13.31.5 (no pair the same) is not an aim that this head gets to.
-
-#### 13.32.5 What the master said, and what is open
-
-The master said on 2026-12-19 to make the head of modio again, because a bad line does not get good by more work on it. The measures of 13.32.3 came after that word and do not back it for the sake of different ways. The plan is to be made with him on these numbers. Open: the time of thinking and the look of the moves as grounds for a new head; the aim of 13.31.5 (rows 2 and 4); the mind of animo in place of `SharedMind` on the PC; more than 3 runs for each level on the PC.
+Ended on 2026-12-23. It was a trial with a copy of the body, which is gone (11.6). Its numbers are no proof and are taken out.
 
 ### 13.33 Two heads in one: the measures of the later part of 2026-12-19
 
-After 13.32 the master asked for a mix of the two heads. He said no to a mix by the NPC (one head for some NPCs, the other head for the rest). Then he said that the head of a person thinks of many things. This part keeps what was measured for these. No code of the repository was changed for it; the trial code is not in the repository.
-
-#### 13.33.1 The runs of 13.32 put together (no new run)
-
-The 12 runs of the present head and the 12 runs of the trial head with no liking, by how much the order of the tops is the same:
-
-| No. | Runs | `Level_1` | `Level_2` | `Level_3` |
-| --- | --- | --- | --- | --- |
-| 1 | The present head, 12 | 0.58 | 0.69 | 0.77 |
-| 2 | The trial head, 12 | 0.94 | 0.83 | 0.89 |
-| 3 | One run of each head | 0.64 | 0.70 | 0.64 |
-| 4 | 6 of each head | 0.70 | 0.69 | 0.72 |
-
-Two runs with different heads are the least the same. This is the mix by the NPC, which the master does not take.
-
-#### 13.33.2 The angle to Home in the price of the present head
-
-A step from one top to another was made to cost more by a number times the angle between its line and the line to Home, over 180, when Home is seen. The number was the same for every NPC. 12 seeds for each level; every run got to Home with no fall.
-
-| No. | The number | `Level_1` | `Level_2` | `Level_3` | Runs of `Level_3` by the way of the master, of 12 |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 0 | 0.58 | 0.69 | 0.77 | 2 |
-| 2 | 5 | 0.58 | 0.68 | 0.77 | 2 |
-| 3 | 10 | 0.58 | 0.68 | 0.79 | 2 |
-| 4 | 20 | 0.60 | 0.72 | 0.79 | 2 |
-
-It does nothing: the ways are as much the same, and the 2 runs that go by the way of the master are those of the same 2 seeds at every number. So what the trial head did in 13.32.3 does not come from the angle by itself. It comes from the angle and the choice of only the next top at each place, the two together.
-
-#### 13.33.3 One head that changes its way of thinking
-
-A head was tried that, each time the body is at rest on a new top, takes one of three ways of thinking from the mind of the NPC (the stub mind: fear, fatigue and curiosity, which go up and down in a run):
-
-| No. | Way of thinking | What it does | When it is taken more |
-| --- | --- | --- | --- |
-| 1 | To be quick | The present head: the way of least price | With more fatigue |
-| 2 | To go for Home | The next top by the angle to Home (the trial head of 13.32.3) | When Home is seen, with less fear |
-| 3 | To go and see | The next top that was not stood on, and a higher one | With more curiosity, and before Home is seen |
-
-The numbers by which the mind takes one of the three were put in by hand, in two forms.
-
-| No. | Head | `Level_1` | `Level_2` | `Level_3` | By the way of the master, of 12 | Falls | Not at Home |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | The present head | 0.58 | 0.69 | 0.77 | 2 | 0 | 0 |
-| 2 | Form A, more to be quick | 0.63 | 0.68 | 0.84 | 0 | 3 | 2 |
-| 3 | Form B, more to go for Home | 0.96 | 0.68 | 0.79 | 7 | 0 | 1 |
-
-The mean seconds of moving: 23.0, 22.8 and 28.2 for the present head, and 33.4, 21.2 and 27.2 for form B.
-
-What this says:
-
-+ On `Level_3`, form B has the ways as different as the present head (0.79 and 0.77, 6 different ways), takes the way of the master in 7 of 12 runs, and has no fall. It is the first set of runs with the two things together.
-+ On `Level_1`, form B has almost one way for all: to go for Home was taken 104 times of 184.
-+ Form A took to be quick 100 times of 112 on `Level_3`, so it went as the present head does, and 3 of its runs fell.
-+ So what makes the head good or bad is the rule by which a way of thinking is taken at each place. That rule was not designed here. It is the work of the mind, which is animo in a true game (`IMind.Behavior`, which the guide does not use now).
-
-What it does not say:
-
-+ No set of numbers is over the present head on all three levels.
-+ Why form A fell 3 times, and why some runs did not get to Home, is not known. The trial makes new legs at each change, and that may be the cause.
-+ The time of thinking was not measured.
-
-#### 13.33.4 What comes next
-
-The master said GO on 2026-12-19 to keep these measures. The next thing is a spec of how the mind takes a way of thinking, with the wants of animo, and a search on the desk for a rule that holds on all three levels: the order 0.75 or less the same, the way of the master taken, and no fall. No code is to be written before that spec is fixed by the master.
+Ended on 2026-12-23. As 13.32.
 
 ### 13.34 Where the ways are the same: the last measures of 2026-12-19, and the end of the work of the day
 
-The master said to stop the use of animo for this and to get different ways with modio by itself, and then to stop and to keep what was made sure of. This part keeps it. The code of the repository is as it was at 13.31; no trial of 13.32 to 13.34 is in it.
+Ended on 2026-12-23. As 13.32. What the logs of the PC show is in 13.4.1.
 
-#### 13.34.1 Home is seen late
+### 13.35 The logs that are kept (2026-12-19)
 
-The present head, seeing only, 12 seeds for each level:
-
-| No. | Level | Home is first seen at (mean seconds) | Of a run of (mean seconds) | Part of the run | Boxes stood on before, of all of the run |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `Level_1` | 13.6 | 25.0 | 51 percent | 2.2 of 5.8 |
-| 2 | `Level_2` | 14.4 | 27.8 | 51 percent | 2.6 of 6.3 |
-| 3 | `Level_3` | 20.8 | 34.4 | 56 percent | 2.8 of 5.9 |
-
-Before Home is seen the NPC goes to edges to see more; a way to Home is only taken after. On `Level_3` all 12 runs go from the floor of the start to the same floor at the left (boxes 13 and 8 of the desk level), and in the first 12.5 seconds most of them are still on the floor of the start. So the first half of a run is the same for every NPC, and that is where the ways are the same.
-
-#### 13.34.2 A way taken by the seed after Home is seen
-
-A trial: when Home is seen, the ways over the boxes from the box of the body to the box of Home are listed (9 boxes at most), those of more than 1.5 times the least cost and those more than 0.8 the same as one that is kept are put out, one of the rest is taken by the seed, and the search is made to keep to its boxes.
-
-| No. | Level | Ways in the list at the first choice | How much the order is the same | Home, of 12 |
-| --- | --- | --- | --- | --- |
-| 1 | `Level_1` | 1 | 0.92 | 12 |
-| 2 | `Level_2` | 5 | 0.82 | 12 |
-| 3 | `Level_3` | 8 | 0.85 | 12 |
-
-On `Level_3` the 8 ways have the way of the master in them, and 3 of 12 runs took it. But the runs are more the same than with the present head (0.58, 0.69 and 0.77), because the trial has no chance on the prices and the first half is the same.
-
-#### 13.34.3 A liking for a direction when an edge is taken
-
-The master said to make it, not to measure first. It was made with tests first (4 tests; one of them was seen to fail on a stub): the score of an edge is the cost of the way to it and up to 10 seconds more by a chance from the seed and the part of the circle, of 8, that the edge is in from the body. All the core tests went through. Its effect was then measured:
-
-| No. | Measure | Before | After |
-| --- | --- | --- | --- |
-| 1 | `Level_1` | 0.58 | 0.58 |
-| 2 | `Level_2` | 0.69 | 0.70 |
-| 3 | `Level_3` | 0.77 | 0.76 |
-| 4 | Runs of `Level_3` by the way of the master, of 12 | 2 | 2 |
-
-No effect, so it was not put in the repository. Two causes were seen. It is used only by an NPC whose habit for an edge is the nearest one, and the habit is one of 5 by the seed: 1 NPC of the 12. And on `Level_3` every NPC goes out of the floor of the start by the same floor, with any first move.
-
-#### 13.34.4 A number that was wrong
-
-In 13.32.3 the table of how many tops the trial head had to take from (5.9, 6.6 and 5.3) is in the numbers of `Tree.TopKey`. One floor has more than one of these numbers (the floor of Home of desk level 3 has 6 or more), so they are parts of a floor and not boxes. The table does not say that an NPC has 5 or 6 boxes to go to. The joins of two tops of 13.31.1 and 13.31.4 (54 to 59, 43 to 44 and 61 to 66) and the mix by parts of 13.33.1 were counted the same way; they are not put right here. The order of the tops that is the measure of the ways (13.31.4 row 4 and all the tables like it) is by boxes and is right.
-
-#### 13.34.5 What is made sure of, and what is not
-
-Made sure of:
-
-+ The long jumps and the room round a flight (13.31) are good on the PC: 9 runs, no fall.
-+ The differences of the ways come from the chance on the prices; more of it gives no more.
-+ Nothing that was tried on the second half of a run made the ways more different on all three levels: the doors of the mind, a head that takes the next top at each place, the angle to Home in the price, a head that changes its way of thinking, a way taken by the seed.
-+ The ways are the same in the first half of a run, before Home is seen.
-
-Not made sure of:
-
-+ Why no NPC goes out of the floor of the start of `Level_3` by the blocks at the right, which is the way the master named.
-+ If the ways are different when Home is known from the start (a run of this was stopped before its end).
-+ If the PC gives the numbers of the desk: the PC has 3 runs for each level.
-
-### 13.35 The measures of the aim a second time on the PC, and the logs that are kept
-
-The master said to play every level 3 times with the code as it is and to measure the aim of 13.31.5, and to keep the logs so that the measures are able to be made again. The code of the search and of the walk is that of 13.31 (`5b9ab6c`).
-
-| No. | Measure of 13.31.5 | Aim | `Level_1` | `Level_2` | `Level_3` |
-| --- | --- | --- | --- | --- | --- |
-| 1 | How much the order is the same, mean of the 3 pairs | 0.75 or less | 0.67 (the first time 0.55): got | 0.78 (0.71): not got | 0.90 (0.92): not got |
-| 2 | Pairs with the same order | 0 | 0 (0): got | 0 (1): got | 1 (1): not got |
-| 3 | Home and falls | 3 of 3, and 0 | got | got | got |
-| 4 | Mean seconds over the quickest, by the sum of the log | 1.3 or less | 1.71 (1.50): not got | 1.36 (1.81): not got | 1.63 (1.42): not got |
-
-What this says, and what it does not:
-
-+ No level gets all the rows. With the same code the first row moves by about 0.1 from one group of 3 runs to the other, so 3 runs do not fix it; `Level_3` is far from the aim the two times.
-+ On `Level_3` every run of the two groups goes from the floor of the start to the floor at the left. No run stood on the block at the right (box 14 by place), so the way that the master named was not taken in 6 runs.
-+ On `Level_2` the last three boxes are the same in every run of the two groups.
-+ A slow run is slow by the time at rest for thought and for looking (reasons `W06`, `W13` and `G11`), not by a longer way: 36 of the 44 seconds of the first run of `Level_1`.
-+ 23 long jumps in the 9 runs, no fall.
-+ Row 5 (the jumps of `Steps` that do not get to the landing) is a count of the desk and was not measured on the PC; the code is not changed, so it is 1, 3 and 16 as before.
-+ In the first table of the first time (13.31.7) row 4 was not judged; the numbers here for it are made from the kept logs.
-
-The logs are kept in the repository, with one page for each group that names the runs and how the numbers are made:
+The master said to play every level 3 times with the code as it was, two times over, and to keep the logs so that the measures are able to be made again.
 
 | No. | Place | What is in it |
 | --- | --- | --- |
-| 1 | `Measures~/2026-12-19_1/` | The 9 logs of the first time (13.31.7 and `Level_1` of the same day) |
-| 2 | `Measures~/2026-12-19_2/` | The 9 logs of this time |
+| 1 | `Measures~/2026-12-19_1/` | 9 logs, 3 for each level |
+| 2 | `Measures~/2026-12-19_2/` | 9 logs, 3 for each level |
 
-The name of the folder ends in `~` so that Unity does not take it in. A log is as the PC made it; each was sent with its SHA-256 and was the same here. The 18 logs are 13.6 MB. The master said they may be taken out later.
++ A slow run was slow by the time at rest for thought and for looking (reasons `W06`, `W13` and `G11`), not by a longer way: 36 of the 44 seconds of the first run of `Level_1` of the second group.
++ With the same code, the numbers of two groups of 3 runs are not the same (13.61.4), so one group of 3 runs does not fix a number.
++ The name of the folder ends in `~` so that Unity does not take it in. A log is as the PC made it; each was sent with its SHA-256 and was the same here. The master said they may be taken out later.
 
 ### 13.36 The panels under the way that was taken, in orange
 
@@ -4249,119 +3802,13 @@ The orange of 13.36 was seen by the master on the PC in a run of `Level_3`. The 
 
 This is the word of the master on what he saw. It is not yet checked against the code and the logs; no cause is named here and nothing is changed for it. What is to be looked at when the master says: how far the places are that the search and the guide take as the end of a way (the leaf of the edge or of Home that is wanted), and if a near top is left out of the ways because of that.
 
-### 13.38 Near tops as stops on the way: the design (no code yet)
+### 13.38 The floor on small tops (2026-12-19, written again on 2026-12-23)
 
-The master said on 2026-12-19: put the top of a near box into the choice of the way as a stop on the way, design it first, look for what is made already, and keep the data of the measure so that the change can be judged against it. (That measure was made with the body on the desk, and is taken out; 11.6.)
-
-#### 13.38.1 What the measure said
-
-| No. | Stage | End of the way, the middle one | Near boxes that the way stands on |
-| --- | --- | --- | --- |
-| 1 | Before Home is seen | 1.5 to 1.9 m from the body | 0 to 3 percent |
-| 2 | After Home is seen | 16 to 20 m from the body | 4 to 15 percent |
-
-After Home is seen the end of the way is far, and a way is long (9 to 17 leaves), and the guide plans again only 1 or 2 times in a run (13.37 is right about this). Before Home is seen the end of the way is near, but it is a place of an edge on a floor, and the near boxes are not used. The near box in this measure is a measure of its own: from 3 m under to 1.5 m over the feet, so it holds low boxes that a way is not to go down to; the percents are low for that too.
-
-#### 13.38.2 What is made already, and where the change would meet it
-
-| No. | Part | What it does now | Meets the change |
-| --- | --- | --- | --- |
-| 1 | `Tops` (rule H, `docs/route_points_spec.md` Rule H) | The nearest seen top that is 0.5 m or more over the stand of the body, not stood in, and that the way to it has a climb step. The way to it takes the place of the way to Home (`Guide`, `Tops.Trip`) or is the edge to go to (`Edges.edgeFind`, `Tops.Find`). The guide plans again at its end. Only when Curiosity is more than Fatigue; a climb takes 0.25 off Curiosity and puts 0.1 on Fatigue. | The same thing: a near top as a stop, and a new plan at the stop. This is the part to use. |
-| 2 | `Guide.tripToEdge` (rule G) | With a way to Home, the way to an edge takes its place, by the habit `GoalWay` of the seed, at most 2 times in a run (`GoalWay.MOST_TRIPS`). | A stop of another kind (an edge). Not to be changed. |
-| 3 | `Edges.PickEdge`, `edgeFind` | Before Home is seen, the edge to go to, by the habit `EdgeWay` of the seed. A wanted top comes first. | The place where a top is taken before Home is seen already. |
-| 4 | `Search.Nearest`, `Search.Best`, `IGoal`, `TopGoal` | The search for the least cost to a goal that is a set of leaves. | `TopGoal` is the goal to widen. No new search is needed. |
-
-In the 18 logs kept in `Measures~/2026-12-19_1/` and `_2/` the wish of the guide was `top` in 90 of 665 changes of the wish (14 percent), `edge` in 158, `trip` in 119 and `home` in 274. So rule H is used. What it does not do is below.
-
-#### 13.38.3 What rule H does not cover, in the words of what the master saw
-
-| No. | Gap | Where in the code |
-| --- | --- | --- |
-| 1 | A top at the height of the stand, or lower, is never a goal: a top must be 0.5 m over it (`TopWay.CLIMB_VIEW`). | `TopGoal.IsGoal` |
-| 2 | A top that is reached by a jump and not by a climb step is put out. | `Tops.Find`, the loop for `CellMove.Climb` |
-| 3 | Only the nearest top by cost is taken: no choice, so the seed does not make two NPCs take two tops. | `Search.Nearest` in `Tops.Find` |
-| 4 | The want ends soon: Curiosity is 0.3 to 0.7 at the start and falls by 0.25 for each climb. | `TopWay.Wants`, rule H row 4 |
-| 5 | No range: the nearest top may be far; a near top that is lower in cost order is not put first by its being near. | `Tops.Find` |
-
-Not checked yet, and to be measured before the numbers below are fixed: how many of the near boxes of the measure are 0.5 m or more over the stand (that rule H can take) and how many are level or lower; how many NPCs have the want at the start.
-
-#### 13.38.4 The design: widen the goal of `Tops`, in two steps
-
-One recommendation. No new class and no new search: the change is in `TopGoal` and in how `Tops.Find` takes a top, and the way is used as rule H uses it now (it takes the place of the way, the guide plans again at the stop).
-
-Step 1, the goal. A near top is a floor leaf that is seen, not stood in, not done and not blocked (as now), and:
-
-| No. | Rule | Value |
-| --- | --- | --- |
-| 1 | Near: across and ahead, from the body to the leaf | at most `NEAR_TOP` m: a first guess of 6 m, to be set against `Kept.NEAR_BOX` (a jump and 2 m; read what it is for before it is used) |
-| 2 | Height | from `DROP_TOP` under to `CLIMB_TOP` over the stand of the body: the first guess is that a top is any near top that the search can reach with the steps it has (climb, jump, drop), so that no new limit is made; a top of the same top number as the body (`Tree.TopKey`) is not a stop |
-| 3 | The step | the way to it may have any step; the rule of the climb step is taken out |
-| 4 | The want | not changed in step 1: Curiosity more than Fatigue |
-
-Step 2 (the master gave the go on 2026-12-19): the stop is not the nearest every time but one of the near tops, taken by the seed. The rule is in 13.38.8. Step 1 gave more stops but the same stop for every seed (13.38.8), so the pick is the root of the change.
-
-#### 13.38.5 Decision table and edge cases (the tests to write first)
-
-| No. | Case | Result |
-| --- | --- | --- |
-| 1 | No near top that is seen | `Find` is false; the guide goes on as now |
-| 2 | One near top, level with the body, a jump away | it is the stop (today it is put out) |
-| 3 | A near top that is lower, by a drop | it is a stop only when the search reaches it; no new drop limit is made |
-| 4 | A near top that is the same top number as the body | not a stop |
-| 5 | A top that was stood in, done or blocked | not a stop (as now) |
-| 6 | The way to the top fails | the top leaf is blocked for the run (`Tops.Fail`, as now) |
-| 7 | The want does not hold | no top is taken; the way to Home or to the edge as now |
-| 8 | Home is seen and the way to Home is short and a near top is off the line | the top may be taken: a stop is not a way to Home; the guide plans again at the stop and Home is still the end. A limit of stops in a run is not made (as in rule H); the mind ends the want |
-| 9 | A near top is far over the reach of the body | the search does not reach it; no stop |
-| 10 | Same mind, same seed, same level | same stop (rule D of rule H row 9) |
-| 11 | The memory | no memory is taken by `Find` (a test of the bytes) |
-
-#### 13.38.6 How the change is judged
-
-The measure of 13.31.5 (4 rows) on the PC with 3 runs for each level. The aims that were set on a measure with the body on the desk are taken out with it (11.6).
-
-Not decided, for the master: the values of `NEAR_TOP` (6 m), and whether step 2 is to be made.
-
-#### 13.38.7 The second measure
-
-Taken out: it was made with a body on the desk (11.6).
-
-#### 13.38.8 Step 2: the stop is taken by the seed
-
-What step 1 gave (desk, 12 seeds, 2026-12-19): the plans after Home is seen went from 16 to 38 (`Level_1`) and from 24 to 54 (`Level_2`), but the plans whose way stands over a near box did not go up (Home not seen: 2, 2 and 5 percent; aims 48, 42 and 41). The cause: `Search.Nearest` stops at the first goal by cost, so the stop is a function of the map and the place of the body and not of the seed. A big floor next to the body is found before a block, in every run.
-
-The change: collect the near tops, and take one by the seed.
-
-| No. | Rule | Value |
-| --- | --- | --- |
-| 1 | Collect | A new way in `Search` (the name is made when the test is written) goes on after the first goal, by cost, until the cost is more than `BAND` times the cost of the first goal, and puts the first goal leaf of each top (by top number; the many leaves of one floor count once) in a fixed list of `NEAR_MOST` leaves; the rest are not taken |
-| 2 | `BAND` | A first guess of 2; not judged on the PC |
-| 3 | `NEAR_MOST` | 16, a fixed list made once, so that no garbage is made |
-| 4 | Pick | `Chance.Unit(seed, leaf of the body, number of stops so far)` over the number of leaves in the list; the same weight for a floor and for a block |
-| 5 | Way | The way to the leaf that is picked is made by `Search.Find` as now; `Trip` and `Edges` use it as now |
-| 6 | No seed | The mind has no seed (seed 0): the first leaf of the list, which is the nearest, as step 1 |
-
-The risk that is known: 13.34.2 took a way over boxes by the seed after Home was seen, and the runs were more the same (0.82 to 0.92), because the first half of the run did not change and the prices had no chance. Here the pick is on the tops before and after Home is seen, and it is made on the first stop too; the runs on the PC say if it holds.
-
-#### 13.38.9 Decision table for step 2 (the tests to write first)
-
-| No. | Case | Result |
-| --- | --- | --- |
-| 1 | One near top only (it may have many leaves) | it is the stop top for every seed |
-| 2 | Two near tops, the cost of the second is within `BAND` times the first | two different seeds can give the two different stops; every top in the list is a stop for some seed |
-| 3 | A near top whose cost is more than `BAND` times the first | it is never the stop |
-| 4 | More near tops than `NEAR_MOST` | the first `NEAR_MOST` by cost are in the list; no error |
-| 5 | The same seed, the same level, the same number of stops | the same stop |
-| 6 | The same seed, the number of stops one more | the stop may differ (the pick moves with the number) |
-| 7 | Seed 0 | the nearest top, as step 1 |
-| 8 | A top stood in, done or blocked | not in the list (as step 1) |
-| 9 | A top of the same top number as the body | not in the list (as step 1) |
-| 10 | The way to the leaf that is picked fails | the leaf is blocked (`Tops.Fail`) and the next call can pick another |
-| 11 | The memory | no memory is taken after the first calls (a test of the bytes) |
+The design of near tops as stops on a way (13.38.1 to 13.38.9) is ended: there is no way with stops any more, and each top is a next place (13.4). What stays is the cut of the tree that gives a small top its floor, and the bug that was read on the PC.
 
 #### 13.38.10 The floor on small tops: the cut of the tree (found on 2026-12-19)
 
-What was found. At the first way of a run, the blocks next to the start are not stops, though they are seen, because the tree has no floor leaf on the top of many of them. A test of 16 points on the top of a block of 1 m, `Level_1` box 16 (across -1.5 to -0.5): 0 of 16 points are on a floor leaf, in the known tree and in the true tree; the same block moved 0.5 m across (to -0.5) has 16 of 16; moved to -1.25 it has 0 of 16. Over all the boxes of the desk levels, the boxes with no floor leaf on the top are 5 of 22 (`Level_1`), 8 of 22 (`Level_2`) and 7 of 22 (`Level_3`), all of them small blocks (1 m or 0.5 m across).
+What was found. At the first way of a run, the blocks next to the start are not stops, though they are seen, because the tree has no floor leaf on the top of many of them. Asked of the tree at 16 points on the top of a block of 1 m, `Level_1` box 16 (across -1.5 to -0.5): 0 of 16 points are on a floor leaf, in the known tree and in the true tree; the same block moved 0.5 m across (to -0.5) has 16 of 16; moved to -1.25 it has 0 of 16. Over all the boxes of the three levels, the boxes with no floor leaf on the top are 5 of 22 (`Level_1`), 8 of 22 (`Level_2`) and 7 of 22 (`Level_3`), all of them small blocks (1 m or 0.5 m across).
 
 Why. The tree is cut by the boxes (`Tree.cut`): a cell that a box meets is cut into 8 children, down to 3 levels (1 m, 0.5 m, 0.25 m). The air over the top of a box meets no box, so the leaf over a top is never cut. When the block is not on the lines of 1 m, that leaf is only partly on the top, and 13.2 asks that the area round the middle of a floor leaf is wholly on tops. So there is no floor and no way onto the block. A top that is less than 0.5 m across has no floor either, because of `INSET`.
 
@@ -4373,7 +3820,7 @@ The change (the master's word of 2026-12-19: a way must go on to the top of a cu
 | 2 | The least leaf | 0.25 m (the `LEAST` of 13.2, which is already the step of the test of the floor); the layer is one leaf of 0.25 m high over the top, cut by the sides of each box |
 | 3 | Where | Only for the leaves over the edge of a top that is not on the lines of 1 m of the leaf above it; a top that is on the lines of 1 m has the same leaves as now |
 | 4 | The test of the floor | Not changed (13.2), with one exception that the master decided on 2026-12-19: for a top that is less than 0.5 m across (across or ahead), the rule `INSET` (the middle 0.25 m or more in from the edge of the top) is 0, and the body stands in the middle of the top; so a cube of 0.25 m has a floor. A top of 0.5 m or more keeps `INSET` |
-| 5 | The memory | The pool of nodes (`most_nodes`) is used more: the number of nodes is measured for the 3 desk levels, and the pool is set from the number |
+| 5 | The memory | The pool of nodes (`most_nodes`) is used more: the number of nodes is counted for the 3 levels, and the pool is set from the number |
 | 6 | Garbage | None, as now |
 
 #### 13.38.11 Decision table for the cut (the tests to write first)
@@ -4390,48 +3837,17 @@ The change (the master's word of 2026-12-19: a way must go on to the top of a cu
 | 7 | Two boxes with one top that meet | one top, no edge at the join (13.2); the leaves over the join are floors |
 | 8 | The top of a box that is under another box | no floor, as now |
 | 9 | The true tree and the known tree | the same floor leaves for the same boxes, in whatever order the known tree learns them (the cut is per box face, so a leaf over a join is split into leaves of 0.25 m; tested) |
-| 10 | The 3 desk levels | the boxes with no floor leaf on the top are 0, 1 and 1 of 22 (they were 5, 8 and 7): the two are the blocks of 0.5 m of row 6a |
+| 10 | The 3 levels | the boxes with no floor leaf on the top are 0, 1 and 1 of 22 (they were 5, 8 and 7): the two are the blocks of 0.5 m of row 6a |
 | 11 | The pool | no level makes the pool full (16384): nodes 10524, 10641 and 10639, leaves 10801, 13552 and 13237 (they were 7070, 7394 and 7483 nodes) |
 | 12 | The memory | the cut makes no garbage (the test that is there already) |
 
-#### 13.38.12 What the cut brought: new jumps that do not land (2026-12-20)
-
-With the floors on the small blocks (13.38.10), the walk of every jump of `Steps`, as it was then measured, has more jumps that do not get to the landing. The master chose on 2026-12-20 to take this and to keep it as its own issue.
-
-| No. | Desk level | Bad jumps before | Bad jumps now | Long ones now |
-| --- | --- | --- | --- | --- |
-| 1 | `Level_1` | 1 | 3 | 2 |
-| 2 | `Level_2` | 3 | 22 | 0 |
-| 3 | `Level_3` | 16 | 16 | 0 |
-
-What is seen: the new bad jumps are jumps from a small floor to a small low block that "fell away". Not yet known: why they do not land (the place to stand at, or the flight over the edge). The test keeps the counts as known; they may go down and not up.
-
-A second sign of the same cause: on the rig of `TopsPickTests` the level top at 5 m is reached by one jump of 5 m (`JUMP_MOST`) at the cost 2.45, which is less than the block 1 m up at 2.63 (before, the level top cost 5.81).
-
 #### 13.38.13 The run on the PC and the bug of the memory of tops (2026-12-20)
 
-The run on the PC, modio `c7d0714` (3 runs for each level, with the editor of the PC; the logs are on the PC only):
+The run on the PC, modio `c7d0714` (3 runs for each level; the logs are on the PC only): Home in 2, 3 and 1 of 3, and no fall. `Level_1` run 2 and `Level_3` runs 1 and 2 ended at the limit of 50 s.
 
-| No. | Measure of 13.31.5 | Aim | `Level_1` | `Level_2` | `Level_3` |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Runs that got to Home (before: 3, 3, 3) | 3 of 3 | 2 | 3 | 1 |
-| 2 | How much the order is the same, mean (before 0.67, 0.78, 0.91) | 0.75 or less | 0.32 | 0.72 | 0.46 |
-| 3 | Pairs with the same order | 0 | 0 | 0 | 0 |
-| 4 | Mean seconds over the quickest (before 1.71, 1.36, 1.63) | 1.3 or less | 1.84 | 1.27 | 1.13 (2 runs were cut at 50 s) |
-| 5 | Falls | 0 | 0 | 0 | 0 |
-
-The three runs that did not get to Home ended at the limit of 50 s (`over`): `Level_1` run 2 and `Level_3` runs 1 and 2.
-
-What the log of those runs shows (the places where the target changed):
-
-+ `Level_3` runs 1 and 2 walked on the floor of the start for about 3000 frames (40 s), across -4.5 to 3.5 and ahead 0 to 7.5, and came back to the same targets again and again (one target 6 times, another 3 times in one run). They left the floor of the start for the higher level only at the end of the 50 s.
-+ `Level_1` run 2 went to different places and was slow (19.5 s at rest with the reason `G11`).
-
-The bug. The memory that stops a repeat (`Trail.Stood`, `Done`, `Blocked`) marks a leaf, not a top. `Tops` takes the nearest leaf of each top as the stop. When the body has stood on that leaf, the mark is on that leaf only; from another place, the nearest leaf of the same top is another leaf with no mark, so the same top is a stop again. Before step 1 the stop had to be a climb, so a top of the same level or a lower one was never a stop and the hole did not show; step 1 (13.38.4) made them stops. On the desk (a short test of 2026-12-20 that was not kept): with the first stop leaf 10001 marked as stood, the same search gives leaf 12921 of the same top (the same `TopKey`).
-
-Not confirmed: that this hole is the whole cause of the 3 runs that were cut at 50 s. The runs with the many `G11` rests (`Level_1` run 2) are not explained by it.
-
-The change that is planned (the spec is still to be written, and no code before the master says GO): remember the tops that were stood on by the key of the top (`TopKey`), and leave them out of the stops.
++ `Level_3` runs 1 and 2 walked on the floor of the start for about 40 s, across -4.5 to 3.5 and ahead 0 to 7.5, and came back to the same targets again and again (one target 6 times).
++ The bug: the memory that stops a repeat marked a leaf, not a top, so another leaf of the same top was gone to again. 13.41 keeps the top.
++ What 13.4 takes from it: a place on a floor is walked to one time (row 7 of 13.4.5), and a top is new one time.
 
 ### 13.39 The NPC mode of the Tools menu (2026-12-20)
 
@@ -4602,8 +4018,6 @@ The master said that a human knows a level is something to go ahead through, and
 | 1 | The levels | `Level_1`, `Level_2` and `Level_3` have the start at (0, 0) and Home 28.75 ahead, at across 0. In the log of the PC the heading at the start is 0 degrees. |
 | 2 | The runs of 2026-12-19 | In 8 of 18 runs the body went back more than 1 m in the first 25 s from the place of most progress that it had been at. In 7 of the 8 the target was at ahead 2.5 to 3.5 while the body was at ahead 4.4 to 10.3. |
 | 3 | One run | `Level_1` run 2 (`modio_move_20261219_100448.log`): about 6 s of turns and steps within 0.5 m of the start; then round the 1 m box at (2.5, 4): to its far side, to its east side, and back from ahead 4.6 to 2.5 at 11.6 s; then west to the next box. |
-| 4 | The rule that is there | Before Home is seen the body goes to edges to see more (13.34.1). The edge is taken by a habit of the seed (`Edges.cs`, ways 0 to 4). The way "nearest to Home" is put out when Home is not known. The only way that reads a direction is "the least turn from the heading of the body". No way reads the direction of the level. |
-| 5 | Not found yet | Whether a top on a box ahead was a candidate in the run and lost, or was not a candidate. |
 
 #### 13.40.2 Words
 
@@ -4612,7 +4026,7 @@ The master said that a human knows a level is something to go ahead through, and
 | 1 | Forward | The heading of the body at its first call of the guide, kept for the run. |
 | 2 | Progress | How far a place is along forward from the start, in m: across and ahead are turned by the heading, and the part along forward is taken. |
 | 3 | Back limit `M` | How far behind the highest ahead place (in progress) a goal may be. The first value is 1 m. |
-| 4 | Goal | An edge or a top that the guide takes to go to. The way to it is not the goal. |
+| 4 | Goal | The leaf to come to of a move (13.4.2). The walk to the leaf to leave from is not the goal. |
 | 5 | Highest ahead place | The most progress the body has been at in the run, kept at each call of the guide (13.40.10). |
 
 #### 13.40.3 The rules
@@ -4620,27 +4034,21 @@ The master said that a human knows a level is something to go ahead through, and
 | No. | Rule |
 | --- | --- |
 | 1 | Forward is read once, at the first call of the guide, and does not change in the run. |
-| 2 | Before Home is seen, a goal whose progress is less than the highest ahead place of the body (or the progress of the body now, if that is more) less `M` is not taken. |
-| 3 | A goal that is ahead, at the side, or behind by `M` or less, is taken as it is today: the habit of the seed decides among them. |
-| 4 | A top on a box (a climb or a jump up) is a goal like an edge, and counts as forward when its progress is not behind by more than `M`. |
-| 5 | The rule is on the goal, not on the way. A way to a goal ahead may turn back for a while (to a floor to run up from). |
-| 6 | When no goal passes row 2, the guide takes the goal that is the least behind, and writes the note `back;` so that the log shows it. |
-| 7 | When Home is seen and a way to it is known, the way to Home is taken as it is (13.34.2), and the rule is on for the trips to a top or an edge that are made before it (13.40.12). When Home is seen and no way to it is known, the rule stays on for the edges and tops that are sought (13.40.11). |
-| 8 | The rule is in the NPC part only. The buttons of a human, and the tool runs of Webio, are not changed by it. |
+| 2 | Before Home is seen, a place whose progress is less than the highest ahead place of the body (or the progress of the body now, if that is more) less `M` is not forward. |
+| 3 | A place that is ahead, at the side, or behind by `M` or less is forward. Among them the pick is by chance (13.4.6). |
+| 4 | The rule is asked of the leaf to come to. The walk to the leaf to leave from may go back for a while (to run up). |
+| 5 | When no new top is forward, the later rows of 13.4.5 are read (rows 7 to 10). The least behind is not looked for. |
+| 6 | When Home is seen, forward is the side of Home: within 90 degrees of the line from the body to Home. The nearest to Home is not looked for. |
+| 7 | The rule is in the NPC part only. The buttons of a human, and the tool runs of Webio, are not changed by it. |
 
 #### 13.40.4 Decision table
 
-C1 is Home seen, C2 is the place of the goal against the highest ahead place of the body, C3 is that a goal passes row 2 of 13.40.3.
-
-| No. | C1 | C2 | C3 | Action |
-| --- | --- | --- | --- | --- |
-| 1 | no | ahead, side, or behind by `M` or less | yes | Take it, by the habit of the seed. |
-| 2 | no | behind by more than `M` | yes | Do not take it. |
-| 3 | no | behind by more than `M`, and no goal passes | no | Take the least behind and write `back;`. |
-| 4 | no | a top ahead or at the side | yes | Take it as a goal (it was not a candidate before this rule when the edge came first; to be read in 13.40.1 row 5). |
-| 5 | yes, with a way to Home | goal of a trip: behind by more than `M` | yes | The trip is not taken, and the way to Home is kept. |
-| 6 | yes, with a way to Home | the way to Home itself | any | The rule is not looked at. |
-| 7 | yes, with no way to Home | behind by more than `M` | yes | Do not take it (as rows 2 and 3). |
+| No. | Home is seen | The leaf to come to | Forward |
+| --- | --- | --- | --- |
+| 1 | no | Ahead, side, or behind by `M` or less | yes |
+| 2 | no | Behind by more than `M` | no |
+| 3 | yes | Within 90 degrees of the line to Home | yes |
+| 4 | yes | More than 90 degrees from it | no |
 
 #### 13.40.5 Edge cases
 
@@ -4648,45 +4056,28 @@ C1 is Home seen, C2 is the place of the goal against the highest ahead place of 
 | --- | --- | --- |
 | 1 | The body is moved to another place | Its progress is that of the place it stands on now, and the rule looks at the more of that and the highest ahead place. |
 | 2 | The way goes first to the side (the floor at the left of `Level_3`) | The side is not behind, so it is not stopped. |
-| 3 | No goal ahead, at the side, or behind by `M` or less | Row 3 of 13.40.4. |
-| 4 | A top on a box ahead can be climbed only from a floor behind the body | The goal is ahead, so it is taken. The way may go through the floor behind. |
+| 3 | No goal ahead, at the side, or behind by `M` or less | Rows 7 to 10 of 13.4.5. |
+| 4 | A top on a box ahead can be climbed only from a floor behind the body | The goal is ahead, but it is no move from here. The body gets there by going back (row 10 of 13.4.5). |
 | 5 | A goal exactly `M` behind | Taken (the rule stops only goals that are more than `M` behind). |
 | 6 | The start heading is not 0 | Forward is the heading at the start, so the rule holds the same. |
 | 7 | The play is a human play, or a tool run with the rule not asked for | Nothing is changed. |
 | 8 | The guide is called before it has a heading | Forward is read at the first call that has one, and no goal is held back before that. |
 | 9 | The body went back a step (to 6.45 m from 7.5 m) | The next goal is still measured from 7.5 m, so it may not be below 6.5 m: the steps back do not add up (13.40.10). |
-| 10 | The body falls and is put back at the start | The highest ahead place is kept, so the goals near the start are behind it: row 3 of 13.40.4 (the least behind, with the note `back;`) is taken until the body passes it. Not seen: no fall was in the runs of 2026-12-20. |
+| 10 | The body falls and is put back at the start | The highest ahead place begins again from the start, as the tops that were stood on do (13.4.7 row 5). |
 
-#### 13.40.6 The parts of the code (not written yet)
+#### 13.40.6 The parts of the code
 
-+ A small part in `Scripts/Core`, with no Unity: it keeps forward, gives the progress of a place, and says if a goal is allowed. No heap in a call (ZeroGC). The name is to be decided with the master.
-+ `Edges` (the pick of an edge) and `Tops` (the stops) leave out the goals that the part does not allow. The note `back;` is written by the guide.
-+ Tests first (RED), then the code, then the proof that a change of the code makes the tests fail. Every new test takes 100 ms at the most, and the whole set stays under a minute.
-+ The tests use plain numbers for the places. The desk run of the guide on the levels is frozen by the master (2026-12-20) and is not used as a proof.
+`Scripts/Core/Mind/Forward.cs` keeps forward, gives the progress of a place, and says if a place is forward. It is made and tested (`ForwardTests`). What is to be changed for 13.4: the side of Home (row 6 of 13.40.3), and the end of `back;`, of the least behind, and of `Trail.OnTrip` and `Trail.NoHomeWay`.
 
 #### 13.40.7 Checks
 
-+ A reader in `Tools~/Measure` (C#, with the tests of the conventions) counts, in a move log, the goes back of more than 1 m in the first 25 s. It is not written yet; the first count (8 of 18) was made with a one-off script.
-+ On the PC: 3 runs on each level with the rule. The aim is 0 goes back of more than `M` that the rule stops, 0 falls, and no more seconds than before.
-+ The values of the three runs of each level are written in this part after the runs.
+`Tools~/Measure` counts, in a move log, the goes back of more than 1 m in the first 25 s. It is told, and is no aim (13.61.3).
 
 #### 13.40.8 Not decided
 
 | No. | Point | State |
 | --- | --- | --- |
 | 1 | The value of `M` | 1 m is the first value (the height of the boxes of the start). The PC runs decide it. |
-| 2 | Only to stop, or also to prefer forward | This part only stops the goals behind. To prefer the goals that are more ahead is another change. |
-| 3 | The memory of tops by `TopKey` (13.38.13) | Not changed by this part. It is still a task of its own. |
-
-#### 13.40.9 State and checks (2026-12-20)
-
-| No. | Point | State |
-| --- | --- | --- |
-| 1 | The code | `Scripts/Core/Mind/Forward.cs` (the part), `Trail.Forward`, the first call in `Guide.Next`, the pick in `Edges.PickEdge` (with the pick of the least behind and the note `back;`) and the stops in `Tops` (`TopGoal.IsGoal`). Written with tests first. |
-| 2 | The tests | `ForwardTests` (39): the part, the pick of an edge, the stops on tops and the first call of the guide. The whole set of the core is green (1243 passed, 3 skipped, 44 s) and the convention tests are green (111). Every change of the code that was tried (11) makes a test fail. |
-| 3 | The first change that no test caught | `Allows` with no kept forward: it was true by the zero progress as well, so the check of `Has` was taken out as extra. |
-| 4 | Not seen on the PC | The runs on the PC (3 for each level) have not been made. The count of goes back of more than 1 m in the first 25 s must be made again with the new logs; before the rule it was 8 of 18. |
-| 5 | Not done | The reader of the count in `Tools~/Measure`; the value of `M`; the rule that prefers goals more ahead (13.40.8). |
 
 #### 13.40.10 The highest ahead place (2026-12-20)
 
@@ -4697,25 +4088,9 @@ C1 is Home seen, C2 is the place of the goal against the highest ahead place of 
 | 3 | The tests | 8 new tests of `ForwardTests`; 6 changes of the code (no `Reach` call, `Reach` taking a lower place, only `Reached`, only the body, no check of `Has`, no `BACK`) each made tests fail. |
 | 4 | Not seen | That the goes back on the PC are gone: the runs are to be made again and counted with the reader in `Tools~/Measure` (`BackMost`, `BackRuns`). Only one step back was seen in the logs; the turn in place at the start of run 3 (heading 226 degrees at 0.5 s of the log) is not explained by this change. |
 
-#### 13.40.11 Home seen with no way to it (2026-12-20)
+#### 13.40.11 Home seen with no way to it, and trips (2026-12-20)
 
-| No. | Point | State |
-| --- | --- | --- |
-| 1 | What was seen | In the run `modio_move_20261220_080233.log` (`Level_1`, run 2) the body stood on a low floor at ahead 13 m, with Home 16 m ahead. The goals that it took were tops (wish 4) 4.4 m and 9.5 m behind, and it went back about 12 s. The rule was off then: it is read that Home was seen (the log has no line that says it), and the guide, with no way to Home, sought an edge or a top with the rule of 13.40.3 row 7 off. |
-| 2 | The change | `Trail.NoHomeWay` is set by `Guide` when the search for a way to Home fails, and dropped when it is found. `Trail.ForwardOn` is true when forward is kept and Home is not known, or Home is known with no way to it. `Edges` and `Tops` use `ForwardOn`. |
-| 3 | The tests | 4 new tests of `ForwardTests` (edge, top, flag set and dropped, a way found later); 5 changes of the code each made tests fail. |
-| 4 | Not seen | The runs on the PC with this change; that Home was known at the time of the go back (read from the code and the goals, not from a line of the log). |
-
-#### 13.40.12 Trips with a way to Home (2026-12-20)
-
-| No. | Point | State |
-| --- | --- | --- |
-| 1 | What was seen | In the run `modio_move_20261220_083421.log` (`Level_1`, run 1, 43.7 s) the body went from ahead 18.6 m to 14.0 m and 13.5 m at 29 s to 31 s, with the wish 3 (a trip). A trip is made when a way to Home is known, so the rule of 13.40.11 did not look at it. |
-| 2 | The change | While the guide plans a trip to a top or to an edge, the rule is on whenever forward is kept (`Trail.OnTrip` is true). A top or an edge that is behind the highest ahead place by more than `M` is not a trip goal. |
-| 3 | No back goal | A trip has no least behind goal: when no goal passes, no trip is made and the way to Home is kept. The note `back;` is not written for a trip. |
-| 4 | Not changed | The way to Home is not checked by the rule. The seeking of an edge when there is no way to Home is as in 13.40.11. |
-| 5 | The tests | 4 new tests of `ForwardTests` (a top behind on a trip, an edge ahead on a trip, only edges behind on a trip with no note `back;`, the flag dropped by the guide); 6 changes of the code each made tests fail. |
-| 6 | Not seen | The runs on the PC with this change; that the trip at 29 s of the run was to a place behind (read from the wish 3 and the ahead going down, not from the target of the trip). |
+Ended on 2026-12-23. No way to Home is made (13.4), so there is no Home with no way to it, and no trip off a way. Row 6 of 13.40.3 holds as soon as Home is seen.
 
 ### 13.41 The memory of the tops that were stood on (2026-12-20)
 
@@ -4727,17 +4102,17 @@ This is the spec of TASK-139 (the facts are in 13.38.13). On the PC the run of `
 | --- | --- | --- |
 | 1 | Top key | The number that `Tree.TopKey` gives for the top that a floor leaf is on (13.27); 0 when the leaf is on no top. |
 | 2 | Kept tops | The top keys of the places that the body has stood on in the run, in `Trail.StoodTops`. |
-| 3 | Stop | A leaf that `Tops` takes as a goal (a place to climb or jump to). |
+| 3 | Stop | A leaf to come to of a move to a new top (13.4.2). |
 
 #### 13.41.2 The rules
 
 | No. | Rule |
 | --- | --- |
 | 1 | At each call of the guide with the body on a floor leaf, the top key of that leaf is kept. A key of 0 is not kept. |
-| 2 | A leaf whose top key is kept is not a stop, whatever leaf of that top it is. |
+| 2 | A top whose key is kept is not a new top (13.4.2), whatever leaf of it is asked. |
 | 3 | The kept tops hold 64 keys at most. When they are full, the keys that are kept stay and a new key is not kept. |
 | 4 | A key is kept once; keeping it again changes nothing. |
-| 5 | The kept tops live with the `Trail`, so they start empty in each run and are not cleared in a run. |
+| 5 | The kept tops live with the `Trail`, so they start empty in each run. In a run they are cleared only by a fall (13.4.7 row 5). |
 | 6 | `Stood`, `Done`, `Looked` and `Blocked` (the marks of leaves) are not changed. |
 | 7 | The rule is for the tops in the NPC part only; the buttons of a human and the tool runs are not changed. |
 | 8 | No garbage after the start: the keys are in a fixed array. |
@@ -4763,7 +4138,7 @@ C1 is that the top key of the leaf is kept, C2 is that the leaf passes the other
 | 4 | The body is in the air | No key is kept (the call returns before the stand, as for `Stood`). |
 | 5 | A leaf of a top with the key 0 | It is on no top, so it is not a stop already; nothing to keep. |
 | 6 | A level with more than 64 tops | The first 64 keys stay; the rest are not kept (the memory is less, as before this rule). The levels of the game have 22 boxes. |
-| 7 | A top that was stood on is the only way on | It is not a stop; the edge ways of `Edges` and the way to Home are not changed by this rule. Not seen on the PC. |
+| 7 | A top that was stood on is the only way on | The body goes back to it (row 10 of 13.4.5), and the top that it leaves is used up. |
 
 #### 13.41.5 The parts of the code
 
@@ -4772,7 +4147,7 @@ C1 is that the top key of the leaf is kept, C2 is that the leaf passes the other
 | 1 | `Scripts/Core/Mind/TopSet.cs` (new) | The fixed array of 64 keys: `Has`, `Set`, `Count`. |
 | 2 | `Trail.StoodTops` | A `TopSet`. |
 | 3 | `Guide.Next` | Keeps the key at the place where `Stood.Set` is called. `Guide.StoodTops` shows it. |
-| 4 | `Tops.TopGoal.IsGoal` | Leaves out a leaf whose key is kept. |
+| 4 | `Tops.TopGoal.IsGoal` | Leaves out a leaf whose key is kept. To be moved to the pick of 13.4. |
 
 #### 13.41.6 Checks
 
@@ -4792,101 +4167,26 @@ C1 is that the top key of the leaf is kept, C2 is that the leaf passes the other
 
 ### 13.42 The note of the tops that were left out (2026-12-20)
 
-This is the spec of TASK-142. In the run `modio_move_20261220_085747.log` (`Level_1`) the body stood 0.2 m from a block of 0.75 m high for 9 s (17 s to 26 s), with a plan to a top that cost 22.8 s and went away from the block. The block top was not a goal of `Tops.Find`, and no line says why.
-
-#### 13.42.1 The change
-
-| No. | Point | What is done |
-| --- | --- | --- |
-| 1 | The count | `TopGoal.IsGoal` counts the floor leaves that the search asks about (asked), and the ones that it says false for, by the first reason that holds: marked (stood in, done or blocked), behind by the forward rule, far (more than `NEAR_TOP`), and a top number that is the body's or one that was stood on (13.41). The leaves that the search does not reach are not asked about. |
-| 2 | When it is reset | The counts are set to 0 at the start of each `Tops.Find`. The search is made again with a wider give, so the counts add up over those passes; only the relation of the counts is read. |
-| 3 | The note | When a way to a top is taken, the note is `top; asked N marked N forward N far N key N;` (N is a whole number). |
-| 4 | Not changed | Which leaves are goals, and the way that is picked, are the same as before. |
-
-#### 13.42.2 The tests
-
-| No. | Test | What it shows |
-| --- | --- | --- |
-| 1 | A top behind with forward kept | The count of forward is more than 0. |
-| 2 | A top whose number was stood on | The count of key is more than 0. |
-| 3 | A leaf that is done | The count of marked is more than 0 at the next find. |
-| 4 | Floors that the search reaches | The count of asked is more than 0. |
-| 5 | A way to a top is taken | The note has `top; asked`. |
-| 6 | The counts are set to 0 | A find after a find gives counts of that find alone. |
-| 7 | A top far from the body | The count of far is more than 0. |
-
-Each count, the set to 0, and the two places of the note were taken out once, and a test failed each time.
+Ended on 2026-12-23. The log now has the number of the row of 13.4.5 that the move was picked from, and how many tops were in it.
 
 ### 13.43 The way to a top leaf, not to a point (2026-12-20)
 
-This is the spec of TASK-143. On the desk, with the boxes of `Level_1` near the place where the body stood still in the run `modio_move_20261220_085747.log` (a block of 1 m high at the edge of a floor, the body 0.8 m from it): `Search.Find` to the point of the block top (across -5.75, ahead 9.75) gave a way of 0 steps, because a floor leaf of a lower floor holds that point seen from above. `Tops.Find` takes a way of 0 steps as no way, so the block top was left out, and a top that is more than a step away (a way of 22.8 s) was taken. To the point (-5.75, 9.9) the same search gave 2 steps, a run and a climb, 2.49 s.
+Ended on 2026-12-23. No way is searched. A move of 13.4 has the leaf to come to by its number, so it can not be taken for a lower floor under the same point.
 
-#### 13.43.1 The rules
+### 13.44 The most rise of a climb (2026-12-20, made shorter on 2026-12-23)
 
-| No. | Point | Rule |
-| --- | --- | --- |
-| 1 | `Search.FindLeaf(leaf, goal_leaf, way)` | The way from the floor leaf to the floor leaf `goal_leaf` itself. The point of the middle of the goal leaf is used only to order the search. True when there is a way, or when the start is the goal. |
-| 2 | `Tops.Find` | The way to the top that is picked is made with `FindLeaf` to the top leaf. |
-| 3 | Not changed | The way to Home keeps the point (Home has no leaf of its own). `Search.Find` is as before. The tops and the edges that are picked, and the notes, are the same. |
-| 4 | The ways to an edge | They keep the point too: the body is at the edge when its leaf holds the point (the code G10). When they were changed to `FindLeaf`, 2 desk tests failed (the run `Next_OnEachDeskLevel_SeeingOnly_GetsToHome` with seed 1 fell away, and the G10 test saw no G10), so they were not changed. An edge leaf above another floor may have the same hole as the tops; it is not seen in a run. |
-
-#### 13.43.2 The tests
-
-| No. | Test | What it shows |
-| --- | --- | --- |
-| 1 | A block of 1 m on a floor, `FindLeaf` to the block top | A way of 2 steps that begins with a `Climb` and ends at the block top leaf |
-| 2 | `FindLeaf` to the leaf of the start | True with 0 steps |
-| 3 | `FindLeaf` to a leaf that cannot be reached | False |
-| 4 | `Tops.Find` with the block top as the only top | True, with a way that has a step, and the goal is the block top |
-| 5 | `Tops.Find` with a floor that is the same top as the body | False, as before |
-| 6 | `FindLeaf` with no way, and with a list that is not empty | False, and the list is empty |
-| 7 | `FindLeaf` with no way after a way | The cost is 0 |
-| 8 | `FindLeaf` to no leaf | False, and the list is empty |
-
-8 tests in `LeafWayTests.cs`; the whole set passes (1271). The point goal of `FindLeaf`, the use in `Tops.Find`, the clearing of the list and the cost were each taken out once, and a test failed each time. Not seen: the runs on the PC with this change.
-
-### 13.44 A climb is a move of its real time (2026-12-20)
-
-This is the spec of TASK-144. The master: a block is a way, and to go over it in a straight line is good; to go round it is bad. In the three runs of `8d53e92` (`Level_1`) the body climbed 6.0 s, 0 s and 1.3 s of 28.8 s, 50.0 s and 40.5 s (the code `W16`), and in the run of 50.0 s never. The cause that is seen in the code: a climb costs `CLIMB_COST` 1.6 s whatever the rise, up to a rise of 1 m, while a run costs `RUN_COST` 0.28 s for each 1 m. So a way round that is up to 5.7 m longer was taken in place of the climb. The real climb goes up at `CLIMB_SPEED` 1.5 m a second (5.7, "The climb, by the RayBox"), so a rise of 1 m takes 0.67 s, less than half of 1.6 s.
-
-Three blocks of `Level_1` are within 4 m of the start (the desk boxes, as reference only): 1 m high at (-1.0, 2.5) and (2.5, 4.0), and 0.5 m high at (2.75, 3.25). Each is a climb of a rise that the real body can do.
-
-#### 13.44.1 The rules
+The master: a block is a way, and to go over it in a straight line is good. The cost that was here is ended (13.4.8). What stays:
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | The cost of a climb (`Ways`) | `CLIMB_LEAD` + the rise over `CLIMB_SPEED`. The constants `CLIMB_FLAT` and `CLIMB_COST` are taken away. |
-| 2 | `CLIMB_LEAD` | `0.2` s: the time to face the side and for the `RayBox` to go into the piece. This value is not measured; it is to be checked on the PC (rule 6). |
-| 3 | The costs that follow | A rise of 0.5 m costs 0.53 s (the same as a run of 1.9 m), a rise of 1 m costs 0.87 s (a run of 3.1 m). A way round that is more than 3.1 m longer than a block of 1 m loses to the climb. |
-| 4 | The most rise | A climb is made only when the rise is no more than `CLIMB_MOST` (1 m) and `NEAR`. Over that, the side is a wall (5.7 row 4) and there is no climb step. Before this, `Ways` had no most rise: a wall of 3 m was a climb of 2.2 s in the plan. With the cost of rule 1 that would be bad, so the most rise is part of this change. |
-| 5 | Not changed | `Walk` (the buttons of a climb), the jump that takes hold (5.7), the tops, the edges and the forward rule. |
-| 6 | To check on the PC | The time of each stretch of `W16` in the move log, against the rise over `CLIMB_SPEED`. If the stretch is longer, `CLIMB_LEAD` is made to fit it. Not done yet. |
+| 1 | The most rise | A climb is made only when the rise is no more than `CLIMB_MOST` (1 m) and `NEAR`. Over that, the side is a wall (5.7 row 4) and there is no climb step |
+| 2 | The time of a climb | 0.79 s for a rise of about 0.25 m and 1.12 s for about 1.0 m, read from one log of the PC (`ea7bfc8`, run 095426). It is told, and no rule uses it |
 
-#### 13.44.2 The tests
-
-| No. | Test | What it shows |
-| --- | --- | --- |
-| 1 | A floor, a block of 1 m across the way, a goal beyond it, and a way round that is 4.9 m longer | The way begins with a `Climb` (the old cost took the way round) |
-| 2 | The same, with a way round that is 2.8 m longer | The way goes round, with no `Climb` |
-| 3 | A wall of 1.5 m across the way, with no way round | No way over it, and no `Climb` step in any way (the old search climbed it) |
-| 4 | The cost of the climb of a rise of 0.5 m and of 1 m | The first is less, by 0.5 m over `CLIMB_SPEED`; the old cost was the same for both |
-| 5 | The cost of the climb of a rise of 1 m | Equal to `CLIMB_LEAD` and 1 m over `CLIMB_SPEED` |
-
-#### 13.44.3 The tests that were changed
-
-| No. | Test | Change |
-| --- | --- | --- |
-| 1 | `WaysTests`: wall of 1 m, wall of a quarter | The cost is `CLIMB_LEAD` and the rise over `CLIMB_SPEED` (it was 1.6) |
-| 2 | `WaysTests`: wall of 2 m, wall of 3 m | No climb (it was a climb of 2.27 s and 2.93 s) |
-| 3 | `TopsPickTests`: two near tops of a like cost | The block is at (1.5, 4.0) and the level top is 8.0 away (it was (1.5, 3.5) and 8.5): the climb is cheaper now, and the ratio of the costs must stay over 1.5 and under 2.0 |
-
-`CellWay` (the older search) and its tests are not changed.
-
-5 tests in `ClimbCostTests.cs`; the whole set passes (1276). The cost without the rise, the cost without the lead, the cost that does not change with the rise, and the missing most rise were each put in once, and a test failed each time. Not seen: the runs on the PC with this change, and the real time of a climb against `CLIMB_LEAD` (rule 6).
+The tests: a wall of 1.5 m, of 2 m and of 3 m gives no `Climb`; a wall of a quarter and of 1 m gives one.
 
 ### 13.45 A block on the way is climbed, not jumped over (2026-12-20)
 
-This is the spec of TASK-145. The master: do not jump over a block that is on the way; run into it and climb it. In the runs of `ea7bfc8` the climbs were few (3 steps seen in the first run, none seen in the other two). The cause that is seen in the code: `Ways.tryJump` puts a jump over a block, or onto its top, from the floor in front of it, and a jump costs about 1.2 s and 0.25 s for each 1 m, less than the climb, the run over the top and the drop that follow it.
+This is the spec of TASK-145. The master: do not jump over a block that is on the way; run into it and climb it. In the runs of `ea7bfc8` the climbs were few (3 steps seen in the first run, none seen in the other two). The cause that is seen in the code: `Ways.tryJump` put a jump over a block, or onto its top, from the floor in front of it.
 
 #### 13.45.1 The rules
 
@@ -4895,106 +4195,28 @@ This is the spec of TASK-145. The master: do not jump over a block that is on th
 | 1 | A block on the way | Along the line from the take-off to the landing, in steps of `LINE_STEP`, the first column whose leaf at the height of the feet over `LEVEL` is solid is the face of a piece. It is a block on the way when the column before it is ground at the height of the feet (the body can stand there), and the top of the piece (`topOver`) is no more than `CLIMB_MOST` over the feet. |
 | 2 | The jump | `tryJump` puts no jump that has a block on the way. This takes in a jump over the block and a jump onto the top of it. |
 | 3 | The way over a block | The only way over a block of rise `CLIMB_MOST` or less is the climb (13.44), then the run over the top, then the drop or the run on. |
-| 4 | Not changed | A jump over a gap with no ground before it; a jump onto a piece over `CLIMB_MOST` (up to `JUMP_UP`); the drops; the climbs; `Walk`; the cost of a climb (13.44). |
+| 4 | Not changed | A jump over a gap with no ground before it; a jump onto a piece over `CLIMB_MOST` (up to `JUMP_UP`); the drops; the climbs; `Walk`. |
 | 5 | Not seen | A block that cannot be climbed because of a roof over it or no room (the climb is not made): then no way over it is made either, and the body goes round. |
 
 #### 13.45.2 The tests
 
 | No. | Test | What it shows |
 | --- | --- | --- |
-| 1 | A floor, a block of 1 m across the way, a goal behind it | The way has a `Climb`, and no `Jump` before it (a jump from the top of the block is allowed) |
-| 2 | The same, with a block of 0.5 m | The same |
-| 3 | The steps from 1.5 m before a block of 1 m | There is a `Climb` and no `Jump` |
-| 4 | The steps from 1.5 m before a block of 0.5 m | There is a `Climb` and no `Jump` |
-| 5 | The steps from 2 m before a wall of 1.5 m | There is a jump up to the wall still (a rise over `CLIMB_MOST`) |
-| 6 | Two floors with a gap of 2 m between them, and no block | The jump over the gap is still a step |
-| 7 | The same, with the far floor 0.5 m higher | The jump over the gap is still a step (there is no ground before the higher floor) |
+| 1 | The steps from 1.5 m before a block of 1 m | There is a `Climb` and no `Jump` |
+| 2 | The steps from 1.5 m before a block of 0.5 m | There is a `Climb` and no `Jump` |
+| 3 | The steps from 2 m before a wall of 1.5 m | There is a jump up to the wall still (a rise over `CLIMB_MOST`) |
+| 4 | Two floors with a gap of 2 m between them, and no block | The jump over the gap is still a step |
+| 5 | The same, with the far floor 0.5 m higher | The jump over the gap is still a step (there is no ground before the higher floor) |
 
-7 tests in `BlockJumpTests.cs`. The block on the way, the ground before it, and the most rise were each taken out once, and a test failed each time. Not seen: the runs on the PC with this change.
+The tests are in `BlockJumpTests.cs`. The block on the way, the ground before it, and the most rise were each taken out once, and a test failed each time. Not seen: the runs on the PC with this change.
 
 ### 13.46 The costs of the ways are the times of the body, and the faces of the way are orange (2026-12-20)
 
-This is the spec of TASK-146. The master: a block of 1 m or less on the path is climbed and not walked round, and a side face that is orange is a place the NPC goes to. A check of the first spec found that a side face as a stop is used only when Home is known and the mind wants a top (Guide, Tops.Trip), and that it does not change the ways to Home and to the edges, where the blocks are walked round and not climbed. So the cause is in the costs of the search, and this change is for all the ways: the costs are the times that the body takes, and the way that goes over a face is shown in orange.
-
-#### 13.46.1 The rules
-
-| No. | Point | Rule |
-| --- | --- | --- |
-| 1 | The order | First the times are measured (row 2), then the costs are set to them (row 3), then the faces are shown (rows 4 and 5). No cost is set before the measure. |
-| 2 | The measure | From the move logs of the runs: the seconds of each climb (the stretches of W16) with its rise, the seconds of each run (W13) with its length, and the seconds of a turn. The numbers go in 13.46.3 with the names of the logs. A number that is not measured is written as not measured. |
-| 3 | The costs | `CLIMB_LEAD`, `CLIMB_SPEED`, `RUN_COST` and the cost of a turn in `Ways` and `Search` are set to the measured times. A cost that the measure does not support is left as it is, and the reason is written in 13.46.3. |
-| 4 | `Guide.WayFaces(into)` | Puts 6 numbers for each `Climb` or `Drop` step of the way that is taken: the stand point of the start (across, ahead), the stand point of the end (across, ahead), the lower height and the higher height. It gives how many faces, and 0 before a way. The array is made once, and no memory is taken. With more faces than room, the last ones are kept. |
-| 5 | `Panels.MarkWay(places, count, faces, face_count)` | The top squares are marked as in 13.36. A side square that is seen is marked when its plane is between the two stand points of a face and no more than 0.6 m from the start point, the line from the start point to the end point meets the plane inside the length of the square (with its margin), and its height is over the lower height and under the higher height of the face. A face that is not seen has no square and no mark. `Panels.WaySides` gives how many marked squares are sides. `UnseenTint` draws them in the orange of 13.36, and `CellWalkEdge.RefreshWay` gives the faces. |
-| 6 | Not changed | The jumps (13.45), the forward rule (13.40), the rejection counts (13.42) and the tops (13.38): there is no stop on a face. |
-| 7 | The counts | The climbs in a run (now 0) and the side squares that are orange (now 0). The aim is 3 climbs or more in each of 3 runs of Level_1. |
-| 8 | Not seen | The PC runs after the costs are set; the time of a run with the new costs (more climbs can make a run longer); the climb of the body from a run at speed, which is not checked here. If the measure shows that the way round the same place costs more than the climb now, the cause is not in the costs: the work stops and the finding is reported. |
-
-#### 13.46.2 The tests
-
-This change has rows 4 and 5 of 13.46.1 (the faces and the orange). The tests of the costs (rows 1 to 3 of 13.46.1) are not written: the costs are not changed (13.46.3). The new tests are in `Tests~/CoreTests/WayFacesTests.cs`.
-
-| No. | Test | What it shows |
-| --- | --- | --- |
-| 1 | `WayFaces` after a way over a wall of 1 m | At least 1 face, with the lower height 1 and the higher height 2, the start before the wall and the end on it |
-| 2 | `WayFaces` after a way of runs only, before a way, and with room for no face | 0 |
-| 3 | `WayFaces` called 100 times | No memory is taken |
-| 4 | `MarkWay` with a face across the block | Only the squares of the face are marked, and `WaySides` is their number |
-| 5 | `MarkWay` with a face ahead of the block | Only the squares of that face are marked |
-| 6 | `MarkWay` with the heights over the block, or a start 2 m from the plane | 0 marked |
-| 7 | `MarkWay` with both stands past the plane, or a line that meets the plane beside the block | 0 marked |
-| 8 | `MarkWay` with no face | A side square is never marked, as in 13.36 |
-| 9 | A new mark takes the old ones off, side squares too, and marking 100 times takes no memory | 0 marked, 0 bytes |
-
-#### 13.46.3 The measure
-
-Read from the move logs of the PoC of 13.44 (the commit `ea7bfc8`; the runs of 39.6, 37.1 and 22.6 seconds). The seconds are the lines of the code W16 times the mean seconds of a line, so they are not exact.
-
-| No. | Log | Climbs (W16) | Seconds of the run (W13) |
-| --- | --- | --- | --- |
-| 1 | 095426 | 3: 0.79, 1.12 and 1.91 seconds | 9.8 |
-| 2 | 095517 | 0 | 9.1 |
-| 3 | 095606 | 0 | 5.2 |
-
-1. The rises of the first two climbs are about 0.25 m and 1.0 m (the height of the body in the line before and after each). The formula of 13.44 gives 0.37 and 0.87 seconds for them, and the log gives 0.79 and 1.12 seconds: the climb takes longer than its cost. The third climb (1.91 seconds, about 0.9 m) comes after a jump and is not a clean measure.
-2. So the costs are not lower than the times of the body, and a way that goes round a block costs less than the climb. The costs are not changed by this change: to make the NPC climb a block that it can go round, a cost that is lower than the time is needed, and that is a decision of the master (it is a wish and not a time).
-3. Not measured: the seconds of a run for each 1 m, and the seconds of a turn.
+Ended on 2026-12-23. The costs go out (13.4.8). What stays is the orange of a face: `Guide.WayFaces` gives 6 numbers for each climb or drop of the move that is made (the stand points of the start and of the end, across and ahead, the lower height and the higher height), and `Panels.MarkWay` marks the side squares that are seen, are between the two stand points and are no more than 0.6 m from the start point. No memory is taken. The tests are in `WayFacesTests.cs`.
 
 ### 13.47 A block of 1 m or less on the way is climbed: the want to climb is in the cost (2026-12-20)
 
-This is the spec of TASK-147. The master: a block of 1 m or less on the way is climbed, and not jumped over or walked round. The measure of 13.46.3 shows that the cost of a climb (13.44) is already not lower than the time of a climb, and a way round a block costs less, so the search walks round. To have the NPC climb, the cost of a climb has to be lower than its time. This is a want of the master and not a time, so it has a name of its own, and it is the only place where a cost is not a time.
-
-#### 13.47.1 The rules
-
-| No. | Point | Rule |
-| --- | --- | --- |
-| 1 | The constant | `Ways.CLIMB_LIKE` = 0.25. It is the part of its time that a climb costs in the search. The time of a climb (`CLIMB_LEAD` + the rise over `CLIMB_SPEED`, 13.44) is not changed. |
-| 2 | The cost | The cost of a `Climb` step is `CLIMB_LIKE` times (`CLIMB_LEAD` + the rise over `CLIMB_SPEED`): 0.22 seconds for a rise of 1 m, and 0.09 seconds for a rise of 0.25 m. A run costs `RUN_COST` for each 1 m, 0.28 seconds, so a climb of 1 m costs less than a run of 1 m. |
-| 3 | The limit | The rise of a climb is at most `CLIMB_MOST` (13.44), and a jump over a block on the way is not made (13.45): both are as they are. |
-| 4 | What is the same | The steps, the other costs, the forward rule (13.40), the tops (13.38) and the faces of the way (13.46). The way to a goal, with the new cost, is the way that goes over a face and is shown in orange. |
-| 5 | The counts | The climbs in a run (now 0 in two of three runs): the aim is 3 or more in each of 3 runs of Level_1, with no fall and a time that is not more than 50 seconds. |
-| 6 | Not seen | The PC runs with the new cost. The time of the runs (a climb takes about 0.8 to 1.1 seconds, and more climbs can make a run longer). The effect on the tops: a block top costs less, so more block tops are in the band of 13.38.8, and the pick of a top can change. The effect on MindReport, which sets the seconds of a step against its cost, is not read. The value 0.25 is a first value and is set by the tests of rows 1 to 3 of 13.47.2. |
-| 7 | If it is not enough | If the runs still have no climb, the cause is not in the cost of a climb, and the work stops and the finding is reported. |
-
-#### 13.47.2 The tests
-
-| No. | Test | What it shows |
-| --- | --- | --- |
-| 1 | A block 1 m across and 1 m high on the line to the goal, with the free way round it | The way has a `Climb` and no run round the block |
-| 2 | The same with a block 4 m across | The way has a `Climb` |
-| 3 | The same with a block of 1.5 m | No `Climb`, as in 13.44 |
-| 4 | A block 3 m to the side of the line | The way runs and has no `Climb` |
-| 5 | The cost of a `Climb` of 1 m and of 0.25 m | `CLIMB_LIKE` times (`CLIMB_LEAD` + the rise over `CLIMB_SPEED`) |
-| 6 | `TopsPickTests` and `WaysTests` | Changed for the new cost (the table of the changed tests is made in the change) |
-
-#### 13.47.3 The tests that were changed
-
-| No. | Test | Change |
-| --- | --- | --- |
-| 1 | `WaysTests` (a wall of 1 m, a wall of a quarter) | The cost is `CLIMB_LIKE` times the cost of 13.44 |
-| 2 | `ClimbCostTests` (the rise of 1 m, the rise of 0.5 m) | The same; the test of a block with a way round of 3 m now has a climb |
-| 3 | `TopsPickTests` (two near tops of a like cost) | The block is at 5.75 ahead (0.25 m past the edge of the start), because the cheaper climb broke the premise that the cost of the level top is 1.5 to 2 times the cost of the block (it is 1.80 now) |
-
-With `CLIMB_LIKE` at 1 (the cost of 13.44) 3 tests fail, at 0.6 2 tests fail, and at 0.1 2 tests fail (the tops). The whole set is 1298 passed, 3 skipped, 50 seconds.
+Ended on 2026-12-23. There is no cost to make smaller. A block that is near is picked by row 3 of 13.4.5, and `Climb` climbs it (13.58).
 
 ### 13.48 The climb of a block, by itself and not by the search (2026-12-20)
 
@@ -5011,8 +4233,8 @@ This is the spec of TASK-148. The master: the search has not made the NPC climb 
 | 5 | The guide | `Guide.Next` asks the `Climb` first, before the walk of a step and before any plan. When it gives buttons, those are the buttons of the call, with the code `G12` and the height of the top as the value; a way that was walked is let go, and a new way is planned when the climb ends. It is not asked in a jump, a climb or a drop that is walked. |
 | 6 | The log | `G12` is a new row of the table of the guide in `docs/npc_log_spec.md` 5.1. |
 | 7 | Not changed | The search, the costs, the jumps (13.45), the faces of the way (13.46) and the cost of 13.47. |
-| 8 | The switch | `Guide.BlockClimb` is true at the start. The tests of the search on the desk levels (`GuideLevelTests` for the way to Home, and the G10 test of `GuideMindTests`) put it off, because they are about the search and the desk body is not the real body. |
-| 9 | Not seen | The PC runs. What the body does at the top (it plans again from there). A block that is not on the line of the heading is not climbed by this part. Whether the climb of a block makes the body fall in a level (the desk run that fell, level 1, run 4, was not looked into: it was put off). The rule that the part is not asked in a jump, a climb or a drop that is walked has no test. |
+| 8 | The switch | `Guide.BlockClimb` is true at the start. |
+| 9 | Not seen | The PC runs. What the body does at the top (it plans again from there). A block that is not on the line of the heading is not climbed by this part. The rule that the part is not asked in a jump, a climb or a drop that is walked has no test. |
 
 #### 13.48.2 The tests
 
@@ -5064,7 +4286,7 @@ This is the spec of TASK-149. The master: while Home is not known the body goes 
 
 The tests are in `Tests~/CoreTests/ClimbTests.cs`.
 
-Changes of the code that make a test fail: a fan of 300 degrees (a block behind is climbed), no shift (a block aside is not found), the guide that gives `seek` false, B and up on the way to the place of the shift, and a place that is never reached. The tests of the search on the desk level that wants a top (`GuideMindTests`) put `BlockClimb` off, as in 13.48 rule 8. The whole set is 1319 passed, 3 skipped, 52 seconds.
+Changes of the code that make a test fail: a fan of 300 degrees (a block behind is climbed), no shift (a block aside is not found), the guide that gives `seek` false, B and up on the way to the place of the shift, and a place that is never reached. The whole set is 1319 passed, 3 skipped, 52 seconds.
 
 ### 13.50 The middle of a block, the try again with a step back, and the fall (2026-12-20)
 
@@ -5189,60 +4411,7 @@ Changes of the code that make a test fail: no limit of 1 s in the going, a turn 
 
 ### 13.54 The guide stops to think only when it needs a new way (2026-12-22)
 
-The spec of the stop `G11`. It was not made: 13.60 takes away the cause, and the stop with it.
-
-#### 13.54.1 What was measured
-
-The move logs of 12 runs on the PC (2026-12-19 and 2026-12-20) have 122 stops, 93.7 s in all, 7.8 s in a run.
-
-| No. | Point | Fact |
-| --- | --- | --- |
-| 1 | Stops with no need | In 34.8 s of the 93.7 s the body was on the leaf it wanted, with steps of its way still to walk. After the stop it went on with the same way |
-| 2 | The other stops | The way was at its end or had failed, so a new way was needed, and the steps of the leaves near a box that was just seen were not made yet |
-| 3 | The time of a frame | 13.4 ms in a frame that thinks (5 leaves), 10.4 ms in the others (1 leaf): 0.74 ms for a leaf |
-| 4 | The size of a stop | 57 frames, 286 leaves in the mean; 262 frames (4.9 s), 1310 leaves at the most |
-
-The plan of before (`HANDOFF.md`: with Home not known, do not stop) is not taken. The search would then make all the leaves that wait in one frame: 286 leaves are 0.2 s and 1310 leaves are 1 s in which the whole game stands still.
-
-#### 13.54.2 The rules
-
-| No. | Point | Rule |
-| --- | --- | --- |
-| 1 | A way is still held | When there is a way, a step of it is left, the body is on the leaf it wants and no turn to look is being made, the guide does not think. It begins the next step in the same call |
-| 2 | A new way is needed | As before: it gives no button till the line of the leaves is empty (13.28 rule 6) |
-| 3 | A turn to look | As before: it thinks first, since the turn asks the search if a way is in view |
-| 4 | More leaves while it walks | `WARM` goes from 1 to 3 leaves in a frame, so that not so many are left when the body stops. `THINK` stays 4 |
-| 5 | Not changed | The search, the costs, the ways, the climb of a block (`G12`), the look, zero garbage |
-
-#### 13.54.3 Decision table
-
-| No. | A way with a step left | On the leaf it wants | A turn to look | Leaves wait | What the guide does |
-| --- | --- | --- | --- | --- | --- |
-| 1 | yes | yes | no | yes | walks on (new) |
-| 2 | yes | yes | yes | yes | thinks |
-| 3 | yes | no | any | yes | thinks |
-| 4 | no | any | any | yes | thinks |
-| 5 | any | any | any | no | as before |
-
-#### 13.54.4 The tests
-
-| No. | Test | What it shows |
-| --- | --- | --- |
-| 1 | The tree learns a box near while a step is walked, and the step ends on the leaf it wants | The next call gives buttons, `Thinking` is false |
-| 2 | The same, and the body is on another leaf | It thinks, with no button |
-| 3 | The same, and the way has no step left | It thinks, with no button |
-| 4 | The same, and a turn to look is on | It thinks, with no button |
-| 5 | A step that failed | It thinks before the new way |
-| 6 | A frame of a walk | 3 leaves are made at the most |
-| 7 | 100 calls of case 1 | 0 bytes of garbage |
-
-#### 13.54.5 What to look for on the PC
-
-From the same 12 logs the stops go from 7.8 s to near 2.7 s in a run. This is worked out from the logs and not seen. The cost is near 1.5 ms more in a frame of a walk (10.4 to 11.9 ms).
-
-1. The seconds of `G11` in 3 runs of `Level_1`: under 4 s in each (6.0, 9.7 and 9.2 s in the last 3 runs of 2026-12-20).
-2. No new fall, and no new stop at a wall: the body may walk on for a short time before the leaves near a new box are made. Before this part it went on with the same way too, only later.
-3. The longest frame is not longer than before.
+Ended on 2026-12-23. It was never made: 13.60 took away the stop.
 
 ### 13.55 The checks that need no engine (2026-12-22)
 
@@ -5291,7 +4460,7 @@ This is the spec of TASK-154, step 1 of the work that puts the blocks in the way
 | No. | The work | Where it was | Where it is now |
 | --- | --- | --- | --- |
 | 1 | A leaf that is done or blocked is no goal | `Tops`, `Edges`, `EdgeNotes` | `Trail.Closed` |
-| 2 | The way that was tried takes the place of the way that is taken | `Tops.Trip`, `Guide` (the trip to an edge) | `Trail.TakeView` |
+| 2 | The way that was tried takes the place of the way that is taken | `Tops.Trip`, `Guide` (the trip to an edge) | `Trail.TakeView` (goes out with the trips: 13.4.8) |
 | 3 | The height of the body over its feet | `Guide.FEET`, `Walk.FEET` | `Walk.FEET`; `Guide.FEET` reads it |
 | 4 | A heading made into the parts across and ahead | `Ways` (2), `Climb` (2), `Forward` | `Flat.Ray` |
 
@@ -5327,7 +4496,7 @@ This is the spec of TASK-154, steps 2 and 3. The master: put the blocks in the w
 
 | No. | Work | Part | What is ended |
 | --- | --- | --- | --- |
-| 1 | Pick the block | `Tops.FindBlock`, asked by `Edges.PickEdge` | The look for a block in `Climb` (13.49 rules 1 to 4), and its wait after a climb that was given up |
+| 1 | Pick the block | Row 3 of 13.4.5 (in the code of now: `Tops.FindBlock`, asked by `Edges.PickEdge`) | The look for a block in `Climb` (13.49 rules 1 to 4), and its wait after a climb that was given up |
 | 2 | Go to the place before the block | `Walk` | |
 | 3 | Climb | `Climb`, for every `Climb` step of a way | The climb in `Walk` (`W14`, `W15`, `W16`), and `Guide.BlockClimb` |
 
@@ -5335,17 +4504,17 @@ This is the spec of TASK-154, steps 2 and 3. The master: put the blocks in the w
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | When a block is picked | While Home is not known, at each pick of a goal, before the edges and before the tops that the mind wants. The want for a top (`TopWay.Wants`) is not asked. The search still holds to the doors of the mind (`Line.Lets`), so a mind with a `Fatigue` over 0.8 finds no way with a climb and picks no block |
-| 2 | What a block is | A top that is `Ways.BLOCK_WIDE` (1 m) or less both ways (`Tree.SmallTop`), that the search gets to by a `Climb` (so a rise of 1 m or less, 13.44), at most `Tops.NEAR_TOP` (6 m) from the body, seen, and not behind by the rule of forward (13.40) |
+| 1 | When a block is picked | While Home is not known, at each pick, before the tops that the mind wants and before the other tops (row 3 of 13.4.5). The want for a top (`TopWay.Wants`) is not asked. The line of no still holds (`Line.Lets`), so a mind with a `Fatigue` over 0.8 climbs nothing and picks no block |
+| 2 | What a block is | A top that is `Ways.BLOCK_WIDE` (1 m) or less both ways (`Tree.SmallTop`), with a `Climb` step to it (so a rise of 1 m or less, 13.44), at most `Tops.NEAR_TOP` (6 m) from the body, seen, and not behind by the rule of forward (13.40) |
 | 3 | What is left out | A top that the body stood on (`Trail.StoodTops`), and one that was given up (`Trail.FailedTops`) |
-| 4 | No look with no cause | When no box that is known can be such a block, no search is made |
-| 5 | Which one | As 13.38.8: by the seed among those of a like cost |
-| 6 | No block | As before: the top that the mind wants, or an edge |
-| 7 | The way to it | The way that the pick has found is taken as it is. It ends with a `Climb`; if not, the pick is not taken |
+| 4 | How near | 6 m is a yes or a no. The nearest is not looked for |
+| 5 | Which one | By chance, each block with the same chance (13.4.6) |
+| 6 | No block | The next rows of 13.4.5 |
+| 7 | The way to it | One move (13.4.2): a straight walk to the place before the block, and the `Climb` |
 | 8 | The place before the block | `Climb.Place`: on the line of the middle of the face, with 0.5 m or more to the face, with floor all the way to it. A run that is followed by a `Climb` ends there. With no such place the run ends at its leaf |
 | 9 | The start of a climb | `Climb.Begin` is given the direction of the step (one of the four sides) and the height of the top. A body that is more than `SHIFT_LEAST` off the middle goes to the place of rule 8 first. A body with its face at the block goes back once, when there is floor behind it, since the real body takes hold only when it comes to a face |
 | 10 | The climb | As 13.50 to 13.53: the turn, B and up, the end on the top, the two times back, the fall, the 8 s. New: the time of a turn is not a hold in the try, as it was not in the going (13.53 rule 3) |
-| 11 | A climb that is done | The way is kept. When the body is on the top in another leaf than the one of the step: a leaf on the runs that follow is gone on from; on a block the body runs to the last leaf of the way on that top; on a wider floor a new plan is made. The mind is told (`MindReport`) |
+| 11 | A climb that is done | When the body is on the top in another leaf than the one of the step: the body comes to rest there, and the next pick is made (13.4.3). The mind is told (`MindReport`) |
 | 13 | The log | `G12` for every call of a climb, with the kind 3. `W14`, `W15` and `W16` are not given any more |
 | 14 | Memory | No garbage |
 
@@ -5353,10 +4522,10 @@ This is the spec of TASK-154, steps 2 and 3. The master: put the blocks in the w
 
 | No. | Home known | A block of rules 2 and 3 | The mind wants a top | The goal |
 | --- | --- | --- | --- | --- |
-| 1 | no | yes | any | the block |
-| 2 | no | no | yes | the near top, or an edge when there is none |
-| 3 | no | no | no | an edge |
-| 4 | yes | any | any | as before (13.38, 13.40.12) |
+| 1 | no | yes | any | a block, by chance |
+| 2 | no | no | yes | a higher top, by chance; when there is none, another top |
+| 3 | no | no | no | another top, by chance |
+| 4 | yes | any | any | rows 1, 2, 4 and 5 of 13.4.5 |
 
 #### 13.58.4 Edge cases
 
@@ -5366,21 +4535,19 @@ This is the spec of TASK-154, steps 2 and 3. The master: put the blocks in the w
 | 2 | A block that is got to only by a jump or a drop | Not picked as a block |
 | 3 | The way over the block of the pick is at its end | The body is on the top, the top is kept as stood on, and the next goal is picked there |
 | 4 | The body falls in the climb | Given up (rule 12) |
-| 5 | Home is seen in a climb | The climb is ended first; the way to Home is made after it |
+| 5 | Home is seen in a climb | The climb is ended first |
 | 6 | No floor to the middle of the face | The body climbs from where it is |
-| 7 | A way to Home that has a `Climb` which fails again and again | Not changed: the search does not leave out a top that was given up. To be read in the logs |
+| 7 | A `Climb` that fails | The top is given up for the run, before Home is seen and after it (13.4.4 row 4) |
 
 #### 13.58.5 The tests
 
 The tests are in `Tests~/CoreTests/BlockWayTests.cs` (the pick, the place, the steps of the guide) and `ClimbTests.cs` (the climb, which now begins by `Begin`). The first of them were seen to fail before the code was made; the later ones were added where a rule could be broken with no test that failed. Then each new rule was changed in the code, one at a time, and a test failed for each, but for one: the look at the floor on the line from the start of the run to the place before the block (`Guide.placeBefore`). It is kept, since it is there to stop a fall.
 
-The time of the look for a block, here, from every 1 m of the floors of the three desk levels: 3 to 9 ms in the middle, and 19 to 69 ms at the most, when a block is near and no way climbs it. That is of the size of a look for an edge that finds none (42 to 77 ms).
-
 #### 13.58.6 Seen on the PC, and not seen
 
 Seen (3 runs of `Level_1`, 2026-12-22, `b90f129`): 33.2, 29.8 and 49.3 s, no fall, 1, 0 and 5 climbs. One climb ran over its block (13.59).
 
-Not seen: that the body goes back by `Down` alone (`bdown` is in no log yet). A block whose sides are not on a line of the cells of 0.5 m: the search climbs it from some places only (13.44), so the way may go round to another side first.
+Not seen: that the body goes back by `Down` alone (`bdown` is in no log yet). A block whose sides are not on a line of the cells of 0.5 m: it has a `Climb` step from some places only.
 
 ### 13.59 The climb is done as soon as the body is over the top (2026-12-22)
 
@@ -5509,3 +4676,52 @@ Three runs of `Level_1` after one that is not counted (2026-12-22, `28401ee`). N
 | 6 | Home found while hidden | no | no | no | yes |
 
 The logs were read with `Tools~/Measure`. Told, and no goal: 24.4, 22.0 and 34.2 s to Home; turns on the spot (`W06`) of 5.7, 5.6 and 12.1 s; 0.3, 1.0 and 3.9 m back at the most in the first 25 s; no two runs over the same tops in the same order; 2, 2 and 3 climbs of a block; fear and fatigue 90 and 40, 30 and 60, 90 and 40. `Level_2` and `Level_3` were not run with this code.
+
+### 13.61 How much two routes are different, by the panels, and the aim (2026-12-23)
+
+The word of the master: two routes are different when 75 percent or more of the panels are different. The order of the boxes is changed by one small block, so it does not say this. This part is a measure by `Tools~/Measure` only; the NPC does not read it.
+
+#### 13.61.1 The rules
+
+| No. | Point | Rule |
+| --- | --- | --- |
+| 1 | A panel | A cell of `PlaneCells`, the cut that the panels of the game are made from (13.18). The sides of a box are not in it |
+| 2 | A panel that was gone over | The body is on the ground, the middle of the body is over the cell, and the feet are within 0.15 m of its top (`BoxOrder.TOP_NEAR`). A panel that is jumped over is not in it |
+| 3 | More than one time | A panel is taken once in a run |
+| 4 | The weight | The area of the panel, so the small cells at the edge of a floor do not change the number much |
+| 5 | How much two runs are different | 1 less the area that is in both, over the area of the run that has less. A run that only goes about more is not a different route |
+| 6 | Different routes | 0.75 or more. Two routes side by side on one floor are different too: the measure is the panel and not the floor |
+| 7 | The cells of a level | Made from the boxes of the first log of the level |
+
+#### 13.61.2 Edge cases
+
+| No. | Case | What is done |
+| --- | --- | --- |
+| 1 | A run with no panel | 0 different |
+| 2 | The body is over the side of a floor, with its middle out of it | No panel |
+
+#### 13.61.3 The aim (the word of the master on 2026-12-23)
+
+Three runs of each level on the PC, with three seeds.
+
+| No. | Measure | Aim |
+| --- | --- | --- |
+| 1 | Home, within 50 s | 3 of 3 |
+| 2 | Falls | 0 |
+| 3 | How much the runs are different: the middle one of the three pairs | 0.75 or more |
+
+The seconds to Home and the count of the climbs are told, and are no aim. A long way round is a route too.
+
+#### 13.61.4 Before the change (read from the logs of the PC)
+
+| No. | Level | Code | The three pairs | The middle one |
+| --- | --- | --- | --- | --- |
+| 1 | `Level_1` | `28401ee` (2026-12-22) | 0.39, 0.72, 0.75 | 0.72 |
+| 2 | `Level_1` | 2026-12-19, group 1 | 0.21, 0.68, 0.75 | 0.68 |
+| 3 | `Level_1` | 2026-12-19, group 2 | 0.32, 0.36, 0.60 | 0.36 |
+| 4 | `Level_2` | 2026-12-19, group 1 | 0.26, 0.50, 0.70 | 0.50 |
+| 5 | `Level_2` | 2026-12-19, group 2 | 0.52, 0.52, 0.64 | 0.52 |
+| 6 | `Level_3` | 2026-12-19, group 1 | 0.55, 0.56, 0.59 | 0.56 |
+| 7 | `Level_3` | 2026-12-19, group 2 | 0.24, 0.29, 0.38 | 0.29 |
+
+All 21 runs got to Home with no fall, and none has a middle pair of 0.75 or more. `Level_2` and `Level_3` were not run with the code of 13.58 to 13.60. The tool does not write the middle pair yet; it writes the pairs.

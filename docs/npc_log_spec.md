@@ -37,7 +37,7 @@ One frame of one watched NPC is one value type of numbers only (no text, no refe
 
 The wish is what the NPC wants now, such as to seek a place, to follow a person, to keep away, to stand and wait. It is not the log's: each role has its own table of wishes, in its own spec, and puts a number and two values into the record. The log keeps them and does not read them. A role that has no table yet gives wish 0.
 
-The role of the NPC that the checks use now (it seeks `Home`) has the wishes in the spec of `Guide` and gives them from its notes (`way`, `trip`, `top`, `no way`, `done`, `failed`). The notes stay as lines of their own with the number of the frame, so that a change of the way can be read on the line of its frame.
+The role of the NPC that the checks use now (it seeks `Home`) has the wishes in the spec of `Guide` and gives them from its notes (`way`, `trip`, `top`, `no way`, `done`, `failed`). With `TASK-156` the wish becomes the number of the row of 13.4.5 (`docs/modio_spec.md`) that the move was picked from, `a` how many tops were in that row, and `b` the leaf to come to; the codes `G06`, `G08`, `G09` and `G10` are then set again. The notes stay as lines of their own with the number of the frame, so that a change of the way can be read on the line of its frame.
 
 ## 5. The codes of the parts
 

@@ -7,13 +7,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Modio.Core.World;
 
 namespace Modio.Measure {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // public Classes
 
     /// <summary>
-    /// The runs of one level and the measures of them (docs/modio_spec.md 13.31.5): for each run the order of the boxes, the seconds
+    /// The runs of one level and the measures of them (Tools~/Measure/README.md): for each run the order of the boxes, the seconds
     /// and the jumps; for the level how much the runs are the same, and how many seconds the mean is over the quickest.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
@@ -38,6 +39,12 @@ namespace Modio.Measure {
 
         /// <summary>The words for the table and for Home of each run.</summary>
         readonly List<string> _marks = new List<string>();
+
+        /// <summary>The panels that each run went over (docs/modio_spec.md 13.61).</summary>
+        readonly List<HashSet<int>> _paths = new List<HashSet<int>>();
+
+        /// <summary>The panels of the level, made from the boxes of the first log.</summary>
+        PlaneCells? _cells;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -65,6 +72,8 @@ namespace Modio.Measure {
             List<TraceRecord> records = RunLog.Records(lines: lines);
             _orders.Add(BoxOrder.Of(boxes: boxes, records: records));
             _facts.Add(new RunFacts(records: records));
+            _cells ??= new PlaneCells(boxes: boxes);
+            _paths.Add(PanelPath.Of(cells: _cells, records: records));
             _marks.Add(marksText(boxes: boxes, marks: RunLog.Marks(lines: lines)));
         }
 
@@ -80,6 +89,17 @@ namespace Modio.Measure {
             return _facts.Average(facts => facts.Seconds) / quickest;
         }
 
+        /// <summary>How much each pair of the runs is different by the panels (pair 1 with 2, 1 with 3, then 2 with 3).</summary>
+        public List<float> Differences() {
+            var pairs = new List<float>();
+            for (int i = 0; i < _paths.Count; i++) {
+                for (int j = i + 1; j < _paths.Count; j++) {
+                    pairs.Add(PanelPath.Difference(cells: _cells!, first: _paths[i], second: _paths[j]));
+                }
+            }
+            return pairs;
+        }
+
         /// <summary>The report of the level: one line for each run, then the measures of the level.</summary>
         public string Report() {
             var text = new StringBuilder();
@@ -93,11 +113,14 @@ namespace Modio.Measure {
                 text.AppendLine("   at rest with no button " + facts.RestSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s | longest frame " + facts.LongestFrame.ToString("0.000", CultureInfo.InvariantCulture) + " s | " + _marks[run]);
             }
             float mean = MeanSame(same_pairs: out int same);
-            text.AppendLine(_name + " mean same " + mean.ToString("0.000", CultureInfo.InvariantCulture) + " pairs " + pairsText() + " | same pairs " + same
+            text.AppendLine(_name + " mean same " + mean.ToString("0.000", CultureInfo.InvariantCulture) + " pairs " + pairsText(pairs: SameOrder.Pairs(runs: _orders, same: out int _)) + " | same pairs " + same
                 + " | log sec quickest " + _facts.Min(facts => facts.Seconds).ToString("0.0", CultureInfo.InvariantCulture)
                 + " mean " + _facts.Average(facts => facts.Seconds).ToString("0.0", CultureInfo.InvariantCulture)
                 + " ratio " + SecondsOverQuickest().ToString("0.00", CultureInfo.InvariantCulture)
                 + " | went back more than 1 m: " + BackRuns + " of " + Count);
+            List<float> differences = Differences();
+            text.AppendLine(_name + " panels different mean " + (differences.Count == 0 ? 0f : differences.Average()).ToString("0.000", CultureInfo.InvariantCulture) + " pairs " + pairsText(pairs: differences)
+                + " | different ways: " + differences.Count(difference => difference >= PanelPath.DIFFERENT) + " of " + differences.Count + " pairs");
             return text.ToString();
         }
 
@@ -116,9 +139,8 @@ namespace Modio.Measure {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
-        /// <summary>How much each pair of the runs is the same, written as "1-2 0.71, 1-3 0.57".</summary>
-        string pairsText() {
-            List<float> pairs = SameOrder.Pairs(runs: _orders, same: out int _);
+        /// <summary>The number of each pair of the runs, written as "1-2 0.71, 1-3 0.57".</summary>
+        string pairsText(List<float> pairs) {
             var names = new List<string>();
             for (int i = 0; i < _orders.Count; i++) {
                 for (int j = i + 1; j < _orders.Count; j++) {

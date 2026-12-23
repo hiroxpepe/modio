@@ -115,6 +115,8 @@ and the detail of each are here together. Open work is not here.
 + [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
 + [x] TASK-067 [PHASE-06]: Make the NPC press Start in the right order, from Title to Ending
 + [x] TASK-122 [PHASE-06]: Make the body turn only at rest, with a guard in the code (13.19)
++ [xx] TASK-125 [PHASE-06]: Put the cost of a turn in the search — given up, no cost is in the choice any more (13.4)
++ [xx] TASK-136 [PHASE-06]: Make the near tops stops on the way — given up, each top is a next place (13.4)
 + [x] TASK-155 [PHASE-06]: One world, the ways made once at the start, and flags for what is seen (13.60)
 
 ## Detail
@@ -3359,3 +3361,11 @@ The body stood still to think for 11.1 s in a run (the mean of 6 runs, 2026-12-2
 
 + **Made on 2026-12-22** (`docs/modio_spec.md` 13.60): `Known.Map`, `Tree.Learn`, `Kept` and the stop `G11` are out. `StepTable` makes the steps of every floor leaf once. A step can be used when its target is seen (`Seen`). `Known.SeesPlace` finds a thing by its middle, with no box on the line. The log has the line `marks` and the number `D`, and `Tools~/Measure` reads them.
 + Then 3 runs of `Level_1` on the PC against the measures of 13.60.4.
+
+### TASK-125
+
+Given up on 2026-12-23. A turn had a cost in the search (2026-12-18). No cost is in the pick of the next place any more (`docs/modio_spec.md` 13.4), so the cost of a turn goes out with the search (`TASK-156`). What was read of the turns is in 13.56.
+
+### TASK-136
+
+Given up on 2026-12-23. Near tops were stops on a way (2026-12-20). There is no way with stops any more: each top is a next place (`docs/modio_spec.md` 13.4). The floor on small tops that came with it stays (13.38.10).

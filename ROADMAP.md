@@ -77,13 +77,14 @@ Tulving's own claim, put to work.
 ### PHASE-06
 
 State on 2026-12-23. The body is joined: an NPC goes to Home in `stemic` by
-itself, over the blocks, by a different way each run. Its mind is a stand-in.
+itself, over the blocks. Its routes are still too much alike (`docs/modio_spec.md`
+13.61.4). Its mind is a stand-in.
 Left, in this order:
 
 | No. | What | Task |
 | --- | --- | --- |
 | 1 | The bug of the body in `germio` is seen to be gone on the PC | `TASK-115` of `germio` |
-| 2 | `Level_2` and `Level_3` are run with the code of now, and the aim of the climbs is set again | `TASK-089`, `TASK-154` |
+| 2 | The way of least cost goes out, and the three levels are run against the aim of 13.61.3 | `TASK-156`, `TASK-089` |
 | 3 | The first two frames of a level, and the longest frame | `TASK-132` |
 | 4 | The buttons go to the NPC only | `TASK-066` |
 | 5 | A deed is taken from `germio` and carried out | `TASK-039` |
