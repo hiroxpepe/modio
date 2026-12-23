@@ -17,7 +17,7 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The guide over the leaves with a mind: the habit and its note, the top, the trip to an edge and the note of the end
+    /// The guide over the leaves with a mind: the habit and its note, the wish and the note of the end
     /// (docs/modio_spec.md 13.5; TASK-111b-3).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
@@ -61,23 +61,19 @@ namespace Modio.Tests.Core {
         [Test]
         public void Next_FirstCall_WithASeed_GivesTheDoorsTheSeedAndTheHabit() {
             uint seed = 12345u;
-            int goal = Habit.Of(seed: seed, point: Habit.GOAL, ways: Habit.GOAL_WAYS);
-            int edge = Habit.Of(seed: seed, point: Habit.EDGE, ways: Habit.EDGE_WAYS);
             int look = Habit.Of(seed: seed, point: Habit.LOOK, ways: Habit.LOOK_WAYS);
             Guide guide = Build(boxes: FLOOR, mind: new StubMind { Seed = seed }, home_known: false);
             first(guide: guide);
-            Assert.That(guide.Note, Does.StartWith("doors fear 50 fatigue 50; seed 12345; habit " + goal + " " + edge + " " + look + "; curiosity 50; "), guide.Note);
-            Assert.That(guide.GoalWay, Is.EqualTo(goal));
-            Assert.That(guide.EdgeWay, Is.EqualTo(edge));
+            Assert.That(guide.Note, Does.StartWith("doors fear 50 fatigue 50; seed 12345; habit " + look + "; curiosity 50; "), guide.Note);
             Assert.That(guide.LookWay, Is.EqualTo(look));
         }
 
         [Test]
-        public void Next_FirstCall_WithNoSeed_GivesTheHabitAsZeros() {
+        public void Next_FirstCall_WithNoSeed_GivesTheHabitAsZero() {
             Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: false);
             first(guide: guide);
-            Assert.That(guide.Note, Does.StartWith("doors fear 50 fatigue 50; habit 0 0 0; curiosity 50; "), guide.Note);
-            Assert.That(guide.GoalWay + guide.EdgeWay + guide.LookWay, Is.EqualTo(0));
+            Assert.That(guide.Note, Does.StartWith("doors fear 50 fatigue 50; habit 0; curiosity 50; "), guide.Note);
+            Assert.That(guide.LookWay, Is.EqualTo(0));
         }
 
         [Test]
@@ -85,7 +81,7 @@ namespace Modio.Tests.Core {
             Guide plain = Build(boxes: FLOOR, mind: null, home_known: false);
             first(guide: plain);
             Assert.That(plain.Note, Does.Not.Contain("habit"));
-            Assert.That(plain.EdgeWay, Is.EqualTo(0));
+            Assert.That(plain.LookWay, Is.EqualTo(0));
             Guide minded = Build(boxes: FLOOR, mind: new StubMind { Seed = 7u }, home_known: false);
             first(guide: minded);
             Assert.That(minded.Note, Does.Contain("habit"));
@@ -96,82 +92,21 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The top
 
-        [Test]
-        public void Next_WantingTheTop_WithABlock_HomeNotKnown_GoesToTheTop() {
+        [Test, Description("13.4.5 row 3: before Home is seen a block comes first, with no mind too")]
+        public void Next_WithABlock_HomeNotKnown_IsRowThree() {
+            expectWish(guide: Build(boxes: BLOCK, mind: null, home_known: false), row: 3);
+        }
+
+        [Test, Description("13.4.5 rows 1 and 4: with Home in line it is walked to, and no top is wanted before it")]
+        public void Next_WantingTheTop_WithHomeInLine_IsRowOne() {
+            expectWish(guide: Build(boxes: BLOCK, mind: wanting(), home_known: true), row: 1);
+        }
+
+        [Test, Description("13.4.5 row 4: with Home off this top a higher top is taken when it is wanted")]
+        public void Next_WantingTheTop_WithHomeFar_IsRowFour() {
             Guide guide = Build(boxes: BLOCK, mind: wanting(), home_known: false);
-            first(guide: guide);
-            Assert.That(guide.Note, Does.Contain("top;"), guide.Note);
-        }
-
-        [Test]
-        public void Next_WantingTheTop_WithABlock_HomeKnown_GoesToTheTop() {
-            Guide guide = Build(boxes: BLOCK, mind: wanting(), home_known: true);
-            first(guide: guide);
-            Assert.That(guide.Note, Does.Contain("top;"), guide.Note);
-            Assert.That(guide.Note, Does.Match("way [2-9]"), guide.Note);
-        }
-
-        [Test]
-        public void Next_NotWantingTheTop_WithHomeKnown_GivesNoTop() {
-            Guide home = Build(boxes: BLOCK, mind: new StubMind(), home_known: true);
-            first(guide: home);
-            Assert.That(home.Note, Does.Not.Contain("top;"), home.Note);
-            Assert.That(home.Note, Does.Contain("way "), home.Note);
-        }
-
-        [Test, Description("With no mind the way to Home is taken, and no top (before Home is seen a block comes first, 13.58)")]
-        public void Next_WithNoMind_WithHomeKnown_GivesNoTop() {
-            Guide guide = Build(boxes: BLOCK, mind: null, home_known: true);
-            first(guide: guide);
-            Assert.That(guide.Note, Does.Not.Contain("top;"), guide.Note);
-        }
-
-        [Test]
-        public void Next_WantingTheTop_WithNoBlock_GivesAWayAndNoTop() {
-            Guide guide = Build(boxes: FLOOR, mind: wanting(), home_known: true);
-            first(guide: guide);
-            Assert.That(guide.Note, Does.Not.Contain("top;"), guide.Note);
-            Assert.That(guide.Note, Does.Contain("way "), guide.Note);
-        }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // The trip
-
-        [Test]
-        public void Next_WithTheTripWay_AndAnEdgeNear_AndHomeFar_TakesTheTripToTheEdge() {
-            uint seed = seedFor(point: Habit.GOAL, ways: Habit.GOAL_WAYS, way: 1);
-            Known know = Make(boxes: LONG);
-            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = seed } };
-            guide.SeeHome(home_x: 0.5f, home_z: 20.5f);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
-            Assert.That(guide.GoalWay, Is.EqualTo(1));
-            Assert.That(guide.Note, Does.Contain("trip;"), guide.Note);
-        }
-
-        [Test]
-        public void Next_WithGoalWayTwo_AndTwoJumpsToHome_TakesTheTripToTheEdge() {
-            Guide guide = firstOver(boxes: TWO_GAPS, way: 2);
-            Assert.That(guide.GoalWay, Is.EqualTo(2));
-            Assert.That(guide.Note, Does.Contain("trip;"), guide.Note);
-        }
-
-        [Test]
-        public void Next_WithGoalWayTwo_AndOneJumpToHome_DoesNotTakeTheTrip() {
-            Guide guide = firstOver(boxes: ONE_GAP, way: 2);
-            Assert.That(guide.GoalWay, Is.EqualTo(2));
-            Assert.That(guide.Note, Does.Contain("way "), guide.Note);
-            Assert.That(guide.Note, Does.Not.Contain("trip;"), guide.Note);
-        }
-
-        [Test]
-        public void Next_WithThePlainWay_HomeFar_GoesToHomeAndNotToAnEdge() {
-            Known know = Make(boxes: LONG);
-            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-            var guide = new Guide(known: know) { Mind = new StubMind() };
-            guide.SeeHome(home_x: 0.5f, home_z: 20.5f);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
-            Assert.That(guide.Note, Does.Not.Contain("trip;"), guide.Note);
+            guide.SeeHome(home_x: 0.5f, home_z: 40f);
+            expectWish(guide: guide, row: 4);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -186,7 +121,6 @@ namespace Modio.Tests.Core {
             Assert.That(record.Part, Is.EqualTo('W'));
             Assert.That(record.Code, Is.InRange(1, 25));
             Assert.That(record.Kind, Is.EqualTo(1));
-            Assert.That(record.StepCount, Is.GreaterThan(0));
             Assert.That(record.NoTarget, Is.EqualTo(0));
             Assert.That(record.TargetZ, Is.GreaterThan(2.5f));
             Assert.That(record.Far, Is.GreaterThan(0f));
@@ -198,9 +132,16 @@ namespace Modio.Tests.Core {
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 4.0f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
             var guide = new Guide(known: know) { Mind = new StubMind() };
             guide.SeeHome(home_x: 0.5f, home_z: 7.5f);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 4.6f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
             var record = new MoveRecord();
-            guide.Fill(record: ref record);
+            float x = 0.5f, z = 4.6f, heading = 0f;
+            // The body is put at the end of each run and at the heading of each turn: the jump with little room comes after the places (13.4.5 row 8).
+            for (int call = 0; call < 2000 && record.Kind != 2; call++) {
+                WalkButtons held = guide.Next(x: x, y: 1f + Guide.FEET, z: z, heading: heading, speed: 0f, speed_up: 0f, grounded: true, time: call * 0.02);
+                guide.Fill(record: ref record);
+                heading += held == WalkButtons.Right ? 5f : held == WalkButtons.Left ? -5f : 0f;
+                (x, z) = record.Kind == 1 ? (record.TargetX, record.TargetZ) : (x, z);
+            }
+            Assert.That(record.StepCount, Is.GreaterThan(0));
             Assert.That(record.Kind, Is.EqualTo(2));
             Assert.That(record.Cap, Is.GreaterThan(0f).And.LessThan(Ways.HIGH_SPEED));
         }
@@ -214,81 +155,20 @@ namespace Modio.Tests.Core {
             Assert.That(record.Cap, Is.EqualTo(0f));
         }
 
-        [Test, Description("13.22 step 3: the wish is 1 for the way to Home, with the steps in the way and its cost")]
-        public void Fill_WithTheWayToHome_GivesWishOneWithTheStepsAndTheCost() {
-            Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
-            first(guide: guide);
-            var record = new MoveRecord();
-            guide.Fill(record: ref record);
-            Assert.That(record.Wish, Is.EqualTo(1));
-            Assert.That(record.WishFirst, Is.EqualTo(record.StepCount));
-            Assert.That(record.WishSecond, Is.GreaterThan(0f));
-        }
-
-        [Test, Description("13.22 rule 3: Next gives the heading of the body to the search, so a body facing away from Home has a way that costs more")]
-        public void Fill_FacingAwayFromHome_GivesACostThatIsHigherByTheTurn() {
-            var faced = new MoveRecord();
-            var away = new MoveRecord();
-            Guide ahead = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
-            ahead.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
-            ahead.Fill(record: ref faced);
-            Guide behind = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
-            behind.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 180f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
-            behind.Fill(record: ref away);
-            Assert.That(faced.Wish, Is.EqualTo(1));
-            Assert.That(away.Wish, Is.EqualTo(1));
-            Assert.That(away.WishSecond - faced.WishSecond, Is.EqualTo(1.5f).Within(0.01f));
-        }
-
-        [Test, Description("13.22 step 3: the wish is 3 for the trip to an edge")]
-        public void Fill_WithTheTripToAnEdge_GivesWishThree() {
-            Guide guide = firstOver(boxes: TWO_GAPS, way: 2);
-            var record = new MoveRecord();
-            guide.Fill(record: ref record);
-            Assert.That(guide.Note, Does.Contain("trip;"), guide.Note);
-            Assert.That(record.Wish, Is.EqualTo(3));
-            Assert.That(record.WishFirst, Is.GreaterThan(0f));
-            Assert.That(record.WishSecond, Is.GreaterThan(0f));
-        }
-
-        [Test, Description("13.57: the way of the trip to an edge takes the place of the way to Home, so it has fewer steps")]
-        public void Fill_WithTheTripToAnEdge_HasFewerStepsThanTheWayToHome() {
-            Guide trip = firstOver(boxes: TWO_GAPS, way: 2);
-            Assert.That(trip.Note, Does.Contain("trip;"), trip.Note);
-            Guide home = firstOver(boxes: TWO_GAPS, way: 0);
-            Assert.That(home.Note, Does.Not.Contain("trip;"), home.Note);
-            var trip_record = new MoveRecord();
-            var home_record = new MoveRecord();
-            trip.Fill(record: ref trip_record);
-            home.Fill(record: ref home_record);
-            Assert.That(trip_record.StepCount, Is.LessThan(home_record.StepCount));
-        }
-
-        [Test, Description("13.22 step 3: the wish is 4 for the way to a top")]
-        public void Fill_WithTheWayToATop_GivesWishFour() {
-            Guide guide = Build(boxes: BLOCK, mind: wanting(), home_known: true);
-            first(guide: guide);
-            var record = new MoveRecord();
-            guide.Fill(record: ref record);
-            Assert.That(guide.Note, Does.Contain("top;"), guide.Note);
-            Assert.That(record.Wish, Is.EqualTo(4));
-            Assert.That(record.WishSecond, Is.GreaterThan(0f));
-        }
-
-        [Test, Description("13.22 step 3: the wish is 5 with no steps and no cost when there is no way")]
-        public void Fill_WithNoWay_GivesWishFive() {
+        [Test, Description("npc_log_spec 4: with nothing to go to the wish is 11, with no top and no leaf, and G06")]
+        public void Fill_WithNothingToGoTo_GivesWishEleven() {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
-            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            toTheEnd(guide: guide);
             var record = new MoveRecord();
             guide.Fill(record: ref record);
-            Assert.That(record.Wish, Is.EqualTo(5));
+            Assert.That(record.Wish, Is.EqualTo(11));
             Assert.That(record.WishFirst + record.WishSecond, Is.EqualTo(0f));
         }
 
-        [Test, Description("13.22 step 3: before any way is planned the wish is 0")]
-        public void Fill_BeforeAnyWay_GivesWishZero() {
+        [Test, Description("npc_log_spec 4: before any pick the wish is 0")]
+        public void Fill_BeforeAnyPick_GivesWishZero() {
             Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
             var record = new MoveRecord { Wish = 7, WishFirst = 1f, WishSecond = 1f };
             guide.Fill(record: ref record);
@@ -301,7 +181,7 @@ namespace Modio.Tests.Core {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
-            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            toTheEnd(guide: guide);
             expectWhy(guide: guide, code: 6);
             guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.02);
             expectWhy(guide: guide, code: 1);
@@ -343,41 +223,6 @@ namespace Modio.Tests.Core {
             expectWhy(guide: guide, code: 2);
         }
 
-        [Test, Description("npc_log_spec 5.1 G10 and the rule: on a level a place at an edge leaf gives G10, and no call has no part")]
-        public void Fill_OnTheDeskLevel_GivesG10AtTheEdgeAndNeverNoPart() {
-            DeskLevel level = DeskLevel.Of(number: 2);
-            float[,] boxes = level.Boxes;
-            Known know = Make(boxes: boxes);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = 0u } };
-            // Every block is given up at the start, so that the edges are gone to (13.58).
-            for (int box = 0; box < know.Truth.Boxes; box++) {
-                if (know.Truth.SmallBox(box: box, most: Ways.BLOCK_WIDE)) {
-                    guide.FailedTops.Set(key: know.Truth.BoxKey(box: box));
-                }
-            }
-            float x = 0f, y = Guide.FEET, z = 0f, heading = 0f;
-            int at_edge = 0;
-            for (int frame = 0; frame < THINK_FRAMES; frame++) {
-                // The places and the ways faced, as the test sets them: the start, a step ahead, and a step more.
-                if (frame == 90) {
-                    heading = 17f;
-                } else if (frame == 120) {
-                    (x, z, heading) = (0.5f, 1.5f, 17f);
-                } else if (frame == 180) {
-                    (x, z, heading) = (0.5f, 2.5f, 2f);
-                }
-                know.Look(eye_x: x, eye_y: y + 1.6f, eye_z: z, heading_degrees: heading, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-                WalkButtons held = guide.Next(x: x, y: y, z: z, heading: heading, speed: 0f, speed_up: 0f, grounded: true, time: frame / 120.0);
-                (char part, int code, float value) = whyOf(guide: guide);
-                Assert.That((int)part, Is.Not.EqualTo(0), "no part at frame " + frame);
-                if (part == 'G' && code == 10 && at_edge == 0) {
-                    at_edge = frame;
-                    Assert.That(value, Is.GreaterThan(0f));
-                }
-            }
-            Assert.That(at_edge, Is.GreaterThan(0), "no G10 in the first frames");
-        }
-
         [Test, Description("After a call in the air the walk gave nothing: the part is G and the code 3, there is no target and its numbers are 0")]
         public void Fill_WhenTheWalkGaveNothing_HasNoReasonAndNoTarget() {
             Guide guide = Build(boxes: FLOOR, mind: new StubMind(), home_known: true);
@@ -401,10 +246,10 @@ namespace Modio.Tests.Core {
             var boxes = new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 10.5f, 0f, 1.5f, 3f, 1f, 3f } };
             var tree = new Tree(boxes: boxes, low_across: 0, high_across: 12, low_up: 0, high_up: 3, low_ahead: 0, high_ahead: 3, most_nodes: POOL);
             var guide = new Guide(tree: tree, home_x: 10.5f, home_z: 1.5f);
-            guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
+            toTheEnd(guide: guide);
             Assert.That(guide.Ended, Is.True);
             Assert.That(guide.Note, Does.Contain("no way from leaf "), guide.Note);
-            Assert.That(guide.Note, Does.Contain(" known 0 edges 0 done 0 blocked 0 home (10,1)"), guide.Note);
+            Assert.That(guide.Note, Does.Contain(" known 0 edges 0 used 0 blocked 0 home (10,1)"), guide.Note);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -420,24 +265,25 @@ namespace Modio.Tests.Core {
             return mind;
         }
 
-        /// <summary>The first seed, from 1 up, whose habit at the point has the way.</summary>
-        static uint seedFor(int point, int ways, int way) {
-            for (uint seed = 1u; seed < 10000u; seed++) {
-                if (Habit.Of(seed: seed, point: point, ways: ways) == way) {
-                    return seed;
-                }
-            }
-            throw new InvalidOperationException("no seed gives the way " + way);
+        /// <summary>The first call over the boxes picks from the row, and the wish tells it with a top or more and the leaf.</summary>
+        static void expectWish(Guide guide, int row) {
+            first(guide: guide);
+            var record = new MoveRecord();
+            guide.Fill(record: ref record);
+            Assert.That(record.Wish, Is.EqualTo(row), guide.Note);
+            Assert.That(record.WishFirst, Is.GreaterThan(0f));
+            Assert.That(record.WishSecond, Is.GreaterThan(0f));
+            Assert.That(guide.Note, Does.Contain("row " + row + " tops "), guide.Note);
         }
 
-        /// <summary>The first call of Next over the boxes, with Home at (0.5, 16.5) and a mind whose Goal way is the way.</summary>
-        static Guide firstOver(float[,] boxes, int way) {
-            Known know = Make(boxes: boxes);
-            know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
-            var guide = new Guide(known: know) { Mind = new StubMind { Seed = seedFor(point: Habit.GOAL, ways: Habit.GOAL_WAYS, way: way) } };
-            guide.SeeHome(home_x: 0.5f, home_z: 16.5f);
-            guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
-            return guide;
+        /// <summary>Calls the guide with the body at the middle of the first floor, facing the way that it turned to, till it ends.</summary>
+        static void toTheEnd(Guide guide) {
+            float heading = 0f;
+            for (int call = 0; call < 1000 && !guide.Ended; call++) {
+                WalkButtons held = guide.Next(x: 1.5f, y: 1f + Guide.FEET, z: 1.5f, heading: heading, speed: 0f, speed_up: 0f, grounded: true, time: call * 0.02);
+                heading += held == WalkButtons.Right ? 5f : held == WalkButtons.Left ? -5f : 0f;
+            }
+            Assert.That(guide.Ended, Is.True);
         }
 
         /// <summary>The part of the record must be G, and the code the one that is given.</summary>

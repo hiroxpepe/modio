@@ -8,7 +8,7 @@ namespace Modio.Core {
     // public Classes
 
     /// <summary>
-    /// The habit of a run: the seed picks one way for each of Goal, Edge and Look (docs/route_points_spec.md 5,
+    /// The habit of a run: the seed picks the way to look round (docs/route_points_spec.md 5,
     /// rule G; TASK-088). A seed of 0 picks the first way, which is what the code did before.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
@@ -22,20 +22,8 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>The point Goal.</summary>
-        public const int GOAL = 1;
-
-        /// <summary>The point Edge.</summary>
-        public const int EDGE = 2;
-
         /// <summary>The point Look.</summary>
         public const int LOOK = 3;
-
-        /// <summary>How many ways Goal has.</summary>
-        public const int GOAL_WAYS = 3;
-
-        /// <summary>How many ways Edge has.</summary>
-        public const int EDGE_WAYS = 5;
 
         /// <summary>How many ways Look has.</summary>
         public const int LOOK_WAYS = 4;

@@ -115,7 +115,7 @@ namespace Modio.Measure {
             float[]? place = null;
             bool grounded = false, given = false;
             float real = 0f;
-            string code = "";
+            string code = "", wish = "";
             foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries)) {
                 if (word.StartsWith("dt", StringComparison.Ordinal)) {
                     time = number(text: word.Substring(2));
@@ -126,6 +126,8 @@ namespace Modio.Measure {
                     speed = number(text: word.Substring(1));
                 } else if (word.Length > 1 && word[0] == 'b') {
                     given = !word.StartsWith(NO_BUTTON, StringComparison.Ordinal);
+                } else if (word.Length > 1 && word[0] == 'x') {
+                    wish = word.Substring(1);
                 } else if (word.Length > 1 && word[0] == 'D') {
                     real = number(text: word.Substring(1));
                 } else if (word.Length > 1 && word[0] == 'g') {
@@ -134,7 +136,7 @@ namespace Modio.Measure {
                     code = word;
                 }
             }
-            return place == null ? null : new TraceRecord(time: time, x: place[0], y: place[1], z: place[2], grounded: grounded, speed: speed, code: code, given: given, real: real);
+            return place == null ? null : new TraceRecord(time: time, x: place[0], y: place[1], z: place[2], grounded: grounded, speed: speed, code: code, given: given, real: real, wish: wish);
         }
 
         /// <summary>A number as the log writes it, with a point.</summary>

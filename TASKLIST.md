@@ -1267,7 +1267,7 @@ The place of the body to the level (`docs/npc_log_spec.md` 15; GO zeroGC on 2026
 
 ### TASK-126
 
-State on 2026-12-23: Made, and changed on paper: the room is a yes or a no and not a cost (`docs/modio_spec.md` 13.23). The code of it is step 1 of `TASK-156`. No fall in the 18 runs of 2026-12-19. Left here: the run on the PC that measures `Down` after a landing (13.23, rule 6).
+State on 2026-12-23: Made, and changed on paper: the room is a yes or a no and not a cost (`docs/modio_spec.md` 13.23). The code of it was made with step 1 of `TASK-156`. No fall in the 18 runs of 2026-12-19. Left here: the run on the PC that measures `Down` after a landing (13.23, rule 6).
 
 ### TASK-127
 
@@ -1317,21 +1317,23 @@ Whether the jumps from small floors to small low blocks get to their landing is 
 
 ### TASK-141
 
-State on 2026-12-23: Made (`Scripts/Core/Mind/Forward.cs`, `docs/modio_spec.md` 13.40). On `Level_1` with the code of 13.60: 0.3, 1.0 and 3.9 m back at the most in the first 25 s. Left: the side of Home as forward (13.40.3 rule 6), which is step 2 of `TASK-156`, and the value of `M` from the runs on the PC. How far a run goes back is told, and is no aim any more (13.61.3).
+State on 2026-12-23: Made (`Scripts/Core/Mind/Forward.cs`, `docs/modio_spec.md` 13.40). On `Level_1` with the code of 13.60: 0.3, 1.0 and 3.9 m back at the most in the first 25 s. The side of Home as forward (13.40.3 rule 6) was made with step 2 of `TASK-156`. Left: the value of `M` from the runs on the PC. How far a run goes back is told, and is no aim any more (13.61.3).
 
 ### TASK-156
 
-The word of the master on 2026-12-23: the way of least effort is the root of all the trouble, and it goes out. The spec is `docs/modio_spec.md` 13.4, with 13.23 to 13.26, 13.40, 13.41, 13.58 and `docs/route_points_spec.md`. The aim is 13.61.3. Not started: no code before the master says GO.
+The word of the master on 2026-12-23: the way of least effort is the root of all the trouble, and it goes out. The spec is `docs/modio_spec.md` 13.4, with 13.23 to 13.26, 13.40, 13.41, 13.58 and `docs/route_points_spec.md`. The aim is 13.61.3.
+
+State on 2026-12-23: steps 1 to 5 are made on the GO of the master (zero garbage, tests first), with the tickets of the mind that he asked for (13.4.6.1). The stand-in mind is behind `IRouteMind`. Left: step 6, on the PC. Nothing here says that the aim is met: that is read only from the logs.
 
 Tests first in each step.
 
 | No. | Step | Files | Done when |
 | --- | --- | --- | --- |
-| 1 | The table of the steps holds every jump, with the mark of room and no cost | `Ways.cs`, `StepTable.cs` | The tests of 13.23 to 13.25 pass, and each level has its table in 1 s or less |
-| 2 | The rows of 13.4.5 and the pick of 13.4.6 | A new part in `Scripts/Core/Mind`, `Forward.cs`, `Trail.cs` | Tests 1 to 11 of 13.4.9 pass |
-| 3 | The guide goes by the pick | `Guide.cs`, `Edges.cs` (the look round stays), `Tops.cs` | One move at a time, and a new pick at rest |
-| 4 | What is of cost goes out, with its tests | The list of 13.4.8 | No name of that list is in `Scripts` |
-| 5 | The log has the row of the pick; the tool writes the middle pair | `docs/npc_log_spec.md`, `MoveRecord.cs`, `Tools~/Measure` | The tests of the log and of the tool pass |
+| 1 | The table of the steps holds every jump, with the mark of room and no cost | `Ways.cs`, `StepTable.cs` | Made. The tests of 13.23 to 13.25 pass, and each level has its table in 1 s or less |
+| 2 | The rows of 13.4.5 and the pick of 13.4.6 | `NextMove.cs`, `IRouteMind.cs`, `Trail.cs` | Made. Tests 1 to 11 of 13.4.9 pass |
+| 3 | The guide goes by the pick | `Guide.cs`, `LookRound.cs` | Made. One move at a time, and a new pick at rest |
+| 4 | What is of cost goes out, with its tests | The list of 13.4.8 | Made. No name of that list is in `Scripts` |
+| 5 | The log has the row of the pick; the tool writes the middle pair | `docs/npc_log_spec.md`, `MoveRecord.cs`, `Tools~/Measure` | Made. The tests of the log and of the tool pass |
 | 6 | On the PC, after the check of `TASK-115` of `germio` | | 3 runs of each level against 13.61.3 |
 
 ### TASK-154
@@ -1340,7 +1342,7 @@ State on 2026-12-23: Steps 1 to 3 and the mend of the end are made. On the PC (`
 
 The blocks are to be in the way, and the body is to climb them. The master (2026-12-22): look for the same work done in two places first, and do not add by chance.
 
-+ **Step 1, made on 2026-12-22** (`docs/modio_spec.md` 13.57): `Trail.Closed`, `Trail.TakeView`, `Flat.Ray`, and one number for the height of the feet. The body does nothing new. 8 tests for places that no test looked at, and 9 for the new parts.
-+ **Steps 2 and 3, made on 2026-12-22** (13.58): `Tops.FindBlock` picks a block before Home is seen, with no want of the mind; `Walk` goes to the place before it; `Climb` makes every climb, with no look for a block of its own; a climb that is given up is kept in `Trail.FailedTops`; a climb that is done keeps the way, and the mind is told. The way it climbs is not changed.
++ **Step 1, made on 2026-12-22** (`docs/modio_spec.md` 13.57): `Trail.Closed`, `Trail.TakeView` (both gone with `TASK-156`), `Flat.Ray`, and one number for the height of the feet. The body does nothing new. 8 tests for places that no test looked at, and 9 for the new parts.
++ **Steps 2 and 3, made on 2026-12-22** (13.58): `Tops.FindBlock` picks a block before Home is seen, with no want of the mind (now row 3 of `NextMove`); `Walk` goes to the place before it; `Climb` makes every climb, with no look for a block of its own; a climb that is given up is kept in `Trail.FailedTops`; a climb that is done keeps the way, and the mind is told. The way it climbs is not changed.
 + **The end of a climb, mended on 2026-12-22** (13.59): the first 3 runs were 33.2, 29.8 and 49.3 s, no fall, 1, 0 and 5 climbs. On one block the climb did not end, and the body ran off the far side. The climb is now done as soon as the middle of the body is over the top.
 + Take out the older crossing by pieces when it is seen on the PC that no game uses it (13.57.4 row 6).

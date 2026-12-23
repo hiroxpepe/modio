@@ -49,7 +49,7 @@ namespace Modio.Tests.Core {
             Guide guide = make(mind: null);
             WalkButtons held = call(guide: guide, heading: 0f, frame: 0);
             Assert.That(held, Is.EqualTo(WalkButtons.Right).Or.EqualTo(WalkButtons.Left));
-            Assert.That(guide.Note, Does.Match("turn -?\\d+ (own_edge|no_edge_in_view) "));
+            Assert.That(guide.Note, Does.Match("turn -?\\d+ leaf "));
             Assert.That(guide.Ended, Is.False);
         }
 

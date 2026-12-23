@@ -64,6 +64,19 @@ namespace Modio.Measure {
         public int BackRuns => _facts.Count(facts => facts.BackMost > RunFacts.BACK_LIMIT);
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public static Methods [verb]
+
+        /// <summary>The middle one of the numbers, or the mean of the two in the middle; 0 for none.</summary>
+        public static float MiddleOf(List<float> numbers) {
+            if (numbers.Count == 0) {
+                return 0f;
+            }
+            List<float> sorted = numbers.OrderBy(value => value).ToList();
+            int middle = sorted.Count / 2;
+            return sorted.Count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2f;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
         /// <summary>Puts in one run, from the lines of its log.</summary>
@@ -111,6 +124,7 @@ namespace Modio.Measure {
                 text.AppendLine("   long " + facts.LongSpeeds.Count + " speeds " + string.Join(" ", facts.LongSpeeds.Select(speed => speed.ToString("0.00", CultureInfo.InvariantCulture)))
                     + " | other jumps " + facts.ShortJumps + " | least y " + facts.Least.ToString("0.00", CultureInfo.InvariantCulture) + " | time by reason: " + reasons);
                 text.AppendLine("   at rest with no button " + facts.RestSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s | longest frame " + facts.LongestFrame.ToString("0.000", CultureInfo.InvariantCulture) + " s | " + _marks[run]);
+                text.AppendLine("   picks " + facts.Picks.Count + " rows " + string.Join(" ", facts.Picks));
             }
             float mean = MeanSame(same_pairs: out int same);
             text.AppendLine(_name + " mean same " + mean.ToString("0.000", CultureInfo.InvariantCulture) + " pairs " + pairsText(pairs: SameOrder.Pairs(runs: _orders, same: out int _)) + " | same pairs " + same
@@ -120,7 +134,7 @@ namespace Modio.Measure {
                 + " | went back more than 1 m: " + BackRuns + " of " + Count);
             List<float> differences = Differences();
             text.AppendLine(_name + " panels different mean " + (differences.Count == 0 ? 0f : differences.Average()).ToString("0.000", CultureInfo.InvariantCulture) + " pairs " + pairsText(pairs: differences)
-                + " | different ways: " + differences.Count(difference => difference >= PanelPath.DIFFERENT) + " of " + differences.Count + " pairs");
+                + " | median " + MiddleOf(numbers: differences).ToString("0.00", CultureInfo.InvariantCulture) + " | different ways: " + differences.Count(difference => difference >= PanelPath.DIFFERENT) + " of " + differences.Count + " pairs");
             return text.ToString();
         }
 

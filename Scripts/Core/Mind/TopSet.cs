@@ -49,5 +49,10 @@ namespace Modio.Core.Mind {
             }
             _keys[Count++] = key;
         }
+
+        /// <summary>Forgets every key.</summary>
+        public void Clear() {
+            Count = 0;
+        }
     }
 }

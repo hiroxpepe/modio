@@ -37,7 +37,7 @@ One frame of one watched NPC is one value type of numbers only (no text, no refe
 
 The wish is what the NPC wants now, such as to seek a place, to follow a person, to keep away, to stand and wait. It is not the log's: each role has its own table of wishes, in its own spec, and puts a number and two values into the record. The log keeps them and does not read them. A role that has no table yet gives wish 0.
 
-The role of the NPC that the checks use now (it seeks `Home`) has the wishes in the spec of `Guide` and gives them from its notes (`way`, `trip`, `top`, `no way`, `done`, `failed`). With `TASK-156` the wish becomes the number of the row of 13.4.5 (`docs/modio_spec.md`) that the move was picked from, `a` how many tops were in that row, and `b` the leaf to come to; the codes `G06`, `G08`, `G09` and `G10` are then set again. The notes stay as lines of their own with the number of the frame, so that a change of the way can be read on the line of its frame.
+The role of the NPC that the checks use now (it seeks `Home`) has these wishes (`docs/modio_spec.md` 13.4.5, `TASK-156`): the wish is the number of the row that the move was picked from, `a` is how many tops were in that row, and `b` is the leaf that the move comes to. Before the first pick the wish is 0. With nothing to go to it is 11, with 0 and 0. The note of the guide says the same (`row 5 tops 3`), with the step that begins. A log from before 2026-12-23 has the old wishes, 1 to 5: Home, an edge, a trip, a top, no way.
 
 ## 5. The codes of the parts
 
@@ -87,18 +87,18 @@ The rule: each call of `Guide.Next` ends at exactly one place. If it ends at one
 | 2 | `G02` | the touch of Home is done: the guide ends at home | none | 0 | 0 |
 | 3 | `G03` | the body is not on the ground, and no step is walked | none | 0 | 0 |
 | 4 | `G04` | no floor leaf near the feet (`Joins.NearFloor` gives none) | none | the height of the feet | 0 |
-| 5 | `G05` | the look round of `Edges.Turn` (aim on) | left or right | 0 | 0 |
-| 6 | `G06` | no way: the guide ends (`endNoWay`) | none | 0 | 0 |
-| 7 | `G07` | the look round of `Edges.SeekEdge` | left or right | 0 | 0 |
-| 8 | `G08` | no edge to go to: it waits (the note says it once) | none | 0 | 0 |
-| 9 | `G09` | no way to the edge leaf: the leaf is blocked | none | the number of the edge leaf | 0 |
-| 10 | `G10` | the body is at the edge leaf already: the way has no step, the leaf is done | none | the number of the edge leaf | 0 |
+| 5 | `G05` | the look round goes on (`LookRound.Turn`, aim on) | left or right | 0 | 0 |
+| 6 | `G06` | nothing to go to, with the line of no at its last step: the guide ends (`endNoWay`) | none | 0 | 0 |
+| 7 | `G07` | a turn of the look round begins (`LookRound.Begin`) | left or right | 0 | 0 |
+| 8 | `G08` | ended on 2026-12-23: no edge is gone to (`docs/modio_spec.md` 13.4) | | | |
+| 9 | `G09` | ended, as `G08` | | | |
+| 10 | `G10` | ended, as `G08` | | | |
 | 11 | `G11` | ended (`docs/modio_spec.md` 13.60): the steps are made once, at the start of the level, so there is nothing to wait for | | | |
 | 12 | `G12` | a climb of the way, made by `Climb` (`docs/modio_spec.md` 13.58); the kind of the step is 3 | B and up, left or right alone to turn to the block, or down to go back | the height of the top of the block | 0 |
 
 Not codes of the guide: a call that ends with the buttons of `Walk` (a new way that begins a step, the touch of Home, and a step that goes on) is `W`, as now. The old part `Fill` gave for a call in the air (no part, no code) becomes `G03`.
 
-The tests (written 2026-12-19): `G01`, `G02`, `G03`, `G04`, `G06` and `G10` each have a case; the rule that a call never ends with no part is tested on the first 120 frames of a desk level; 100 calls after the first make 0 bytes of garbage. `G05`, `G07`, `G08` and `G09` have no case on the desk: no scene that the tests can make reaches them (a floor always has an edge in view, and the desk levels know Home at once), so they are first read in a log from the PC. The test of `Fill` for a call in the air is changed to part `G`, code 3.
+The tests (written 2026-12-19): `G01`, `G02`, `G03`, `G04` and `G06` each have a case; the rule that a call never ends with no part is tested on the first 120 frames of a desk level; 100 calls after the first make 0 bytes of garbage. `G05` and `G07` have no case on the desk: no scene that the tests can make reaches them (a floor always has an edge in view, and the desk levels know Home at once), so they are first read in a log from the PC. The test of `Fill` for a call in the air is changed to part `G`, code 3.
 
 ## 6. How it is kept
 
@@ -161,7 +161,7 @@ The log is read first on the PC, to find the cause of the turn that is not smoot
 
 ## 13. Not decided
 
-How an NPC is set as watched: the first way is a field of `CellWalkEdge` that is set in the scene (it is on at the start); a call from a tool may come later. The buttons that `Edges` gives for the look round have the codes `G05` and `G07` (5.1). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.
+How an NPC is set as watched: the first way is a field of `CellWalkEdge` that is set in the scene (it is on at the start); a call from a tool may come later. The buttons that `LookRound` gives for the look round have the codes `G05` and `G07` (5.1). The roles and their wishes (each in its own spec, when the NPCs of those roles are made). Whether one file is made for each NPC, if the line limit of Webio is raised.
 
 ## 14. The log of a whole play
 

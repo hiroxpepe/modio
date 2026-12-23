@@ -8,8 +8,8 @@ namespace Modio.Core.Mind {
     // public Classes
 
     /// <summary>
-    /// What the guide takes from the mind at each call: the time that has gone by goes to the mind, the three ways of the habit
-    /// are taken from the seed, and the want of the top from the curiosity and the fatigue. The first call writes them in the note.
+    /// What the guide takes from the mind at each call: the time that has gone by goes to the mind, the way to look round
+    /// is taken from the seed, and the want of the top from the curiosity and the fatigue. The first call writes them in the note.
     /// No string is made.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
@@ -23,12 +23,6 @@ namespace Modio.Core.Mind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
-        /// <summary>The way of the habit for the trip to an edge (0 to 2).</summary>
-        public int GoalWay { get; private set; }
-
-        /// <summary>The way of the habit for the edge (0 to 4): 0 is the nearest by cost.</summary>
-        public int EdgeWay { get; private set; }
-
         /// <summary>The way of the habit for the look round (0 to 3).</summary>
         public int LookWay { get; private set; }
 
@@ -39,24 +33,22 @@ namespace Modio.Core.Mind {
         // public Methods [verb]
 
         /// <summary>Takes what the mind gives at this time, and writes the first call in the note.</summary>
-        public void Take(StubMind mind, double time, Note note) {
+        public void Take(IRouteMind mind, double time, Note note) {
             if (_timed && time > _last_time) {
                 mind.Pass(seconds: (float)(time - _last_time));
             }
             _last_time = time;
             _timed = true;
-            GoalWay = Habit.Of(seed: mind.Seed, point: Habit.GOAL, ways: Habit.GOAL_WAYS);
-            EdgeWay = Habit.Of(seed: mind.Seed, point: Habit.EDGE, ways: Habit.EDGE_WAYS);
             LookWay = Habit.Of(seed: mind.Seed, point: Habit.LOOK, ways: Habit.LOOK_WAYS);
-            WantsTop = TopWay.Wants(curiosity: mind.Curiosity, fatigue: mind.Fatigue);
+            WantsTop = TopWay.Wants(curiosity: mind.Doors.Curiosity, fatigue: mind.Doors.Fatigue);
             if (_logged) {
                 return;
             }
             _logged = true;
             note.Write(text: "doors fear ");
-            note.Put(value: (int)((mind.Fear * 100f) + 0.5f));
+            note.Put(value: (int)((mind.Doors.Fear * 100f) + 0.5f));
             note.Write(text: " fatigue ");
-            note.Put(value: (int)((mind.Fatigue * 100f) + 0.5f));
+            note.Put(value: (int)((mind.Doors.Fatigue * 100f) + 0.5f));
             note.Write(text: "; ");
             if (mind.Seed != 0u) {
                 note.Write(text: "seed ");
@@ -64,13 +56,9 @@ namespace Modio.Core.Mind {
                 note.Write(text: "; ");
             }
             note.Write(text: "habit ");
-            note.Put(value: GoalWay);
-            note.Write(letter: ' ');
-            note.Put(value: EdgeWay);
-            note.Write(letter: ' ');
             note.Put(value: LookWay);
             note.Write(text: "; curiosity ");
-            note.Put(value: (int)((mind.Curiosity * 100f) + 0.5f));
+            note.Put(value: (int)((mind.Doors.Curiosity * 100f) + 0.5f));
             note.Write(text: "; ");
         }
     }

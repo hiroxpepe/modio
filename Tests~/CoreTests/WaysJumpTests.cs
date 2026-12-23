@@ -57,16 +57,7 @@ namespace Modio.Tests.Core {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // MarginCost and Margin
-
-        [Test]
-        public void MarginCost_IsTheCostOfAFallByThePartOfTheWantedMarginThatIsShort() {
-            Assert.That(Ways.MARGIN_WANT, Is.EqualTo(0.75f));
-            Assert.That(Ways.MarginCost(margin: 0.75f), Is.EqualTo(0f).Within(TOLERANCE));
-            Assert.That(Ways.MarginCost(margin: 1.5f), Is.EqualTo(0f).Within(TOLERANCE));
-            Assert.That(Ways.MarginCost(margin: 0.25f), Is.EqualTo(Ways.FALL_COST * 2f / 3f).Within(TOLERANCE));
-            Assert.That(Ways.MarginCost(margin: 0f), Is.EqualTo(Ways.FALL_COST).Within(TOLERANCE));
-        }
+        // Margin
 
         [Test]
         public void Margin_OfALeafHalfAMeterFromTheEdge_IsHalfAMeter() {
@@ -94,8 +85,8 @@ namespace Modio.Tests.Core {
 
         [Test]
         public void Steps_OverAGapOfTwoAndOfThree_HaveTheJumps() {
-            Assert.That(jumpTo(tree: GapWorld(gap_end: 5f, floor_end: 9f), cost: out _, x: 5.5f, y: 1.5f, z: 1.5f), Is.True);
-            Assert.That(jumpTo(tree: GapWorld(gap_end: 6f, floor_end: 10f), cost: out _, x: 6.5f, y: 1.5f, z: 1.5f), Is.True);
+            Assert.That(jumpTo(tree: GapWorld(gap_end: 5f, floor_end: 9f), x: 5.5f, y: 1.5f, z: 1.5f), Is.True);
+            Assert.That(jumpTo(tree: GapWorld(gap_end: 6f, floor_end: 10f), x: 6.5f, y: 1.5f, z: 1.5f), Is.True);
         }
 
         [Test]
@@ -133,9 +124,9 @@ namespace Modio.Tests.Core {
         [Test]
         public void Steps_UnderATopWhoseUnderSideIsAMeterOver_HasNoJumpThatGoesUnderIt() {
             var open = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 7.5f, 0f, 1.5f, 3f, 1f, 3f } }, across: 9, up: 4, ahead: 3);
-            Assert.That(jumpTo(tree: open, cost: out _, x: 6.5f, y: 1.5f, z: 1.5f), Is.True);
+            Assert.That(jumpTo(tree: open, x: 6.5f, y: 1.5f, z: 1.5f), Is.True);
             var shut = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 1f, 3f }, { 7.5f, 0f, 1.5f, 3f, 1f, 3f }, { 4.5f, 2f, 1.5f, 2f, 1f, 3f } }, across: 9, up: 4, ahead: 3);
-            Assert.That(jumpTo(tree: shut, cost: out _, x: 6.5f, y: 1.5f, z: 1.5f), Is.False);
+            Assert.That(jumpTo(tree: shut, x: 6.5f, y: 1.5f, z: 1.5f), Is.False);
         }
 
         [Test]
@@ -147,122 +138,36 @@ namespace Modio.Tests.Core {
         [Test]
         public void Steps_ToALandingThatADropReaches_HasNoJumpToIt() {
             var tree = Make(boxes: new float[,] { { 1.5f, 0f, 1.5f, 3f, 2f, 3f }, { 6f, 0f, 1.5f, 6f, 1f, 3f } }, across: 9, up: 4, ahead: 3);
-            Assert.That(jumpTo(tree: tree, cost: out _, x: 3.5f, y: 1.5f, z: 1.5f, from_y: 2.5f), Is.False);
-            Assert.That(jumpTo(tree: tree, cost: out _, x: 5.5f, y: 1.5f, z: 1.5f, from_y: 2.5f), Is.True);
+            Assert.That(jumpTo(tree: tree, x: 3.5f, y: 1.5f, z: 1.5f, from_y: 2.5f), Is.False);
+            Assert.That(jumpTo(tree: tree, x: 5.5f, y: 1.5f, z: 1.5f, from_y: 2.5f), Is.True);
         }
 
         [Test]
         public void Steps_ALandingFartherThanTheMost_HasNoJump() {
             var tree = GapWorld(gap_end: 8f, floor_end: 11f);
-            Assert.That(jumpTo(tree: tree, cost: out _, x: 9.5f, y: 1.5f, z: 1.5f), Is.False);
+            Assert.That(jumpTo(tree: tree, x: 9.5f, y: 1.5f, z: 1.5f), Is.False);
             foreach (var land in jumpsOf(tree: tree, from_x: 2.5f, from_y: 1.5f, from_z: 1.5f)) {
                 Assert.That(land, Is.Not.EqualTo(Tree.NO_LEAF));
             }
         }
 
-        [Test]
-        public void Steps_OverAGapOfTwo_CostsTheBaseThePerMeterAndTheMarginOfTheLanding() {
-            // The landing is 0.5 m from the edge behind it: the margin cost of 0.5 m.
-            var tree = GapWorld(gap_end: 5f, floor_end: 9f);
-            Assert.That(jumpTo(tree: tree, cost: out float cost, x: 5.5f, y: 1.5f, z: 1.5f), Is.True);
-            Assert.That(cost, Is.EqualTo(Ways.JUMP_BASE + (Ways.JUMP_PER * 3f) + Ways.MarginCost(margin: 0.5f)).Within(0.05f));
-        }
-
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Steps: the count
-
-        [Test]
-        public void MostJumps_IsSixtyFour() {
-            Assert.That(Ways.MOST_JUMPS, Is.EqualTo(64));
-        }
-
-        [Test]
-        public void Steps_WithRoomForTwoJumps_GivesTheTwoOfLeastCost() {
-            var tree = Level3Tree(out var joins);
-            var ways = new Ways(tree: tree, joins: joins);
-            int start = joins.FloorAt(x: -4.427f, z: 2.445f, feet: 0.055f);
-            var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
-            int count = ways.Steps(leaf: start, steps: steps, costs: costs);
-            int others = 0;
-            var jump_costs = new System.Collections.Generic.List<float>();
-            for (int n = 0; n < count; n++) {
-                if (steps[n].Move == CellMove.Jump) {
-                    jump_costs.Add(costs[n]);
-                } else {
-                    others++;
-                }
-            }
-            Assert.That(jump_costs.Count, Is.GreaterThan(2));
-            jump_costs.Sort();
-            var few_steps = new Step[others + 2];
-            var few_costs = new float[others + 2];
-            int few_count = ways.Steps(leaf: start, steps: few_steps, costs: few_costs);
-            Assert.That(few_count, Is.EqualTo(others + 2));
-            var few_jump_costs = new System.Collections.Generic.List<float>();
-            for (int n = 0; n < few_count; n++) {
-                if (few_steps[n].Move == CellMove.Jump) {
-                    few_jump_costs.Add(few_costs[n]);
-                }
-            }
-            few_jump_costs.Sort();
-            Assert.That(few_jump_costs.Count, Is.EqualTo(2));
-            Assert.That(few_jump_costs[0], Is.EqualTo(jump_costs[0]).Within(TOLERANCE));
-            Assert.That(few_jump_costs[1], Is.EqualTo(jump_costs[1]).Within(TOLERANCE));
-        }
-
-        [Test]
-        public void Steps_FromALeafOfLevel3WithMoreJumpsThanTheMost_GivesSixtyFourAndTheyAreTheCheapest() {
-            var tree = Level3Tree(out var joins);
-            var ways = new Ways(tree: tree, joins: joins);
-            int start = tree.Find(x: -5.75f, y: 2.75f, z: 9.25f);
-            var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
-            int count = ways.Steps(leaf: start, steps: steps, costs: costs);
-            int others = 0;
-            var jump_costs = new System.Collections.Generic.List<float>();
-            for (int n = 0; n < count; n++) {
-                if (steps[n].Move == CellMove.Jump) {
-                    jump_costs.Add(costs[n]);
-                } else {
-                    others++;
-                }
-            }
-            Assert.That(jump_costs.Count, Is.EqualTo(Ways.MOST_JUMPS));
-            jump_costs.Sort();
-            // With room for one jump less, the dearest of the 64 is the one that is left out.
-            var few_steps = new Step[others + Ways.MOST_JUMPS - 1];
-            var few_costs = new float[others + Ways.MOST_JUMPS - 1];
-            int few_count = ways.Steps(leaf: start, steps: few_steps, costs: few_costs);
-            var few_jump_costs = new System.Collections.Generic.List<float>();
-            for (int n = 0; n < few_count; n++) {
-                if (few_steps[n].Move == CellMove.Jump) {
-                    few_jump_costs.Add(few_costs[n]);
-                }
-            }
-            few_jump_costs.Sort();
-            Assert.That(few_jump_costs.Count, Is.EqualTo(Ways.MOST_JUMPS - 1));
-            for (int n = 0; n < few_jump_costs.Count; n++) {
-                Assert.That(few_jump_costs[n], Is.EqualTo(jump_costs[n]).Within(TOLERANCE));
-            }
-        }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Steps: the boxes of Level_3
 
         [Test]
-        public void Steps_FromTheStartPlaceOfLevel3_HasManyJumpsUpToTheBoxAndTheCheapestIsNearlyStraight() {
+        public void Steps_FromTheStartPlaceOfLevel3_HasManyJumpsUpToTheBoxAndOneIsNearlyStraight() {
             var tree = Level3Tree(out var joins);
             var ways = new Ways(tree: tree, joins: joins);
             int start = joins.FloorAt(x: -4.427f, z: 2.445f, feet: 0.055f);
             var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
-            int count = ways.Steps(leaf: start, steps: steps, costs: costs);
+            var rooms = new bool[Ways.MOST_STEPS];
+            int count = ways.Steps(leaf: start, steps: steps, rooms: rooms);
             tree.Stand(leaf: start, x: out float from_x, z: out float from_z);
             int ups = 0;
-            float cheapest = float.MaxValue;
-            int cheapest_leaf = Tree.NO_LEAF;
-            float corner = float.MaxValue;
+            int straight = 0;
             for (int n = 0; n < count; n++) {
                 if (steps[n].Move != CellMove.Jump) {
                     continue;
@@ -271,23 +176,14 @@ namespace Modio.Tests.Core {
                 tree.Stand(leaf: land, x: out float to_x, z: out float to_z);
                 float length = (float)Math.Sqrt(((to_x - from_x) * (to_x - from_x)) + ((to_z - from_z) * (to_z - from_z)));
                 Assert.That(length, Is.InRange(Ways.JUMP_LEAST - TOLERANCE, Ways.JUMP_MOST + TOLERANCE));
-                float least = Ways.JUMP_BASE + (Ways.JUMP_PER * length) + Ways.MarginCost(margin: ways.Margin(land: land));
-                Assert.That(costs[n], Is.GreaterThanOrEqualTo(least - 0.05f));
                 if (tree.LowUp(leaf: land) < 1f) {
                     continue;
                 }
                 ups++;
-                if (Math.Abs(to_x - from_x) < 0.01f + (0.2679f * (to_z - from_z)) && costs[n] < cheapest) {
-                    cheapest = costs[n];
-                    cheapest_leaf = land;
-                }
-                if (Math.Abs(to_x + 6.25f) < 0.01f && Math.Abs(to_z - 4.75f) < 0.01f) {
-                    corner = costs[n];
-                }
+                straight += Math.Abs(to_x - from_x) < 0.01f + (0.2679f * (to_z - from_z)) ? 1 : 0;
             }
             Assert.That(ups, Is.GreaterThanOrEqualTo(4));
-            Assert.That(cheapest_leaf, Is.Not.EqualTo(Tree.NO_LEAF), "a jump within 15 degrees of straight at the box");
-            Assert.That(corner, Is.GreaterThan(cheapest), "the corner jump of the fall of 2026-12-19 is not the cheapest");
+            Assert.That(straight, Is.GreaterThan(0), "a jump within 15 degrees of straight at the box");
         }
 
         [Test]
@@ -296,13 +192,13 @@ namespace Modio.Tests.Core {
             var ways = new Ways(tree: tree, joins: joins);
             int start = joins.FloorAt(x: -4.427f, z: 2.445f, feet: 0.055f);
             var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
-            ways.Steps(leaf: start, steps: steps, costs: costs);
+            var rooms = new bool[Ways.MOST_STEPS];
+            ways.Steps(leaf: start, steps: steps, rooms: rooms);
             var watch = new Stopwatch();
             long before = GC.GetAllocatedBytesForCurrentThread();
             watch.Start();
             for (int n = 0; n < 1000; n++) {
-                ways.Steps(leaf: start, steps: steps, costs: costs);
+                ways.Steps(leaf: start, steps: steps, rooms: rooms);
             }
             watch.Stop();
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L));
@@ -335,8 +231,8 @@ namespace Modio.Tests.Core {
         static int[] jumpsOf(Tree tree, float from_x, float from_y, float from_z) {
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
             var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
-            int count = ways.Steps(leaf: tree.Find(x: from_x, y: from_y, z: from_z), steps: steps, costs: costs);
+            var rooms = new bool[Ways.MOST_STEPS];
+            int count = ways.Steps(leaf: tree.Find(x: from_x, y: from_y, z: from_z), steps: steps, rooms: rooms);
             int jumps = 0;
             for (int n = 0; n < count; n++) {
                 if (steps[n].Move == CellMove.Jump) {
@@ -353,20 +249,18 @@ namespace Modio.Tests.Core {
             return lands;
         }
 
-        /// <summary>True when the leaf at (2.5, from_y, 1.5) has a jump to the leaf at (x, y, z); gives its cost.</summary>
-        static bool jumpTo(Tree tree, out float cost, float x, float y, float z, float from_y = 1.5f) {
+        /// <summary>True when the leaf at (2.5, from_y, 1.5) has a jump to the leaf at (x, y, z).</summary>
+        static bool jumpTo(Tree tree, float x, float y, float z, float from_y = 1.5f) {
             var ways = new Ways(tree: tree, joins: new Joins(tree: tree));
             var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
+            var rooms = new bool[Ways.MOST_STEPS];
             int target = tree.Find(x: x, y: y, z: z);
-            int count = ways.Steps(leaf: tree.Find(x: 2.5f, y: from_y, z: 1.5f), steps: steps, costs: costs);
+            int count = ways.Steps(leaf: tree.Find(x: 2.5f, y: from_y, z: 1.5f), steps: steps, rooms: rooms);
             for (int n = 0; n < count; n++) {
                 if (steps[n].Move == CellMove.Jump && steps[n].Leaf == target) {
-                    cost = costs[n];
                     return true;
                 }
             }
-            cost = 0f;
             return false;
         }
     }

@@ -192,37 +192,36 @@ flowchart TB
     classDef no fill:#FBD0D5,stroke:#DD4656,color:#343A4A
 
     EYE["The eye: the leaves that have been seen"]:::normal
-    HOME{"Is Home known?"}:::normal
-    SEARCH["yes: Search plans a way to Home over the tops"]:::yes
-    BLOCK{"Is a block of 1 m or less near, and does the way climb it?"}:::normal
-    TOP["yes: go to the block and over it"]:::yes
-    EDGES["no: go to a near top, or to an edge of what has been seen, and look round"]:::no
+    PICK{"Can it go somewhere new from here, in one move?"}:::normal
+    MOVE["yes: NextMove picks one by chance, with the tickets of the mind"]:::yes
+    LOOK["no: LookRound turns the body, one time at each place"]:::no
+    LATER["still no: another place on this top, a tight jump, or back"]:::no
     WALK["Walk: runs, jumps and drops, as buttons"]:::normal
-    CLIMB["Climb: the climbs of the way, as buttons"]:::normal
+    CLIMB["Climb: the climb of a block, as buttons"]:::normal
     BODY["The body moves, and the log writes the frame"]:::normal
 
-    EYE --> HOME
-    HOME -->|yes| SEARCH
-    HOME -->|no| BLOCK
-    BLOCK -->|yes| TOP
-    BLOCK -->|no| EDGES
-    SEARCH --> WALK
-    TOP --> WALK
-    EDGES --> WALK
+    EYE --> PICK
+    PICK --> MOVE
+    PICK --> LOOK
+    LOOK --> LATER
+    MOVE --> WALK
+    LATER --> WALK
     WALK -->|a step that climbs| CLIMB
+|a step that climbs| CLIMB
     WALK --> BODY
     CLIMB --> BODY
+    BODY -->|at rest on the next top| EYE
 ```
 
 The parts, by the names in `Scripts/Core/`:
 
 | No. | Part | What it does |
 | --- | --- | --- |
-| 1 | `Guide` (`Mind/Guide.cs`) | finds the leaf the body is in, plans a way with `Search`, gives the buttons step by step |
-| 2 | `Search` (`Route/Search.cs`) | plans the way over the tops that the NPC has seen, by the least cost. It is to go out: the NPC will go where it can go, and look again (section 13.4, not made yet) |
-| 3 | `Walk` (`Route/Walk.cs`) | turns the steps of a way into buttons |
-| 4 | `Climb` (`Mind/Climb.cs`) | makes each climb of a way, up to 1 m (section 13.48 to 13.53, 13.58 and 13.59) |
-| 5 | `Edges`, `Tops`, `Forward` (`Mind/`) | what to go to when Home is not known (a block to climb comes first), and the sense of forward |
+| 1 | `Guide` (`Mind/Guide.cs`) | finds the leaf the body is in, picks the next place, gives the buttons till the body is there, and begins again |
+| 2 | `NextMove` (`Mind/NextMove.cs`) | what can be gone to from here in one move, and one of it by chance. No way to Home is made, and nothing is better for being near (section 13.4) |
+| 3 | `Walk` (`Route/Walk.cs`) | turns the steps of a move into buttons |
+| 4 | `Climb` (`Mind/Climb.cs`) | makes each climb, up to 1 m (section 13.48 to 13.53, 13.58 and 13.59) |
+| 5 | `LookRound`, `Forward` (`Mind/`) | the look round when there is nothing new to go to, and the sense of forward |
 | 6 | `StepTable` (`Route/StepTable.cs`) | the runs, climbs, drops and jumps from every leaf, made once when the level starts; more than one NPC can read it (section 13.60) |
 | 7 | `Known`, `Seen` (`World/`) | the one true world, and what each NPC has seen of it; a thing is found only when its middle is in sight |
 | 8 | `MoveLog` (`Route/MoveLog.cs`) | the full record of the moves, for the check on the PC |
@@ -256,9 +255,9 @@ Measured on the master branch, 2026-12-23.
 
 | No. | What | Result |
 | --- | --- | --- |
-| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1172 passed, 0 failed |
+| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1011 passed, 0 failed |
 | 2 | `Tests~/ConventionTests` | 118 passed, 0 failed |
-| 3 | C# files in `Scripts/Core` | 96 |
+| 3 | C# files in `Scripts/Core` | 92 |
 | 4 | C# files in `Runtime` | 13 |
 | 5 | `docs/modio_spec.md` | 13 chapters; "What holds now" at its top says which parts are of the past |
 
@@ -278,8 +277,10 @@ log. The runs there, in `Level_1` of `stemic`, 3 for each spec:
 + The fall of row 4 comes from a bug of the body in `germio` (`TASK-115`
   there). Its code is made, and is not yet seen on the PC.
 + The count of the climbs changes with the mind: a tired NPC does not climb.
-  The old aim of 3 climbs in each run is to be set again.
+  It is told, and is no aim.
 + `Level_2` and `Level_3` have not been run with the code of 13.58 to 13.60.
++ No row is of the code of 13.4 (the NPC goes where it can go, and looks again).
+  It is made and tested, and not seen on the PC yet.
 + The mind of these runs is a stand-in (`StubMind`). The true `Engine` of
   `animo` is not joined yet, and no NPC takes a deed from `germio` yet.
 

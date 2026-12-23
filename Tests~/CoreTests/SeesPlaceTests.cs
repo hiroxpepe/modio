@@ -73,21 +73,21 @@ namespace Modio.Tests.Core {
         [Test, Description("13.60 rule 8: from a high floor over the edge the thing on the low floor is hidden by the floor under the eye")]
         public void SeesPlace_UnderTheEdgeOfTheFloorOfTheEye_IsFalse() {
             float[] high = { 0f, 0f, 5f, 10f, 3f, 9f };
-            Known know = GuideMindTests.Make(boxes: TopsNearTests.Of(FLOOR, high));
+            Known know = GuideMindTests.Make(boxes: NextMoveTests.Rig.Of(boxes: new[] { FLOOR, high }));
             Assert.That(know.SeesPlace(eye_x: 0f, eye_y: 3f + EYE, eye_z: 6f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 80f, x: 0f, y: MIDDLE, z: 10.5f), Is.False);
             Assert.That(know.SeesPlace(eye_x: 0f, eye_y: 3f + EYE, eye_z: 9.4f, heading_degrees: 0f, reach: 30f, half_yaw: 90f, half_pitch: 80f, x: 0f, y: MIDDLE, z: 10.5f), Is.True, "from the edge");
         }
 
         [Test, Description("13.60.6 row 4: a line that meets only the edge of a box, at one point, is not hidden")]
         public void SeesPlace_PastTheEdgeOfABox_IsTrue() {
-            Known know = GuideMindTests.Make(boxes: TopsNearTests.Of(FLOOR, new float[] { 1.5f, 0f, 1f, 1f, 3f, 1f }));
+            Known know = GuideMindTests.Make(boxes: NextMoveTests.Rig.Of(boxes: new[] { FLOOR, new float[] { 1.5f, 0f, 1f, 1f, 3f, 1f } }));
             Assert.That(know.SeesPlace(eye_x: 0f, eye_y: EYE, eye_z: 0.5f, heading_degrees: 45f, reach: 30f, half_yaw: 90f, half_pitch: 45f, x: 2f, y: EYE, z: 2.5f), Is.True);
             Assert.That(know.SeesPlace(eye_x: 0f, eye_y: EYE, eye_z: 0.5f, heading_degrees: 45f, reach: 30f, half_yaw: 90f, half_pitch: 45f, x: 2f, y: EYE, z: 2.4f), Is.False, "a little in it");
         }
 
         [Test, Description("13.60 rule 12: 1000 looks make no garbage")]
         public void SeesPlace_ManyCalls_MakeNoGarbage() {
-            Known know = GuideMindTests.Make(boxes: TopsNearTests.Of(FLOOR, new float[] { 0f, 0f, 14f, 1f, 1f, 1f }));
+            Known know = GuideMindTests.Make(boxes: NextMoveTests.Rig.Of(boxes: new[] { FLOOR, new float[] { 0f, 0f, 14f, 1f, 1f, 1f } }));
             bool found = false;
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int n = 0; n < 1000; n++) {
@@ -105,7 +105,7 @@ namespace Modio.Tests.Core {
             var all = new float[blocks.Length + 1][];
             all[0] = FLOOR;
             blocks.CopyTo(all, 1);
-            Known know = GuideMindTests.Make(boxes: TopsNearTests.Of(all));
+            Known know = GuideMindTests.Make(boxes: NextMoveTests.Rig.Of(boxes: all));
             return know.SeesPlace(eye_x: 0f, eye_y: EYE, eye_z: 0.5f, heading_degrees: heading, reach: reach, half_yaw: 90f, half_pitch: 45f, x: x, y: up, z: 15.5f);
         }
     }

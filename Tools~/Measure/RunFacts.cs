@@ -40,12 +40,18 @@ namespace Modio.Measure {
         /// <summary>Reads the facts from the records.</summary>
         public RunFacts(IReadOnlyList<TraceRecord> records) {
             LongSpeeds = new List<float>();
+            Picks = new List<int>();
+            string wish = "";
             var seconds = new Dictionary<string, float>();
             Least = records.Count == 0 ? 0f : float.MaxValue;
             float highest = float.MinValue, back = 0f;
             for (int at = 0; at < records.Count; at++) {
                 TraceRecord record = records[at];
                 Seconds += record.Time;
+                if (record.Wish != wish) {
+                    wish = record.Wish;
+                    keepPick(wish: wish);
+                }
                 Least = Math.Min(Least, record.Y);
                 LongestFrame = Math.Max(LongestFrame, record.Real);
                 if (record.Grounded && !record.Given && record.Speed < REST_SPEED) {
@@ -80,6 +86,9 @@ namespace Modio.Measure {
         /// <summary>The speeds at which the long jumps started.</summary>
         public List<float> LongSpeeds { get; }
 
+        /// <summary>The row of 13.4.5 that each move was picked from, in order (docs/npc_log_spec.md 4). In a log from before TASK-156 the numbers are the old wishes.</summary>
+        public List<int> Picks { get; }
+
         /// <summary>How many short jumps started.</summary>
         public int ShortJumps { get; }
 
@@ -97,5 +106,16 @@ namespace Modio.Measure {
 
         /// <summary>The reasons and the seconds for each, the most seconds first.</summary>
         public List<(string Code, float Seconds)> Reasons { get; }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // private Methods [verb]
+
+        /// <summary>Keeps the row of a wish; a wish of 0 is before the first pick.</summary>
+        void keepPick(string wish) {
+            int end = wish.IndexOf(',');
+            if (end > 0 && int.TryParse(wish.Substring(0, end), out int row) && row != 0) {
+                Picks.Add(row);
+            }
+        }
     }
 }

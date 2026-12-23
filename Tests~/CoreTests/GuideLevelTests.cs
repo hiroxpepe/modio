@@ -77,58 +77,6 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The different ways, by the seed
 
-        [TestCase(1, 0f), TestCase(2, -5f), TestCase(3, 5f)]
-        public void Find_OnEachDeskLevel_WithEachSeed_GivesAWayToHome_AndTheSeedsTakeDifferentWays(int number, float home_feet) {
-            DeskLevel level = DeskLevel.Of(number: number);
-            float[,] boxes = level.Boxes;
-            Tree tree = DeskTree(boxes: boxes);
-            var joins = new Joins(tree: tree);
-            var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: joins)), seen: null);
-            int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
-            var way = new List<Step>();
-            var tops = new List<int>();
-            var ways = new HashSet<string>();
-            for (uint seed = 1u; seed <= SEEDS; seed++) {
-                search.Seed = seed * SEED_STEP;
-                Assert.That(search.Find(leaf: start, goal_x: level.HomeX, goal_z: level.HomeZ, way: way), Is.True, "seed " + seed + " has no way to Home");
-                tops.Clear();
-                for (int at = 0; at < way.Count; at++) {
-                    int top = tree.TopKey(leaf: way[at].Leaf);
-                    if (top != 0 && (tops.Count == 0 || tops[tops.Count - 1] != top)) {
-                        tops.Add(top);
-                    }
-                }
-                Assert.That(tree.LowUp(leaf: way[way.Count - 1].Leaf), Is.EqualTo(home_feet).Within(HOME_UP), "seed " + seed + " does not end at the height of Home");
-                ways.Add(string.Join(">", tops));
-            }
-            Assert.That(ways.Count, Is.GreaterThanOrEqualTo(WAYS_LEAST), "the seeds took " + ways.Count + " different ways over the tops");
-        }
-
-        [Test]
-        public void Find_OnDeskLevelThree_WithSomeSeeds_GoesOverTheBlockAtTheRight_WithALongJumpToTheFloorOfHome() {
-            DeskLevel level = DeskLevel.Of(number: 3);
-            Tree tree = DeskTree(boxes: level.Boxes);
-            var joins = new Joins(tree: tree);
-            var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: joins)), seen: null);
-            int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
-            var way = new List<Step>();
-            int over = 0;
-            for (uint seed = 1u; seed <= SEEDS; seed++) {
-                search.Seed = seed * SEED_STEP;
-                Assert.That(search.Find(leaf: start, goal_x: level.HomeX, goal_z: level.HomeZ, way: way), Is.True, "seed " + seed + " has no way to Home");
-                for (int at = 1; at < way.Count; at++) {
-                    tree.Stand(leaf: way[at - 1].Leaf, x: out float from_x, z: out _);
-                    bool block = Math.Abs(tree.LowUp(leaf: way[at - 1].Leaf) - BLOCK_TOP) < HOME_UP && from_x > BLOCK_LEFT;
-                    if (block && way[at].Move == CellMove.Jump && tree.LowUp(leaf: way[at].Leaf) > HOME_FLOOR - HOME_UP) {
-                        Assert.That(isLong(tree: tree, from: way[at - 1].Leaf, land: way[at].Leaf), Is.True, "the jump from the block to the floor of Home is not a long one");
-                        over++;
-                        break;
-                    }
-                }
-            }
-            Assert.That(over, Is.GreaterThanOrEqualTo(BLOCK_WAYS), over + " of " + SEEDS + " seeds went over the block at the right");
-        }
-
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The guide, by itself, with only what it has seen
 

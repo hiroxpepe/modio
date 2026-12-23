@@ -12,15 +12,15 @@ Looked at again on 2026-12-23, against the code and the runs on the PC.
 | 2 | The way of the NPC | The leaf tree: `Scripts/Core/World`, `Route` and `Mind`, joined to the game by `Runtime/CellWalkEdge.cs` (chapter 13 of `docs/modio_spec.md`; "What holds now" at the top of it says which parts are of the past). There is one world; the ways of every leaf are made once at the start (`StepTable`), and an NPC has only the flags of what it has seen (13.60). Seen on the PC in `Level_1`: 3 of 3 runs to Home, no fall, 0.1 s at rest at the most |
 | 3 | The tests | All pass. No test walks or jumps a body (11.6). A run, a jump or a climb is seen only on the PC, from the move log |
 | 4 | Home | Found only when its middle is in sight, with no box on the line from the eye (13.60 rule 8). Seen on the PC in 3 of 3 runs |
-| 5 | The climb of a block | Before Home is seen `Tops` picks a near block first, `Walk` goes to the place before it, and `Climb` makes every climb (13.58, 13.59). Seen on the PC: 2, 2 and 3 climbs in the last 3 runs, each to its end |
-| 6 | Where the NPC goes | **To be made again** (the word of the master, 2026-12-23). The code of now takes the way of least cost, so the routes are alike: the middle pair is 72 percent different on `Level_1` (2026-12-22), and 29 to 68 percent in the 6 groups of 2026-12-19. The new rule is written (13.4) and no code of it is made |
+| 5 | The climb of a block | Before Home is seen `NextMove` picks a near block first, `Walk` goes to the place before it, and `Climb` makes every climb (13.58, 13.59). Seen on the PC: 2, 2 and 3 climbs in the last 3 runs, each to its end |
+| 6 | Where the NPC goes | Made again on 2026-12-23 (13.4, `TASK-156` steps 1 to 5): what can be gone to in one move, one of it by chance with the tickets of the mind, and again at the next place. The search of the least cost is gone, with all the costs. **Not seen on the PC yet.** The routes of the code before it were alike: the middle pair was 72 percent different on `Level_1` (2026-12-22), and 29 to 68 percent in the 6 groups of 2026-12-19 |
 | 7 | The memory of tops | 13.41, `TASK-139`. `Level_1` is good; `Level_2` and `Level_3`, where the bug was seen most, are not run again |
 | 8 | Jumps that do not land | Not known (`TASK-138`). To be read from the logs of the PC |
 | 9 | The mode to watch | `Tools/Modio/NPC play` and `NPC log` (13.39, `TASK-140`). Fall and over, tick off, stop by hand, a failed push and `NPC log` off are not seen on the PC |
 | 10 | The side panels | The orange panels of the sides of a block (13.46) are not seen on the PC |
-| 11 | The mind | A stand-in, `StubMind`. The true `Engine` of `animo` is not joined, and no code hears a deed that `germio` asks for |
+| 11 | The mind | A stand-in, `StubMind`, behind `IRouteMind` (13.4.6.1), which is all that the guide asks of a mind. The true `Engine` of `animo` is not joined, and no code hears a deed that `germio` asks for |
 | 12 | For the master to decide | 13.1: a floor leaf over a top whose edge is not on a line of 1 m has no floor leaf in the band 0.5 to 0.75 m from the edge |
-| 13 | The PC | Unity read the code of `28401ee` with no error (2026-12-22). After it only papers and `Tools~` have changed here |
+| 13 | The PC | Unity read the code of `28401ee` with no error (2026-12-22). The code of 13.4 (2026-12-23) was never read by Unity |
 | 14 | Points to make better | `docs/audit/`, each with its state of 2026-12-23 |
 
 ## Next work
@@ -30,7 +30,7 @@ One thing at a time; the spec first, then the GO of the master, then the code.
 | No. | Task | What to do |
 | --- | --- | --- |
 | 1 | The bug of the body in `germio` (`TASK-115` there) | `Human.cs` took the touch of the next floor in a jump as a landing, and the body fell. The code to put it right is made and pushed in `germio` (`bfc026a`). Left: the check on the PC, in the order written in `TASK-115` there (the old code first). Then make `Touch.SideOf` here one with `FootState` of `germio` |
-| 2 | Where the NPC goes (`TASK-156`) | The spec is 13.4. The tests first and then the code, on the GO of the master. The steps are in the task |
+| 2 | Where the NPC goes (`TASK-156`) | Steps 1 to 5 are made. On the PC first: Unity reads the code with no error, and one run of `Level_1` with the log (the rows of the picks, the time of a pick and of the table: 13.4.10) |
 | 3 | The runs (`TASK-156` step 6, `TASK-089`, `TASK-139`, `TASK-141`) | 3 runs of each level against the aim of 13.61.3: all at Home in 50 s, no fall, and the middle one of the three pairs 75 percent or more different by the panels |
 | 4 | The first two frames of a level (`TASK-132`) | 3.6 and 1.2 s, 0.51 s of it for the table of the steps. The rest was never measured before, so it is not known if it got longer |
 | 5 | The buttons (`TASK-066`) | Give them to the body of the NPC only |

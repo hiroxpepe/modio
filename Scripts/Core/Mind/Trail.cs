@@ -3,8 +3,6 @@
 
 #nullable enable
 
-using System.Collections.Generic;
-using Modio.Core.Route;
 using Modio.Core.World;
 
 namespace Modio.Core.Mind {
@@ -12,18 +10,12 @@ namespace Modio.Core.Mind {
     // public Classes
 
     /// <summary>
-    /// What the guide holds as one: the leaves that are done, looked round, stood in or blocked, the note, the place of Home and
-    /// the heading of the body. It also says, for a leaf, if the middle is seen and if it is an edge of what is known
+    /// What the guide holds as one: the leaves that are looked round, stood in or blocked, the tops that were stood on, given up or used up, the note, and the place
+    /// of Home. It also says, for a leaf, if the middle is seen and if it is an edge of what is known
     /// (docs/modio_spec.md 13.5).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public sealed class Trail {
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Const [nouns]
-
-        /// <summary>The room of the way that is tried and not taken.</summary>
-        const int WAY_ROOM = 512;
-
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -42,7 +34,6 @@ namespace Modio.Core.Mind {
         public Trail(Tree tree, Known? known) {
             _tree = tree;
             Known = known;
-            Done = new Marks(tree: tree);
             Looked = new Marks(tree: tree);
             Stood = new Marks(tree: tree);
             Blocked = new Marks(tree: tree);
@@ -53,9 +44,6 @@ namespace Modio.Core.Mind {
 
         /// <summary>What the NPC knows, or none.</summary>
         public Known? Known { get; }
-
-        /// <summary>The leaves that are done: an edge there was gone to and looked round.</summary>
-        public Marks Done { get; }
 
         /// <summary>The leaves that are looked round.</summary>
         public Marks Looked { get; }
@@ -69,14 +57,17 @@ namespace Modio.Core.Mind {
         /// <summary>The keys of the tops whose climb was given up (docs/modio_spec.md 13.58).</summary>
         public TopSet FailedTops { get; } = new TopSet();
 
-        /// <summary>The leaves that are left out because no way was found to them.</summary>
+        /// <summary>The keys of the tops that the body went back from (docs/modio_spec.md 13.4.2).</summary>
+        public TopSet UsedTops { get; } = new TopSet();
+
+        /// <summary>The floor leaf that Home is over, or none.</summary>
+        public int HomeLeaf { get; set; } = Tree.NO_LEAF;
+
+        /// <summary>The leaves that are left out because a move to them failed (docs/modio_spec.md 13.4.7 row 3).</summary>
         public Marks Blocked { get; }
 
         /// <summary>The note of the last call: what the guide did.</summary>
         public Note Note { get; } = new Note();
-
-        /// <summary>A way that is tried and not taken (to an edge or to a top).</summary>
-        public List<Step> ViewWay { get; } = new List<Step>(WAY_ROOM);
 
         /// <summary>True once Home is known.</summary>
         public bool HomeKnown { get; set; }
@@ -87,36 +78,11 @@ namespace Modio.Core.Mind {
         /// <summary>Where Home is, ahead.</summary>
         public float HomeZ { get; set; }
 
-        /// <summary>The heading of the body at the last call.</summary>
-        public float Heading { get; set; }
-
         /// <summary>The sense of forward of the run (docs/modio_spec.md 13.40).</summary>
         public Forward Forward { get; } = new Forward();
 
-        /// <summary>True when Home is known and the search for a way to it has found none (docs/modio_spec.md 13.40.11).</summary>
-        public bool NoHomeWay { get; set; }
-
-        /// <summary>True while the guide plans a trip to a top or to an edge (docs/modio_spec.md 13.40.12).</summary>
-        public bool OnTrip { get; set; }
-
-        /// <summary>True when the rule of forward is in force: Home is not known, or it is known and no way to it is found, or a trip is planned (13.40.12).</summary>
-        public bool ForwardOn => Forward.Has && (!HomeKnown || NoHomeWay || OnTrip);
-
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
-
-        /// <summary>True when the leaf is done or blocked, so that it is no goal (docs/modio_spec.md 13.57).</summary>
-        public bool Closed(int leaf) {
-            return Done.Has(leaf: leaf) || Blocked.Has(leaf: leaf);
-        }
-
-        /// <summary>Puts the steps of ViewWay in the place of the steps of the way (docs/modio_spec.md 13.57).</summary>
-        public void TakeView(List<Step> way) {
-            way.Clear();
-            for (int at = 0; at < ViewWay.Count; at++) {
-                way.Add(ViewWay[at]);
-            }
-        }
 
         /// <summary>True when the leaf is seen. False with nothing known.</summary>
         public bool SeenMiddle(int leaf) {

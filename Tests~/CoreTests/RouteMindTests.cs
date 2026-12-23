@@ -17,7 +17,7 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The mind and the way over the leaves (docs/modio_spec.md 13.4): fear sends the way round a gap, and time brings the jump back.
+    /// The mind and the way over the leaves (docs/modio_spec.md 13.4): its doors go from one guide to the next, and the guide reads any mind by the narrow interface (13.4.6.1).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
@@ -31,11 +31,11 @@ namespace Modio.Tests.Core {
         /// <summary>Where Home is, past the gap.</summary>
         const float HOME_X = 0.5f, HOME_Z = 14.5f;
 
+        /// <summary>How many seeds a pick is read with.</summary>
+        const uint SEEDS = 10u;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // static Fields
-
-        /// <summary>Two floors with a gap of 3 m between them, and no way round.</summary>
-        static readonly float[,] GAP = { { 2f, 0f, 3f, 7f, 1f, 6f }, { 2f, 0f, 12f, 7f, 1f, 6f } };
 
         /// <summary>Two floors with a gap of 3 m between them, and a floor at the right that goes round the gap.</summary>
         static readonly float[,] TWO_WAYS = {
@@ -45,70 +45,34 @@ namespace Modio.Tests.Core {
         };
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
-        // The doors of the search
-
-        [Test]
-        public void Find_AfterTwoFalls_GoesRoundTheGap_AndTimeBringsTheJumpBack() {
-            Search search = searchOf(boxes: TWO_WAYS, start: out int start);
-            var mind = new StubMind();
-            Assert.That(jumpsAt(search: search, start: start, doors: mind.Doors), Is.EqualTo(1));
-            mind.Fall();
-            mind.Fall();
-            Assert.That(jumpsAt(search: search, start: start, doors: mind.Doors), Is.EqualTo(0));
-            mind.Pass(seconds: 300f);
-            Assert.That(jumpsAt(search: search, start: start, doors: mind.Doors), Is.EqualTo(1));
-        }
-
-        [Test]
-        public void Find_WithFatigueAtTheTop_StillJumps() {
-            Assert.That(jumpsAt(search: searchOf(boxes: TWO_WAYS, start: out int start), start: start, doors: new RouteDoors(fear: 0.5f, fatigue: 1f)), Is.EqualTo(1));
-        }
-
-        [Test]
-        public void Find_WithFearUnderTheLine_JumpsStill_AtAHigherCost() {
-            Search search = searchOf(boxes: GAP, start: out int start);
-            jumpsAt(search: search, start: start, doors: new RouteDoors(fear: 0.5f, fatigue: 0.5f));
-            double calm = search.WayCost;
-            Assert.That(jumpsAt(search: search, start: start, doors: new RouteDoors(fear: 0.75f, fatigue: 0.5f)), Is.EqualTo(1));
-            Assert.That(search.WayCost, Is.GreaterThan(calm + 0.1));
-        }
-
-        [Test]
-        public void Find_WithTheDoorsAtTheTop_DoesNotChangeTheDoors() {
-            Search search = searchOf(boxes: TWO_WAYS, start: out int start);
-            jumpsAt(search: search, start: start, doors: new RouteDoors(fear: 1f, fatigue: 1f));
-            Assert.That(search.Doors.Fear, Is.EqualTo(1f));
-            Assert.That(search.Doors.Fatigue, Is.EqualTo(1f));
-        }
-
-        [TestCase(1), TestCase(2), TestCase(3)]
-        public void Find_OnEachDeskLevel_WithTheDoorsAtTheEnds_GetsToHome(int number) {
-            DeskLevel level = DeskLevel.Of(number: number);
-            Known know = GuideMindTests.Make(boxes: level.Boxes);
-            var search = new Search(tree: know.Truth, table: new StepTable(tree: know.Truth, ways: new Ways(tree: know.Truth, joins: new Joins(tree: know.Truth))), seen: null);
-            int start = new Joins(tree: know.Truth).NearFloor(x: 0f, feet: 0f, z: 0f);
-            foreach (float end in new[] { 0f, 1f }) {
-                search.Doors = new RouteDoors(fear: end, fatigue: end);
-                Assert.That(search.Find(leaf: start, goal_x: level.HomeX, goal_z: level.HomeZ, way: null), Is.True, "doors at " + end);
-            }
-        }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
         // The guide
 
-        [Test]
-        public void Get_AfterTwoFalls_GivesTheFearToTheNextGuide_WhichGoesRound() {
+        [Test, Description("13.4.6.1: two falls are told to the mind that is shared, and the next guide begins with the fear of them")]
+        public void Get_AfterTwoFalls_GivesTheFearToTheNextGuide() {
             SharedMind.Reset();
-            Guide first = guideOf(mind: SharedMind.Get());
-            plan(guide: first, time: 0.0);
-            int steps = stepsOf(guide: first);
-            SharedMind.Get().Fall();
-            SharedMind.Get().Fall();
+            plan(guide: guideOf(mind: SharedMind.Get()), time: 0.0);
+            SharedMind.Get().Tell(move: CellMove.Jump, failed: true, seconds: 1f);
+            SharedMind.Get().Tell(move: CellMove.Drop, failed: true, seconds: 1f);
             Guide next = guideOf(mind: SharedMind.Get());
             plan(guide: next, time: 0.0);
             Assert.That(next.Note, Does.Contain("doors fear 90 fatigue 50"));
-            Assert.That(stepsOf(guide: next), Is.GreaterThan(steps));
             SharedMind.Reset();
+        }
+
+        [Test, Description("13.4.9 test 11a: a mind of another kind behind the interface is read, and is told of the time")]
+        public void Next_WithAnotherKindOfMind_GoesByIt() {
+            var calm = new OtherMind(doors: new RouteDoors(fear: 0f, fatigue: 0f));
+            Guide guide = guideOf(mind: calm);
+            plan(guide: guide, time: 0.0);
+            plan(guide: guide, time: 2.0);
+            Assert.That(calm.Seconds, Is.EqualTo(2f).Within(NEAR));
+            int jumps = 0, jumps_of_fear = 0;
+            for (uint seed = 1u; seed <= SEEDS; seed++) {
+                jumps += overTheGap(mind: new OtherMind(doors: new RouteDoors(fear: 0f, fatigue: 0f)) { Seed = seed });
+                jumps_of_fear += overTheGap(mind: new OtherMind(doors: new RouteDoors(fear: 0.9f, fatigue: 0f)) { Seed = seed });
+            }
+            Assert.That(jumps, Is.GreaterThan(0));
+            Assert.That(jumps_of_fear, Is.EqualTo(0), "over the line of no");
         }
 
         [Test]
@@ -121,44 +85,11 @@ namespace Modio.Tests.Core {
             Assert.That(mind.Fear, Is.EqualTo(0.7f).Within(NEAR));
         }
 
-        [Test]
-        public void Next_OnAFloorUnderABoxOfLevelThree_GivesAWay() {
-            float[,] boxes = DeskLevel.Of(number: 3).Boxes;
-            Known know = GuideMindTests.Make(boxes: boxes);
-            float x = -2.58f, y = 5f + Guide.FEET, z = 24.47f;
-            for (int side = 0; side < 8; side++) {
-                know.Look(eye_x: x, eye_y: y + 0.7f, eye_z: z, heading_degrees: side * 45f, reach: 20f, half_yaw: 90f, half_pitch: 45f, look_down: true);
-            }
-            var guide = new Guide(known: know);
-            guide.SeeHome(home_x: DeskLevel.Of(number: 3).HomeX, home_z: DeskLevel.Of(number: 3).HomeZ);
-            guide.Next(x: x, y: y, z: z, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: 0.0);
-            Assert.That(guide.Note, Does.Contain("way "));
-        }
-
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        /// <summary>A search over the whole world of the boxes, and the leaf of the start on the first floor.</summary>
-        static Search searchOf(float[,] boxes, out int start) {
-            Tree tree = GuideMindTests.Make(boxes: boxes).Truth;
-            start = tree.Find(x: 0.5f, y: 1.5f, z: 0.5f);
-            return new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: new Joins(tree: tree))), seen: null);
-        }
-
-        /// <summary>How many jumps the way from the first floor to Home has, with the doors.</summary>
-        static int jumpsAt(Search search, int start, RouteDoors doors) {
-            search.Doors = doors;
-            var way = new List<Step>();
-            Assert.That(search.Find(leaf: start, goal_x: HOME_X, goal_z: HOME_Z, way: way), Is.True);
-            int jumps = 0;
-            foreach (Step step in way) {
-                jumps += step.Move == CellMove.Jump ? 1 : 0;
-            }
-            return jumps;
-        }
-
         /// <summary>A guide that has seen the whole world of the two ways, with Home past the gap.</summary>
-        static Guide guideOf(StubMind mind) {
+        static Guide guideOf(IRouteMind mind) {
             Known know = GuideMindTests.Make(boxes: TWO_WAYS);
             for (int side = 0; side < 8; side++) {
                 know.Look(eye_x: 0.5f, eye_y: 3f, eye_z: 0.5f, heading_degrees: side * 45f, reach: 30f, half_yaw: 90f, half_pitch: 80f, look_down: true);
@@ -174,11 +105,34 @@ namespace Modio.Tests.Core {
             guide.Next(x: 0.5f, y: 1f + Guide.FEET, z: 0.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: true, time: time);
         }
 
-        /// <summary>How many steps the way of the guide has.</summary>
-        static int stepsOf(Guide guide) {
-            var record = new MoveRecord();
-            guide.Fill(record: ref record);
-            return record.StepCount;
+        /// <summary>1 when the first move of a guide with the mind goes to the floor past the gap, and 0 when it does not.</summary>
+        static int overTheGap(IRouteMind mind) {
+            Guide guide = guideOf(mind: mind);
+            plan(guide: guide, time: 0.0);
+            var places = new float[300];
+            int count = guide.WayPlaces(into: places);
+            return count > 0 && places[((count - 1) * 3) + 2] > 9f && places[(count - 1) * 3] < 5.5f ? 1 : 0;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // inner Classes
+
+        /// <summary>A mind that is not the stand-in one: fixed doors, and it keeps the time that went by.</summary>
+        sealed class OtherMind : IRouteMind {
+            public OtherMind(RouteDoors doors) {
+                Doors = doors;
+            }
+
+            public RouteDoors Doors { get; }
+            public uint Seed { get; set; }
+            public float Seconds { get; private set; }
+
+            public void Pass(float seconds) {
+                Seconds += seconds;
+            }
+
+            public void Tell(CellMove move, bool failed, float seconds) {
+            }
         }
     }
 }

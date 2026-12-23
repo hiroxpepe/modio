@@ -4,8 +4,9 @@
 
 + The papers are set against the code and the runs on the PC again. `docs/modio_spec.md` has "What holds now" at its top.
 + `TASK-067`, `TASK-122` and `TASK-155` are over. `TASK-125` and `TASK-136` are given up.
-+ The spec of where the NPC goes is written again (`docs/modio_spec.md` 13.4, `docs/route_points_spec.md`): no way of least cost any more; it goes where it can go, and looks again. No code of it is made yet (`TASK-156`). The numbers got with a copy of the body are taken out.
-+ The aim for different routes is by the panels: the middle one of the pairs of 3 runs is 75 percent or more different (13.61). `Tools~/Measure` reads it from the move logs.
++ The spec of where the NPC goes is written again (`docs/modio_spec.md` 13.4, `docs/route_points_spec.md`): no way of least cost any more; it goes where it can go, and looks again. The numbers got with a copy of the body are taken out.
++ The code of that rule is made (`TASK-156` steps 1 to 5): `NextMove` picks one place that can be gone to in one move, with the tickets of the mind (Fear, Fatigue), and picks again there. `Search`, `Cost`, the ways of Edge and Goal, and every number of cost are gone. The table of the steps has every jump. The guide reads the mind by `IRouteMind` only. It is not seen on the PC yet.
++ The aim for different routes is by the panels: the middle one of the pairs of 3 runs is 75 percent or more different (13.61). `Tools~/Measure` reads it from the move logs, and writes the middle one and the row of each pick.
 
 ## 2026-12-22
 

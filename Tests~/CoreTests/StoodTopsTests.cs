@@ -73,21 +73,16 @@ namespace Modio.Tests.Core {
             Assert.That(set.Has(key: -9), Is.True);
         }
 
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // The stops on tops
-
-        [Test]
-        public void Find_BeforeAnyStand_FindsATop() {
-            using var rig = new TopRig();
-            Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out _), Is.True);
-        }
-
-        [Test]
-        public void Find_ATopThatWasStoodOn_IsNotAStop_FromAnyLeafOfIt() {
-            using var rig = new TopRig();
-            Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out int goal), Is.True);
-            rig.Trail.StoodTops.Set(key: rig.Tree.TopKey(leaf: goal));
-            Assert.That(rig.Tops.Find(leaf: rig.Body, goal: out _), Is.False);
+        [Test, Description("13.4.5: the tops that are used up are free again when Home comes into view")]
+        public void Clear_AfterSomeKeys_KeepsNone_AndTakesNewOnes() {
+            var set = new TopSet();
+            set.Set(key: 5);
+            set.Set(key: 6);
+            set.Clear();
+            Assert.That(set.Has(key: 5), Is.False);
+            Assert.That(set.Count, Is.EqualTo(0));
+            set.Set(key: 6);
+            Assert.That(set.Has(key: 6), Is.True);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -113,31 +108,6 @@ namespace Modio.Tests.Core {
             know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 90f, half_pitch: 45f);
             guide.Next(x: 0.5f, y: 3f, z: 2.5f, heading: 0f, speed: 0f, speed_up: 0f, grounded: false, time: 0.0);
             Assert.That(guide.StoodTops.Count, Is.EqualTo(0));
-        }
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // inner Classes
-
-        /// <summary>The floor of the start with the body on it, and a floor behind it that is a stop.</summary>
-        sealed class TopRig : System.IDisposable {
-            public Tree Tree { get; }
-            public Trail Trail { get; }
-            public Tops Tops { get; }
-            public int Body { get; }
-
-            public TopRig() {
-                Known know = GuideMindTests.Make(boxes: new float[,] { { 0f, 0f, 2.5f, 6f, 1f, 5f }, { 0f, 0f, -4f, 6f, 1f, 5f } });
-                know.Look(eye_x: 0.5f, eye_y: 2.655f, eye_z: 2.5f, heading_degrees: 0f, reach: REACH, half_yaw: 180f, half_pitch: 45f);
-                Tree = know.Truth;
-                var joins = new Joins(tree: Tree);
-                var search = new Search(tree: Tree, table: new StepTable(tree: Tree, ways: new Ways(tree: Tree, joins: joins)), seen: know.Seen);
-                Trail = new Trail(tree: Tree, known: know);
-                Tops = new Tops(trail: Trail, tree: Tree, search: search);
-                Body = joins.NearFloor(x: 0.5f, feet: 1f, z: 2.5f);
-            }
-
-            public void Dispose() {
-            }
         }
     }
 }

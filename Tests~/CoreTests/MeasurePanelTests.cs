@@ -93,7 +93,21 @@ namespace Modio.Tests.Core {
             level.Add(lines: log("0.500,0.555,0.500"));
             level.Add(lines: log("0.500,0.555,0.500"));
             level.Add(lines: log("2.500,0.555,2.500"));
-            Assert.That(level.Report(), Does.Contain("Level_9 panels different mean 0.667 pairs 1-2 0.00, 1-3 1.00, 2-3 1.00 | different ways: 2 of 3 pairs"));
+            Assert.That(level.Report(), Does.Contain("Level_9 panels different mean 0.667 pairs 1-2 0.00, 1-3 1.00, 2-3 1.00 | median 1.00 | different ways: 2 of 3 pairs"));
+        }
+
+        [Test, Description("13.61.3: the median of the pairs is the number that the aim is set on")]
+        public void MiddleOf_ThreeOfTwoAndOfNone() {
+            Assert.That(LevelRuns.MiddleOf(numbers: new List<float> { 0.9f, 0.1f, 0.75f }), Is.EqualTo(0.75f));
+            Assert.That(LevelRuns.MiddleOf(numbers: new List<float> { 0.2f, 0.8f }), Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(LevelRuns.MiddleOf(numbers: new List<float>()), Is.EqualTo(0f));
+        }
+
+        [Test, Description("13.4.10 row 3: the rows that the moves were picked from are in the report, one for each pick")]
+        public void Report_HasTheRowOfEachPick() {
+            var level = new LevelRuns(name: "Level_9");
+            level.Add(lines: new[] { "head records=5", "boxes 1 ; 1:2.000,0.000,2.000,4.000,0.500,4.000", frame(wish: "x0,0.000,0.000") + " ; " + frame(wish: "x3,1.000,12.000") + " ; " + frame(wish: "x3,1.000,12.000") + " ; " + frame(wish: "x3,1.000,14.000") + " ; " + frame(wish: "x10,2.000,14.000"), "end records 5 lines 1" });
+            Assert.That(level.Report(), Does.Contain("picks 3 rows 3 3 10"));
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -117,6 +131,11 @@ namespace Modio.Tests.Core {
         /// <summary>A record of a body at a place.</summary>
         static TraceRecord at(float x, float y, float z, bool grounded = true) {
             return new TraceRecord(time: 0.02f, x: x, y: y, z: z, grounded: grounded, speed: 0f, code: "G03");
+        }
+
+        /// <summary>A record of a frame with a wish.</summary>
+        static string frame(string wish) {
+            return "n1 f1 r1 dt0.0200 p0.500,0.555,0.500 h0.000 v0.000 u0.000 g1 bnone/none G03 s0 " + wish;
         }
 
         /// <summary>The lines of a log of one record on the floor of 4 m.</summary>

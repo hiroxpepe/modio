@@ -29,14 +29,6 @@ namespace Modio.Tests.Core {
         // Tests
 
         [Test]
-        public void Find_OverABlockOf1mAcrossTheWay_HasAClimbAndNoJumpBeforeIt() {
-            using var rig = new Rig(boxes: Block(rise: 1f));
-            Assert.That(rig.Search.FindLeaf(leaf: rig.Body, goal_leaf: rig.Goal, way: rig.Way), Is.True);
-            Assert.That(rig.Way.Exists(step => step.Move == CellMove.Climb), Is.True);
-            Assert.That(rig.JumpBeforeTheClimb(), Is.False);
-        }
-
-        [Test]
         public void Steps_BeforeABlockOf1m_HaveNoJump() {
             using var rig = new Rig(boxes: Block(rise: 1f));
             Assert.That(rig.Has(move: CellMove.Climb), Is.True);
@@ -48,14 +40,6 @@ namespace Modio.Tests.Core {
             using var rig = new Rig(boxes: Block(rise: 0.5f));
             Assert.That(rig.Has(move: CellMove.Climb), Is.True);
             Assert.That(rig.Has(move: CellMove.Jump), Is.False);
-        }
-
-        [Test]
-        public void Find_OverABlockOf05mAcrossTheWay_HasAClimbAndNoJumpBeforeIt() {
-            using var rig = new Rig(boxes: Block(rise: 0.5f));
-            Assert.That(rig.Search.FindLeaf(leaf: rig.Body, goal_leaf: rig.Goal, way: rig.Way), Is.True);
-            Assert.That(rig.Way.Exists(step => step.Move == CellMove.Climb), Is.True);
-            Assert.That(rig.JumpBeforeTheClimb(), Is.False);
         }
 
         [Test]
@@ -89,15 +73,12 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // inner Classes
 
-        /// <summary>The boxes given, all seen, with a body leaf 0.5 m in front of the block and goal leaves behind it.</summary>
+        /// <summary>The boxes given, all seen, with a body leaf 0.5 m in front of the block .</summary>
         sealed class Rig : System.IDisposable {
-            public Search Search { get; }
             public Ways Ways { get; }
             public Joins Joins { get; }
             public Tree Tree { get; }
-            public List<Step> Way { get; } = new List<Step>();
             public int Body { get; }
-            public int Goal { get; }
 
             public Rig(float[,] boxes, float body_z = 2.5f) {
                 Known know = GuideMindTests.Make(boxes: boxes);
@@ -108,29 +89,14 @@ namespace Modio.Tests.Core {
                 Tree = tree;
                 Joins = new Joins(tree: tree);
                 Ways = new Ways(tree: tree, joins: Joins);
-                Search = new Search(tree: tree, table: new StepTable(tree: tree, ways: Ways), seen: know.Seen);
                 Body = Joins.NearFloor(x: 0f, feet: 1.5f, z: body_z);
-                Goal = Joins.NearFloor(x: 0f, feet: 1.5f, z: 8f);
-            }
-
-            /// <summary>True when the way has a jump before its first climb (a jump from the top of a block is not one).</summary>
-            public bool JumpBeforeTheClimb() {
-                foreach (Step step in Way) {
-                    if (step.Move == CellMove.Climb) {
-                        return false;
-                    }
-                    if (step.Move == CellMove.Jump) {
-                        return true;
-                    }
-                }
-                return false;
             }
 
             /// <summary>True when a step from the body is a jump to a leaf that is higher than the body by over 1 m.</summary>
             public bool HasJumpUp() {
                 var steps = new Step[Ways.MOST_STEPS];
-                var costs = new float[Ways.MOST_STEPS];
-                int count = Ways.Steps(leaf: Body, steps: steps, costs: costs);
+                var rooms = new bool[Ways.MOST_STEPS];
+                int count = Ways.Steps(leaf: Body, steps: steps, rooms: rooms);
                 for (int n = 0; n < count; n++) {
                     if (steps[n].Move == CellMove.Jump && Tree.LowUp(leaf: steps[n].Leaf) > Tree.LowUp(leaf: Body) + 1f) {
                         return true;
@@ -142,8 +108,8 @@ namespace Modio.Tests.Core {
             /// <summary>True when a step from the body has the move.</summary>
             public bool Has(CellMove move) {
                 var steps = new Step[Ways.MOST_STEPS];
-                var costs = new float[Ways.MOST_STEPS];
-                int count = Ways.Steps(leaf: Body, steps: steps, costs: costs);
+                var rooms = new bool[Ways.MOST_STEPS];
+                int count = Ways.Steps(leaf: Body, steps: steps, rooms: rooms);
                 for (int n = 0; n < count; n++) {
                     if (steps[n].Move == move) {
                         return true;
@@ -155,8 +121,8 @@ namespace Modio.Tests.Core {
             /// <summary>True when a step from the body has the move and goes to the leaf.</summary>
             public bool Has(CellMove move, int leaf) {
                 var steps = new Step[Ways.MOST_STEPS];
-                var costs = new float[Ways.MOST_STEPS];
-                int count = Ways.Steps(leaf: Body, steps: steps, costs: costs);
+                var rooms = new bool[Ways.MOST_STEPS];
+                int count = Ways.Steps(leaf: Body, steps: steps, rooms: rooms);
                 for (int n = 0; n < count; n++) {
                     if (steps[n].Move == move && steps[n].Leaf == leaf) {
                         return true;

@@ -17,7 +17,7 @@ namespace Modio.Core {
     /// fall raises Fear, and time takes each door back toward the middle. See TASK-080 in TASKLIST.md.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
-    public sealed class StubMind : IMind {
+    public sealed class StubMind : IMind, IRouteMind {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
@@ -64,7 +64,7 @@ namespace Modio.Core {
         /// <summary>Curiosity, from 0 to 1.</summary>
         public float Curiosity => _curiosity;
 
-        /// <summary>The two doors, for the search.</summary>
+        /// <summary>The doors, for the pick of the next place.</summary>
         public RouteDoors Doors => new RouteDoors(fear: _fear, fatigue: _fatigue, curiosity: _curiosity);
 
         /// <summary>The stub has no deed, so the text is empty.</summary>
@@ -124,13 +124,13 @@ namespace Modio.Core {
             Affect(need: "fatigue", delta: FATIGUE_PER_SECOND * seconds);
         }
 
-        /// <summary>A drop raises Fear a little.</summary>
         /// <summary>A climb that was done: Curiosity falls by CURIOSITY_PER_CLIMB and Fatigue rises by FATIGUE_PER_CLIMB (TASK-099).</summary>
         public void Climb() {
             Affect(need: "curiosity", delta: -CURIOSITY_PER_CLIMB);
             Affect(need: "fatigue", delta: FATIGUE_PER_CLIMB);
         }
 
+        /// <summary>A drop raises Fear a little.</summary>
         public void Drop() {
             Affect(need: "fear", delta: FEAR_PER_DROP);
         }
@@ -138,6 +138,11 @@ namespace Modio.Core {
         /// <summary>A fall raises Fear more than a drop.</summary>
         public void Fall() {
             Affect(need: "fear", delta: FEAR_PER_FALL);
+        }
+
+        /// <summary>A move has ended (rule C).</summary>
+        public void Tell(CellMove move, bool failed, float seconds) {
+            MindReport.Apply(mind: this, move: move, failed: failed, seconds: seconds);
         }
 
         /// <summary>Time goes by: each door goes back toward the middle, and never past it.</summary>

@@ -36,32 +36,6 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The way to Home on each level
 
-        [TestCase(1), TestCase(2), TestCase(3)]
-        public void Find_OnEachDeskLevel_GivesAWayFromTheStartToHome(int number) {
-            DeskLevel level = DeskLevel.Of(number: number);
-            Tree tree = DeskTree(boxes: level.Boxes);
-            var joins = new Joins(tree: tree);
-            var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: new Ways(tree: tree, joins: joins)), seen: null);
-            int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
-            var way = new List<Step>();
-            Assert.That(start, Is.Not.EqualTo(Tree.NO_LEAF));
-            Assert.That(search.Find(leaf: start, goal_x: level.HomeX, goal_z: level.HomeZ, way: way), Is.True);
-            Assert.That(way.Count, Is.GreaterThan(0));
-        }
-
-        [TestCase(1), TestCase(2), TestCase(3)]
-        public void Find_OnEachDeskLevel_CallsStepsAtMostOnceForEachFloorLeaf(int number) {
-            DeskLevel level = DeskLevel.Of(number: number);
-            Tree tree = DeskTree(boxes: level.Boxes);
-            var joins = new Joins(tree: tree);
-            var ways = new Ways(tree: tree, joins: joins);
-            var search = new Search(tree: tree, table: new StepTable(tree: tree, ways: ways), seen: null);
-            int start = joins.NearFloor(x: 0f, feet: 0f, z: 0f);
-            Assert.That(search.Find(leaf: start, goal_x: level.HomeX, goal_z: level.HomeZ, way: new List<Step>()), Is.True);
-            Assert.That(ways.Calls, Is.GreaterThan(0));
-            Assert.That(ways.Calls, Is.LessThanOrEqualTo(floorLeaves(tree: tree)));
-        }
-
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // The small worlds
 

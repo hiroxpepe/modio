@@ -324,12 +324,6 @@ namespace Modio.Core.World {
             high_z = _boxes[box, 2] + (_boxes[box, 5] / 2f);
         }
 
-        /// <summary>True when the floor leaf is on the top of a box that is no more than the size given across and ahead (docs/modio_spec.md 13.58).</summary>
-        public bool SmallTop(int leaf, float most) {
-            int box = boxUnder(leaf: leaf);
-            return box >= 0 && SmallBox(box: box, most: most);
-        }
-
         /// <summary>True when the place is over the top of a box, and that top is at the height given (docs/modio_spec.md 13.59).</summary>
         public bool OverTop(float x, float z, float top) {
             return boxAt(x: x, z: z, feet: top) >= 0;

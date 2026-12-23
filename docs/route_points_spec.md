@@ -37,8 +37,8 @@ The numbers are for talk only. The names are the ones to use. Written again on 2
 | --- | --- | --- | --- | --- |
 | 1 | Sight | `SightLimit` | What is seen | Fear |
 | 2 | Moves | `Line.Lets` | Which of run, climb, drop and jump are let in. This is the "no" (rule E) | Fear, Fatigue |
-| 6 | Goal | `Guide.Next` | Which top is the next place, by chance among those that can be gone to | Curiosity, Fatigue (rule H) |
-| 8 | Look | `Look.Next` | When to look round, and in which order | Sense of direction |
+| 6 | Goal | `NextMove` | Which top is the next place, by chance among those that can be gone to | Fear, Fatigue (rule F), Curiosity (rule H) |
+| 8 | Look | `LookRound`, `Look.Next` | When to look round, and in which order | Sense of direction |
 
 Not route points:
 
@@ -56,8 +56,8 @@ and Sense of direction. They are the doors of `IMind` that TASK-075 makes
 Checked on 2026-12-23:
 
 + `IMind` holds `Behavior`, `Lock` and `Affect` only. The guide does not read
-  it. It reads the doors from `StubMind`, the stand-in (Fear, Fatigue and
-  Curiosity). There is no door of Sense of direction in the code.
+  it. It reads the doors by `IRouteMind`, and `StubMind`, the stand-in, is behind
+  it (Fear, Fatigue and Curiosity). There is no door of Sense of direction in the code.
 + The Needs of `animo` in its code (`STANDARD_NEEDS` in `Scripts/Const.cs`) are
   `hunger`, `fatigue`, `fear`, `loneliness`, `confidence`, `curiosity`,
   `idle` and `frustration`. So Fear, Fatigue and Curiosity are Needs of
@@ -148,8 +148,12 @@ Rules:
 + Rule E, the line of no. Each door sets a line for the moves that it is read by:
   Fear for a jump and a drop, Fatigue for a climb. A move that is past the line is
   not let in. The line is not a cost.
-+ Rule F, the pick. Each place in the pick has the same chance
-  (`docs/modio_spec.md` 13.4.6). There is no band over the least.
++ Rule F, the pick. Each top in the pick has tickets, and one ticket is drawn
+  (`docs/modio_spec.md` 13.4.6). The tickets come from the kind of the step and
+  the doors: Fear takes from a jump and a drop, Fatigue from a climb, and a run
+  has all of them. They are not a cost: no length, no time and no use of effort
+  is in them (the word of the master on 2026-12-23: the mind shows in the pick).
+  There is no band over the least.
 
 What this does not do:
 
@@ -218,16 +222,16 @@ The candidates of Cost, Search, Tie, Goal and Edge are ended on 2026-12-23. Thos
 
 ## 8. What the code does now
 
-Checked in the code on 2026-12-23 (`f5ffc86`). The code is not yet as sections 2 and 5 say.
+Checked in the code on 2026-12-23, after steps 1 to 5 of `TASK-156`. It is as sections 2 and 5 say. It is not seen on the PC yet.
 
 | No. | Rule | Place | What it does now |
 | --- | --- | --- | --- |
-| 1 | A, ended | `Cost.Factor`, `Cost.Of` | Still there: the factor from Fear and Fatigue. To be taken out |
-| 2 | B, the goal | `Search`, `Line.Limit` | The line goes from 0.8 to 0.9 and then to 1, for that search only |
+| 1 | A, ended | | Gone |
+| 2 | B, the goal | `Guide.Next`, `Line.Limit` | The line goes from 0.8 to 0.9 and then to 1, for that pick only |
 | 3 | C, the carry | `SharedMind`, `StubMind` | One mind goes through the levels; the doors at the start come from a list of 4, by the seed |
 | 4 | D, the seed | `Chance`, `SharedMind.Begin` | One seed for each run, from the clock; it is in the log with the doors |
-| 5 | E, the line of no | `Line.Lets`, asked in `Search` | A jump and a drop go out when Fear is over the line, and a climb when Fatigue is |
-| 6 | F, the pick | `Search` | Not as the rule: the cost of each step is made up to 0.5 times more by the seed, and the way of least cost is taken. To be made again |
-| 7 | G, the habit | `Habit`, `MindUse`, `Edges` | The ways of Goal and Edge are still there. To be taken out |
-| 8 | H, the want to climb | `TopWay.Wants`, `Tops` | As in section 5, but for the pick by a like cost |
+| 5 | E, the line of no | `Line.Lets`, asked in `NextMove` | A jump and a drop go out when Fear is over the line, and a climb when Fatigue is |
+| 6 | F, the pick | `NextMove` | By the tickets of the mind, and by the area of the leaves |
+| 7 | G, the habit | `Habit`, `MindUse`, `LookRound` | The way to look round |
+| 8 | H, the want to climb | `TopWay.Wants`, `NextMove` | Row 4 of 13.4.5 |
 | 9 | Sight-1 | `SightLimit.Reach`, called in `CellWalkEdge` | The reach is shorter when Fear is high |

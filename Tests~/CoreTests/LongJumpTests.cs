@@ -132,7 +132,7 @@ namespace Modio.Tests.Core {
             var joins = new Joins(tree: tree);
             var ways = new Ways(tree: tree, joins: joins);
             var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
+            var rooms = new bool[Ways.MOST_STEPS];
             var seen = new HashSet<int>();
             int jumps = 0;
             least_run = float.MaxValue;
@@ -142,7 +142,7 @@ namespace Modio.Tests.Core {
                     continue;
                 }
                 tree.Stand(leaf: leaf, x: out float from_x, z: out float from_z);
-                int count = ways.Steps(leaf: leaf, steps: steps, costs: costs);
+                int count = ways.Steps(leaf: leaf, steps: steps, rooms: rooms);
                 for (int at = 0; at < count; at++) {
                     tree.Stand(leaf: steps[at].Leaf, x: out float to_x, z: out float to_z);
                     if (steps[at].Move != CellMove.Jump || to_z < FAR_START) {
@@ -168,11 +168,11 @@ namespace Modio.Tests.Core {
             var joins = new Joins(tree: tree);
             var ways = new Ways(tree: tree, joins: joins);
             var steps = new Step[Ways.MOST_STEPS];
-            var costs = new float[Ways.MOST_STEPS];
+            var rooms = new bool[Ways.MOST_STEPS];
             int leaf = joins.NearFloor(x: from_x, feet: TOP, z: 1.25f);
             tree.Stand(leaf: leaf, x: out float stand_x, z: out float stand_z);
             Assert.That(stand_x, Is.EqualTo(from_x).Within(0.001f), "the post changed the leaf of the start");
-            int count = ways.Steps(leaf: leaf, steps: steps, costs: costs);
+            int count = ways.Steps(leaf: leaf, steps: steps, rooms: rooms);
             for (int at = 0; at < count; at++) {
                 tree.Stand(leaf: steps[at].Leaf, x: out float to_x, z: out float to_z);
                 if (steps[at].Move == CellMove.Jump && to_z > SHORT_START && Math.Abs(to_x - stand_x) < 0.001f) {

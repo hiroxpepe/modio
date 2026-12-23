@@ -12,7 +12,7 @@ namespace Modio.Tests.Core {
     // public Classes
 
     /// <summary>
-    /// The numbers of the want to climb, and the ways of Edge in the habit (TASK-099, docs/route_points_spec.md 5, rule H).
+    /// The numbers of the want to climb (TASK-099, docs/route_points_spec.md 5, rule H).
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     [TestFixture]
@@ -38,11 +38,6 @@ namespace Modio.Tests.Core {
         [Test]
         public void Wants_WhenCuriosityIsLessThanFatigue_IsFalse() {
             Assert.That(TopWay.Wants(curiosity: 0.4f, fatigue: 0.5f), Is.False);
-        }
-
-        [Test]
-        public void EdgeWays_AreFive() {
-            Assert.That(Habit.EDGE_WAYS, Is.EqualTo(5));
         }
     }
 }

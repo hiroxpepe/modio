@@ -84,7 +84,7 @@ Left, in this order:
 | No. | What | Task |
 | --- | --- | --- |
 | 1 | The bug of the body in `germio` is seen to be gone on the PC | `TASK-115` of `germio` |
-| 2 | The way of least cost goes out, and the three levels are run against the aim of 13.61.3 | `TASK-156`, `TASK-089` |
+| 2 | The way of least cost is out (2026-12-23); the three levels are to be run against the aim of 13.61.3 | `TASK-156`, `TASK-089` |
 | 3 | The first two frames of a level, and the longest frame | `TASK-132` |
 | 4 | The buttons go to the NPC only | `TASK-066` |
 | 5 | A deed is taken from `germio` and carried out | `TASK-039` |

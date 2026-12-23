@@ -37,7 +37,7 @@ This document keeps the older parts, so the way to each rule can be read. Where 
 | 5 | 11.5 and 11.6 (the moves of the body, and the NPC made again) | Hold. The landing of 11.5 has changed: see `TASK-115` of `germio` |
 | 6 | 12 (the measure of the world) | Holds |
 | 7 | 13.1 to 13.3 (the tree, the floor, the steps) | Hold |
-| 8 | 13.4 (the next place) | The rule for how the NPC picks where to go. **Not made yet**: the code of now still takes the way of least cost |
+| 8 | 13.4 (the next place) | The rule for how the NPC picks where to go. Made on 2026-12-23, and not seen on the PC yet |
 | 9 | 13.5 and 13.12 (what the NPC has seen) | Hold but for the second tree: there is one tree, and an NPC has only flags (13.60) |
 | 10 | 13.22, 13.27, 13.28, 13.32 to 13.34, 13.42, 13.43, 13.46, 13.47 and 13.54 | Ended. Each has its heading and one line on what took its place |
 | 11 | 13.44 to 13.53 (the climb of a block) | The turn, the try, the going back and the giving up hold. Who picks a block, who climbs it, and when a climb is done are in 13.58 and 13.59 |
@@ -3062,7 +3062,7 @@ goes through a cell, it stays one cell of 1 m, as it is now.
 
 The word of the master on 2026-12-23: the way of least effort is the root of all the trouble, and it goes out. A person or a cat does not think of the way of least effort. It goes where it can go. On 2026-12-13 he had said the same (`docs/route_points_spec.md` 5), and the code did not do it: it put a chance on the costs, and still took the way of least cost.
 
-**State: not made yet.** The code of `f5ffc86` still takes the way of least cost. This part says what it is to become. No code is written before the master says GO.
+**State: made on 2026-12-23** on the GO of the master (`TASK-156` steps 1 to 5), with the tests of 13.4.9. It is not seen on the PC yet (13.4.10). The parts: `NextMove` (the rows and the pick), `LookRound` (row 6), `Guide` (the loop), `StepTable` (each step with its mark of room) and `IRouteMind` (the mind).
 
 #### 13.4.1 What was seen on the PC
 
@@ -3097,7 +3097,7 @@ No way to Home is made at any time. The route is what is left behind the body.
 | No. | Point | Rule |
 | --- | --- | --- |
 | 1 | The crossing | It is in `StepTable`, and its leaf to come to is seen |
-| 2 | The walk to it | The line from the body to the leaf to leave from has floor all the way (`Ways.FloorLine`), and that leaf is seen |
+| 2 | The walk to it | The line from the body to the leaf to leave from has floor all the way, and no box that the body would touch (`Ways.ClearLine`); and that leaf is seen |
 | 3 | The line of no | As in rule E of `docs/route_points_spec.md`: with much Fear no jump and no drop, with much Fatigue no climb |
 | 4 | Never | A top that is used up, a top that was given up (`Trail.FailedTops`), a leaf that is blocked |
 | 5 | Room | A crossing has room when the landing has the room to stop (13.23) and the margin (13.25). A run, a climb and a drop always have room |
@@ -3114,7 +3114,7 @@ The rows are read from the top. The first row that has a move is used, and the m
 | 3 | A near block (13.58), before Home is seen | new | yes | yes |
 | 4 | A top 0.5 m or more higher, when the mind wants to climb (rule H) | new | yes | yes |
 | 5 | Another top | new | yes | yes |
-| 6 | Look round, one time at each place (`Edges.lookRound`), then read rows 1 to 5 again | | | |
+| 6 | Look round, one time at each place (`LookRound`), then read rows 1 to 5 again. A turn is ended when these rows have a move | | | |
 | 7 | A place on this top that was not walked to yet | | yes | |
 | 8 | The top of Home, or another top | new | yes | no |
 | 9 | Another top | new | no | yes, and then no |
@@ -3124,6 +3124,7 @@ The rows are read from the top. The first row that has a move is used, and the m
 Four points on the table:
 
 + The floor that a block of 1 m or less stands on is read as a new top while the body is on that block. To come down from a block is not to go back, and the block is not used up by it.
++ When that floor is used up, it is not new any more, but it is not shut out either: from the block it is in row 10. So a body can always come down from a block. The block is then used up, and this can not go on without end.
 + A jump with little room is not shut out for good. It is taken only when there is no other new top that is forward. Two runs on the PC fell at a landing with little room (13.23).
 + A place has to give something new (13.4.2 row 6), so that the body does not walk about on a floor that it has seen. On 2026-12-20 two runs of `Level_3` were on the floor of the start for 40 s (13.38.13).
 + When Home comes into view, the tops that are used up are free again, one time in a run.
@@ -3132,47 +3133,68 @@ Four points on the table:
 
 | No. | Step | Rule |
 | --- | --- | --- |
-| 1 | The top | Each top in the row has the same chance, if 1 crossing goes to it or 50. A wide floor with many leaves is not picked more |
-| 2 | The leaf to leave from | By its area: a leaf of 1 m has 16 times the chance of a leaf of 0.25 m, since a floor near a box is cut in many small leaves |
-| 3 | The leaf to come to | The same, by its area |
-| 4 | A place (row 7) | By its area |
-| 5 | The chance | `Chance.Unit(seed, leaf of the body, number of the pick)`. The number goes up by 1 at each pick, so the same place gives another pick the next time. The same seed gives the same run |
+| 1 | The top | By the tickets of the mind (13.4.6.1). The number of steps that go to a top does not change its chance: a wide floor with many leaves is not picked more. A top that more than one kind of step goes to has the tickets of the kind that has the most |
+| 2 | The kind of the step | By the tickets of the mind too, among the kinds that go to that top |
+| 3 | The leaf to leave from | By its area: a leaf of 1 m has 16 times the chance of a leaf of 0.25 m, since a floor near a box is cut in many small leaves |
+| 4 | The leaf to come to | The same, by its area |
+| 5 | A place (row 7) | By its area |
+| 6 | The chance | `Chance.Unit(seed, leaf of the body, number)`. Each draw of a pick has a number of its own (16 numbers are kept for a pick). They go up at each pick, so the same place gives another pick the next time. The same seed gives the same run |
 
 No distance, no seconds, no turn and no count of steps is in the pick.
+
+##### 13.4.6.1 The tickets of the mind
+
+The word of the master on 2026-12-23: the mind is to show in the pick, and the stand-in mind is enough now.
+
+| No. | Kind of step | Tickets | With a door of 0.2, 0.5 and 0.8 |
+| --- | --- | --- | --- |
+| 1 | Run | 10 | 10, 10, 10 |
+| 2 | Jump, drop | 10 times (1 less Fear) | 8, 5, 2 |
+| 3 | Climb | 10 times (1 less Fatigue) | 8, 5, 2 |
+
++ Over the line of no (0.8) a kind is not in the pick at all, till the line is moved back (row 11 of 13.4.5). Then it has 1 ticket at the least.
++ Curiosity is in row 4 of 13.4.5, as before.
++ The numbers are first guesses, set and not measured. They are read on the PC.
++ The guide reads the mind by `IRouteMind` (the doors, the seed, the time that goes by, and a move that has ended) and by nothing else. `StubMind` is behind it now. A thin part over the true `Engine` of `animo` can take its place later, with no change of the guide.
 
 #### 13.4.7 Edge cases
 
 | No. | Case | What is done |
 | --- | --- | --- |
-| 1 | A box is on the line to the leaf to leave from | That move is not in the pick from here. From another place it may be |
+| 1 | A box is on the line to the leaf to leave from | That move is not in the pick from here. From another place it may be: one of such leaves is drawn by its area, and a place with a clear line to it is taken; when there is no such place another leaf is drawn, 8 times at the most |
+| 1a | The walk ends in the leaf beside the leaf to leave from | On the same top and 0.25 m or less from it: the move goes on. In the logs of 2026-12-22 a run ended 0.04 to 0.12 m from its target, and in 2 of 46 the body was in the leaf beside it |
+| 1b | Two places are needed to come to such a leaf, one after the other | Not looked for. The first is a place only when something beside it is not seen. Then the rows 8 to 10 are read |
 | 2 | Home is on the top of the body, with a box on the line | Rows 3 to 5 as they are, then a place (row 7), and the line is asked again there |
-| 3 | The move fails | A block that was given up is in `Trail.FailedTops`; for another crossing the leaf to come to is blocked. Then step 1 of the loop |
+| 2a | As row 2, and no place on the top has a clear line to Home | Any place on the top that was not walked to, ahead or not, till Home is in line. The top of Home is not left for a box in the way |
+| 3 | The move fails | The leaf that the step goes to is blocked. The top of a block that was given up is in `Trail.FailedTops`; for another crossing the leaf to come to is blocked too. Then step 1 of the loop |
+| 3a | The walk to Home fails | It is picked again. After 3 times the run ends |
 | 4 | Home comes into view in a move | The move is ended first |
-| 5 | The body falls and is at the start again | The run is not a good one (13.61.3). The tops that were stood on are made new again, and the crossing that failed stays blocked |
+| 5 | The body falls and is at the start again | The run is not a good one (13.61.3). The game makes the NPC again, with a new guide that remembers nothing of the run |
 | 6 | The body comes down on another top than the one that was picked | It is at rest there, and begins again |
 | 7 | A drop to a place with no way back | Rows 5 to 10 as they are. When there is nothing, row 11 |
 | 8 | The scene has no Home | The run ends at row 11 |
 | 9 | Will it end | Each top is new one time, each place is walked to one time, and each going back uses up a top. So the picks of a run have an end |
 
-#### 13.4.8 What goes out
+#### 13.4.8 What went out
 
 | No. | Part | What it did |
 | --- | --- | --- |
 | 1 | `Search`: `Find`, `FindLeaf`, `Nearest`, `Best`, `Several`, the heap, the states, `Turn`, `BAND`, `LINK_MOST`, `WayCost` | Took the least cost |
 | 2 | `Cost`, and the numbers of cost in `Ways` (`RUN_COST`, `CLIMB_LIKE`, `DROP_BASE`, `DROP_PER`, `JUMP_BASE`, `JUMP_PER`, `FALL_COST`, `RiskCost`, `MarginCost`) | Gave each step a cost |
-| 3 | `Ways.dearest`, and the limit of 64 jumps for a leaf (`MOST_JUMPS`) | Kept the 64 jumps of least cost. All the jumps are kept now, and the room is set from the levels |
+| 3 | `Ways.dearest`, and the limit of 64 jumps for a leaf (`MOST_JUMPS`) | Kept the 64 jumps of least cost. All the jumps are kept now. The arrays have room for 1024 steps of a leaf, and a test reads that no leaf of the levels fills them |
 | 4 | The ways 0 to 4 of Edge, and `Goal-2` and `Goal-3` with the trips (`Habit`, `GoalWay`) | Took the nearest, the dearest, the least turn, or the most not seen. Each of them is a "best" |
 | 5 | `NEAR_BAND` in `Tops` | Took the tops of a like cost |
 
 What stays: `StepTable` (which steps the body can make), `Climb`, `Walk`, `Forward`, `Known`, the eye, the panels, `StubMind`, the four ways to look round, and the line of no.
 
-#### 13.4.9 The tests to write first
+#### 13.4.9 The tests
 
-Each test writes the place and the heading as numbers. No test moves a body (11.6).
+They were written before the code (`NextMoveTests`, `WaysRoomTests`, `StepTableTests`, `RouteMindTests`). Each test writes the place and the heading as numbers. No test moves a body (11.6).
 
 | No. | Test | Expected |
 | --- | --- | --- |
-| 1 | Two tops that are both new, one 2 m away and one 8 m away, 200 seeds | Each is picked in 40 to 60 of 100 |
+| 1 | Two tops that are both new and are run to, one near and one far, 200 seeds | Each is picked in 40 to 60 of 100 |
+| 1a | A top that is run to and a top that is jumped to, Fear 0.8, 200 seeds | The jump in 10 to 25 of 100 (2 tickets of 12) |
 | 2 | A top with 1 crossing and a top with 50, 200 seeds | The same |
 | 3 | A floor of which one half is cut in leaves of 0.25 m, 200 seeds | Each half is left from in 40 to 60 of 100 |
 | 4 | Each row of 13.4.5 with all the rows before it empty | The move is of that row |
@@ -3183,6 +3205,7 @@ Each test writes the place and the heading as numbers. No test moves a body (11.
 | 9 | Home seen on the next top | The top of Home is picked |
 | 10 | The same seed two times, and two seeds | The same picks, and other picks |
 | 11 | 100 picks | 0 bytes of garbage |
+| 11a | A mind of another kind behind `IRouteMind` | The guide goes by it |
 | 12 | The tests of what goes out (`SearchTests`, `SearchTurnTests`, `SearchWaysTests`, `CostTests`, `ClimbCostTests`, and the rows of cost in the others) | Go out with it |
 
 #### 13.4.10 To be seen on the PC only
@@ -3190,7 +3213,8 @@ Each test writes the place and the heading as numbers. No test moves a body (11.
 | No. | Point | How |
 | --- | --- | --- |
 | 1 | How much the routes are different, Home, the falls and the 50 s | 13.61.3 |
-| 2 | The time of a pick | 0.020 s or less in the move log. Up to 128 steps are read for each leaf of the top |
+| 2 | The time of a pick | 0.020 s or less in the move log |
+| 2a | The time of the table with every jump in it | The line of marks in the log. It was 0.51 s for `Level_1` with 64 jumps at the most |
 | 3 | A body that wanders | The rows 7, 9 and 10 are in the log, with the number of the row |
 | 4 | Whether near blocks first (row 3) makes the start of the runs alike | The panels of the first floor. The blocks near the start are the same in each run; only their order is by chance |
 
@@ -3295,10 +3319,10 @@ The **number of a root** `(i, k, j)` in a range of roots is `(i - low_across) * 
 | 3 | `EDGE` | `0.1` | Goes: after the cuts a leaf middle is `0.125` or more from every face (a face within `SNAP` of a side is taken on the side) |
 | 4 | `SAMPLE` | `0.125` | Kept; it is a distance in m, and is the least leaf over 2 |
 | 5 | `ROOM` | `8` | Kept: cells of 1 m past the boxes, each way |
-| 6 | `RUN_COST` | `0.28` | Goes (13.4.8) |
+| 6 | `RUN_COST` | `0.28` | Gone (13.4.8) |
 | 7 | `CORNER` | `1.414` | Goes (13.3) |
-| 8 | `MOST_STEPS` | `64` | Is read again: the most joins of a leaf (13.3) may be 16 on one side, so the number is to be as large as the most that the tree gives (a test finds it) |
-| 9 | `HEAP_ROOM`, `WAY_ROOM` | `32768`, `512` | `HEAP_ROOM` goes with the search (13.4.8) |
+| 8 | `MOST_STEPS` | `64` | `1024` now, for every jump of a leaf (13.4.8 row 3); a test reads that the levels stay under it |
+| 9 | `HEAP_ROOM`, `WAY_ROOM` | `32768`, `512` | `HEAP_ROOM` went with the search (13.4.8); `WAY_ROOM` is 8, for a run and a crossing |
 | 10 | `MARKS_MOST` | `6000` | Set from the number of floor leaves that the 3 levels give (`840` the most, with `4` panels of side to a leaf, so a little over `6000`; to be read) |
 | 11 | `AROUND`, `AROUND_UP` | `12`, `3` | They count cells of 1 m round the body; they are made m (`12` and `3`) |
 | 12 | `HEIGHT_ROOM`, `PLACE_ROOM` | `0.3`, `0.9` | Kept; they are m |
@@ -3377,8 +3401,8 @@ the other projects of the family, and no class has the name of its own namespace
 | No. | Namespace | Classes | Work |
 | --- | --- | --- | --- |
 | 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `WallCells`, `Known`, `Seen`, `Marks`, `Eye`, `Panels`, `Flat` | The world cut in leaves, what is seen and what is known |
-| 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Step`, `StepTable`, `Search`, `Walk`, `WalkButtons`, `Runs`, `Push`, `MoveLog`, `MoveLogs`, `MoveMarks`, `MoveRecord`, `MoveWorld`, `IGoal`, `IScore` | The ways from leaf to leaf, the search and the buttons of a walk |
-| 3 | `Modio.Core.Mind` | `Guide`, `Trail`, `Edges`, `EdgeNotes`, `Tops`, `TopSet`, `Forward`, `Climb`, `MindUse`, `Note` | The guide and the parts of it |
+| 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Step`, `StepTable`, `Walk`, `WalkButtons`, `Runs`, `Push`, `MoveLog`, `MoveLogs`, `MoveMarks`, `MoveRecord`, `MoveWorld` | The steps from leaf to leaf, the buttons of a walk and the log |
+| 3 | `Modio.Core.Mind` | `Guide`, `NextMove`, `LookRound`, `Trail`, `EdgeNotes`, `TopSet`, `Forward`, `Climb`, `MindUse`, `Note` | The guide and the parts of it |
 
 The old names that are gone: `LeafGuide`, `LeafEye`, `LeafSeen`, `LeafMarks`, `LeafKnown`,
 `LeafPanels`, `LeafWays`, `LeafSearch`, `LeafStep`, `CellTree`, `CellJoins`, `CellWalk`, `ILeafGoal`
@@ -3390,17 +3414,16 @@ The guide was one class of 967 lines. It is now cut in parts, and its public for
 
 | No. | Part | Work |
 | --- | --- | --- |
-| 1 | `Guide` | The call of each frame: the leaf of the body, the way, the buttons |
-| 2 | `Trail` | What the guide holds as one: the done, looked round, stood in and blocked leaves, the note, Home and the heading |
-| 3 | `Edges` | The edge that is gone to, the look round and the turns of it (rule G) |
+| 1 | `Guide` | The call of each frame: the leaf of the body, the move, the buttons |
+| 2 | `Trail` | What the guide holds as one: the leaves that are looked round, stood in and blocked, the tops that are stood on, given up and used up, the note and Home |
+| 3 | `LookRound` | The look round and the turns of it (rule G) |
 | 4 | `EdgeNotes` | What is written in the note about the edges: the counts at the end and the points round a leaf |
-| 5 | `Tops` | The top that is climbed to (rule H) |
-| 6 | `MindUse` | What the mind gives each call: the three ways of the habit and the want of the top |
+| 5 | `NextMove` | The rows of 13.4.5 and the pick |
+| 6 | `MindUse` | What the mind gives each call: the way to look round and the want of the top |
 | 7 | `Note` | The note of the last call, made with no garbage |
 | 8 | `Runs` and `Turns` | Plain sums: the runs that join in one step, and the turn of an angle |
 
-`Joins.NearFloor` is the leaf of the body when the body is in no floor leaf. No part of the guide is
-more than 360 lines now (`Guide` is 353, `Edges` is 330); to cut `Guide` to 330 would gain 23 lines and move many tests (2026-12-17). `LeafStep` is now `Step`, and each of `Step` and `WalkButtons` has its own file.
+`Joins.NearFloor` is the leaf of the body when the body is in no floor leaf. `LeafStep` is now `Step`, and each of `Step` and `WalkButtons` has its own file.
 
 ### 13.14 The trial cells of the planes, from the middle (2026-12-17)
 
@@ -4063,11 +4086,11 @@ The master said that a human knows a level is something to go ahead through, and
 | 7 | The play is a human play, or a tool run with the rule not asked for | Nothing is changed. |
 | 8 | The guide is called before it has a heading | Forward is read at the first call that has one, and no goal is held back before that. |
 | 9 | The body went back a step (to 6.45 m from 7.5 m) | The next goal is still measured from 7.5 m, so it may not be below 6.5 m: the steps back do not add up (13.40.10). |
-| 10 | The body falls and is put back at the start | The highest ahead place begins again from the start, as the tops that were stood on do (13.4.7 row 5). |
+| 10 | The body falls and is put back at the start | The highest ahead place begins again from the start, since the guide is a new one (13.4.7 row 5). |
 
 #### 13.40.6 The parts of the code
 
-`Scripts/Core/Mind/Forward.cs` keeps forward, gives the progress of a place, and says if a place is forward. It is made and tested (`ForwardTests`). What is to be changed for 13.4: the side of Home (row 6 of 13.40.3), and the end of `back;`, of the least behind, and of `Trail.OnTrip` and `Trail.NoHomeWay`.
+`Scripts/Core/Mind/Forward.cs` keeps forward, gives the progress of a place, and says if a place is forward. It is made and tested (`ForwardTests`). The side of Home (row 6 of 13.40.3) is asked in `NextMove`. The word `back;`, the least behind, `Trail.OnTrip` and `Trail.NoHomeWay` are gone.
 
 #### 13.40.7 Checks
 
@@ -4112,7 +4135,7 @@ This is the spec of TASK-139 (the facts are in 13.38.13). On the PC the run of `
 | 2 | A top whose key is kept is not a new top (13.4.2), whatever leaf of it is asked. |
 | 3 | The kept tops hold 64 keys at most. When they are full, the keys that are kept stay and a new key is not kept. |
 | 4 | A key is kept once; keeping it again changes nothing. |
-| 5 | The kept tops live with the `Trail`, so they start empty in each run. In a run they are cleared only by a fall (13.4.7 row 5). |
+| 5 | The kept tops live with the `Trail`, so they start empty in each run. After a fall the guide is a new one (13.4.7 row 5). |
 | 6 | `Stood`, `Done`, `Looked` and `Blocked` (the marks of leaves) are not changed. |
 | 7 | The rule is for the tops in the NPC part only; the buttons of a human and the tool runs are not changed. |
 | 8 | No garbage after the start: the keys are in a fixed array. |
@@ -4144,18 +4167,18 @@ C1 is that the top key of the leaf is kept, C2 is that the leaf passes the other
 
 | No. | Part | Work |
 | --- | --- | --- |
-| 1 | `Scripts/Core/Mind/TopSet.cs` (new) | The fixed array of 64 keys: `Has`, `Set`, `Count`. |
+| 1 | `Scripts/Core/Mind/TopSet.cs` (new) | The fixed array of 64 keys: `Has`, `Set`, `Count`, and `Clear` for the tops that are used up. |
 | 2 | `Trail.StoodTops` | A `TopSet`. |
 | 3 | `Guide.Next` | Keeps the key at the place where `Stood.Set` is called. `Guide.StoodTops` shows it. |
-| 4 | `Tops.TopGoal.IsGoal` | Leaves out a leaf whose key is kept. To be moved to the pick of 13.4. |
+| 4 | `NextMove` | A top whose key is kept is in row 10, and not in the rows before it (13.4.5). |
 
 #### 13.41.6 Checks
 
 | No. | Check |
 | --- | --- |
-| 1 | Tests first (`StoodTopsTests`): the set (keep, twice, 0, full), a top that was stood on is not found by `Tops.Find`, a top that was not stood on is, and the first call of the guide keeps one key and a second call at the same place keeps one. |
+| 1 | Tests first (`StoodTopsTests`): the set (keep, twice, 0, full), a top that was stood on is gone to only by row 10 (`NextMoveTests`), and the first call of the guide keeps one key and a second call at the same place keeps one. |
 | 2 | The whole set of the core is under 1 minute; the new tests are 100 ms or less each; `ZeroGarbageGuideTests` passes. |
-| 3 | After GREEN, changes of the code (no keep at the guide, no check in `IsGoal`, key 0 kept, full set takes new) each make a test fail. |
+| 3 | After GREEN, changes of the code (no keep at the guide, no check at the pick, key 0 kept, full set takes new) each make a test fail. |
 | 4 | On the PC: 3 runs of `Level_1`, and the logs are read for the same target taken again (13.41.7). |
 
 #### 13.41.7 State (2026-12-20)
@@ -4447,7 +4470,7 @@ What it says:
 2. The most in one run was 22.9 s (`Level_1`, 57.4 s). In it the body went from the top at (2.2, 3.2) back to the edge at (1.5, 3.5) again and again: 8.2 s of turns were at a place where it had turned before. This log is from before the rule of forward (13.40) and the memory of tops (13.41), which were made for this.
 3. The one log after the first form of 13.40 has 3.4 s of turns in 20.1 s. One run does not show that the fault is gone.
 
-So no spec is written for `W06` now. The next step is on the PC: 3 runs of each level with the code of now, and the same reading. If the turns of row 4 are still 3 s a run or more, the pick of the goal (`Edges`, `Tops`) is looked at, and not the turn.
+So no spec is written for `W06` now. The next step is on the PC: 3 runs of each level with the code of now, and the same reading. If the turns of row 4 are still 3 s a run or more, the pick of the next place is looked at, and not the turn.
 
 Read again with the code of 13.60 (`Level_1`, 3 runs, 2026-12-22): 5.7, 5.6 and 12.1 s of `W06`, 7.8 s in the mean. How much of it is a turn of 120 degrees or more was not counted.
 
@@ -4459,8 +4482,8 @@ This is the spec of TASK-154, step 1 of the work that puts the blocks in the way
 
 | No. | The work | Where it was | Where it is now |
 | --- | --- | --- | --- |
-| 1 | A leaf that is done or blocked is no goal | `Tops`, `Edges`, `EdgeNotes` | `Trail.Closed` |
-| 2 | The way that was tried takes the place of the way that is taken | `Tops.Trip`, `Guide` (the trip to an edge) | `Trail.TakeView` (goes out with the trips: 13.4.8) |
+| 1 | A leaf that is done or blocked is no goal | `Tops`, `Edges`, `EdgeNotes` | `Trail.Blocked` alone: the leaves that are done went out with the edges (13.4.8) |
+| 2 | The way that was tried takes the place of the way that is taken | `Tops.Trip`, `Guide` (the trip to an edge) | Nowhere: it went out with the trips (13.4.8) |
 | 3 | The height of the body over its feet | `Guide.FEET`, `Walk.FEET` | `Walk.FEET`; `Guide.FEET` reads it |
 | 4 | A heading made into the parts across and ahead | `Ways` (2), `Climb` (2), `Forward` | `Flat.Ray` |
 
@@ -4468,8 +4491,8 @@ This is the spec of TASK-154, step 1 of the work that puts the blocks in the way
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | `Trail.Closed(leaf)` | True when the leaf is in `Done` or in `Blocked`. No other test is put in it: `Tops` and `Edges` ask different things of the stand, the seen leaves and the distance |
-| 2 | `Trail.TakeView(way)` | The list given is emptied, and the steps of `ViewWay` are put in it in their order. `ViewWay` is not changed |
+| 1 | `Trail.Closed(leaf)` | Gone on 2026-12-23 with the edges |
+| 2 | `Trail.TakeView(way)` | Gone on 2026-12-23 with the trips |
 | 3 | `Flat.Ray(heading, out across, out ahead)` | The part to the right and the part ahead of a line of 1 m along the heading, from the same sum as before, so that every number stays the same to the last bit |
 | 4 | Memory | No garbage |
 
@@ -4496,7 +4519,7 @@ This is the spec of TASK-154, steps 2 and 3. The master: put the blocks in the w
 
 | No. | Work | Part | What is ended |
 | --- | --- | --- | --- |
-| 1 | Pick the block | Row 3 of 13.4.5 (in the code of now: `Tops.FindBlock`, asked by `Edges.PickEdge`) | The look for a block in `Climb` (13.49 rules 1 to 4), and its wait after a climb that was given up |
+| 1 | Pick the block | `NextMove`, row 3 of 13.4.5 | The look for a block in `Climb` (13.49 rules 1 to 4), and its wait after a climb that was given up |
 | 2 | Go to the place before the block | `Walk` | |
 | 3 | Climb | `Climb`, for every `Climb` step of a way | The climb in `Walk` (`W14`, `W15`, `W16`), and `Guide.BlockClimb` |
 
@@ -4505,7 +4528,7 @@ This is the spec of TASK-154, steps 2 and 3. The master: put the blocks in the w
 | No. | Point | Rule |
 | --- | --- | --- |
 | 1 | When a block is picked | While Home is not known, at each pick, before the tops that the mind wants and before the other tops (row 3 of 13.4.5). The want for a top (`TopWay.Wants`) is not asked. The line of no still holds (`Line.Lets`), so a mind with a `Fatigue` over 0.8 climbs nothing and picks no block |
-| 2 | What a block is | A top that is `Ways.BLOCK_WIDE` (1 m) or less both ways (`Tree.SmallTop`), with a `Climb` step to it (so a rise of 1 m or less, 13.44), at most `Tops.NEAR_TOP` (6 m) from the body, seen, and not behind by the rule of forward (13.40) |
+| 2 | What a block is | A top that is `Ways.BLOCK_WIDE` (1 m) or less both ways (`Tree.SmallBox`), with a `Climb` step to it (so a rise of 1 m or less, 13.44), at most `NextMove.NEAR_BLOCK` (6 m) from the body, seen, and not behind by the rule of forward (13.40) |
 | 3 | What is left out | A top that the body stood on (`Trail.StoodTops`), and one that was given up (`Trail.FailedTops`) |
 | 4 | How near | 6 m is a yes or a no. The nearest is not looked for |
 | 5 | Which one | By chance, each block with the same chance (13.4.6) |
@@ -4724,4 +4747,4 @@ The seconds to Home and the count of the climbs are told, and are no aim. A long
 | 6 | `Level_3` | 2026-12-19, group 1 | 0.55, 0.56, 0.59 | 0.56 |
 | 7 | `Level_3` | 2026-12-19, group 2 | 0.24, 0.29, 0.38 | 0.29 |
 
-All 21 runs got to Home with no fall, and none has a middle pair of 0.75 or more. `Level_2` and `Level_3` were not run with the code of 13.58 to 13.60. The tool does not write the middle pair yet; it writes the pairs.
+All 21 runs got to Home with no fall, and none has a middle pair of 0.75 or more. `Level_2` and `Level_3` were not run with the code of 13.58 to 13.60. The tool writes each pair and the middle one.

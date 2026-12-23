@@ -153,7 +153,7 @@ namespace Modio.Runtime {
                 return;
             }
             Vector3 place = transform.position;
-            _world.View(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: _view_down);
+            _world.View(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Doors.Fear) : _sight.Reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: _view_down);
             if (_world.FullToTell()) {
                 log(text: MARK + LeafWorld.FULL_NOTE);
             }
@@ -257,10 +257,10 @@ namespace Modio.Runtime {
                 if (look_down) {
                     log(text: MARK + LeafWorld.FEET_NOTE + " at " + place.ToString("F2"));
                 }
-                float reach = _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Fear) : _sight.Reach;
+                float reach = _guide.Mind != null ? SightLimit.Reach(reach: _sight.Reach, fear: _guide.Mind.Doors.Fear) : _sight.Reach;
                 _world.Know.Look(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, look_down: look_down);
                 if (!_guide.HomeKnown && _has_home && _world.Know.SeesPlace(eye_x: place.x, eye_y: place.y + _sight.EyeHeight, eye_z: place.z, heading_degrees: transform.eulerAngles.y, reach: reach, half_yaw: _sight.HalfYaw, half_pitch: _sight.HalfPitch, x: _home.x, y: _home.y, z: _home.z)) {
-                    _guide.SeeHome(home_x: _home.x, home_z: _home.z);
+                    _guide.SeeHome(home_x: _home.x, home_z: _home.z, home_y: _home.y);
                     if (_marks != null) {
                         (_found[0], _found[1], _found[2], _found[3], _found[4]) = (place.x, place.y + _sight.EyeHeight, place.z, transform.eulerAngles.y, reach);
                         _marks.Found = _found;

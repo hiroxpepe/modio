@@ -27,9 +27,6 @@
     <Compile Include="..\..\Scripts\Core\Route\Ways.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Step.cs" />
     <Compile Include="..\..\Scripts\Core\Route\WalkButtons.cs" />
-    <Compile Include="..\..\Scripts\Core\Route\IGoal.cs" />
-    <Compile Include="..\..\Scripts\Core\Route\IScore.cs" />
-    <Compile Include="..\..\Scripts\Core\Route\Search.cs" />
     <Compile Include="..\..\Scripts\Core\World\Seen.cs" />
     <Compile Include="..\..\Scripts\Core\World\Eye.cs" />
     <Compile Include="..\..\Scripts\Core\World\Marks.cs" />
@@ -39,12 +36,12 @@
     <Compile Include="..\..\Scripts\Core\World\WallCells.cs" />
     <Compile Include="..\..\Scripts\Core\World\Known.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Guide.cs" />
+    <Compile Include="..\..\Scripts\Core\Mind\NextMove.cs" />
+    <Compile Include="..\..\Scripts\Core\Mind\LookRound.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Runs.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Push.cs" />
     <Compile Include="..\..\Scripts\Core\Route\StepTable.cs" />
-    <Compile Include="..\..\Scripts\Core\Mind\Edges.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\EdgeNotes.cs" />
-    <Compile Include="..\..\Scripts\Core\Mind\Tops.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\MindUse.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Trail.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\TopSet.cs" />
@@ -62,7 +59,6 @@
     <Compile Include="..\..\Scripts\Core\StartPress.cs" />
     <Compile Include="..\..\Scripts\Core\Look.cs" />
     <Compile Include="..\..\Scripts\Core\RouteDoors.cs" />
-    <Compile Include="..\..\Scripts\Core\Cost.cs" />
     <Compile Include="..\..\Scripts\Core\SightLimit.cs" />
     <Compile Include="..\..\Scripts\Core\WatchPlan.cs" />
     <Compile Include="..\..\Scripts\Core\RunWord.cs" />
@@ -72,9 +68,9 @@
     <Compile Include="..\..\Scripts\Core\RunEnd.cs" />
     <Compile Include="..\..\Scripts\Core\RunJudge.cs" />
     <Compile Include="..\..\Scripts\Core\Habit.cs" />
-    <Compile Include="..\..\Scripts\Core\GoalWay.cs" />
     <Compile Include="..\..\Scripts\Core\TopWay.cs" />
     <Compile Include="..\..\Scripts\Core\StubMind.cs" />
+    <Compile Include="..\..\Scripts\Core\IRouteMind.cs" />
     <Compile Include="..\..\Scripts\Core\MindReport.cs" />
     <Compile Include="..\..\Scripts\Core\SharedMind.cs" />
     <Compile Include="..\..\Scripts\Core\Found.cs" />
@@ -134,10 +130,8 @@
     <Compile Include="WaysJumpTests.cs" />
     <Compile Include="GuideFastTests.cs" />
     <Compile Include="LongJumpTests.cs" />
-    <Compile Include="SearchWaysTests.cs" />
     <Compile Include="GuideLevelTests.cs" />
     <Compile Include="FlatTests.cs" />
-    <Compile Include="TrailTests.cs" />
     <Compile Include="WalkWhyTests.cs" />
     <Compile Include="MoveLogTests.cs" />
     <Compile Include="MoveLogsTests.cs" />
@@ -173,22 +167,20 @@
     <Compile Include="JoinsTests.cs" />
     <Compile Include="TreeReachTests.cs" />
     <Compile Include="WaysTests.cs" />
-    <Compile Include="SearchTests.cs" />
-    <Compile Include="SearchTurnTests.cs" />
+    <Compile Include="WaysRoomTests.cs" />
+    <Compile Include="NextMoveTests.cs" />
     <Compile Include="TreeLeavesInTests.cs" />
     <Compile Include="SeenTests.cs" />
     <Compile Include="EyeTests.cs" />
     <Compile Include="KnownTests.cs" />
     <Compile Include="GuideSeekTests.cs" />
     <Compile Include="GuideMindTests.cs" />
-    <Compile Include="TopsNearTests.cs" />
     <Compile Include="ForwardTests.cs" />
     <Compile Include="WayFacesTests.cs" />
     <Compile Include="ClimbTests.cs" />
     <Compile Include="BlockWayTests.cs" />
     <Compile Include="StepTableTests.cs" />
     <Compile Include="SeesPlaceTests.cs" />
-    <Compile Include="TopsPickTests.cs" />
     <Compile Include="TreeSmallTopTests.cs" />
     <Compile Include="PanelsTests.cs" />
     <Compile Include="LeafWorldTests.cs" />
@@ -205,7 +197,6 @@
     <Compile Include="LookTests.cs" />
     <Compile Include="LookRoundTests.cs" />
     <Compile Include="RouteMindTests.cs" />
-    <Compile Include="CostTests.cs" />
     <Compile Include="SightLimitTests.cs" />
     <Compile Include="WatchPlanTests.cs" />
     <Compile Include="RunWordTests.cs" />
@@ -216,7 +207,6 @@
     <Compile Include="StubMindTests.cs" />
     <Compile Include="MindReportTests.cs" />
     <Compile Include="HabitTests.cs" />
-    <Compile Include="GoalWayTests.cs" />
     <Compile Include="LookHabitTests.cs" />
     <Compile Include="SharedMindTests.cs" />
     <Compile Include="StubMindStartTests.cs" />
@@ -225,8 +215,6 @@
     <Compile Include="MeasureBackTests.cs" />
     <Compile Include="MeasurePanelTests.cs" />
     <Compile Include="StoodTopsTests.cs" />
-    <Compile Include="LeafWayTests.cs" />
-    <Compile Include="ClimbCostTests.cs" />
     <Compile Include="BlockJumpTests.cs" />
   </ItemGroup>
 

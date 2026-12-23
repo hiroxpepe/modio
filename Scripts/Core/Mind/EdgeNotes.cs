@@ -54,8 +54,8 @@ namespace Modio.Core.Mind {
             note.Put(value: known);
             note.Write(text: " edges ");
             note.Put(value: edges);
-            note.Write(text: " done ");
-            note.Put(value: _trail.Done.Count);
+            note.Write(text: " used ");
+            note.Put(value: _trail.UsedTops.Count);
             note.Write(text: " blocked ");
             note.Put(value: _trail.Blocked.Count);
             note.Write(text: " home (");
@@ -130,7 +130,7 @@ namespace Modio.Core.Mind {
                             if (_trail.SeenMiddle(leaf: leaf)) {
                                 known++;
                             }
-                            if (_trail.IsEdge(leaf: leaf) && !_trail.Closed(leaf: leaf)) {
+                            if (_trail.IsEdge(leaf: leaf) && !_trail.Blocked.Has(leaf: leaf)) {
                                 edges++;
                                 if (!_trail.Stood.Has(leaf: leaf)) {
                                     fresh++;
