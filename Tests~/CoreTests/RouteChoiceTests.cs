@@ -101,6 +101,24 @@ namespace Modio.Tests.Core {
             Assert.That(trail.UsedTops.Count, Is.EqualTo(1));
         }
 
+        [Test, Description("route_sim_spec 11.2 row 4: with the early pick off the look round is made to its end before the first move")]
+        public void Pick_WithTheEarlyPickOff_LooksAllRoundFirst() {
+            RouteChoice choice = make(out int body, START, LEFT);
+            choice.Off = NextMove.Rules.Early;
+            float heading = 0f, turned = 0f;
+            RouteChoice.Answer answer = choice.Pick(leaf: body, heading: heading, held: out WalkButtons held);
+            Assert.That(answer, Is.EqualTo(RouteChoice.Answer.Turn));
+            for (int call = 0; call < 1000 && answer == RouteChoice.Answer.Turn; call++) {
+                heading += held == WalkButtons.Right ? 1f : -1f;
+                turned++;
+                if (choice.Round.Turn(leaf: body, heading: heading, held: out held) != LookRound.Aim.On) {
+                    answer = choice.Pick(leaf: body, heading: heading, held: out held);
+                }
+            }
+            Assert.That(answer, Is.EqualTo(RouteChoice.Answer.Move));
+            Assert.That(turned, Is.InRange(120f, 360f));
+        }
+
         [Test, Description("no garbage")]
         public void Pick_ManyTimes_MakesNoGarbage() {
             RouteChoice choice = make(out int body, START, LEFT, OVER);

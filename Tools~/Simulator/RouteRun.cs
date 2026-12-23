@@ -47,6 +47,9 @@ namespace Modio.Simulator {
         /// <summary>The most moves of a run: more is a loop.</summary>
         public const int MOST_MOVES = 300;
 
+        /// <summary>How many classes there are of what takes a top out of a pick (docs/route_sim_spec.md 11.1).</summary>
+        public const int CUTS = (int)NextMove.Cut.Picked + 1;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
@@ -63,6 +66,9 @@ namespace Modio.Simulator {
 
         readonly RouteMove[] _moves = new RouteMove[MOST_MOVES];
 
+        /// <summary>How many tops were in each class, over the picks.</summary>
+        readonly int[] _cuts = new int[CUTS];
+
         /// <summary>The body: its place, its feet, its heading, and the panel under it.</summary>
         float _x, _feet, _z, _heading;
 
@@ -75,13 +81,14 @@ namespace Modio.Simulator {
         // Constructor
 
         /// <summary>Makes the NPC of a run, with nothing seen. All the memory of the run is made here.</summary>
-        public RouteRun(RouteWorld world, IRouteMind mind) {
+        public RouteRun(RouteWorld world, IRouteMind mind, NextMove.Rules off = NextMove.Rules.None) {
             _world = world;
             _mind = mind;
             Known = new Known(truth: world.Tree, world: world.Boxes);
             _trail = new Trail(tree: world.Tree, known: Known);
             _choice = new RouteChoice(trail: _trail, tree: world.Tree, table: world.Table, ways: world.Ways, joins: world.Joins);
             _choice.Round.LookHalfYaw = RouteEye.HALF_YAW;
+            _choice.Off = off;
             _eye = new RouteEye(know: Known, goal: world.Goal);
             _climb = new Climb(ways: world.Ways);
             _path = new HashSet<int>(world.Cells.Count);
@@ -104,6 +111,9 @@ namespace Modio.Simulator {
         /// <summary>How many moves were made.</summary>
         public int Moves { get; private set; }
 
+        /// <summary>How many picks from row 3 on were made.</summary>
+        public int Picks { get; private set; }
+
         /// <summary>How many looks the eye made.</summary>
         public int Looks { get; private set; }
 
@@ -119,6 +129,11 @@ namespace Modio.Simulator {
         /// <summary>The move with the number, from 0.</summary>
         public RouteMove MoveAt(int index) {
             return _moves[index];
+        }
+
+        /// <summary>How many tops were in the class, over the picks from row 3 on.</summary>
+        public int CountOf(NextMove.Cut cut) {
+            return _cuts[(int)cut];
         }
 
         /// <summary>The part of the area gone over that the body came to more than one time.</summary>
@@ -153,12 +168,24 @@ namespace Modio.Simulator {
                     continue;
                 }
                 turns = 0;
+                keepCuts();
                 make(way: _choice.Way);
             }
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
+
+        /// <summary>Counts what took the tops out of the pick that was just made.</summary>
+        void keepCuts() {
+            if (_choice.Row < NextMove.BLOCK) {
+                return;
+            }
+            Picks++;
+            for (int top = 0; top < _world.Table.Tops; top++) {
+                _cuts[(int)_choice.CutOf(top: top)]++;
+            }
+        }
 
         /// <summary>Makes the move that was picked, and keeps what it was.</summary>
         void make(List<Step> way) {

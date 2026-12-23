@@ -4,6 +4,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using Modio.Core.Mind;
 
 namespace Modio.Simulator {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -23,6 +24,10 @@ namespace Modio.Simulator {
             Path = run.Path;
             Again = run.Again();
             LastLeaf = run.Leaf;
+            Picks = run.Picks;
+            for (int cut = 0; cut < RouteRun.CUTS; cut++) {
+                Cuts[cut] = run.CountOf(cut: (NextMove.Cut)cut);
+            }
             var moves = new RouteMove[run.Moves];
             for (int at = 0; at < moves.Length; at++) {
                 moves[at] = run.MoveAt(index: at);
@@ -31,12 +36,14 @@ namespace Modio.Simulator {
         }
 
         /// <summary>Keeps facts that are given, for the report of runs that were not made here.</summary>
-        public RouteFacts(int number, uint seed, bool reached, RouteMove[] moves, HashSet<int> path, float again) {
+        public RouteFacts(int number, uint seed, bool reached, RouteMove[] moves, HashSet<int> path, float again, int picks = 0, int[]? cuts = null) {
             Number = number;
             Seed = seed;
             Reached = reached;
             Moves = moves;
             Path = path;
+            Picks = picks;
+            cuts?.CopyTo(Cuts, 0);
             Again = again;
         }
 
@@ -63,6 +70,11 @@ namespace Modio.Simulator {
 
         /// <summary>The part of the area gone over that was come to more than one time.</summary>
         public float Again { get; }
+
+        /// <summary>How many picks from row 3 on were made, and how many tops were in each class of NextMove.Cut over them.</summary>
+        public int Picks { get; }
+
+        public int[] Cuts { get; } = new int[RouteRun.CUTS];
 
         /// <summary>The leaf that the body was in at the end, or none.</summary>
         public int LastLeaf { get; } = -1;

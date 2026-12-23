@@ -44,6 +44,9 @@ namespace Modio.Tests.Core {
         /// <summary>A high floor of 1 m more, next to the floor of the body, ahead.</summary>
         static readonly float[] HIGH = { 0f, 0f, 6f, 4f, 2f, 4f };
 
+        /// <summary>A floor behind the one of the body.</summary>
+        static readonly float[] REAR = { 0f, 0f, -2f, 4f, 1f, 4f };
+
         /// <summary>A box far off that nothing goes to: with it there is air round the floor of the body that is not seen.</summary>
         static readonly float[] FAR = { 20f, 0f, 30f, 1f, 1f, 1f };
 
@@ -283,6 +286,109 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // No garbage
 
+        [Test, Description("route_sim_spec 11.1: each top is in one class, and the last one that a step comes to counts")]
+        public void CutOf_AfterAPick_SaysWhyATopIsOut() {
+            using var rig = new Rig(START, LEFT, RIGHT, REAR);
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.Forward.Reach(x: -0.5f, z: 1.5f);
+            rig.Stood(box: RIGHT);
+            Assert.That(rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way), Is.True);
+            Assert.That(cut(rig: rig, box: LEFT), Is.EqualTo(NextMove.Cut.Picked));
+            Assert.That(cut(rig: rig, box: RIGHT), Is.EqualTo(NextMove.Cut.Stood));
+            Assert.That(cut(rig: rig, box: REAR), Is.EqualTo(NextMove.Cut.Behind));
+            Assert.That(cut(rig: rig, box: START), Is.EqualTo(NextMove.Cut.None), "the top of the body");
+            rig.Trail.UsedTops.Set(key: rig.KeyOf(box: LEFT));
+            rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way);
+            Assert.That(cut(rig: rig, box: LEFT), Is.EqualTo(NextMove.Cut.Used));
+        }
+
+        [Test, Description("route_sim_spec 11.1: what a row before leaves, and what is over the line of no")]
+        public void CutOf_ARowBefore_AndADoor_AreNamed() {
+            using var rig = new Rig(START, LEFT, ON_FLOOR, OVER);
+            rig.Next.Doors = new RouteDoors(fear: 0.9f, fatigue: 0f);
+            Assert.That(rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way), Is.True);
+            Assert.That(rig.Next.Row, Is.EqualTo(NextMove.BLOCK));
+            Assert.That(cut(rig: rig, box: ON_FLOOR), Is.EqualTo(NextMove.Cut.Picked));
+            Assert.That(cut(rig: rig, box: LEFT), Is.EqualTo(NextMove.Cut.Later));
+            Assert.That(cut(rig: rig, box: OVER), Is.EqualTo(NextMove.Cut.Door));
+        }
+
+        [Test, Description("route_sim_spec 11.1: a leaf to leave from that is not seen, and one with a wall before it, are two classes")]
+        public void CutOf_TheLeafToLeaveFrom_IsNotSeen_OrNotInLine() {
+            float[] wall = { -1f, 1f, 2f, 0.25f, 3f, 4f };
+            using var rig = new Rig(START, LEFT, wall);
+            rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way);
+            Assert.That(cut(rig: rig, box: LEFT), Is.EqualTo(NextMove.Cut.Line));
+            using var dark = new Rig(see: false, START, LEFT);
+            dark.SeeOn(box: LEFT);
+            dark.Next.Find(leaf: dark.Body, give: 0, way: dark.Way);
+            Assert.That(cut(rig: dark, box: LEFT), Is.EqualTo(NextMove.Cut.Start));
+        }
+
+        [Test, Description("route_sim_spec 11.2 row 5: with the line of no off, a jump of much Fear is in the pick with 1 ticket")]
+        public void Find_WithTheLineOfNoOff_HasTheJump() {
+            int jumps = 0;
+            for (uint seed = 1u; seed <= SEEDS; seed++) {
+                using var rig = new Rig(START, LEFT, OVER);
+                rig.Next.Doors = new RouteDoors(fear: 0.95f, fatigue: 0f);
+                rig.Next.Seed = seed;
+                rig.Next.Off = NextMove.Rules.Doors;
+                rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way);
+                Assert.That(rig.Next.Tops, Is.EqualTo(2));
+                jumps += rig.Way[rig.Way.Count - 1].Move == CellMove.Jump ? 1 : 0;
+            }
+            Assert.That(jumps, Is.InRange(5, 35), "1 ticket of 11");
+        }
+
+        [Test, Description("route_sim_spec 11.2 row 6: with the straight walk off, a place of the top comes first, one time, and places by chance")]
+        public void Find_WithTheStraightWalkOff_GoesToAPlaceFirst_OneTime() {
+            var places = new HashSet<int>();
+            for (uint seed = 1u; seed <= 20u; seed++) {
+                using var rig = new Rig(START, LEFT);
+                rig.Next.Seed = seed;
+                rig.Next.Off = NextMove.Rules.Straight;
+                Assert.That(rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way), Is.True);
+                Assert.That(rig.Next.Row, Is.EqualTo(NextMove.PLACE));
+                Assert.That(rig.Way.Count, Is.EqualTo(1));
+                int place = rig.Way[0].Leaf;
+                Assert.That(rig.Tree.TopKey(leaf: place), Is.EqualTo(rig.Tree.TopKey(leaf: rig.Body)), "on the top of the body");
+                places.Add(place);
+                Assert.That(rig.Next.Find(leaf: place, give: 0, way: rig.Way), Is.True);
+                Assert.That(rig.Next.Row, Is.EqualTo(NextMove.TOP), "then the top at the left");
+            }
+            Assert.That(places.Count, Is.GreaterThan(4));
+        }
+
+        [Test, Description("route_sim_spec 11.2 row 6: on the top of Home too, and a small top has no place")]
+        public void Find_WithTheStraightWalkOff_OnTheTopOfHome_AndOnABlock() {
+            using var rig = new Rig(START, ON_FLOOR);
+            rig.Next.Off = NextMove.Rules.Straight;
+            rig.SeeHome(x: -1.5f, feet: 1f, z: 3.75f);
+            rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way);
+            Assert.That(rig.Next.Row, Is.EqualTo(NextMove.PLACE));
+            rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way);
+            Assert.That(rig.Next.Row, Is.EqualTo(NextMove.HOME));
+            using var small = new Rig(START, ON_FLOOR);
+            small.Next.Off = NextMove.Rules.Straight;
+            small.Next.Find(leaf: small.LeafOn(x: 0.5f, feet: 2f, z: 2.5f), give: 0, way: small.Way);
+            Assert.That(small.Next.Row, Is.Not.EqualTo(NextMove.PLACE));
+        }
+
+        [Test, Description("route_sim_spec 11.2: with a rule taken off, the tops that it took out are in the pick")]
+        public void Find_WithARuleOff_HasTheTopsOfIt() {
+            using var rig = new Rig(START, LEFT, ON_FLOOR, REAR);
+            rig.Trail.Forward.Set(heading_degrees: 0f);
+            rig.Trail.Forward.Reach(x: -0.5f, z: 1.5f);
+            int tops(NextMove.Rules off) {
+                rig.Next.Off = off;
+                rig.Next.Find(leaf: rig.Body, give: 0, way: rig.Way);
+                return rig.Next.Tops;
+            }
+            Assert.That(tops(off: NextMove.Rules.None), Is.EqualTo(1), "the block only");
+            Assert.That(tops(off: NextMove.Rules.Rows), Is.EqualTo(2), "the block and the floor at the left");
+            Assert.That(tops(off: NextMove.Rules.Rows | NextMove.Rules.Forward), Is.EqualTo(3), "and the floor behind");
+        }
+
         [Test, Description("test 11: 100 picks make no garbage")]
         public void Find_100Times_MakesNoGarbage() {
             using var rig = new Rig(START, LEFT, RIGHT, ON_FLOOR, OVER);
@@ -338,6 +444,16 @@ namespace Modio.Tests.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
+        /// <summary>Why the top of the box is not in the last pick.</summary>
+        static NextMove.Cut cut(Rig rig, float[] box) {
+            for (int top = 0; top < rig.Table.Tops; top++) {
+                if (rig.Table.KeyOf(top: top) == rig.KeyOf(box: box)) {
+                    return rig.Next.CutOf(top: top);
+                }
+            }
+            return NextMove.Cut.None;
+        }
+
         /// <summary>The leaves that 12 picks of a seed come to.</summary>
         static List<int> run(uint seed) {
             using var rig = new Rig(START, LEFT, RIGHT, OVER);
@@ -379,6 +495,7 @@ namespace Modio.Tests.Core {
             public Tree Tree { get; }
             public Trail Trail { get; }
             public NextMove Next { get; }
+            public StepTable Table => _table;
             public List<Step> Way { get; } = new List<Step>(8);
             public int Body { get; }
 
@@ -407,6 +524,15 @@ namespace Modio.Tests.Core {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            /// <summary>Marks every floor leaf on the box as seen.</summary>
+            public void SeeOn(float[] box) {
+                for (int row = 0; row < _table.Leaves; row++) {
+                    if (_table.KeyOf(top: _table.TopOfRow(row: row)) == KeyOf(box: box)) {
+                        Trail.Known!.Seen.Mark(leaf: _table.LeafOfRow(row: row));
                     }
                 }
             }

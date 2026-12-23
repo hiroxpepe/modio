@@ -123,6 +123,38 @@ namespace Modio.Tests.Core {
             Assert.That(run.Reached, Is.True);
         }
 
+        [Test, Description("11.1: the classes are counted at each pick from row 3 on")]
+        public void Go_CountsWhatTakesTheTopsOut() {
+            RouteWorld world = make(goal: home(z: 40.5f), NEAR, new float[] { -4f, 0f, 2f, 4f, 1f, 4f }, new float[] { 0.5f, 1f, 3.5f, 1f, 1f, 1f });
+            RouteRun run = go(seed: 1u, world: world);
+            int picked = 0, picks = 0;
+            for (int at = 0; at < run.Moves; at++) {
+                RouteMove move = run.MoveAt(index: at);
+                picks += move.Row >= NextMove.BLOCK ? 1 : 0;
+                picked += move.Row >= NextMove.BLOCK ? move.Tops : 0;
+            }
+            Assert.That(run.CountOf(cut: NextMove.Cut.Picked), Is.EqualTo(picked));
+            Assert.That(run.Picks, Is.EqualTo(picks));
+            int all = 0;
+            for (int cut = 0; cut < RouteRun.CUTS; cut++) {
+                all += run.CountOf(cut: (NextMove.Cut)cut);
+            }
+            Assert.That(all, Is.EqualTo(picks * 3), "each of the 3 tops is in one class at each pick");
+            Assert.That(run.CountOf(cut: NextMove.Cut.Used), Is.GreaterThan(0));
+        }
+
+        [Test, Description("11.2: with every rule off a run still gets to Home, and makes no garbage")]
+        public void Go_WithTheRulesOff_IsAtHome() {
+            RouteWorld world = make(goal: home(z: 13.5f), NEAR, OVER, new float[] { 0.5f, 1f, 9.5f, 1f, 1f, 1f });
+            const NextMove.Rules ALL = NextMove.Rules.Rows | NextMove.Rules.Forward | NextMove.Rules.Room | NextMove.Rules.Early | NextMove.Rules.Doors | NextMove.Rules.Straight;
+            new RouteRun(world: world, mind: new StubMind { Seed = 1u }, off: ALL).Go();
+            var run = new RouteRun(world: world, mind: new StubMind { Seed = 2u }, off: ALL);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            run.Go();
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0L));
+            Assert.That(run.Reached, Is.True);
+        }
+
         [Test, Description("test 15: a run makes no garbage after its start")]
         public void Go_MakesNoGarbage() {
             RouteWorld world = make(goal: home(z: 13.5f), NEAR, OVER, new float[] { 0.5f, 1f, 9.5f, 1f, 1f, 1f });

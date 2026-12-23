@@ -64,6 +64,9 @@ namespace Modio.Core.Mind {
         readonly byte[] _known;
         readonly float[] _tickets;
 
+        /// <summary>The tops that a place was walked to on, before they were left (docs/route_sim_spec.md 11.2 row 6).</summary>
+        readonly TopSet _placed = new TopSet();
+
         /// <summary>For each row of the table: if the line from the body to its leaf is clear, asked one time in a pick.</summary>
         readonly byte[] _line;
 
@@ -75,6 +78,9 @@ namespace Modio.Core.Mind {
 
         /// <summary>The leaf and the top of the body at this pick, its place, its feet, and the give of the line of no.</summary>
         int _leaf, _top, _give, _draw;
+
+        /// <summary>The rank that the last pick was made from.</summary>
+        int _rank;
 
         float _x, _z, _feet;
 
@@ -100,6 +106,16 @@ namespace Modio.Core.Mind {
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Enums [noun]
+
+        /// <summary>Why a top is not in a pick (docs/route_sim_spec.md 11.1); the later one holds, when more than one step goes to it.</summary>
+        public enum Cut { None, Used, Door, Unseen, Blocked, Stood, Behind, Room, Later, Start, Line, Picked }
+
+        /// <summary>The rules that the route simulator can take off (docs/route_sim_spec.md 11.2). The game takes none off.</summary>
+        [System.Flags]
+        public enum Rules { None = 0, Rows = 1, Forward = 2, Room = 4, Early = 8, Doors = 16, Straight = 32 }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
         /// <summary>The doors of the mind.</summary>
@@ -110,6 +126,9 @@ namespace Modio.Core.Mind {
 
         /// <summary>True when the mind wants to climb (rule H).</summary>
         public bool Wants { get; set; }
+
+        /// <summary>The rules that are off: none in the game.</summary>
+        public Rules Off { get; set; }
 
         /// <summary>The row of the last pick; 0 when there was none.</summary>
         public int Row { get; private set; }
@@ -140,6 +159,9 @@ namespace Modio.Core.Mind {
         public bool Find(int leaf, int give, List<Step> way) {
             if (!begin(leaf: leaf, give: give, way: way)) {
                 return false;
+            }
+            if (isOff(rule: Rules.Straight) && pickAnyPlace(way: way)) {
+                return true;
             }
             if (_trail.HomeKnown && homeInLine()) {
                 Row = HOME;
@@ -176,6 +198,20 @@ namespace Modio.Core.Mind {
             return true;
         }
 
+        /// <summary>Why the top is not in the last pick: the last class that one of the steps to it comes to; None for the top of the body, and for a top with no step to it.</summary>
+        public Cut CutOf(int top) {
+            Cut last = Cut.None;
+            for (int row = _table.FirstRow(top: _top); row >= 0 && top != _top; row = _table.NextRow(row: row)) {
+                for (int at = _table.From(row: row); at < _table.From(row: row + 1); at++) {
+                    if (_table.TopAt(at: at) == top) {
+                        Cut cut = cutAt(at: at, row: row);
+                        last = cut > last ? cut : last;
+                    }
+                }
+            }
+            return last;
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private Methods [verb]
 
@@ -184,6 +220,7 @@ namespace Modio.Core.Mind {
             way.Clear();
             Row = 0;
             Tops = 0;
+            _rank = NO_RANK;
             _draw = 0;
             return start(leaf: leaf, give: give);
         }
@@ -293,6 +330,16 @@ namespace Modio.Core.Mind {
             return _trail.Forward.Allows(body_x: _x, body_z: _z, goal_x: x, goal_z: z);
         }
 
+        /// <summary>True when the rule is off.</summary>
+        bool isOff(Rules rule) {
+            return (Off & rule) != 0;
+        }
+
+        /// <summary>True when the mind lets the kind of step be in the pick (13.4.4 row 3).</summary>
+        bool lets(CellMove move) {
+            return isOff(rule: Rules.Doors) || Line.Lets(move: move, doors: Doors, give: _give);
+        }
+
         /// <summary>The rank of the step at the place of the table: the first row of 13.4.5 that it is in, two times, and one more with no room.</summary>
         int rankOf(int at) {
             byte known = _known[_table.TopAt(at: at)];
@@ -300,26 +347,54 @@ namespace Modio.Core.Mind {
                 return NO_RANK;
             }
             Step step = _table.StepAt(at: at);
-            if (!Line.Lets(move: step.Move, doors: Doors, give: _give) || !seen(leaf: step.Leaf) || _trail.Blocked.Has(leaf: step.Leaf)) {
+            if (!lets(move: step.Move) || !seen(leaf: step.Leaf) || _trail.Blocked.Has(leaf: step.Leaf)) {
                 return NO_RANK;
             }
-            int tight = _table.RoomAt(at: at) ? 0 : 1;
+            int tight = _table.RoomAt(at: at) || isOff(rule: Rules.Room) ? 0 : 1;
             if ((known & OF_HOME) != 0) {
                 return tight == 0 ? HOME_TOP * 2 : (TIGHT * 2) + 1;
             }
             if ((known & STOOD) != 0) {
                 return (BACK * 2) + tight;
             }
-            if (!isForward(leaf: step.Leaf)) {
+            if (!isOff(rule: Rules.Forward) && !isForward(leaf: step.Leaf)) {
                 return (NOT_FORWARD * 2) + tight;
             }
             if (tight != 0) {
                 return (TIGHT * 2) + 1;
             }
+            if (isOff(rule: Rules.Rows)) {
+                return TOP * 2;
+            }
             if (!_trail.HomeKnown && step.Move == CellMove.Climb && (known & SMALL) != 0 && isNear(leaf: step.Leaf)) {
                 return BLOCK * 2;
             }
             return Wants && (known & UP) != 0 ? HIGHER * 2 : TOP * 2;
+        }
+
+        /// <summary>Why the step at the place of the table, from the leaf of the row, is not in the last pick.</summary>
+        Cut cutAt(int at, int row) {
+            int rank = rankOf(at: at);
+            if (rank == NO_RANK) {
+                Step step = _table.StepAt(at: at);
+                return (_known[_table.TopAt(at: at)] & NEVER) != 0 ? Cut.Used
+                    : !lets(move: step.Move) ? Cut.Door
+                    : !seen(leaf: step.Leaf) ? Cut.Unseen : Cut.Blocked;
+            }
+            if (rank == _rank) {
+                return inLine(row: row) ? Cut.Picked : shutLine(row: row);
+            }
+            return (rank / 2) switch {
+                BACK => Cut.Stood,
+                NOT_FORWARD => Cut.Behind,
+                TIGHT => Cut.Room,
+                _ => inLine(row: row) ? Cut.Later : shutLine(row: row),
+            };
+        }
+
+        /// <summary>Why the body can not walk straight to the leaf of the row.</summary>
+        Cut shutLine(int row) {
+            return seen(leaf: _table.LeafOfRow(row: row)) ? Cut.Line : Cut.Start;
         }
 
         /// <summary>True when the leaf is near enough for a block (13.58).</summary>
@@ -352,6 +427,7 @@ namespace Modio.Core.Mind {
             if (rank == NO_RANK) {
                 return false;
             }
+            _rank = rank;
             int top = pickTop(rank: rank);
             CellMove move = pickKind(rank: rank, top: top);
             int row = pickRow(rank: rank, top: top, move: move);
@@ -526,6 +602,42 @@ namespace Modio.Core.Mind {
                 hidden = here ? hidden : -1;
             }
             return false;
+        }
+
+        /// <summary>A place of the top by the area of its leaf, one time on each top (docs/route_sim_spec.md 11.2 row 6).</summary>
+        bool pickAnyPlace(List<Step> way) {
+            int key = _table.KeyOf(top: _top);
+            if (_placed.Has(key: key)) {
+                return false;
+            }
+            _placed.Set(key: key);
+            float all = 0f;
+            for (int row = _table.FirstRow(top: _top); row >= 0; row = _table.NextRow(row: row)) {
+                all += isAnyPlace(row: row) ? areaOf(leaf: _table.LeafOfRow(row: row)) : 0f;
+            }
+            if (all <= 0f) {
+                return false;
+            }
+            float left = draw(most: all);
+            int last = -1;
+            for (int row = _table.FirstRow(top: _top); row >= 0 && left >= 0f; row = _table.NextRow(row: row)) {
+                if (isAnyPlace(row: row)) {
+                    last = _table.LeafOfRow(row: row);
+                    left -= areaOf(leaf: last);
+                }
+            }
+            way.Add(new Step(move: CellMove.Run, leaf: last, length: 0f));
+            _rank = PLACE * 2;
+            Row = PLACE;
+            Picks++;
+            return true;
+        }
+
+        /// <summary>True when the leaf of the row is forward, in a clear line, and more than PLACE_APART from the body.</summary>
+        bool isAnyPlace(int row) {
+            int leaf = _table.LeafOfRow(row: row);
+            _tree.Middle(leaf: leaf, x: out float x, z: out float z);
+            return Flat.Distance(from_x: _x, from_z: _z, to_x: x, to_z: z) > PLACE_APART && isForward(leaf: leaf) && inLine(row: row);
         }
 
         /// <summary>The row of a leaf to leave from, to a top that was not stood on, that the body has no clear line to: one of them by its area, or -1.</summary>

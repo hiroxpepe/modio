@@ -1339,7 +1339,7 @@ Tests first in each step.
 
 ### TASK-157
 
-The spec, the steps and the first reading are in `docs/route_sim_spec.md`. Steps 1 to 5 are made (2026-12-23). Left: step 6, the two checks against the logs of the PC. The first reading says that the pick of 13.4 is far from the aim: 15, 14 and 3 groups in 100, and it is to be 90. What to change in the pick is for the master to say.
+The spec, the steps and the first reading are in `docs/route_sim_spec.md`. Steps 1 to 5 are made (2026-12-23). Left: step 6, the two checks against the logs of the PC. The first reading says that the pick of 13.4 is far from the aim: 15, 14 and 3 groups in 100, and it is to be 90. Seven trials with one or two rules off were read the same day (section 11.4): none is near to the aim, and most of what is the same is on the floors of the start and of Home. The pick stays as it is till the tool is checked against the PC.
 
 ### TASK-154
 

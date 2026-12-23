@@ -9,6 +9,7 @@
 + The aim for different routes is by the panels: the middle one of the pairs of 3 runs is 75 percent or more different (13.61). `Tools~/Measure` reads it from the move logs, and writes the middle one and the row of each pick.
 + The route simulator (`Tools~/Simulator`, `docs/route_sim_spec.md`, `TASK-157`): the choices of the NPC made again and again with the code of the game and no body, a report, and a check of a log of the PC. The order of the choice is one part now (`RouteChoice`), which the guide calls too.
 + The move log has the seed and the mind at the start in its line of marks.
++ The route simulator says why a top is not in a pick, which floors two runs share, and what comes of it with a rule of the pick off (`--off`, `docs/route_sim_spec.md` 11). The pick of the game is not changed.
 
 ## 2026-12-22
 

@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Modio.Core.Mind;
 using Modio.Measure;
 
 namespace Modio.Simulator {
@@ -14,14 +15,14 @@ namespace Modio.Simulator {
     // public Classes
 
     /// <summary>
-    /// The route simulator. Use: Simulator --level Level_1 a.log --runs 300 [--home x,y,z] [--carry] [--seed number], or Simulator --check a.log b.log
+    /// The route simulator. Use: Simulator --level Level_1 a.log --runs 300 [--home x,y,z] [--carry] [--seed number] [--off rows,forward,room,early,doors,straight], or Simulator --check a.log b.log
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public static class Program {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        const string USE = "Use: Simulator --level <name> <log> [--runs <number>] [--home <across>,<up>,<ahead>] [--carry] [--seed <number>]\n     Simulator --check <log> <log> ...";
+        const string USE = "Use: Simulator --level <name> <log> [--runs <number>] [--home <across>,<up>,<ahead>] [--carry] [--seed <number>] [--off rows,forward,room,early,doors,straight]\n     Simulator --check <log> <log> ...";
 
         /// <summary>How many runs are made when no number is given.</summary>
         const int RUNS = 300;
@@ -36,6 +37,7 @@ namespace Modio.Simulator {
             float[]? home = null;
             bool carry = false;
             uint? seed = null;
+            NextMove.Rules off = NextMove.Rules.None;
             var checks = new List<string>();
             for (int at = 0; at < words.Length; at++) {
                 switch (words[at]) {
@@ -51,6 +53,9 @@ namespace Modio.Simulator {
                         break;
                     case "--seed" when at + 1 < words.Length:
                         seed = uint.Parse(words[++at], CultureInfo.InvariantCulture);
+                        break;
+                    case "--off" when at + 1 < words.Length && Enum.TryParse(words[at + 1], ignoreCase: true, out off):
+                        at++;
                         break;
                     case "--carry":
                         carry = true;
@@ -69,7 +74,7 @@ namespace Modio.Simulator {
                 return 1;
             }
             try {
-                return checks.Count > 0 ? check(logs: checks) : make(name: name, log: log, runs: runs, home: home, carry: carry, seed: seed);
+                return checks.Count > 0 ? check(logs: checks) : make(name: name, log: log, runs: runs, home: home, carry: carry, seed: seed, off: off);
             } catch (InvalidDataException error) {
                 Console.Error.WriteLine(error.Message);
                 return 1;
@@ -80,21 +85,21 @@ namespace Modio.Simulator {
         // private static Methods [verb]
 
         /// <summary>Makes the runs of a level, or the one run of a seed, move by move.</summary>
-        static int make(string name, string log, int runs, float[]? home, bool carry, uint? seed) {
+        static int make(string name, string log, int runs, float[]? home, bool carry, uint? seed, NextMove.Rules off) {
             RouteWorld world = RouteLog.World(name: log, lines: File.ReadAllLines(log), home: home);
             if (seed != null) {
-                write(world: world, seed: seed.Value);
+                write(world: world, seed: seed.Value, off: off);
                 return 0;
             }
-            var level = new RouteLevel(name: name, cells: world.Cells);
+            var level = new RouteLevel(name: name, cells: world.Cells) { Off = off };
             level.Make(world: world, runs: runs, carry: carry);
             Console.Write(level.Report());
             return 0;
         }
 
         /// <summary>Writes one run, move by move.</summary>
-        static void write(RouteWorld world, uint seed) {
-            var run = new RouteRun(world: world, mind: RouteLevel.MindOf(seed: seed));
+        static void write(RouteWorld world, uint seed, NextMove.Rules off) {
+            var run = new RouteRun(world: world, mind: RouteLevel.MindOf(seed: seed), off: off);
             run.Go();
             Console.WriteLine(RouteLevel.WARNING);
             for (int at = 0; at < run.Moves; at++) {

@@ -10,5 +10,6 @@ dotnet run -c Release --project Tools~/Simulator/Modio.Simulator.csproj -- --che
 
 + The log is one of the PC (`docs/npc_log_spec.md`): the boxes, the first place on the ground and Home are taken from it. A log with no Home needs `--home <across>,<up>,<ahead>`.
 + `--seed` writes one run, move by move. `--carry` takes one mind through all the runs.
++ `--off rows,forward,room,early,doors,straight` takes one or more rules of the pick off, in the tool only (`docs/route_sim_spec.md` 11.2).
 + `--check` gives the log to the guide of the game, frame by frame, and says whether every pick is the same. It needs a log that has the seed and the mind in its marks (from 2026-12-23 on).
 + The tests are `RouteRunTests`, `RouteLevelTests` and `LogCheckTests` in `Tests~/CoreTests`.

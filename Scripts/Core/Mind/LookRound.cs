@@ -72,6 +72,9 @@ namespace Modio.Core.Mind {
         /// <summary>The half of the yaw of the eye, in degrees: the look round covers the directions within it.</summary>
         public float LookHalfYaw { get; set; } = 90f;
 
+        /// <summary>True when only Home ends the turn before its end, and not a top to go to (docs/route_sim_spec.md 11.2): never in the game.</summary>
+        public bool Whole { get; set; }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -86,7 +89,7 @@ namespace Modio.Core.Mind {
             }
             float diff = Flat.Wrap(angle: _aim.Value - heading);
             _turn_calls++;
-            bool found = _turn_calls % TURN_LOOK == 0 && _next.Has(leaf: leaf);
+            bool found = _turn_calls % TURN_LOOK == 0 && (!Whole || _trail.HomeKnown) && _next.Has(leaf: leaf);
             if (System.Math.Abs(diff) > AIM_ROOM && !found) {
                 held = diff > 0f ? WalkButtons.Right : WalkButtons.Left;
                 return Aim.On;

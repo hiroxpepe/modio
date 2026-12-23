@@ -69,6 +69,15 @@ namespace Modio.Core.Mind {
         /// <summary>How many tops were in that row.</summary>
         public int Tops => _next.Tops;
 
+        /// <summary>The rules that the route simulator takes off (docs/route_sim_spec.md 11.2): none in the game.</summary>
+        public NextMove.Rules Off {
+            get => _next.Off;
+            set {
+                _next.Off = value;
+                Round.Whole = (value & NextMove.Rules.Early) != 0;
+            }
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
@@ -95,6 +104,9 @@ namespace Modio.Core.Mind {
         /// <summary>The next move from the leaf, by the order of 13.4.5. With a turn, held is the button of it.</summary>
         public Answer Pick(int leaf, float heading, out WalkButtons held) {
             held = WalkButtons.None;
+            if (Round.Whole && !_trail.HomeKnown && Round.Begin(leaf: leaf, heading: heading, held: out held)) {
+                return Answer.Turn;
+            }
             if (_next.Find(leaf: leaf, give: 0, way: Way)) {
                 return Answer.Move;
             }
@@ -107,6 +119,11 @@ namespace Modio.Core.Mind {
                 }
             }
             return Answer.Nothing;
+        }
+
+        /// <summary>Why the top of the table was not in the last pick.</summary>
+        public NextMove.Cut CutOf(int top) {
+            return _next.CutOf(top: top);
         }
 
         /// <summary>

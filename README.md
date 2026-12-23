@@ -255,7 +255,7 @@ Measured on the master branch, 2026-12-23.
 
 | No. | What | Result |
 | --- | --- | --- |
-| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1041 passed, 0 failed |
+| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1054 passed, 0 failed |
 | 2 | `Tests~/ConventionTests` | 118 passed, 0 failed |
 | 3 | C# files in `Scripts/Core` | 94 |
 | 4 | C# files in `Runtime` | 13 |

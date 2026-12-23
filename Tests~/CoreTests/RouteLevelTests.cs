@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 
 using Modio.Core;
+using Modio.Core.Mind;
 using Modio.Core.Route;
 using Modio.Core.World;
 using Modio.Simulator;
@@ -81,6 +82,47 @@ namespace Modio.Tests.Core {
             Assert.That(level.Report(is_checked: true), Does.Not.Contain("not checked"));
         }
 
+        [Test, Description("11: the report names the rules that are off, and how many tops each class has in a pick")]
+        public void Report_NamesTheRulesThatAreOff_AndTheClasses() {
+            RouteLevel level = make();
+            level.Off = NextMove.Rules.Rows | NextMove.Rules.Room;
+            var cuts = new int[RouteRun.CUTS];
+            cuts[(int)NextMove.Cut.Behind] = 3;
+            cuts[(int)NextMove.Cut.Picked] = 4;
+            level.Add(run: new RouteFacts(number: 1, seed: 1u, reached: true, moves: new RouteMove[1], path: new HashSet<int> { 0 }, again: 0f, picks: 2, cuts: cuts));
+            string report = level.Report();
+            Assert.That(report, Does.Contain("rules off: Rows, Room"));
+            Assert.That(report, Does.Contain("tops in a pick | Behind: 1.50 | Picked: 2.00"));
+            Assert.That(make().Report(), Does.Not.Contain("rules off"));
+        }
+
+        [Test, Description("11.3: the panels that are in both runs of a pair, by the floor, over the run that has less")]
+        public void SameOn_TwoFloors_IsByTheFloor() {
+            var cells = new PlaneCells(boxes: new float[,] { { 2f, 0f, 2f, 4f, 0.5f, 4f }, { 12f, 0f, 2f, 4f, 0.5f, 4f } });
+            var level = new RouteLevel(name: "Level_9", cells: cells);
+            int first = on(cells: cells, plane: 0, number: 0), other = on(cells: cells, plane: 1, number: 0), more = on(cells: cells, plane: 1, number: 1);
+            level.Add(run: facts(number: 1, reached: true, path: new[] { first, other }, tops: new[] { 1 }));
+            level.Add(run: facts(number: 2, reached: true, path: new[] { first, other }, tops: new[] { 1 }));
+            level.Add(run: facts(number: 3, reached: true, path: new[] { first, more }, tops: new[] { 1 }));
+            float[] same = level.SameOn();
+            Assert.That(same[0], Is.EqualTo(0.5f).Within(0.001f), "in each of the 3 pairs");
+            Assert.That(same[1], Is.EqualTo(0.5f / 3f).Within(0.001f), "in 1 of the 3 pairs");
+            Assert.That(level.Report(), Does.Contain("the same: 0.67 of a run | floor 0 at 2.0,2.0: 0.50 | floor 1 at 12.0,2.0: 0.17"));
+        }
+
+        [Test, Description("11.3: the groups one more time, with the floors that each run has to be on left out")]
+        public void Report_WithTheEndsLeftOut_IsOfTheWayBetween() {
+            var cells = new PlaneCells(boxes: new float[,] { { 2f, 0f, 2f, 4f, 0.5f, 4f }, { 12f, 0f, 2f, 4f, 0.5f, 4f } });
+            var level = new RouteLevel(name: "Level_9", cells: cells);
+            for (int number = 0; number < 3; number++) {
+                level.Add(run: facts(number: number + 1, reached: true, path: new[] { on(cells: cells, plane: 0, number: 0), on(cells: cells, plane: 1, number: number) }, tops: new[] { 1 }));
+            }
+            Assert.That(level.Report(), Does.Contain("different by 0.75 or more: 0 in 100 of 1 groups, the middle group 0.50"));
+            Assert.That(level.Report(), Does.Not.Contain("between"), "no ends are set");
+            level.Ends.Add(0);
+            Assert.That(level.Report(), Does.Contain("between the start and the goal: different by 0.75 or more: 100 in 100 of 1 groups, the middle group 1.00"));
+        }
+
         [Test]
         public void Report_WithNoRun_SaysSo() {
             Assert.That(make().Report(), Does.Contain("Level_9 no runs"));
@@ -102,6 +144,16 @@ namespace Modio.Tests.Core {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
+
+        /// <summary>The panel of the floor with the number, in order.</summary>
+        static int on(PlaneCells cells, int plane, int number) {
+            for (int cell = 0; cell < cells.Count; cell++) {
+                if (cells.Plane(cell: cell) == plane && number-- == 0) {
+                    return cell;
+                }
+            }
+            return -1;
+        }
 
         static RouteLevel make() {
             return new RouteLevel(name: "Level_9", cells: new PlaneCells(boxes: FLOOR));

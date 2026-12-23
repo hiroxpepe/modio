@@ -265,3 +265,91 @@ What it says, as far as it can be believed:
 + The mind with much Fear (start 2) goes the longest way, and its runs are the most alike: 0 of 81 groups.
 
 The boxes are those of the logs: `Level_1` of 2026-12-22, `Level_2` and `Level_3` of 2026-12-19, with Home from `docs/level_values_2026-12-13.md`.
+
+---
+
+## 11. What takes the tops out of the pick (2026-12-23)
+
+The GO of the master: find which rule of 13.4 takes the most tops out, and try one change of it in the simulator only. The pick of the game stays as it is.
+
+### 11.1 The count
+
+At each pick from row 3 on, each other top that a step of the table goes to from the top of the body is put in one class. A top that more than one step goes to has the last class of the table that one of them comes to. It is read from the pick of the game (`NextMove.CutOf`), and is not worked out again in the tool.
+
+| No. | Class | The top is not in the pick, since |
+| --- | --- | --- |
+| 1 | `Used` | it is used up or was given up |
+| 2 | `Door` | it is over the line of no |
+| 3 | `Unseen` | the leaf to come to is not seen |
+| 4 | `Blocked` | the leaf to come to is blocked |
+| 5 | `Stood` | it was stood on |
+| 6 | `Behind` | it is not forward |
+| 7 | `Room` | the crossing has little room |
+| 8 | `Later` | a row before it had a move |
+| 9 | `Start` | the leaf to leave from is not seen |
+| 10 | `Line` | the leaf to leave from is seen, and there is no clear line to it |
+| 11 | `Picked` | (it is in the pick) |
+
+### 11.2 The trials
+
+`--off <words>` takes a rule off for the runs of the tool. With no word the pick is the one of the game, move for move.
+
+| No. | Word | What is taken off |
+| --- | --- | --- |
+| 1 | `rows` | Rows 3 and 4: a near block and a higher top are in row 5 with the others |
+| 2 | `forward` | The sense of forward |
+| 3 | `room` | The mark of little room |
+| 4 | `early` | The early pick: before Home is seen, the look round of row 6 is made to its end before a move is picked |
+| 5 | `doors` | The line of no: a kind that the mind shuts has 1 ticket (13.4.6.1) |
+| 6 | `straight` | The straight walk over a floor: one time on each top, before rows 1 to 5 are read, the body walks to a place of the top by chance, by the area of its leaf. The place is seen, in a clear line, forward, and more than 1 m from the body. It is row 7 in the report. A top with no such place is left as before |
+
+Rows 1 to 5 take a rule off. Row 6 is the change that 11.3 asked for: what is the same is mostly the line over the floors that each run has to cross.
+
+The game never sets it. When the master has said which rule changes, that rule is written in 13.4 and the words go out.
+
+### 11.3 Where the runs are the same
+
+For each pair of runs in a group of three, the panels that are in both, by the floor (box) that they are on, over the area of the run that has less (`docs/modio_spec.md` 13.61.1 row 5). The report gives the mean over the pairs, and the floors with the most. All the floors together and the mean difference make 1. This says whether the runs are alike since they go to the same floors, or since they walk the same line on a floor that each run has to cross.
+
+The report gives the groups one more time with the floor of the start and the floor of the goal left out. Each run has to be on these two floors, so this says how much the way between them is different. **It is no new aim**: the aim of 13.61.3 counts every panel.
+
+### 11.4 The reading of the trials (2026-12-23)
+
+300 runs of each level, with the same seeds in each trial. **Not checked against the PC.** The numbers are the groups in 100 that are different by 0.75 or more, and the middle group.
+
+| No. | Off | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- |
+| 1 | nothing: the pick of the game | 15, 0.61 | 14, 0.65 | 3, 0.56 |
+| 2 | `rows` | 11, 0.55 | 18, 0.64 | 10, 0.58 |
+| 3 | `forward` | 8, 0.59 | 7, 0.62 | 4, 0.51 (8 of 300 runs not at Home) |
+| 4 | `room` | 23, 0.68 | 10, 0.58 | 30, 0.71 |
+| 5 | `early` | 16, 0.60 | 15, 0.66 | 2, 0.56 |
+| 6 | `doors` | 27, 0.65 | 19, 0.66 | 2, 0.53 |
+| 7 | `straight` | 12, 0.66 | 13, 0.65 | 7, 0.62 |
+| 8 | `room`, `doors` | 41, 0.71 | 13, 0.60 | 23, 0.66 |
+
+`room`, `doors` and `straight` together were stopped before the end and are not read.
+
+The tops of a pick, in the mean, with nothing off:
+
+| No. | Class | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- |
+| 1 | `Door` | 1.56 | 1.15 | 0.62 |
+| 2 | `Room` | 0.47 | 1.44 | 1.02 |
+| 3 | `Stood` | 0.73 | 0.82 | 1.64 |
+| 4 | `Behind` | 0.25 | 0.38 | 0.85 |
+| 5 | `Picked` | 1.72 | 1.50 | 1.18 |
+
+What is the same in two runs, as a part of a run, with nothing off:
+
+| No. | Floor | `Level_1` | `Level_2` | `Level_3` |
+| --- | --- | --- | --- | --- |
+| 1 | All the floors | 0.42 | 0.38 | 0.46 |
+| 2 | The floor of the start and the floor of Home | 0.37 | 0.22 | 0.21 |
+
+What it says, as far as it can be believed:
+
++ No trial comes near to 90 in 100. To take a rule of the pick off is not enough.
++ To be 0.75 different, 0.25 of a run may be the same. The two floors that each run has to be on take most of it, and in `Level_1` more than all of it.
++ `room` may bring falls on the PC (13.23), and the tool can not see a fall.
++ The pick of the game is not changed. The first thing is to check the tool against the logs of the PC (section 6): with no check, this table is a sign only.
