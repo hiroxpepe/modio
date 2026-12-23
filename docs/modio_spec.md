@@ -2448,6 +2448,11 @@ the body moves is seen only on the PC, from the move log. The tests give a
 guide its state from places that each test sets. No copy of the body or of the way Unity moves it
 is to be made again.
 
+One tool is let in by the word of the master (2026-12-23): the route simulator,
+`Tools~/Simulator` (`docs/route_sim_spec.md`). It is no copy of the body. It
+calls the choice of the game and takes each move as done. Its numbers are a sign
+for the choice only, and the aim of 13.61.3 is still read on the PC.
+
 The cells of 1 m stay (§11.1). The order of the work is `TASK-060` to
 `TASK-066`: the map with room for small errors; the flight of a jump
 from the hold of `b`; a body on the desk (now gone); the way and the walk part made again from
@@ -3400,9 +3405,9 @@ the other projects of the family, and no class has the name of its own namespace
 
 | No. | Namespace | Classes | Work |
 | --- | --- | --- | --- |
-| 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `WallCells`, `Known`, `Seen`, `Marks`, `Eye`, `Panels`, `Flat` | The world cut in leaves, what is seen and what is known |
+| 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `WallCells`, `Known`, `Seen`, `FeetLook`, `Marks`, `Eye`, `Panels`, `Flat` | The world cut in leaves, what is seen and what is known |
 | 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Step`, `StepTable`, `Walk`, `WalkButtons`, `Runs`, `Push`, `MoveLog`, `MoveLogs`, `MoveMarks`, `MoveRecord`, `MoveWorld` | The steps from leaf to leaf, the buttons of a walk and the log |
-| 3 | `Modio.Core.Mind` | `Guide`, `NextMove`, `LookRound`, `Trail`, `EdgeNotes`, `TopSet`, `Forward`, `Climb`, `MindUse`, `Note` | The guide and the parts of it |
+| 3 | `Modio.Core.Mind` | `Guide`, `RouteChoice`, `NextMove`, `LookRound`, `Trail`, `EdgeNotes`, `TopSet`, `Forward`, `Climb`, `MindUse`, `Note` | The guide and the parts of it |
 
 The old names that are gone: `LeafGuide`, `LeafEye`, `LeafSeen`, `LeafMarks`, `LeafKnown`,
 `LeafPanels`, `LeafWays`, `LeafSearch`, `LeafStep`, `CellTree`, `CellJoins`, `CellWalk`, `ILeafGoal`
@@ -3418,7 +3423,7 @@ The guide was one class of 967 lines. It is now cut in parts, and its public for
 | 2 | `Trail` | What the guide holds as one: the leaves that are looked round, stood in and blocked, the tops that are stood on, given up and used up, the note and Home |
 | 3 | `LookRound` | The look round and the turns of it (rule G) |
 | 4 | `EdgeNotes` | What is written in the note about the edges: the counts at the end and the points round a leaf |
-| 5 | `NextMove` | The rows of 13.4.5 and the pick |
+| 5 | `NextMove`, `RouteChoice` | The rows of 13.4.5 and the pick; the order in which they are read, with what is kept for it |
 | 6 | `MindUse` | What the mind gives each call: the way to look round and the want of the top |
 | 7 | `Note` | The note of the last call, made with no garbage |
 | 8 | `Runs` and `Turns` | Plain sums: the runs that join in one step, and the turn of an angle |

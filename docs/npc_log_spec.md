@@ -115,7 +115,7 @@ The file is `Logs/modio_move.log` of the Unity project (a new file for each run)
 | No. | Point | Rule |
 | --- | --- | --- |
 | 1 | The head | The first line: the number of records, the size of the ring, the number of watched NPCs, the roles, and the symbol that was set; then the level, the result, the seconds and the falls of the run (`docs/modio_spec.md` 13.39.11). |
-| 2 | The marks | The line after the head: `marks leaves=<the leaves of the table> seconds=<the time to make it> home=<the middle of Home> found=<the eye that found it: across, up, ahead, heading, reach>`; `none` for one that is not there (`docs/modio_spec.md` 13.60.5). |
+| 2 | The marks | The line after the head: `marks leaves=<the leaves of the table> seconds=<the time to make it> home=<the middle of Home> found=<the eye that found it: across, up, ahead, heading, reach> seed=<the seed of the run> mind=<Fear, Fatigue and Curiosity at the start>`; `none` for one that is not there (`docs/modio_spec.md` 13.60.5). |
 | 3 | The body | Each line holds as many records as are needed to keep the file under 380 lines (the records divided by 378, and one more if there is a rest: 26 to a line for 9500 records, 32 for 12000), joined by ` ; `. A record starts with `npc` and the number of the frame. No empty line. A record has numbers and codes only, and no word of the list of secret words. |
 | 4 | The end | The last line is `end records <number> lines <number>`; the number of lines is the lines of the body. |
 | 5 | Whole or not | The answer is read against the file: `output_lines` is the number on the last line plus 2; `output_taken_out` is 0; the last line `end ...` is in the text. If one of these does not hold, the log is not used and the cause is written first. |

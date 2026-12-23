@@ -41,6 +41,7 @@ after the greatest one of the two files.
 + [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests; seen on `Level_1` only)
 + [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 to 13.59; made and seen on the PC)
 + [ ] TASK-156 [PHASE-06]: Take out the way of least cost: the NPC goes where it can go, and looks again (13.4)
++ [ ] TASK-157 [PHASE-06]: The route simulator: the choices of the NPC with no body (`docs/route_sim_spec.md`; steps 1 to 5 are made)
 
 ## Detail
 
@@ -1335,6 +1336,10 @@ Tests first in each step.
 | 4 | What is of cost goes out, with its tests | The list of 13.4.8 | Made. No name of that list is in `Scripts` |
 | 5 | The log has the row of the pick; the tool writes the middle pair | `docs/npc_log_spec.md`, `MoveRecord.cs`, `Tools~/Measure` | Made. The tests of the log and of the tool pass |
 | 6 | On the PC, after the check of `TASK-115` of `germio` | | 3 runs of each level against 13.61.3 |
+
+### TASK-157
+
+The spec, the steps and the first reading are in `docs/route_sim_spec.md`. Steps 1 to 5 are made (2026-12-23). Left: step 6, the two checks against the logs of the PC. The first reading says that the pick of 13.4 is far from the aim: 15, 14 and 3 groups in 100, and it is to be 90. What to change in the pick is for the master to say.
 
 ### TASK-154
 

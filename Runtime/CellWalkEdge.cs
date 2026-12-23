@@ -234,7 +234,10 @@ namespace Modio.Runtime {
             _marks = new MoveMarks { Leaves = _world.Table.Leaves, Seconds = Time.realtimeSinceStartup - from, Home = _has_home ? new[] { _home.x, _home.y, _home.z } : null };
             log(text: MARK + "steps of " + _marks.Leaves + " leaves in " + _marks.Seconds.ToString("F3") + " s");
             _guide = _world.Guide;
-            _guide.Mind = SharedMind.Begin(clock: System.DateTime.UtcNow.Ticks);
+            StubMind mind = SharedMind.Begin(clock: System.DateTime.UtcNow.Ticks);
+            _guide.Mind = mind;
+            _marks.Seed = mind.Seed;
+            _marks.Mind = mind.Doors;
             _feet_joins = new Joins(tree: _world.Know.Truth);
             _under = new MoveWorld(boxes: table, ids: ids.ToArray());
             if (_moves != null) {

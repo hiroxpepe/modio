@@ -255,9 +255,9 @@ Measured on the master branch, 2026-12-23.
 
 | No. | What | Result |
 | --- | --- | --- |
-| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1011 passed, 0 failed |
+| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1041 passed, 0 failed |
 | 2 | `Tests~/ConventionTests` | 118 passed, 0 failed |
-| 3 | C# files in `Scripts/Core` | 92 |
+| 3 | C# files in `Scripts/Core` | 94 |
 | 4 | C# files in `Runtime` | 13 |
 | 5 | `docs/modio_spec.md` | 13 chapters; "What holds now" at its top says which parts are of the past |
 
@@ -297,7 +297,7 @@ flowchart TB
     RUNTIME["Runtime<br/>the thin edges: SightEdge · HeadingEdge · RayEdge<br/>CellWalkEdge · UnseenTint · WatchRun"]:::normal
     EDITOR["Editor<br/>WatchMenu · WatchPushWindow"]:::normal
     TESTS["Tests~<br/>CoreTests · ConventionTests"]:::normal
-    TOOLS["Tools~/Measure<br/>C# tools that read the logs"]:::normal
+    TOOLS["Tools~/Measure and Tools~/Simulator<br/>C# tools: the logs, and the choices with no body"]:::normal
 
     CORE --> RUNTIME
     RUNTIME --> EDITOR

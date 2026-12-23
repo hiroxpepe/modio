@@ -118,6 +118,15 @@ namespace Modio.Core.Mind {
         public int Failures { get; private set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public static Methods [verb]
+
+        /// <summary>The direction of a climb (0, 90, 180 or -90 degrees), from the place before it to a place on the top (13.58).</summary>
+        public static float AimOf(float from_x, float from_z, float block_x, float block_z) {
+            float across = block_x - from_x, ahead = block_z - from_z;
+            return System.Math.Abs(across) > System.Math.Abs(ahead) ? (across > 0f ? 90f : -90f) : ahead > 0f ? 0f : 180f;
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 
         /// <summary>

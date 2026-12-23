@@ -13,16 +13,13 @@ namespace Modio.Core.Mind {
 
     /// <summary>
     /// The guide of the NPC over the leaves of a cell tree (docs/modio_spec.md 13.4 and 13.5; TASK-156). It finds the leaf the body is in, takes the
-    /// next place that can be gone to from there in one move (NextMove), gives the buttons of the walk or of the climb till the move is done, and
-    /// begins again. With nothing to go to it looks round (LookRound). No way to Home is made at any time.
+    /// next place that can be gone to from there in one move (RouteChoice), gives the buttons of the walk or of the climb till the move is done, and
+    /// begins again. No way to Home is made at any time.
     /// </summary>
     /// <author>h.adachi (STUDIO MeowToon)</author>
     public sealed class Guide {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
-
-        /// <summary>The room of a way: a run and a crossing.</summary>
-        const int WAY_ROOM = 8;
 
         /// <summary>How near the leaf of a step the body may end in the leaf beside it and still go on, in m (seen on the PC: a run ends 0.12 or less from its target).</summary>
         const float BESIDE = 0.25f;
@@ -52,12 +49,10 @@ namespace Modio.Core.Mind {
         readonly Joins _joins;
         readonly Ways _ways;
         readonly Walk _walk = new Walk();
-        readonly List<Step> _way = new List<Step>(WAY_ROOM);
+        readonly List<Step> _way;
         readonly Trail _trail;
-        readonly MindUse _use;
         readonly Climb _climb;
-        readonly NextMove _next;
-        readonly LookRound _look_round;
+        readonly RouteChoice _choice;
 
         /// <summary>The place in the way that is next, and the leaf the step that is walked goes to.</summary>
         int _at, _want = Tree.NO_LEAF;
@@ -114,10 +109,9 @@ namespace Modio.Core.Mind {
             _joins = new Joins(tree: tree);
             _ways = new Ways(tree: tree, joins: _joins);
             _trail = new Trail(tree: tree, known: known);
-            _use = new MindUse();
             _climb = new Climb(ways: _ways);
-            _next = new NextMove(trail: _trail, tree: tree, table: table, ways: _ways);
-            _look_round = new LookRound(trail: _trail, tree: tree, next: _next, use: _use);
+            _choice = new RouteChoice(trail: _trail, tree: tree, table: table, ways: _ways, joins: _joins);
+            _way = _choice.Way;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -128,8 +122,8 @@ namespace Modio.Core.Mind {
 
         /// <summary>The half of the yaw of the eye, in degrees: the look round covers the directions within it.</summary>
         public float LookHalfYaw {
-            get => _look_round.LookHalfYaw;
-            set => _look_round.LookHalfYaw = value;
+            get => _choice.Round.LookHalfYaw;
+            set => _choice.Round.LookHalfYaw = value;
         }
 
         /// <summary>The target of the step now, across (docs/modio_spec.md 13.17).</summary>
@@ -172,7 +166,7 @@ namespace Modio.Core.Mind {
         public TopSet FailedTops => _trail.FailedTops;
 
         /// <summary>The way of the habit for the look round.</summary>
-        public int LookWay => _use.LookWay;
+        public int LookWay => _choice.Use.LookWay;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
@@ -251,14 +245,7 @@ namespace Modio.Core.Mind {
         /// ended first. The tops that were used up are free again, one time in a run (13.4.5).
         /// </summary>
         public void SeeHome(float home_x, float home_z, float home_y = float.MaxValue) {
-            if (!_trail.HomeKnown) {
-                _trail.UsedTops.Clear();
-            }
-            _trail.HomeX = home_x;
-            _trail.HomeZ = home_z;
-            _trail.HomeKnown = true;
-            float feet = _tree.TopUnder(x: home_x, z: home_z, low: float.MinValue, high: home_y);
-            _trail.HomeLeaf = float.IsNegativeInfinity(feet) ? Tree.NO_LEAF : _joins.NearFloor(x: home_x, feet: feet, z: home_z);
+            _choice.SeeHome(home_x: home_x, home_z: home_z, home_y: home_y);
         }
 
         /// <summary>
@@ -296,12 +283,8 @@ namespace Modio.Core.Mind {
             _trail.Note.Clear();
             _why = 0;
             _why_value = 0f;
-            _trail.Forward.Set(heading_degrees: heading);
-            _trail.Forward.Reach(x: x, z: z);
             IRouteMind? mind = Mind;
-            if (mind is not null) {
-                useMind(mind: mind, time: time);
-            }
+            _choice.Begin(x: x, z: z, heading: heading, mind: mind, time: time);
             if (Ended) {
                 return because(code: WHY_ENDED, value: 0f, held: WalkButtons.None);
             }
@@ -344,9 +327,8 @@ namespace Modio.Core.Mind {
             if (leaf == Tree.NO_LEAF) {
                 return because(code: WHY_NO_FLOOR, value: y - FEET, held: held);
             }
-            _trail.Stood.Set(leaf: leaf);
-            _trail.StoodTops.Set(key: _tree.TopKey(leaf: leaf));
-            LookRound.Aim aim = _look_round.Turn(leaf: leaf, heading: heading, held: out WalkButtons turned);
+            _choice.StandOn(leaf: leaf);
+            LookRound.Aim aim = _choice.Round.Turn(leaf: leaf, heading: heading, held: out WalkButtons turned);
             if (aim == LookRound.Aim.On) {
                 return because(code: WHY_LOOK, value: 0f, held: turned);
             }
@@ -357,13 +339,12 @@ namespace Modio.Core.Mind {
             _before_block = false;
             if (!_have_way || _at >= _way.Count || (leaf != _want && !before_block && !isBeside(x: x, z: z, leaf: leaf))) {
                 _have_way = false;
-                if (!_next.Find(leaf: leaf, give: 0, way: _way)) {
-                    if (_look_round.Begin(leaf: leaf, heading: heading, held: out WalkButtons turn)) {
-                        return because(code: WHY_LOOK_ROUND, value: 0f, held: turn);
-                    }
-                    if (!findAnything(leaf: leaf)) {
-                        return endNoWay(leaf: leaf);
-                    }
+                RouteChoice.Answer answer = _choice.Pick(leaf: leaf, heading: heading, held: out WalkButtons turn);
+                if (answer == RouteChoice.Answer.Turn) {
+                    return because(code: WHY_LOOK_ROUND, value: 0f, held: turn);
+                }
+                if (answer == RouteChoice.Answer.Nothing) {
+                    return endNoWay(leaf: leaf);
                 }
                 _have_way = true;
                 _way_from = leaf;
@@ -453,8 +434,7 @@ namespace Modio.Core.Mind {
         void blockOf(int at, out float aim, out float block_x, out float block_z) {
             _tree.Middle(leaf: at == 0 ? _way_from : _way[at - 1].Leaf, x: out float from_x, z: out float from_z);
             _tree.Middle(leaf: _way[at].Leaf, x: out block_x, z: out block_z);
-            float across = block_x - from_x, ahead = block_z - from_z;
-            aim = System.Math.Abs(across) > System.Math.Abs(ahead) ? (across > 0f ? 90f : -90f) : ahead > 0f ? 0f : 180f;
+            aim = Climb.AimOf(from_x: from_x, from_z: from_z, block_x: block_x, block_z: block_z);
         }
 
         /// <summary>The place before the block of the climb of the way that a run is to end at (13.58 rule 8): false when the step is no climb, or there is no such place on the floor.</summary>
@@ -524,16 +504,6 @@ namespace Modio.Core.Mind {
             return Flat.Distance(from_x: x, from_z: z, to_x: want_x, to_z: want_z) <= BESIDE;
         }
 
-        /// <summary>The rows 7 to 10, and then every row again with the line of no moved back, a step at a time (13.4.5 row 11). False when there is nothing at all.</summary>
-        bool findAnything(int leaf) {
-            for (int give = 0; give <= Line.MOST_GIVE; give++) {
-                if ((give > 0 && _next.Find(leaf: leaf, give: give, way: _way)) || _next.FindLater(leaf: leaf, give: give, way: _way)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         /// <summary>Keeps the code of the place where Next returns (docs/npc_log_spec.md 5.1), and gives the buttons held back.</summary>
         WalkButtons because(int code, float value, WalkButtons held) {
             _why = code;
@@ -543,13 +513,13 @@ namespace Modio.Core.Mind {
 
         /// <summary>Keeps the wish of the move that is picked now, and says it in the note.</summary>
         void wishNow() {
-            _wish = _next.Row;
-            _wish_first = _next.Tops;
+            _wish = _choice.Row;
+            _wish_first = _choice.Tops;
             _wish_second = _way.Count == 0 ? _trail.HomeLeaf : _way[_way.Count - 1].Leaf;
             _trail.Note.Write(text: "row ");
             _trail.Note.Put(value: _wish);
             _trail.Note.Write(text: " tops ");
-            _trail.Note.Put(value: _next.Tops);
+            _trail.Note.Put(value: _choice.Tops);
             _trail.Note.Write(text: "; ");
         }
 
@@ -561,20 +531,8 @@ namespace Modio.Core.Mind {
             _wish_second = 0f;
             _trail.Note.Write(text: "no way from leaf ");
             _trail.Note.Put(value: leaf);
-            _look_round.PutEnd();
+            _choice.Round.PutEnd();
             return because(code: WHY_NO_WAY, value: 0f, held: WalkButtons.None);
-        }
-
-        /// <summary>
-        /// With a mind: what it gives goes to the habit (MindUse), the doors and the seed go to the pick, and the look
-        /// is given the way of the habit.
-        /// </summary>
-        void useMind(IRouteMind mind, double time) {
-            _use.Take(mind: mind, time: time, note: _trail.Note);
-            _next.Doors = mind.Doors;
-            _next.Seed = mind.Seed;
-            _look_round.Look.LeftOnTie = _use.LookWay == 1;
-            _next.Wants = _use.WantsTop;
         }
     }
 }

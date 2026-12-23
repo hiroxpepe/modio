@@ -19,12 +19,6 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Const [nouns]
 
-        /// <summary>How far under the feet the points are that FeetNeeded looks at.</summary>
-        const float UNDER = 0.1f;
-
-        ///////////////////////////////////////////////////////////////////////////////////////////////
-        // Const [nouns]
-
         /// <summary>The nodes of the pool of the tree.</summary>
         public const int POOL = 65536;
 
@@ -46,8 +40,8 @@ namespace Modio.Core.World {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Fields
 
-        /// <summary>The root cell of the last true of FeetNeeded.</summary>
-        int _i, _j, _k;
+        /// <summary>The look at the feet.</summary>
+        readonly FeetLook _feet;
 
         /// <summary>The range of roots of the tree.</summary>
         readonly int _low_across, _high_across, _low_up, _high_up, _low_ahead, _high_ahead;
@@ -55,7 +49,7 @@ namespace Modio.Core.World {
         /// <summary>The leaves of a root cell, for SeesBounds.</summary>
         readonly int[] _scan = new int[Tree.LEAVES_IN_ROOT];
 
-        bool _has, _told;
+        bool _told;
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -87,6 +81,7 @@ namespace Modio.Core.World {
             _low_ahead = low_ahead;
             _high_ahead = high_ahead;
             Know = new Known(truth: truth, world: boxes);
+            _feet = new FeetLook(know: Know);
             Table = new StepTable(tree: truth, ways: new Ways(tree: truth, joins: new Joins(tree: truth)));
             Guide = new Guide(known: Know, table: Table);
             Panels = new Panels(know: Know, boxes: boxes, room: panel_room);
@@ -112,28 +107,7 @@ namespace Modio.Core.World {
 
         /// <summary>True when the eye must look down at the feet.</summary>
         public bool FeetNeeded(float x, float feet, float z, bool grounded) {
-            if (!grounded) {
-                return false;
-            }
-            int i = (int)System.Math.Floor(x);
-            int j = (int)System.Math.Floor(z);
-            float under = feet - UNDER;
-            int k = (int)System.Math.Floor(under);
-            if (_has && i == _i && j == _j && k == _k) {
-                return false;
-            }
-            for (int across = -1; across <= 1; across++) {
-                for (int ahead = -1; ahead <= 1; ahead++) {
-                    if (Know.IsUnseenAt(x: i + across + 0.5f, y: under, z: j + ahead + 0.5f)) {
-                        _has = true;
-                        _i = i;
-                        _j = j;
-                        _k = k;
-                        return true;
-                    }
-                }
-            }
-            return false;
+            return _feet.Needed(x: x, feet: feet, z: z, grounded: grounded);
         }
 
         /// <summary>Makes the view, and then the squares.</summary>

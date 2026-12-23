@@ -27,5 +27,11 @@ namespace Modio.Core.Route {
 
         /// <summary>The eye when Home was found: across, up, ahead, the heading and the reach; null when it was not found.</summary>
         public float[]? Found { get; set; }
+
+        /// <summary>The seed of the run (docs/route_sim_spec.md 6.1); null when there is no mind.</summary>
+        public uint? Seed { get; set; }
+
+        /// <summary>The doors of the mind at the start of the run; null when there is no mind.</summary>
+        public RouteDoors? Mind { get; set; }
     }
 }

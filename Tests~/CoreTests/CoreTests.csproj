@@ -32,11 +32,13 @@
     <Compile Include="..\..\Scripts\Core\World\Marks.cs" />
     <Compile Include="..\..\Scripts\Core\World\Panels.cs" />
     <Compile Include="..\..\Scripts\Core\World\LeafWorld.cs" />
+    <Compile Include="..\..\Scripts\Core\World\FeetLook.cs" />
     <Compile Include="..\..\Scripts\Core\World\PlaneCells.cs" />
     <Compile Include="..\..\Scripts\Core\World\WallCells.cs" />
     <Compile Include="..\..\Scripts\Core\World\Known.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Guide.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\NextMove.cs" />
+    <Compile Include="..\..\Scripts\Core\Mind\RouteChoice.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\LookRound.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Runs.cs" />
     <Compile Include="..\..\Scripts\Core\Route\Push.cs" />
@@ -117,6 +119,16 @@
     <Compile Include="..\..\Tools~\Measure\SameOrder.cs" />
     <Compile Include="..\..\Tools~\Measure\RunFacts.cs" />
     <Compile Include="..\..\Tools~\Measure\PanelPath.cs" />
+    <Compile Include="..\..\Tools~\Simulator\IRouteGoal.cs" />
+    <Compile Include="..\..\Tools~\Simulator\HomeGoal.cs" />
+    <Compile Include="..\..\Tools~\Simulator\RouteEye.cs" />
+    <Compile Include="..\..\Tools~\Simulator\RouteWorld.cs" />
+    <Compile Include="..\..\Tools~\Simulator\RouteMove.cs" />
+    <Compile Include="..\..\Tools~\Simulator\RouteRun.cs" />
+    <Compile Include="..\..\Tools~\Simulator\RouteFacts.cs" />
+    <Compile Include="..\..\Tools~\Simulator\RouteLevel.cs" />
+    <Compile Include="..\..\Tools~\Simulator\RouteLog.cs" />
+    <Compile Include="..\..\Tools~\Simulator\LogCheck.cs" />
     <Compile Include="..\..\Tools~\Measure\LevelRuns.cs" />
           </ItemGroup>
 
@@ -169,6 +181,10 @@
     <Compile Include="WaysTests.cs" />
     <Compile Include="WaysRoomTests.cs" />
     <Compile Include="NextMoveTests.cs" />
+    <Compile Include="RouteRunTests.cs" />
+    <Compile Include="RouteLevelTests.cs" />
+    <Compile Include="LogCheckTests.cs" />
+    <Compile Include="RouteChoiceTests.cs" />
     <Compile Include="TreeLeavesInTests.cs" />
     <Compile Include="SeenTests.cs" />
     <Compile Include="EyeTests.cs" />

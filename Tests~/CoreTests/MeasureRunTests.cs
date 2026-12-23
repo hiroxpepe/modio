@@ -154,6 +154,18 @@ namespace Modio.Tests.Core {
             Assert.That(new RunFacts(records: RunLog.Records(lines: new[] { held })).LongestFrame, Is.EqualTo(0.3333f).Within(1e-5f));
         }
 
+        [Test, Description("docs/route_sim_spec.md 6.1: the seed and the mind of the marks; a log with none, and one from before")]
+        public void Marks_OfALogWithAMind_GiveTheSeedAndTheDoors() {
+            RunMarks marks = RunLog.Marks(lines: new[] { "marks leaves=1 seconds=0.000 home=none found=none seed=4294967295 mind=0.3,0.6,0.7" })!;
+            Assert.That(marks.Seed, Is.EqualTo(4294967295u));
+            Assert.That(marks.Mind, Is.EqualTo(new[] { 0.3f, 0.6f, 0.7f }));
+            foreach (string end in new[] { "", " seed=none mind=none" }) {
+                RunMarks none = RunLog.Marks(lines: new[] { "marks leaves=1 seconds=0.000 home=none found=none" + end })!;
+                Assert.That(none.Seed, Is.Null);
+                Assert.That(none.Mind, Is.Null);
+            }
+        }
+
         [Test, Description("13.60.5 row 2: the marks of a log, and a log with none")]
         public void Marks_OfALog_GiveTheTableHomeAndTheEye() {
             RunMarks? marks = RunLog.Marks(lines: new[] { "head records=1", "marks leaves=650 seconds=0.512 home=0.000,0.625,28.750 found=1.000,1.655,3.200,29.400,25.500", BOXES });

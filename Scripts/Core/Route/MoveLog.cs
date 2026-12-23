@@ -223,7 +223,7 @@ namespace Modio.Core.Route {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Methods [verb]
 
-        // Puts the line of marks: the table of the steps, Home, and the eye that found it.
+        // Puts the line of marks: the table of the steps, Home, the eye that found it, the seed and the mind.
         static void marks(System.Text.StringBuilder text, MoveMarks given) {
             text.Append("marks leaves=").Append(given.Leaves).Append(" seconds=");
             number(text: text, value: given.Seconds, places: 3);
@@ -231,7 +231,28 @@ namespace Modio.Core.Route {
             numbers(text: text, values: given.Home);
             text.Append(" found=");
             numbers(text: text, values: given.Found);
+            text.Append(" seed=");
+            if (given.Seed is null) {
+                text.Append("none");
+            } else {
+                text.Append(given.Seed.Value);
+            }
+            text.Append(" mind=");
+            if (given.Mind is null) {
+                text.Append("none");
+            } else {
+                whole(text: text, value: given.Mind.Value.Fear);
+                text.Append(',');
+                whole(text: text, value: given.Mind.Value.Fatigue);
+                text.Append(',');
+                whole(text: text, value: given.Mind.Value.Curiosity);
+            }
             text.Append('\n');
+        }
+
+        // Puts a number with no part lost, so that a pick can be made again from it.
+        static void whole(System.Text.StringBuilder text, float value) {
+            text.Append(value.ToString("G9", System.Globalization.CultureInfo.InvariantCulture));
         }
 
         // Puts numbers with commas between them, or the word none.

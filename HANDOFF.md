@@ -13,7 +13,7 @@ Looked at again on 2026-12-23, against the code and the runs on the PC.
 | 3 | The tests | All pass. No test walks or jumps a body (11.6). A run, a jump or a climb is seen only on the PC, from the move log |
 | 4 | Home | Found only when its middle is in sight, with no box on the line from the eye (13.60 rule 8). Seen on the PC in 3 of 3 runs |
 | 5 | The climb of a block | Before Home is seen `NextMove` picks a near block first, `Walk` goes to the place before it, and `Climb` makes every climb (13.58, 13.59). Seen on the PC: 2, 2 and 3 climbs in the last 3 runs, each to its end |
-| 6 | Where the NPC goes | Made again on 2026-12-23 (13.4, `TASK-156` steps 1 to 5): what can be gone to in one move, one of it by chance with the tickets of the mind, and again at the next place. The search of the least cost is gone, with all the costs. **Not seen on the PC yet.** The routes of the code before it were alike: the middle pair was 72 percent different on `Level_1` (2026-12-22), and 29 to 68 percent in the 6 groups of 2026-12-19 |
+| 6 | Where the NPC goes | Made again on 2026-12-23 (13.4, `TASK-156` steps 1 to 5): what can be gone to in one move, one of it by chance with the tickets of the mind, and again at the next place. The search of the least cost is gone, with all the costs. **Not seen on the PC yet.** The route simulator (`docs/route_sim_spec.md` 10) says that it is not different enough: 15, 14 and 3 groups in 100, and it is to be 90. The routes of the code before it were alike: the middle pair was 72 percent different on `Level_1` (2026-12-22), and 29 to 68 percent in the 6 groups of 2026-12-19 |
 | 7 | The memory of tops | 13.41, `TASK-139`. `Level_1` is good; `Level_2` and `Level_3`, where the bug was seen most, are not run again |
 | 8 | Jumps that do not land | Not known (`TASK-138`). To be read from the logs of the PC |
 | 9 | The mode to watch | `Tools/Modio/NPC play` and `NPC log` (13.39, `TASK-140`). Fall and over, tick off, stop by hand, a failed push and `NPC log` off are not seen on the PC |
@@ -31,6 +31,7 @@ One thing at a time; the spec first, then the GO of the master, then the code.
 | --- | --- | --- |
 | 1 | The bug of the body in `germio` (`TASK-115` there) | `Human.cs` took the touch of the next floor in a jump as a landing, and the body fell. The code to put it right is made and pushed in `germio` (`bfc026a`). Left: the check on the PC, in the order written in `TASK-115` there (the old code first). Then make `Touch.SideOf` here one with `FootState` of `germio` |
 | 2 | Where the NPC goes (`TASK-156`) | Steps 1 to 5 are made. On the PC first: Unity reads the code with no error, and one run of `Level_1` with the log (the rows of the picks, the time of a pick and of the table: 13.4.10) |
+| 2a | The route simulator (`TASK-157`) | Steps 1 to 5 are made. After the first runs on the PC: `--check` with their logs |
 | 3 | The runs (`TASK-156` step 6, `TASK-089`, `TASK-139`, `TASK-141`) | 3 runs of each level against the aim of 13.61.3: all at Home in 50 s, no fall, and the middle one of the three pairs 75 percent or more different by the panels |
 | 4 | The first two frames of a level (`TASK-132`) | 3.6 and 1.2 s, 0.51 s of it for the table of the steps. The rest was never measured before, so it is not known if it got longer |
 | 5 | The buttons (`TASK-066`) | Give them to the body of the NPC only |

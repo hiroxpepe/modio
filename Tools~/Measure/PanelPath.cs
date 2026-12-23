@@ -32,17 +32,24 @@ namespace Modio.Measure {
                 if (!record.Grounded) {
                     continue;
                 }
-                float feet = record.Y - BoxOrder.FEET;
-                for (int cell = 0; cell < cells.Count; cell++) {
-                    if (Math.Abs(feet - cells.Top(cell: cell)) < BoxOrder.TOP_NEAR
-                        && record.X >= cells.X(cell: cell) && record.X < cells.X(cell: cell) + cells.Size(cell: cell)
-                        && record.Z >= cells.Z(cell: cell) && record.Z < cells.Z(cell: cell) + cells.Size(cell: cell)) {
-                        path.Add(cell);
-                        break;
-                    }
+                int cell = CellAt(cells: cells, x: record.X, feet: record.Y - BoxOrder.FEET, z: record.Z);
+                if (cell >= 0) {
+                    path.Add(cell);
                 }
             }
             return path;
+        }
+
+        /// <summary>The panel under a body at the place with its feet at the height, or -1.</summary>
+        public static int CellAt(PlaneCells cells, float x, float feet, float z) {
+            for (int cell = 0; cell < cells.Count; cell++) {
+                if (Math.Abs(feet - cells.Top(cell: cell)) < BoxOrder.TOP_NEAR
+                    && x >= cells.X(cell: cell) && x < cells.X(cell: cell) + cells.Size(cell: cell)
+                    && z >= cells.Z(cell: cell) && z < cells.Z(cell: cell) + cells.Size(cell: cell)) {
+                    return cell;
+                }
+            }
+            return -1;
         }
 
         /// <summary>How much two runs are different, from 0 to 1: 1 less the area in both over the area of the run that has less.</summary>

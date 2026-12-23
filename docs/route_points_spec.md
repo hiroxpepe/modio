@@ -212,7 +212,7 @@ The candidates of Cost, Search, Tie, Goal and Edge are ended on 2026-12-23. Thos
 
 + The size of the line of no for each move, and which door goes with which move (rule E). Both are measured on the PC.
 + Whether a route that comes from the pick looks like the walk of a person, and not like a wander. This is seen on the PC, with the log of the doors, the seed and the row of each pick.
-+ How much the routes are different, Home and the falls: `docs/modio_spec.md` 13.61.3.
++ How much the routes are different, Home and the falls: `docs/modio_spec.md` 13.61.3. A sign of it, with no body, is in `docs/route_sim_spec.md` 10.
 + The size of each move of the doors (rule C), and the list of the doors at the start that the stub gives.
 + How many climbs come with rule H, and how many fail. The numbers `CLIMB_VIEW`, `CURIOSITY_PER_CLIMB`, `FATIGUE_PER_CLIMB` and the start values of Curiosity are set from this.
 + The world that changes (row 3 of section 5): the levels do not move now, so it is not made.
@@ -229,7 +229,7 @@ Checked in the code on 2026-12-23, after steps 1 to 5 of `TASK-156`. It is as se
 | 1 | A, ended | | Gone |
 | 2 | B, the goal | `Guide.Next`, `Line.Limit` | The line goes from 0.8 to 0.9 and then to 1, for that pick only |
 | 3 | C, the carry | `SharedMind`, `StubMind` | One mind goes through the levels; the doors at the start come from a list of 4, by the seed |
-| 4 | D, the seed | `Chance`, `SharedMind.Begin` | One seed for each run, from the clock; it is in the log with the doors |
+| 4 | D, the seed | `Chance`, `SharedMind.Begin` | One seed for each run, from the clock; it is in the line of marks of the log with the doors at the start (made on 2026-12-23: before, it was in the console only) |
 | 5 | E, the line of no | `Line.Lets`, asked in `NextMove` | A jump and a drop go out when Fear is over the line, and a climb when Fatigue is |
 | 6 | F, the pick | `NextMove` | By the tickets of the mind, and by the area of the leaves |
 | 7 | G, the habit | `Habit`, `MindUse`, `LookRound` | The way to look round |

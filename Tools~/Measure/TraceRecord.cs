@@ -17,7 +17,7 @@ namespace Modio.Measure {
         // Constructor
 
         /// <summary>Makes a record.</summary>
-        public TraceRecord(float time, float x, float y, float z, bool grounded, float speed, string code, bool given = false, float real = 0f, string wish = "") {
+        public TraceRecord(float time, float x, float y, float z, bool grounded, float speed, string code, bool given = false, float real = 0f, string wish = "", float heading = 0f, float speed_up = 0f) {
             Time = time;
             X = x;
             Y = y;
@@ -28,6 +28,8 @@ namespace Modio.Measure {
             Given = given;
             Real = real > 0f ? real : time;
             Wish = wish;
+            Heading = heading;
+            SpeedUp = speed_up;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -62,5 +64,11 @@ namespace Modio.Measure {
 
         /// <summary>The wish as the log has it: the row that the move was picked from, how many tops were in it, and the leaf; empty when the log has none.</summary>
         public string Wish { get; }
+
+        /// <summary>The heading of the body, in degrees.</summary>
+        public float Heading { get; }
+
+        /// <summary>The speed of the body up (m/s).</summary>
+        public float SpeedUp { get; }
     }
 }

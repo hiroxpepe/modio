@@ -28,11 +28,13 @@ namespace Modio.Measure {
         // Constructor
 
         /// <summary>Makes the marks.</summary>
-        public RunMarks(int leaves, float seconds, float[]? home, float[]? found) {
+        public RunMarks(int leaves, float seconds, float[]? home, float[]? found, uint? seed = null, float[]? mind = null) {
             Leaves = leaves;
             Seconds = seconds;
             Home = home;
             Found = found;
+            Seed = seed;
+            Mind = mind;
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -49,6 +51,12 @@ namespace Modio.Measure {
 
         /// <summary>The eye when Home was found (across, up, ahead, the heading, the reach), or null.</summary>
         public float[]? Found { get; }
+
+        /// <summary>The seed of the run, or null for a log that has none (docs/route_sim_spec.md 6.1).</summary>
+        public uint? Seed { get; }
+
+        /// <summary>Fear, Fatigue and Curiosity at the start of the run, or null.</summary>
+        public float[]? Mind { get; }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]

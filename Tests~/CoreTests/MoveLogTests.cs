@@ -9,6 +9,7 @@ using System.Reflection;
 
 using NUnit.Framework;
 
+using Modio.Core;
 using Modio.Core.Route;
 
 namespace Modio.Tests.Core {
@@ -45,10 +46,21 @@ namespace Modio.Tests.Core {
             log.Watch(npc: 3, role: 2);
             log.Add(record: full());
             string[] lines = log.ToText(symbol: false).Split('\n');
-            Assert.That(lines[1], Is.EqualTo("marks leaves=650 seconds=0.512 home=0.000,0.625,28.750 found=1.000,1.655,3.200,29.400,25.500"));
+            Assert.That(lines[1], Is.EqualTo("marks leaves=650 seconds=0.512 home=0.000,0.625,28.750 found=1.000,1.655,3.200,29.400,25.500 seed=none mind=none"));
             Assert.That(lines[2], Does.StartWith("n3 "));
             log.Marks = new MoveMarks { Leaves = 1 };
-            Assert.That(log.ToText(symbol: false).Split('\n')[1], Is.EqualTo("marks leaves=1 seconds=0.000 home=none found=none"));
+            Assert.That(log.ToText(symbol: false).Split('\n')[1], Is.EqualTo("marks leaves=1 seconds=0.000 home=none found=none seed=none mind=none"));
+        }
+
+        [Test, Description("docs/route_sim_spec.md 6.1: the marks have the seed as a whole number and the three doors of the mind at the start, with no part lost")]
+        public void ToText_WithAMind_HasTheSeedAndTheDoors() {
+            var log = new MoveLog { Marks = new MoveMarks { Leaves = 1, Seed = 4294967295u, Mind = new RouteDoors(fear: 0.30000001f, fatigue: 0.6f, curiosity: 0.123456789f) } };
+            string line = log.ToText(symbol: false).Split('\n')[1];
+            Assert.That(line, Does.Contain(" seed=4294967295 mind="));
+            string[] doors = line.Substring(line.IndexOf("mind=", System.StringComparison.Ordinal) + 5).Split(',');
+            Assert.That(float.Parse(doors[0], System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(0.30000001f));
+            Assert.That(float.Parse(doors[1], System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(0.6f));
+            Assert.That(float.Parse(doors[2], System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(0.123456789f));
         }
 
         [Test, Description("13.60.5: with the boxes and the marks the file still has 380 lines at most")]

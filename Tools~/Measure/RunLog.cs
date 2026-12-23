@@ -86,7 +86,8 @@ namespace Modio.Measure {
                         parts[word.Substring(0, at)] = word.Substring(at + 1);
                     }
                 }
-                return new RunMarks(leaves: int.Parse(parts["leaves"], CultureInfo.InvariantCulture), seconds: number(text: parts["seconds"]), home: numbers(text: parts["home"]), found: numbers(text: parts["found"]));
+                return new RunMarks(leaves: int.Parse(parts["leaves"], CultureInfo.InvariantCulture), seconds: number(text: parts["seconds"]), home: numbers(text: parts["home"]), found: numbers(text: parts["found"]),
+                    seed: parts.TryGetValue("seed", out string? seed) && seed != NONE ? uint.Parse(seed, CultureInfo.InvariantCulture) : null, mind: parts.TryGetValue("mind", out string? mind) ? numbers(text: mind) : null);
             }
             return null;
         }
@@ -111,7 +112,7 @@ namespace Modio.Measure {
 
         /// <summary>One record from its words, or null when the words are not a record of a frame.</summary>
         static TraceRecord? read(string text) {
-            float time = 0f, speed = 0f;
+            float time = 0f, speed = 0f, heading = 0f, speed_up = 0f;
             float[]? place = null;
             bool grounded = false, given = false;
             float real = 0f;
@@ -128,6 +129,10 @@ namespace Modio.Measure {
                     given = !word.StartsWith(NO_BUTTON, StringComparison.Ordinal);
                 } else if (word.Length > 1 && word[0] == 'x') {
                     wish = word.Substring(1);
+                } else if (word.Length > 1 && word[0] == 'h') {
+                    heading = number(text: word.Substring(1));
+                } else if (word.Length > 1 && word[0] == 'u') {
+                    speed_up = number(text: word.Substring(1));
                 } else if (word.Length > 1 && word[0] == 'D') {
                     real = number(text: word.Substring(1));
                 } else if (word.Length > 1 && word[0] == 'g') {
@@ -136,7 +141,7 @@ namespace Modio.Measure {
                     code = word;
                 }
             }
-            return place == null ? null : new TraceRecord(time: time, x: place[0], y: place[1], z: place[2], grounded: grounded, speed: speed, code: code, given: given, real: real, wish: wish);
+            return place == null ? null : new TraceRecord(time: time, x: place[0], y: place[1], z: place[2], grounded: grounded, speed: speed, code: code, given: given, real: real, wish: wish, heading: heading, speed_up: speed_up);
         }
 
         /// <summary>A number as the log writes it, with a point.</summary>
