@@ -24,6 +24,25 @@ Style rules:
 + Avoid long chains of describing words.
 + Common verbs and nouns. Do not use rare words.
 
+### What holds now (2026-12-23)
+
+This document keeps the older parts, so the way to each rule can be read. Where two parts do not agree, the later one holds.
+
+| No. | Part | State |
+| --- | --- | --- |
+| 1 | 1 to 4, and 8 (the three powers, the eye, the memory) | Hold. The memory, the seek and the deed are built and tested in `Scripts/Core`. No game uses them yet: the NPC of the game goes by chapter 13 |
+| 2 | 5.1 to 5.6 (`Deed`) | Hold, and are built. The part that takes a deed out of `germio` and carries it out is not (`TASK-039`) |
+| 3 | 5.7 (crossing by pieces) | Ended as a way: no game uses it. The code is still there, to be taken out (13.57.4 row 6) |
+| 4 | 11.1 to 11.4 and 11.7 (the cells of 1 m) | Ended with their code (`TASK-114`). 13.6 says what each part is now |
+| 5 | 11.5 and 11.6 (the moves of the body, and the NPC made again) | Hold. The landing of 11.5 has changed: see `TASK-115` of `germio` |
+| 6 | 12 (the measure of the world) | Holds |
+| 7 | 13.1 to 13.4 (the tree, the floor, the ways, the search) | Hold |
+| 8 | 13.5 and 13.12 (what the NPC has seen) | Hold but for the second tree: there is one tree, and an NPC has only flags (13.60) |
+| 9 | 13.28 and 13.54 (steps that are kept, and the stop to think) | Ended by 13.60 |
+| 10 | 13.44 to 13.53 (the climb of a block) | The turn, the try, the going back and the giving up hold. Who picks a block, who climbs it, and when a climb is done are in 13.58 and 13.59 |
+| 11 | 13.38, 13.40 and 13.41 (near tops, forward, the memory of tops) | Hold |
+| 12 | 13.57 to 13.60 | Hold, and are the newest |
+
 ### Why this was written twice over
 
 v0.0.1 held a way out: where the sensor was missing, it said a
@@ -1621,13 +1640,13 @@ back of `TASK-048` is replaced by the `RayBox` steps above.
 
 ### 6.1 From `germio`
 
-| # | Needed                              | Today                                                         | Blocks Modio? |
-| - | ----------------------------------- | ------------------------------------------------------------- | ------------- |
-| 1 | **sensor — seeking**                | **written, not built** (TASK-014)                             | **YES**       |
-| 2 | Body — the seven doing-states       | built (`FixedUpdate`)                                         | no            |
-| 3 | Proof of arrival — meeting, holding | built (`OnCollisionEnter`, `transform`)                       | no            |
-| 4 | Writing to the world                | built (`Scenario.initial_state`)                              | no            |
-| 5 | Saying a line                       | `Store.NotifyRequested` only; no line over a character's head | open          |
+| # | Needed | Today | Blocks Modio? |
+| --- | --- | --- | --- |
+| 1 | sensor — seeking | in Modio itself, and built (§3.3) | no |
+| 2 | Body — the seven doing-states | built (`FixedUpdate`) | no |
+| 3 | Proof of arrival — meeting, holding | built (`OnCollisionEnter`, `transform`) | no |
+| 4 | Writing to the world | built (`Scenario.initial_state`) | no |
+| 5 | Saying a line | `Store.NotifyRequested` only; no line over a character's head | open |
 
 ### 6.2 From `animo`
 
@@ -1638,10 +1657,12 @@ back of `TASK-048` is replaced by the `RayBox` steps above.
 | 3 | `Lock(Soft)` — holding a Deed  | built |
 | 4 | `GetNeed` — for facing forward | built |
 
-### 6.3 Nothing blocks Modio now
+### 6.3 What is still to be joined
 
-Seeking sits in Modio itself (§3.3), so no other build has to
-make a thing first. Work may start.
+Seeking sits in Modio itself (§3.3), so no other build had to
+make a thing first. Two joins are left: `EngineMind` to the true
+`Engine` of `animo`, and a part that hears `DeedRequested` of `germio`
+(`TASK-015`, `TASK-039`).
 
 **What must never be done is stand a meeting in for seeking.**
 Without seeking, every want reaching outside the character falls back
@@ -2146,19 +2167,19 @@ And one that hands a thing over, running all three steps (§5.2):
 
 And these belong elsewhere, by design:
 
-| Not Modio's                          | Whose                                                                                                                                                           |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two bodies knocking together         | `germio`'s own motion work. Modio names a `motion`; what happens when two characters meet on the way is the body's own doing, and works as it does for a player |
-| What a character looks like doing    | the game's own, through its `Animator` (Master's own word, 2026-08-21: this is handled apart)                                                                   |
-| Sound                                | `germio`'s own `SoundSystem`. Nothing is wired to it yet — see §9                                                                                               |
-| A character falling out of the world | `germio`'s own. Where the body goes, the mind goes: the Engine is let go with it, as a running deed and its lock are (§4.5.2)                                   |
-| Being blocked by a player            | nothing at all. A character that cannot get past waits, and its deed ends Failed at 30 seconds (§5.3). **That is the answer, not a hole in it**                 |
+| Not Modio's | Whose |
+| --- | --- |
+| Two bodies knocking together | `germio`'s own motion work. Modio names a `motion`; what happens when two characters meet on the way is the body's own doing, and works as it does for a player |
+| What a character looks like doing | the game's own, through its `Animator` (Master's own word, 2026-08-21: this is handled apart) |
+| Sound | `germio`'s own `SoundSystem`. Nothing is wired to it yet — see §9 |
+| A character falling out of the world | `germio`'s own. Where the body goes, the mind goes: the Engine is let go with it, as a running deed and its lock are (§4.5.2) |
+| Being blocked by a player | nothing at all. A character that cannot get past waits, and its deed ends Failed at 30 seconds (§5.3). **That is the answer, not a hole in it** |
 
 ---
 
 ## 9. Still open
 
-Checked against the code, 2026-08-22. **Read back and made new
+Checked against the code, 2026-08-22, and again on 2026-12-23. **Read back and made new
 again
 2026-09-20** — a month of real work (`place_memory_design.md`,
 `sight_checklist.md`, and `TASK-021`'s own real findings) had gone
@@ -2166,29 +2187,29 @@ by with this whole part never read back once against it.
 
 ### 9.1 Settled since this spec was written
 
-| Was open                           | How it came out                                                                                                                                                                                                                                                                             |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Three things in `germio`           | **Done.** `Rule.actor`, `request_deed`, `update_need`, and 4 more on `Target` — all with tests there                                                                                                                                                                                        |
-| Facing forward, in full            | **Done.** Three questions, and no fourth (§4.7.4)                                                                                                                                                                                                                                           |
-| Same answer, every run             | **Done.** `Scripts/Tools/` holds `Seen`, `Trace`, `Runner`                                                                                                                                                                                                                                  |
-| Zero-GC (`Recall`'s own table)     | **Done.** The table is a ring at a fixed size; tests count the bytes and find 0. **Not yet true of `Runtime`/`Sight` — see 9.2, #1**                                                                                                                                                        |
-| How much is let go of              | **Done.** Half of what stands in the world (`Memory.RoomFor`), and by depth (§4.4)                                                                                                                                                                                                          |
-| Saying a line                      | **Half done.** The sums sit in `germio`'s own `SpeechSize`; the drawing is its own TASK-059                                                                                                                                                                                                 |
+| Was open | How it came out |
+| --- | --- |
+| Three things in `germio` | **Done.** `Rule.actor`, `request_deed`, `update_need`, and 4 more on `Target` — all with tests there |
+| Facing forward, in full | **Done.** Three questions, and no fourth (§4.7.4) |
+| Same answer, every run | **Done.** `Scripts/Tools/` holds `Seen`, `Trace`, `Runner` |
+| Zero-GC (`Recall`'s own table) | **Done.** The table is a ring at a fixed size; tests count the bytes and find 0. **Not yet true of `Runtime`/`Sight` — see 9.2, #1** |
+| How much is let go of | **Done.** Half of what stands in the world (`Memory.RoomFor`), and by depth (§4.4) |
+| Saying a line | **Half done.** The sums sit in `germio`'s own `SpeechSize`; the drawing is its own TASK-059 |
 | What a Deed holds of what it found | **Done, checked live 2026-09-20 — read back wrong below for a month.** `TASK-019` built `Deed.Holding`, a `Choice` (`Kind`, `ID`, `Angle`, `Distance`, `Height`), carried from the seek through to the row written at the end. This was long marked open in 9.2 after it was already closed |
 
 ### 9.2 Still open
 
-| # | Point                              | What is owed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| - | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 | `Runtime/`                         | Nothing in `Runtime/` is built at all. Unity's own `Physics`, the tie to `animo`'s own `Engine`, and the tie to `germio`'s own two events all wait there. **This is the whole of what stands between here and real play.**                                                                                                                                                                                                                                                                                    |
-| 2 | How places are drawn               | `place_memory_design.md` (2026-09-19) set this out as a 4-by-3, 12-cell picture of wall-distance, each in one of four bands. **Thrown out by the master, 2026-11-14: a run on `Level_1` showed it would not truly work (`place_memory_design.md`, §5.3). No design of how places are drawn stands now.**                                                                                                                                                                                                      |
-| 3 | The cost at 64 characters          | Worked out: 3,200 wide checks a second, near 960 thrown lines, 37 KB of memory (§3.7). **Not measured on a real phone.**                                                                                                                                                                                                                                                                                                                                                                                      |
-| 4 | How long a deed truly takes        | 30 seconds is the most one may run (§5.3), and nothing says how long one truly takes. Every persona number resting on that is a guess until it is measured.                                                                                                                                                                                                                                                                                                                                                   |
-| 5 | Sound                              | `germio` holds `SoundSystem`, and `signo`/`quyno` stand behind it. **Nothing here calls any of them.** To be taken up later (Master's own word).                                                                                                                                                                                                                                                                                                                                                              |
-| 6 | Reading a level's rules            | `germio`'s own `Grapher.RulesByActor` sorts them, but nothing calls it yet: a reader — a tool, a page, an editor — is owed.                                                                                                                                                                                                                                                                                                                                                                                   |
-| 7 | `IMind` wired to a real `Engine`   | **Found true, `TASK-021`.** `animo.Engine` holds almost every member `IMind` asks for, but two do not truly match: `Lock` wants a plain `bool`, `Engine.Lock` takes a real `LockMode`; `Affect`'s own arity differs too. A thin `EngineMind` adapter is designed in full in `TASK-021`, but not one line of it stands built. No real `.asmdef` stands for `Modio` either (`TASK-023`)                                                                                                                         |
-| 8 | The head, turned apart from a Deed | **Held in `sight_checklist.md` §4, 2026-09-20.** `Sight` moves to `germio`, not `Modio` (keeps the depend-on-nothing order true, and keeps the wedge check open to `dotnet test`). The head's own turn, while `Explore` runs, is `stemic`'s own work, wholly apart from any `Deed` — `Modio` never knows it runs. A real target's own `Choice.Angle` (already built, `TASK-019`) could feed it once `Runtime/` stands and truly fills a `Choice`; until then, only a made-up, `Sight`-free sweep may be built |
-| 9 | Crossing (§5.7)                    | **Put in 2026-12-12, as a PoC.** Designed, not built. Its first test is the three levels of `stemic`                                                                                                                                                                                                                                                                                                                                                                                                          |
+| # | Point | What is owed |
+| --- | --- | --- |
+| 1 | `Runtime/` | The body is joined: 13 files, and the NPC goes to Home in `stemic` (chapter 13). Not joined: the `Engine` of `animo`, and the two events of `germio` (`DeedRequested`, `NeedRequested`). |
+| 2 | How places are drawn | `place_memory_design.md` (2026-09-19) set this out as a 4-by-3, 12-cell picture of wall-distance, each in one of four bands. **Thrown out by the master, 2026-11-14: a run on `Level_1` showed it would not truly work (`place_memory_design.md`, §5.3). No design of how places are drawn stands now.** |
+| 3 | The cost at 64 characters | Worked out: 3,200 wide checks a second, near 960 thrown lines, 37 KB of memory (§3.7). **Not measured on a real phone.** |
+| 4 | How long a deed truly takes | 30 seconds is the most one may run (§5.3), and nothing says how long one truly takes. Every persona number resting on that is a guess until it is measured. |
+| 5 | Sound | `germio` holds `SoundSystem`, and `signo`/`quyno` stand behind it. **Nothing here calls any of them.** To be taken up later (Master's own word). |
+| 6 | Reading a level's rules | `germio`'s own `Grapher.RulesByActor` sorts them, but nothing calls it yet: a reader — a tool, a page, an editor — is owed. |
+| 7 | `IMind` wired to a real `Engine` | `EngineMind` is built against a stand-in, `IEngineFacing` (`TASK-021`, 5 tests). The thin piece that makes the true `Engine` of `animo` answer as `IEngineFacing` is not built. The package has its `.asmdef` files. |
+| 8 | The head, turned apart from a Deed | **`Sight` is in `germio`, and `CellWalkEdge` reads it (2026-12-23). The turn of the head is not built.** Held in `sight_checklist.md` §4, 2026-09-20.** `Sight` moves to `germio`, not `Modio` (keeps the depend-on-nothing order true, and keeps the wedge check open to `dotnet test`). The head's own turn, while `Explore` runs, is `stemic`'s own work, wholly apart from any `Deed` — `Modio` never knows it runs. A real target's own `Choice.Angle` (already built, `TASK-019`) could feed it once `Runtime/` stands and truly fills a `Choice`; until then, only a made-up, `Sight`-free sweep may be built |
+| 9 | Crossing (§5.7) | Built as a PoC (`Crossing`, `Pieces`, `PieceCrossing`, `CrossingEdge`), and not used by any game: chapter 13 took its place. To be taken out (13.57.4 row 6). |
 
 ---
 
@@ -3299,15 +3320,15 @@ the other projects of the family, and no class has the name of its own namespace
 
 | No. | Namespace | Classes | Work |
 | --- | --- | --- | --- |
-| 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `WallCells`, `Known`, `Seen`, `Marks`, `Eye`, `Panels` | The world cut in leaves, what is seen and what is known |
-| 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Step`, `Search`, `Walk`, `WalkButtons`, `Runs`, `MoveLog`, `IGoal`, `IScore` | The ways from leaf to leaf, the search and the buttons of a walk |
-| 3 | `Modio.Core.Mind` | `Guide`, `Trail`, `Edges`, `EdgeNotes`, `Tops`, `MindUse`, `Note`, `Turns` | The guide and the parts of it |
+| 1 | `Modio.Core.World` | `Tree`, `LeafWorld`, `PlaneCells`, `WallCells`, `Known`, `Seen`, `Marks`, `Eye`, `Panels`, `Flat` | The world cut in leaves, what is seen and what is known |
+| 2 | `Modio.Core.Route` | `Joins`, `Ways`, `Step`, `StepTable`, `Search`, `Walk`, `WalkButtons`, `Runs`, `Push`, `MoveLog`, `MoveLogs`, `MoveMarks`, `MoveRecord`, `MoveWorld`, `IGoal`, `IScore` | The ways from leaf to leaf, the search and the buttons of a walk |
+| 3 | `Modio.Core.Mind` | `Guide`, `Trail`, `Edges`, `EdgeNotes`, `Tops`, `TopSet`, `Forward`, `Climb`, `MindUse`, `Note` | The guide and the parts of it |
 
 The old names that are gone: `LeafGuide`, `LeafEye`, `LeafSeen`, `LeafMarks`, `LeafKnown`,
 `LeafPanels`, `LeafWays`, `LeafSearch`, `LeafStep`, `CellTree`, `CellJoins`, `CellWalk`, `ILeafGoal`
 and `ILeafScore`. `LeafWorld` and `PlaneCells` keep their names until the master says
 which of the two bases is the one to keep (the leaves cut from the world, or the planes cut
-from the boxes). The property `Known.Known` is now `Known.Map`.
+from the boxes). The list of classes was made new on 2026-12-23. `Known.Map` (once `Known.Known`) is gone (13.60).
 
 The guide was one class of 967 lines. It is now cut in parts, and its public form is the same:
 
@@ -5259,6 +5280,8 @@ What it says:
 
 So no spec is written for `W06` now. The next step is on the PC: 3 runs of each level with the code of now, and the same reading. If the turns of row 4 are still 3 s a run or more, the pick of the goal (`Edges`, `Tops`) is looked at, and not the turn.
 
+Read again with the code of 13.60 (`Level_1`, 3 runs, 2026-12-22): 5.7, 5.6 and 12.1 s of `W06`, 7.8 s in the mean. How much of it is a turn of 120 degrees or more was not counted.
+
 ### 13.57 One place for each rule of the goals and the climb (2026-12-22)
 
 This is the spec of TASK-154, step 1 of the work that puts the blocks in the way. The master: look for the same work done in two places first, and do not add by chance. This step changes nothing that the body does.
@@ -5312,7 +5335,7 @@ This is the spec of TASK-154, steps 2 and 3. The master: put the blocks in the w
 
 | No. | Point | Rule |
 | --- | --- | --- |
-| 1 | When a block is picked | While Home is not known, at each pick of a goal, before the edges and before the tops that the mind wants. The mind is not asked |
+| 1 | When a block is picked | While Home is not known, at each pick of a goal, before the edges and before the tops that the mind wants. The want for a top (`TopWay.Wants`) is not asked. The search still holds to the doors of the mind (`Line.Lets`), so a mind with a `Fatigue` over 0.8 finds no way with a climb and picks no block |
 | 2 | What a block is | A top that is `Ways.BLOCK_WIDE` (1 m) or less both ways (`Tree.SmallTop`), that the search gets to by a `Climb` (so a rise of 1 m or less, 13.44), at most `Tops.NEAR_TOP` (6 m) from the body, seen, and not behind by the rule of forward (13.40) |
 | 3 | What is left out | A top that the body stood on (`Trail.StoodTops`), and one that was given up (`Trail.FailedTops`) |
 | 4 | No look with no cause | When no box that is known can be such a block, no search is made |
@@ -5353,9 +5376,11 @@ The tests are in `Tests~/CoreTests/BlockWayTests.cs` (the pick, the place, the s
 
 The time of the look for a block, here, from every 1 m of the floors of the three desk levels: 3 to 9 ms in the middle, and 19 to 69 ms at the most, when a block is near and no way climbs it. That is of the size of a look for an edge that finds none (42 to 77 ms).
 
-#### 13.58.6 Not seen
+#### 13.58.6 Seen on the PC, and not seen
 
-The runs on the PC. That the body goes back by `Down` alone (`bdown` is in no log yet). A block whose sides are not on a line of the cells of 0.5 m: the search climbs it from some places only (13.44), so the way may go round to another side first.
+Seen (3 runs of `Level_1`, 2026-12-22, `b90f129`): 33.2, 29.8 and 49.3 s, no fall, 1, 0 and 5 climbs. One climb ran over its block (13.59).
+
+Not seen: that the body goes back by `Down` alone (`bdown` is in no log yet). A block whose sides are not on a line of the cells of 0.5 m: the search climbs it from some places only (13.44), so the way may go round to another side first.
 
 ### 13.59 The climb is done as soon as the body is over the top (2026-12-22)
 
@@ -5388,6 +5413,16 @@ Two climbs of the same run ended with the middle of the body 0.02 and 0.03 m in 
 #### 13.59.4 The tests
 
 `ClimbTests.cs`: seven places over the top of a block off the lines (five failed before the mend, and the two in the middle did not, as on the PC), and the four places of the rows 2 to 5. `BlockWayTests.cs`: from five places on such a top the guide has a floor under the body and goes on. Changes of the code that make a test fail: no look at the top, no look at the ground, no look at the height of the feet, and the look at the leaf as before.
+
+#### 13.59.5 Seen on the PC
+
+Three runs of `Level_1` (2026-12-22, `18deff9`). Each of the 6 climbs ended on its block.
+
+| No. | Fear | Fatigue | Climbs | The end |
+| --- | --- | --- | --- | --- |
+| 1 | 70 | 30 | 4 | over 50 s |
+| 2 | 50 | 85 | 0 | a fall, by the bug of the body in `germio` (`TASK-115` there) |
+| 3 | 30 | 60 | 2 | Home at 29.3 s |
 
 ### 13.60 One world, the ways made once, and flags for what is seen (2026-12-22)
 
@@ -5459,3 +5494,18 @@ The count of the climbs, the seconds to Home and the falls are told, but they ar
 | 4 | The line to the thing only touches a side of a box | Not hidden |
 | 5 | The thing is in a box | Hidden |
 | 6 | The scene has no Home | Nothing is looked for |
+
+#### 13.60.7 Seen on the PC
+
+Three runs of `Level_1` after one that is not counted (2026-12-22, `28401ee`). No fall, and all three got to Home.
+
+| No. | Measure of 13.60.4 | Run 1 | Run 2 | Run 3 | The goal is met |
+| --- | --- | --- | --- | --- | --- |
+| 1 | At rest with no button | 0.0 s | 0.0 s | 0.1 s | yes |
+| 2 | Leaves whose steps are made | 706 | 706 | 706 | yes, once each |
+| 3 | The time to make them | 0.51 s | 0.51 s | 0.51 s | yes |
+| 4 | The longest frame while the body moves | 0.084 s | 0.068 s | 0.071 s | yes |
+| 5 | The first two frames of the level | near 3.6 and 1.2 s | the same | the same | not known: it was never measured before |
+| 6 | Home found while hidden | no | no | no | yes |
+
+The logs were read with `Tools~/Measure`. Told, and no goal: 24.4, 22.0 and 34.2 s to Home; turns on the spot (`W06`) of 5.7, 5.6 and 12.1 s; 0.3, 1.0 and 3.9 m back at the most in the first 25 s; no two runs over the same tops in the same order; 2, 2 and 3 climbs of a block; fear and fatigue 90 and 40, 30 and 60, 90 and 40. `Level_2` and `Level_3` were not run with this code.

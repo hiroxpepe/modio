@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-10 at commit `bd65bfb`.
 > Nothing in the repository was changed. The master decides.
+>
+> Looked at again on 2026-12-23: over for the length. The tasks that are over are in `docs/done/TASKLIST.md`, and 33 are open. `TASK-020` is still near 500 lines.
 
 ## What stands
 

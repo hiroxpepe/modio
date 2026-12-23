@@ -23,7 +23,6 @@ after the greatest one of the two files.
 + [ ] TASK-041 [PHASE-XX]: Carry the Tag text through `Found` and `TargetMark` to `update_inventory.key`
 + [ ] TASK-065 [PHASE-06]: Make the map only from what the eye of the NPC has seen
 + [ ] TASK-066 [PHASE-06]: Give the buttons to the body of the NPC only, not to the player
-+ [ ] TASK-067 [PHASE-06]: Make the NPC press Start in the right order, from Title to Ending
 + [ ] TASK-074 [PHASE-06]: Show the cells that are not seen, for the one who looks
 + [ ] TASK-075 [PHASE-06]: Give the mind two doors and let fear and sense of direction show
 + [ ] TASK-076 [PHASE-06]: Press Start at Title and Ending by a part of the scene
@@ -31,24 +30,24 @@ after the greatest one of the two files.
 + [ ] TASK-104 [PHASE-06]: Put the panels on the side of a wall that is climbed, as bright when in view and pale when seen
 + [ ] TASK-113 [PHASE-06]: Switch CellWalkEdge to the cell tree and judge it by 13.10 on the PC
 + [ ] TASK-120 [PHASE-06]: Make the tree, the route and the panels work with boxes that move
-+ [ ] TASK-122 [PHASE-06]: Make the body turn only at rest, with a guard in the code (13.19)
 + [ ] TASK-124 [PHASE-06]: Write the full log of an NPC frame by frame, with the reason of each button (`docs/npc_log_spec.md`)
 + [ ] TASK-125 [PHASE-06]: Put the cost of a turn in the search, so that the body turns less at rest (13.22)
 + [ ] TASK-126 [PHASE-06]: Ask for room to stop after a landing before a jump is put in the search (13.23)
 + [ ] TASK-127 [PHASE-06]: Hold the speed at a landing under a cap from the room, and ask for the room at the least speed (13.24)
-+ [ ] TASK-132 [PHASE-06]: Make `Ways.Steps` quicker and keep every frame of the guide under 0.020 s (13.28, still to do)
++ [ ] TASK-132 [PHASE-06]: Keep every frame of the guide under 0.020 s, and the first two frames of a level short (13.28, 13.60.7)
 + [ ] TASK-134 [PHASE-06]: Give the search the long jumps of the body, and room round every flight, for different ways (13.31)
-+ [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38, steps 1 and 2 and the cut of the tree made on the desk, not yet seen on the PC)
++ [ ] TASK-136 [PHASE-06]: Make the near tops stops on the way, by widening the goal of `Tops` (13.38; made; the aims are to be set again)
 + [ ] TASK-138 [PHASE-06]: Find why the new jumps from small floors to small low blocks do not land (13.38.12)
 + [ ] TASK-140 [PHASE-06]: The mode to watch the NPC in the menu Tools of the editor: NPC play and NPC log (13.39; the part with no Unity is made with tests; the repair with WatchRun is not yet seen on the PC)
-+ [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13; spec 13.41, made with tests, not yet seen on the PC)
-+ [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests, not yet seen on the PC)
-+ [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 to 13.59; the code is made, the runs after the mend are not seen)
-+ [ ] TASK-155 [PHASE-06]: One world, the ways made once at the start, and flags for what is seen (13.60; the code is made, the runs on the PC are not seen)
++ [ ] TASK-139 [PHASE-06]: Bug: the memory of tops marks a leaf and not a top, so the same top is a stop again (13.38.13; spec 13.41, made with tests; seen on `Level_1` only)
++ [ ] TASK-141 [PHASE-06]: The sense of forward before Home is seen: no goal behind the body by more than 1 m (13.40; made with tests; seen on `Level_1` only)
++ [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 to 13.59; made and seen on the PC; the aim is to be set again)
 
 ## Detail
 
 ### TASK-015
+
+State on 2026-12-23: The table below is of 2026-09. Now: `EngineMind` is built against a stand-in (`TASK-021`); `Runtime` is built, and an NPC goes to Home in `stemic` by itself. Left: the thin piece to the true `Engine` of `animo`, a part that hears `DeedRequested` of `germio` (`TASK-039`), and the two personas in `stemic`. It comes only after the way of the NPC is done (the word of the master, 2026-12-22).
 
 Put Modio into `stemic`, driving `place_curious` and
 `company_seeking`, and check by real play that each truly seeks,
@@ -576,6 +575,8 @@ game.
 
 ### TASK-022
 
+State on 2026-12-23: Not changed. No code of `Runtime` uses `TargetMarkLogic` yet.
+
 **`TargetMarkLogic` itself done, 2026-09-21, 2 tests. Real, given
 work still owed:** the Unity Tag edge (`GameObject.CompareTag`) and
 the real, given checks against `stemic`'s own Tag list — both still
@@ -693,6 +694,8 @@ it are truly built.
 
 ### TASK-026
 
+State on 2026-12-23: `SightEdge` is built, and no scene uses it. `CellWalkEdge` reads `Sight` by itself, and that is seen on the PC.
+
 **The thin Unity edge alone — one call, reading germio's own
 `Sight`.** No logic of its own stands here: it reads `reach`,
 `halfYaw`, `halfPitch` and `eyeHeight` from germio's own `Sight`
@@ -734,6 +737,8 @@ four numbers read back whole.
 
 ### TASK-027
 
+State on 2026-12-23: `HeadingEdge` is built, and no scene uses it: `CellWalkEdge` gives the heading by itself.
+
 **The thin Unity edge alone — one call, `transform.forward`.** Turns
 a body's own forward line into a plain `Vector3`, handed to
 `IHeadingSource` below (`TASK-032` holds the logic that turns it
@@ -755,6 +760,8 @@ needs no Unity at all.
 **Now (2026-11-07).** Built: `Runtime/HeadingEdge.cs` (commit `a1e3ca5`, 2026-09-22) stands, and its window `IHeadingSource` stands in `Scripts/Core`. It has not been run in a real Unity yet; the check is by eye, in `TASK-031`.
 
 ### TASK-028
+
+State on 2026-12-23: `BroadPhaseEdge` is built, and no scene uses it. It is for the seek of a deed (`TASK-039`).
 
 **The thin Unity edge alone — one call,
 `Physics.OverlapSphereNonAlloc`.** Fills a `Collider[16]`, then hands
@@ -803,6 +810,8 @@ reads this same `IBroadPhaseSource`, and needs no Unity at all.
 
 ### TASK-029
 
+State on 2026-12-23: `INameSource` and its adapter are built, and no scene uses them. They are for the seek of a deed (`TASK-039`).
+
 **The name interface — Modio asks, germio answers.** One call, an
 `int` id in (`GetInstanceID()`, no boxing), a kind and an id string
 out. Modio holds the interface; germio's own world table (`TASK-067`)
@@ -832,6 +841,8 @@ germio's own table gives the same answer for real.
 **Now (2026-11-07).** Built: `INameSource` (`Scripts/Core/INameSource.cs`) and `NameSourceAdapter` (`Scripts/Core/NameSourceAdapter.cs`) stand, and `NameSourceAdapterTests.NameOf_ReadsBackWhatTheTableAnswers` (`Tests~/CoreTests`) checks both cases named above: an id the table holds answers its kind and id string, and an id it never held answers an empty pair; it passes. What stays open is the check against `germio`'s own world table (`WorldNames`; `germio` `TASK-067`, in part) in a real Unity.
 
 ### TASK-030
+
+State on 2026-12-23: `RayEdge` is built, and no scene uses it: `Known.SeesPlace` works out what is in sight from the boxes (13.60).
 
 **The thin Unity edge alone — one call, `Physics.Raycast`.** A
 single ray from the eyes toward one thing stage one already held
@@ -872,6 +883,8 @@ scene allows.
 
 ### TASK-031
 
+State on 2026-12-23: The parts are tested one by one for 0 bytes. The tick of a deed does not run in a game yet, so there is nothing to look at on the PC before `TASK-039`.
+
 **Held, 2026-09-21 — set right, after being held wrong.** This task
 once called for a real, running Unity test (`[UnityTest]`, Unity's
 own Test Runner) to prove zero garbage across a whole tick. **Checked
@@ -907,6 +920,8 @@ line, missed, would fail this whole task's own bar on its first real
 run.
 
 ### TASK-039
+
+State on 2026-12-23: Not started: no file `DeedRunner` is in the code. It waits on the word of the master till the way of the NPC is done.
 
 **Found true, checked live 2026-09-22 — no whole piece drives a
 single NPC's own deed at all, and `animo`'s own `Agent` gave the true
@@ -1051,101 +1066,23 @@ Cut out of TASK-022 on 2026-11-14. How `Found` (and `TargetMark` behind it) carr
 
 ### TASK-065
 
+State on 2026-12-23: The ground of this task has changed. There is one tree with all the boxes, and what an NPC knows is its flags (`Seen`, 13.60). It goes only to what it has seen, so the aim is met in another way. Points 1 and 2 of the check below do not hold any more: `CellWalkEdge` reads all the boxes at the start, on purpose. Point 3 was seen on 2026-12-19 (3 of 3 runs on each level). Left: points 4 and 5.
+
 Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is in §11.7 and is cut in the tasks `TASK-068` to `TASK-074`. The map is made only from the boxes the eye has found, and kept in memory; the NPC is never given the whole level. (`TASK-050` was dropped; the box of a found thing is now cut by `TASK-068`.) All of them but `TASK-074` are closed: the leaf tree does it (`Known`, `Eye`). This task is done when the check on the PC below passes.
 
 The check on the PC, when the tasks are done: (1) the log at the start gives 0 boxes known, and the number grows as the body walks, and is not the whole level at the start; (2) `CellWalkEdge` holds no call of `FindObjectsByType<Collider>` (a search of the file); (3) the three levels are cleared with a body of no fear and a sense of direction of 1, by the way of `TASK-067`; (4) the log of looking shows no place looked at twice, and no more than 360 degrees turned in one place; (5) three pictures from `capture.game_view` (at the start, half way, at Home) show the dark grey going from the cells as they are seen.
 
 ### TASK-066
 
+State on 2026-12-23: Still true in the code: `CellWalkEdge.Start` gives the set to every `InputMapper` of the scene. The steps that were made are written in `TASK-067` (`docs/done/TASKLIST.md`).
+
 Put in on 2026-12-12 (§11.6), at the GO of the master. The detail is written here when `TASK-065` is done. The buttons go to the body of the NPC only. Today `CellWalkEdge` gives them to every `InputMapper`, so it takes the body of the player.
 
 Check on 2026-12-12: not done. `CellWalkEdge.Start` still gives the set of buttons to every `InputMapper` of the scene, so it also takes the body of the player. The check of the whole game passed only because the scene holds one body. Left: give the set only to the `InputMapper` of the body that holds `CellWalkEdge`.
 
-### TASK-067
-
-Put in on 2026-12-12, at the GO of the master (TDD). The game moves on the presses in `germio.json`. The NPC must make the same presses. The order is:
-
-1. Title: press Start. Rule `rule_title_to_level_1` (no condition).
-2. Level 1: the body reaches Home and the clear signal `vol_home` runs. Then press Start. Rule `rule_level_1_to_level_2` needs `flags.player_at_home && flags.is_beat`.
-3. Level 2: the same, after the clear. Rule `rule_level_2_to_level_3`.
-4. Level 3: the same, after the clear. Rule `rule_level_3_to_ending`.
-5. Ending: press Start (`rule_ending_to_title`) to go back to Title.
-
-So the plan has 5 presses, in this order: title, level_1, level_2, level_3, ending. All of them use `signal_btn_start_pressed`.
-
-A fall (`sig_despawn`) or Select sends the level back to its start. This task does not change those rules.
-
-The first RED test, in `Tests~/CoreTests/PressOrderTests.cs`:
-
-+ Name: `Start_AtTitle_ChoosesLevelOne`.
-+ Make a press plan from the list of the 5 steps above, with the names of the signals as text.
-+ Assert the plan has 5 steps in that order, and the 1st is `signal_btn_start_pressed` at scene `title`.
-+ Time limit: 100 ms. No file, no Unity, no real time.
-
-Done when the RED test builds and fails, then the next RED tests are written one step at a time (TASK-067 only covers the plan). The NPC play on the PC is a separate task after this.
-
-Step for TASK-066 (RED written on 2026-12-12). The rule is `StartPress.Due(atHome, beaten)`: true only when `atHome` and `beaten` are both true. The test is in `Tests~/CoreTests/StartPressTests.cs`. It fails now, because `Due` returns false. The body wiring (giving Start to the NPC body) is not done yet and is the next GREEN step.
-
-Step for TASK-066 (2026-12-12). `CellGuide.ReachedHome` is true only when the walk to Home ends and did not fail. It was made with a test. Not done yet: reading `flags.is_beat` in the Unity edge, and giving Start to the NPC body.
-
-Fix for TASK-066 (2026-12-12). The check on the PC (Level 1, no key by hand) showed the NPC cleared Level 1 but never pressed Start. The game stops time at the clear (`timeScale=0`), so the last walk of the guide never ends and `ReachedHome` never comes. The edge now reads `GameSystem.Home` (the flag `flags.player_at_home`, set before time stops) in place of `ReachedHome`. `ReachedHome` stays in `CellGuide` and its test stays. The rule `StartPress.Due` is not changed. The next check is on the PC: Level 1 must go to Level 2 by the press of Start.
-
-Check on the PC, the whole game in one play (2026-12-12). It passed. From Title to Ending, in one play of the Unity Editor, with no key by hand and no change to the code (modio at the commit "fix: Update the start press to use the home flag of the game"). The record is here so that the check can be made again.
-
-What it needs:
-
-+ modio at that commit or later, on the PC, and the Unity Editor open on the game project (`stemic/game`) with no compile error.
-+ Webio running, and the Unity MCP tools allowed in `docs/webio_allow.json`: `editor.status`, `editor.playmode.start`, `editor.playmode.stop`, `scene.open`, `component.add`, `gameobject.set_transform`, `runtime.simulate_key`, `console.status`, `console.get`, `capture.game_view`.
-+ The scenes `Title`, `Level_1`, `Level_2`, `Level_3` and `Ending` in the build list. At the start of each level the body is at (0.00, 0.05, 0.00).
-
-The steps, as one group ask (139 calls). A call of `editor.status` is a pause of about 0.6 s; the table counts them.
-
-| No. | Step | Call | Pause after it |
-| --- | --- | --- | --- |
-| 1 | Stop any play | `editor.playmode.stop` | 2 status calls |
-| 2 | Open Title and drop any change | `scene.open` with path `Scenes/Title`, `additive` false, `save` false, `discard` true | 2 status calls |
-| 3 | Read the error list | `console.status`, `console.get` (tail 20, level error) | none |
-| 4 | Start play | `editor.playmode.start` | 9 status calls |
-| 5 | Press Start at Title | `runtime.simulate_key` with key `V` and action `press` (V is the Start key of the InputMapper) | 3 status calls |
-| 6 | Level 1: put the NPC on | `component.add` with target `/Human` and type `Modio.Runtime.CellWalkEdge` | none |
-| 7 | Level 1: wake the body | `gameobject.set_transform` with target `/Human` and position [0, 0.10, 0] | 28 status calls, then `console.get` (tail 400, level log), then 1 status call |
-| 8 | Level 2: steps 6 and 7 again | the same two calls | 22 status calls, then `console.get`, then 1 status call |
-| 9 | Level 3: steps 6 and 7 again | the same two calls | 29 status calls, then `console.get`, then 1 status call |
-| 10 | Press Start at Ending | `runtime.simulate_key` with key `V` | 8 status calls |
-| 11 | Read the end | `console.status`, `console.get` (tail 30, level error), `console.get` (tail 400, level log), `capture.game_view` | 1 status call |
-| 12 | Clean up | `editor.playmode.stop`, 3 status calls, `scene.open` with path `Scenes/Level_1` and `discard` true, 2 status calls, `console.status`, `console.get` (tail 20, level error) | 1 status call |
-
-Why the wake in step 7 is needed. The guide gives no first step until the body is on the ground (`if (!grounded) return`). The ground is known only from the touch calls `OnCollisionEnter` and `OnCollisionStay` of `ContactEdge`. When the NPC is put on during the play, the body is already at rest and gets no touch call, so the NPC did not move at all (the first try, 2026-12-12, 13:42 UTC, had no `way` line in 14 s). Lifting the body by 0.05 m makes it fall and touch the ground again, and then the NPC walks. That the body was still is not proved; the fix works. When the NPC is put on before the play (as the single-level checks did), this is not needed.
-
-What the log showed (UTC, 2026-12-12, 13:46 to 13:47):
-
-| No. | Part | From | To | What ended it |
-| --- | --- | --- | --- | --- |
-| 1 | Title | 46:26.7 `OnTitle invoked` | 46:31.9 | the key V: `LoadScene('Level_1')` |
-| 2 | Level 1 | 46:34.8 `start boxes=22` | 46:49.0 `Home.Returned fired` | `press start`, then `LoadScene('Level_2')` in the same frame |
-| 3 | Level 2 | 46:54.1 | 47:06.3 | `press start`, then `LoadScene('Level_3')` |
-| 4 | Level 3 | 47:09.9 | 47:26.0 | `press start`, then `LoadScene('Ending')` |
-| 5 | Ending | 47:26.2 `OnEnding invoked` | 47:29.7 | the key V: `LoadScene('Title')` |
-
-The clear takes about 14 s, 12 s and 16 s. The jumps made were 1 (Level 1), 2 (Level 2) and 4 (Level 3). The console had 0 errors, the compile had no failure, and after the clean up the play was stopped and the scene had no change.
-
-Limits of this check:
-
-+ The putting on of the NPC at each level, and the key V at Title and at Ending, are made by the Webio calls, not by the game or by modio. Title and Ending have no Human, so the NPC cannot act there.
-+ The gaps between levels are counted in pauses, not in a signal. They held with room to spare this time: the next `component.add` came 2 s to 4 s after the clear. If a clear is later than about 18 s (Level 1), 15 s (Level 2) or 19 s (Level 3), the next NPC would be put on the old level, so read the log before you trust a run.
-+ One run only. The run was not made again.
-
-Left in this task, after the check on 2026-12-12. It is open, not done:
-
-1. The press at Title and at Ending is made by the Webio call `runtime.simulate_key`, not by the NPC.
-2. `PressOrder.Plan` is not called by any code that runs in a scene. The three presses in the levels come from `StartPress.Due` in `CellWalkEdge`.
-3. The task for the NPC play on the PC, named above as a separate task, is not yet put in this list.
-
-Detail of 2026-12-13 for `TASK-066` (§11.7.1 row 9). Today `CellWalkEdge.Start` gives the set of buttons to every `InputMapper` of the scene. Change it to give the set to the `InputMapper` of the body that holds the part (found on the same object or its parent), and to none other. This cannot be tested in the core, since it is a call of the engine. The check is on the PC: make a scene with two bodies, the part on one only; the other body must not move while the first walks to Home. The log gives the name of the body that was given the buttons.
-
-Detail of 2026-12-13 for `TASK-067`: the press at Home is done (`StartPress.Due`). What is left is the press at Title and at Ending, by a part of the scene (`TASK-076`).
-
 ### TASK-074
+
+State on 2026-12-23: `Runtime/UnseenTint.cs` and `DebugViewKeptOutTests` are made, and the grey is asked of `LeafWorld.SeesBounds`. Left: the look at the changes kept in `stemic` after play.
 
 Put in on 2026-12-13, at the GO of the master (§11.7.8). A view of what is not seen, for the one who looks.
 
@@ -1159,9 +1096,11 @@ What is seen is asked of `Known`.
 
 ### TASK-075
 
+State on 2026-12-23: Made in part. `SightLimit` is made with its tests, and the mind gives Fear, Fatigue and Curiosity to the search and to the pick of a goal (`RouteDoors`, `Line`, `MindUse`). Not made: `SenseOfDirection` and `Need` in `IMind`. The values come from the stand-in `StubMind`, not from `animo`.
+
 Put in on 2026-12-13, at the GO of the master (§11.7.7). The mind gets two doors, and the nature shows in the way.
 
-Files: `Scripts/Core/IMind.cs`, `Runtime/EngineMind.cs`, `Scripts/Core/SightLimit.cs` and `Tests~/CoreTests/SightLimitTests.cs`.
+Files: `Scripts/Core/IMind.cs`, `Scripts/Core/EngineMind.cs`, `Scripts/Core/SightLimit.cs` and `Tests~/CoreTests/SightLimitTests.cs`.
 
 What is made: in `IMind`, `float SenseOfDirection { get; }` (0 to 1) and `float Need(string need)`; `EngineMind` fills them from `animo`; and `public static float Reach(float reach, float fear)` in `SightLimit`, with `fear` from 0 to 1 (`Runtime` changes the scale of `animo` to this).
 
@@ -1181,11 +1120,15 @@ Done in part on 2026-12-13 (the part of Sight-1). `SightLimit.Reach(reach, fear)
 
 ### TASK-076
 
+State on 2026-12-23: Not made. A test on the PC still presses Start at Title and at Ending by a tool. `PressOrder.Plan` is called by no code of a scene.
+
 Put in on 2026-12-13, at the GO of the master (§11.7.1 row 10). The press of Start at Title and at Ending by a part of the scene.
 
 Today these two presses are made by Webio, with `runtime.simulate_key`. A part of the scene (`Runtime`) must press Start there, by the same rule table of germio.json. How a part reads that table at run time is not known yet: first read it in `germio` (a reading only, no code), and write the answer in this task. Then the first RED is written.
 
 ### TASK-089
+
+State on 2026-12-23: With the code of 13.60, `Level_1` got to Home in 3 of 3 runs (2026-12-22). `Level_2` and `Level_3` were not run with it, and 10 runs of a level were never made.
 
 Make each run reach Home for every seed. The master wants the body to take a different way each run and to reach the goal every time.
 
@@ -1201,6 +1144,8 @@ A run may also end with no way before Home, as one of `Level_2` did on 2026-12-1
 **Done, once**: 10 runs of each level on the PC, each with a seed of its own, all reach Home; a run that does not is written here with its seed, the last note of the guide and its log.
 
 ### TASK-104
+
+State on 2026-12-23: Not changed since 2026-12-22, but for one point: `CellMap` and `CellWay` in the steps below are gone (`TASK-114`), so those steps are of the past.
 
 State on 2026-12-22: `CellMap.Face` is ended with the old cell code (`TASK-114`). The sides of the blocks are drawn from `WallCells` by `Panels` (13.15, 13.18, 13.46), and no code of the game uses `WallFace`. What is left is to see the sides on the PC; then this task is over and `WallFace` can go.
 
@@ -1252,7 +1197,7 @@ Step for TASK-104, the second part (2026-12-15). The first panels (`6c5a20d`) we
 
 ### Step for TASK-113a (2026-12-17)
 
-`LeafWorld` is made in `Scripts/Core/LeafWorld.cs`, with 10 tests in `LeafWorldTests`. It makes the true tree and the known tree over a range of roots that comes from the boxes, the guide over what is known, and the panels; `FeetNeeded` is `FeetLook` on the leaves; `View` makes the view and then the squares; `FullToTell` is true one time. The RED had 9 of 10 tests failing on real numbers (the test in the air passes with an empty class). Each test is under 0.1 second (the longest is 72 ms, the zero-garbage one; the rest are under 35 ms). The whole run of `Core` is 823 tests: 822 passed, and the old zero-garbage test `Find_WithFearAtTheTop_MakesNoGarbage` of `LeafSearch` failed in the full run and passed alone, as the old ones did before; its cause is not known. The 106 convention tests pass.
+`LeafWorld` is made in `Scripts/Core/World/LeafWorld.cs`, with 10 tests in `LeafWorldTests`. It makes the true tree and the known tree over a range of roots that comes from the boxes, the guide over what is known, and the panels; `FeetNeeded` is `FeetLook` on the leaves; `View` makes the view and then the squares; `FullToTell` is true one time. The RED had 9 of 10 tests failing on real numbers (the test in the air passes with an empty class). Each test is under 0.1 second (the longest is 72 ms, the zero-garbage one; the rest are under 35 ms). The whole run of `Core` is 823 tests: 822 passed, and the old zero-garbage test `Find_WithFearAtTheTop_MakesNoGarbage` of `LeafSearch` failed in the full run and passed alone, as the old ones did before; its cause is not known. The 106 convention tests pass.
 
 + I decided this myself: `ROUND` is 2, `AIR` is 3, `POOL` is 65536 and `PANEL_ROOM` is 4096. These numbers are not measured on a level.
 + I decided this myself: `FeetNeeded` looks at the nine root cells round the body, at 0.1 m under the feet, and says true one time for each root cell (across, ahead and the whole m of the height under the feet), as `FeetLook` did.
@@ -1271,6 +1216,8 @@ Push 1 of part B is made. In `Core`: `LeafWorld.SeesBounds` (true when a leaf th
 
 ### TASK-113
 
+State on 2026-12-23: The old cell code is out (`TASK-114`), so there is no other base to go back to. With the code of 13.60, `Level_1` cleared in 3 of 3 runs, in 24.4, 22.0 and 34.2 s (the base is 25.4 in the mean). The 3 routes were all different (row 8). Rows 1, 2, 5 and 9 of 13.10 are not read with this code, and `Level_2` and `Level_3` were not run.
+
 State on 2026-12-19: the switch is done (`Runtime/CellWalkEdge.cs` makes a `LeafWorld`). The task stays open for the judge of 13.10. What is known, from the run of 2026-12-17 on the PC (in `TASK-119`):
 
 | No. | Row of 13.10 | The aim | Read on 2026-12-17 |
@@ -1283,7 +1230,7 @@ State on 2026-12-19: the switch is done (`Runtime/CellWalkEdge.cs` makes a `Leaf
 
 Chapter 13, 13.10 and 13.12: `CellWalkEdge` goes over to the cell tree; the log line for `Full`; the reading of chapter 12 and the runs of `docs/base_cell_version_2026-12-15.md` are made again on the PC and set against the aims of 13.10. This task is made in two parts, and each part is one push.
 
-**Part A: the class that Runtime uses (TASK-113a).** `Scripts/Core/LeafWorld.cs` and `Tests~/CoreTests/LeafWorldTests.cs`, with a `Compile Include` for each in `Tests~/CoreTests/CoreTests.csproj`. The rules are the rows 1 to 6 of 13.12.
+**Part A: the class that Runtime uses (TASK-113a).** `Scripts/Core/World/LeafWorld.cs` and `Tests~/CoreTests/LeafWorldTests.cs`, with a `Compile Include` for each in `Tests~/CoreTests/CoreTests.csproj`. The rules are the rows 1 to 6 of 13.12.
 
 + Tests (each under 0.1 second, each makes its own small world of one floor box): the parts are made and nothing is known at the start; the range of the trees holds the boxes; `FeetNeeded` is true on a floor where nothing is seen, false in the air, false after the floor under the feet has been looked at, and true only one time in a root cell; `View` makes the squares; `FullToTell` is true one time with a room of 1 square; 10 calls of `FeetNeeded`, `View`, `FullToTell` and `SeesBounds` make no garbage (on a short floor, so that the test is under 0.1 second).
 
@@ -1295,21 +1242,17 @@ Chapter 13, 13.10 and 13.12: `CellWalkEdge` goes over to the cell tree; the log 
 
 ### TASK-120
 
+State on 2026-12-23: No spec yet. Since 13.60 the steps are made once at the start, so a box that moves needs the steps of the leaves near it to be made again (13.60.2 rule 11).
+
 No spec yet (2026-12-19).
 
 Spec: `docs/modio_spec.md` 13.18 (point 7). The master said that boxes, walls and floors that move will come (2026-12-17). Not started.
 
 To do: the tree and the route search must be made again for boxes that move; a box that moves is cut again from its row; the cells of a plane must be able to change when a box moves.
 
-### TASK-122
-
-Spec: `docs/modio_spec.md` 13.19. The master said that a turn is made only at rest, and that the code is to hold it (2026-12-18).
-
-Why: the log of the moves of 2026-12-17 (`TASK-118`) shows 22 turns at rest in 20 seconds, and the turn with a move up to 30 degrees was not the rule the master wants.
-
-To do: a guard in `Walk.Next` that never gives the left or the right button with up, run or jump; the turn at rest for every turn over `TURN_ROOM`; no turn in a run, in a step that goes on and before a jump; a run that is over `RUN_OFF` off lets go and turns. Then read the three levels on the PC. The cut of the goals of one direction in one is a later task (to be specified).
-
 ### TASK-124
+
+State on 2026-12-23: The log is in use, and was read to its end after a fall (`Level_1`, 2026-12-22). The codes `G11`, `W14`, `W15` and `W16` are ended (13.58, 13.60). Left: the time of a frame with the log off.
 
 Spec: `docs/npc_log_spec.md`. Written on 2026-12-18 at the order of the master (a log that is exact, with no load, taken off at once, brought here in the answer of a `run` ask, and for every check from now on). The master said GO on 2026-12-18 (he was home), so the spec stands and steps 1 to 3 of section 12 are written.
 
@@ -1325,6 +1268,8 @@ The place of the body to the level (`docs/npc_log_spec.md` 15; GO zeroGC on 2026
 
 ### TASK-125
 
+State on 2026-12-23: Read again from 12 logs (13.56): 11.5 s of turns in a run, 3.4 s of it going back. It was 14.09 s in the one run of before. With the code of 13.60 on `Level_1` (2026-12-22): 5.7, 5.6 and 12.1 s. Left: the same reading on `Level_2` and `Level_3` with the code of now.
+
 Spec: `docs/modio_spec.md` 13.22. Written on 2026-12-18 after the first real run with the log of TASK-124. The master said GO for the spec, and that the work is to make no garbage. The code was written on 2026-12-19 (the master said "all the recommended, in one go").
 
 Done on the desk: `Search` has the states (a leaf and a part of 45 degrees), `Search.Heading`, `Search.Turn` (the cost of a turn, with `Walk.RUN_OFF` and `Walk.TURN_SPEED` made public) and `Search.WayCost` (the cost of the way found); `Guide.Next` gives the heading to the search; `Guide.Fill` gives the wish (1 to 5, the steps and the cost). `SearchTurnTests` has 18 cases and `GuideMindTests` 6 more; the old tests pass with no change, and the tests of the garbage read 0 bytes.
@@ -1335,6 +1280,8 @@ To do: the same run on the PC (`Level_2` and `Level_3`, three runs each) with th
 
 ### TASK-126
 
+State on 2026-12-23: The 3 runs of `Level_3` and the 3 of `Level_2` were made on 2026-12-19 (13.31.7), with no fall. Left: the run that measures `Down` after a landing (13.23 row 7).
+
 Room to stop after a landing (`docs/modio_spec.md` 13.23). The spec was settled by the master on 2026-12-19 in the form of a cost (the first form, a test that took the jump out, lost the way to Home on `Level_2` and `Level_3`, and he turned it down: not to forbid the jump, and not to make the NPC one that never fails). Two falls of `Level_3` were read in the log: the body landed from a jump at 4.8 m/s with 1.4 m of room and went off the edge.
 
 Done on the desk: `Ways.Room`, `Ways.StopWay`, `Ways.RiskCost` (10 s a fall, by the part of the room that is short), and the cost of a jump in `Ways.jump`. 993 tests of the core pass.
@@ -1343,15 +1290,21 @@ To do on the PC: 3 runs of `Level_3` and 3 of `Level_2` with the log, and the fa
 
 ### TASK-127
 
+State on 2026-12-23: 3 runs of `Level_3` with the log were made on 2026-12-19 (13.31.7), with no fall. Left: the speed in the air after `Run` is let go (13.24 row 5).
+
 The speed at a landing that has short room (`docs/modio_spec.md` 13.24). The run of `Level_3` of 2026-12-19 with the cost of TASK-126 fell again at the same jump: it is the only way up out of the start place, so a cost cannot move it. The body landed at 5.05 m/s with 1.894 m of room, because the walk pushes `Run` in the air. A long hold gives a flight of 0.873 s and a landing near 3.1 m/s, which can be stopped in 1.0 m.
 
 Spec written 2026-12-19; the master said GO zeroGC TDD the same day. Done on the desk: `Ways.LandSpeed`, `Ways.Cap`, `Ways.CapFor`, `RiskCost(room, speed)`, the jump cost at the least speed, `Walk` with a cap (code `W26`, run kept for the first 0.05 s so the jump has its power), the cap given by `Guide` and written in the log as `P`, `Flat.Root`. To do on the PC: the speed in the air after `Run` is let go (13.24 row 5), and 3 runs of `Level_3` with the log.
 
 ### TASK-132
 
+State on 2026-12-23: The first part is over: the steps are made once, at the start of the level (13.60), so no search waits for `Ways.Steps`. Left: a frame is still up to 0.084 s while the body moves, and the first two frames of a level take near 3.6 and 1.2 s, of which the table is 0.51 s.
+
 Still to do of 13.28: `Ways.Steps` takes 2 to 5 ms for a leaf on `Level_2` and `Level_3`, so the guide thinks for seconds; 4, 43 and 89 frames of 8 runs are over 0.020 s (up to 0.110 s, 3 to 7 searches in a frame). No spec yet; not started.
 
 ### TASK-134
+
+State on 2026-12-23: The runs of the three levels are made and the work was stopped by the master. `Ways.cs` is now 889 lines, `Tree.cs` 757 and `Walk.cs` 480; the cut of the long parts was turned down by the master (`TASK-121`), so that row below is not work.
 
 Long jumps, room round every flight and a quicker look at the columns (`docs/modio_spec.md` 13.31), by the word of the master on 2026-12-19: the ways on the PC were much the same, and a person has 10 ways or more on `Level_3`.
 
@@ -1375,6 +1328,8 @@ Still to do:
 
 ### TASK-136
 
+State on 2026-12-23: The runs of this step were made on 2026-12-20, and showed the bug of `TASK-139`. Since 13.58 a block comes before a near top. Left: the runs of `Level_2` and `Level_3` with the code of now, and the aims of 13.38.6.
+
 Near tops as stops on the way (`docs/modio_spec.md` 13.38), by the word of the master on 2026-12-19: the points that the way is made to are too far, so the near tops are not used.
 
 Made on 2026-12-19: the design (13.38): `Tops` (rule H) is there already, so the design widens its goal and does not make a new part.
@@ -1389,6 +1344,8 @@ Made on 2026-12-20: step 1 (the goal of `Tops` is wide), step 2 (the stop is tak
 
 ### TASK-140
 
+State on 2026-12-23: Not changed since 2026-12-20.
+
 The mode to watch the NPC (`docs/modio_spec.md` 13.39). Made on 2026-12-20: `Scripts/Core/WatchPlan.cs` (20 tests; 6 changes of the code each make a test fail), `Runtime/WatchSetting.cs`, `Runtime/WatchRun.cs`, `Editor/WatchMenu.cs` with `Editor/Modio.Editor.asmdef`.
 
 The first change did not start the NPC on a play of `Level_1` (the part was not put on `Human`) and let the choices act on a tool run. The spec was written again (tables and edge cases), the way to give the buttons back was read on the PC (`InputMapper.UseButtonSet(null)`), and the repair is `WatchRun`. The same day: the clear waits for the scene to change (the NPC presses Start by itself), the head of the move log has `level` `result` `seconds` `falls`, and the window `Tools/Modio/Push new logs...` pushes only the new logs (13.39.11, 13.39.12; `RunWord`, `PushList` with tests).
@@ -1402,6 +1359,8 @@ Still to do:
 
 ### TASK-139
 
+State on 2026-12-23: The spec is 13.41, and the code is made (`TopSet`, `Trail.StoodTops`). `Level_1` got to Home in 3 of 3 runs on 2026-12-22. Left: `Level_2` and `Level_3` on the PC.
+
 A bug found on the PC on 2026-12-20 (`docs/modio_spec.md` 13.38.13). The run on the PC (`c7d0714`) got to Home in 2 of 3 runs of `Level_1`, 3 of 3 of `Level_2` and 1 of 3 of `Level_3` (it was 3, 3, 3); the order is more different (0.32, 0.72, 0.46). `Level_3` runs 1 and 2 walked on the floor of the start for about 40 s and went to the same targets again and again. The cause that is known: `Stood`, `Done` and `Blocked` mark a leaf, and `Tops` takes the nearest leaf of a top, so a top that was stood on is a stop again by another leaf (shown on the desk).
 
 Still to do:
@@ -1412,6 +1371,8 @@ Still to do:
 
 ### TASK-138
 
+State on 2026-12-23: The counts below were got with a copy of the body that is gone (11.6), so they are no proof. To be read from the logs of the PC first.
+
 The new jumps from small floors to small low blocks that do not land (`docs/modio_spec.md` 13.38.12). Bad jumps of `Steps` on the desk: `Level_1` 1 to 3, `Level_2` 3 to 22, `Level_3` 16 to 16.
 
 Still to do:
@@ -1420,6 +1381,8 @@ Still to do:
 + Fix the cause, tests first; the known counts of the test go down.
 
 ### TASK-141
+
+State on 2026-12-23: The reader is made (`Tools~/Measure`, "went back more than 1 m"). On `Level_1` with the code of 13.60 (2026-12-22): 0.3, 1.0 and 3.9 m back at the most in the first 25 s, so 1 run of 3 goes back more than 1 m. It was 1 of 3 in each of the two sets of runs before it too, and 8 of 18 on 2026-12-19. Left: why run 3 goes back 3.9 m, and `Level_2` and `Level_3`.
 
 The sense of forward before Home is seen (`docs/modio_spec.md` 13.40). The master saw the NPC go round the boxes of the start and back; the logs of 2026-12-19 show a go back of more than 1 m in the first 25 s in 8 of 18 runs. Made on 2026-12-20, tests first: `Scripts/Core/Mind/Forward.cs`, `Trail.Forward`, `Guide.Next` (the heading of the first call is forward), `Edges.PickEdge` and `Tops` (a goal behind the body by more than 1 m is left out before Home is seen; with no goal left the edge that is the least behind is taken and the note has `back;`). `ForwardTests` 27; 11 changes of the code each make a test fail.
 
@@ -1430,6 +1393,8 @@ Still to do:
 
 ### TASK-154
 
+State on 2026-12-23: Steps 1 to 3 and the mend of the end are made. On the PC (`Level_1`, 2026-12-22): 1, 0 and 5 climbs with 13.58; 4, 0 and 2 with 13.59; 2, 2 and 3 with 13.60. The count changes with the mind: a tired NPC does not climb, and the master sees that as good. Left: the aim of 3 climbs is to be set again with him, and the older crossing by pieces is to be taken out (13.57.4 row 6).
+
 The blocks are to be in the way, and the body is to climb them. The master (2026-12-22): look for the same work done in two places first, and do not add by chance.
 
 + **Step 1, made on 2026-12-22** (`docs/modio_spec.md` 13.57): `Trail.Closed`, `Trail.TakeView`, `Flat.Ray`, and one number for the height of the feet. The body does nothing new. 8 tests for places that no test looked at, and 9 for the new parts.
@@ -1437,10 +1402,3 @@ The blocks are to be in the way, and the body is to climb them. The master (2026
 + **The end of a climb, mended on 2026-12-22** (13.59): the first 3 runs were 33.2, 29.8 and 49.3 s, no fall, 1, 0 and 5 climbs. On one block the climb did not end, and the body ran off the far side. The climb is now done as soon as the middle of the body is over the top.
 + Then 3 runs of `Level_1` on the PC: 3 climbs or more in each run, no fall, 50 s or less.
 + Take out the older crossing by pieces when it is seen on the PC that no game uses it (13.57.4 row 6).
-
-### TASK-155
-
-The body stood still to think for 11.1 s in a run (the mean of 6 runs, 2026-12-22). The master: do not mend a part, change the ground it stands on; and a thing with something in the way is not seen.
-
-+ **Made on 2026-12-22** (`docs/modio_spec.md` 13.60): `Known.Map`, `Tree.Learn`, `Kept` and the stop `G11` are out. `StepTable` makes the steps of every floor leaf once. A step can be used when its target is seen (`Seen`). `Known.SeesPlace` finds a thing by its middle, with no box on the line. The log has the line `marks` and the number `D`, and `Tools~/Measure` reads them.
-+ Then 3 runs of `Level_1` on the PC against the measures of 13.60.4.

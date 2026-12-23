@@ -4,6 +4,10 @@
 > against real study, twice thrown out and built again. Nothing here
 > is built; nothing here is the last word. It is cross-marked from
 > `docs/modio_spec.md` §4.3.
+>
+> Looked at again on 2026-12-23: still nothing here is built. The NPC of the
+> game goes by the true place and the true turn of its body, and what it has
+> of its own is only what it has seen (13.60 of `docs/modio_spec.md`).
 
 ---
 

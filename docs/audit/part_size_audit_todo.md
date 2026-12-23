@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Looked at again on 2026-12-23: the parts are greater (`Ways` 889, `Tree` 757, `Guide` 655, `Search` 578, `Walk` 480), but the master turned the cut down on 2026-12-18 (`TASK-121`, closed), so there is no work here.
 
 ## What stands
 

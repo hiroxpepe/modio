@@ -2,6 +2,8 @@
 
 These are the numbers of the walk of the NPC and of the panels as they stand with the cells of 1 m, read on the PC on 2026-12-15 with the instrument of chapter 12 of `docs/modio_spec.md`. They are kept so that the change of the cells (chapter 13) can be held against them. Nothing in this file is a rule.
 
+Looked at again on 2026-12-23: the code of these numbers (the cells of 1 m) is taken out (`TASK-114`). The numbers are kept as the base of 13.10. With the code of 13.60, `Level_1` took 24.4, 22.0 and 34.2 s (2026-12-22, 3 of 3 cleared); the other rows and levels were not read with it.
+
 ## 1. How the numbers were read
 
 | No. | Item | Note |

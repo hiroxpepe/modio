@@ -4,6 +4,8 @@
 > Nothing in the code was changed. The master decides.
 >
 > Done on 2026-12-22 (`TASK-114`): the 11 files and 28 files of tests are taken out, on the word of the master, before the judge of 13.10. The table of the tests is in `docs/done/TASKLIST.md`.
+>
+> Looked at again on 2026-12-23: over. None of the 11 files is in `Scripts/Core`.
 
 ## What stands
 

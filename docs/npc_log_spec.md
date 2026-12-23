@@ -1,5 +1,7 @@
 # The log of the NPC (the full record of what an NPC does and why)
 
+> Looked at again on 2026-12-23: the log is made, and every run on the PC is read by it. Steps 1 to 3, 5 and 6 of section 12 are done, and the file came back whole. Still open: the time of a frame with the log off (section 6, row 3). Ended codes: `G11`, `W14`, `W15` and `W16`.
+>
 > Made 2026-12-18; the master said GO the same day, and steps 1 to 3 of section 12 are written (see `TASKLIST.md` TASK-124). The master said that this log is to be written by itself, because it is to serve every check that is made from now on, and that a true NPC (an enemy, a person of a town) does not go to a goal: many NPCs of many roles are in one level at one time, and each acts by its own wish. So this log must not know any goal, and it must hold more than one NPC.
 
 ## 1. What it is for
@@ -118,11 +120,11 @@ The file is `Logs/modio_move.log` of the Unity project (a new file for each run)
 | 4 | The end | The last line is `end records <number> lines <number>`; the number of lines is the lines of the body. |
 | 5 | Whole or not | The answer is read against the file: `output_lines` is the number on the last line plus 2; `output_taken_out` is 0; the last line `end ...` is in the text. If one of these does not hold, the log is not used and the cause is written first. |
 | 6 | The size | A full ring is about 3 MB of text, under 4194304 bytes. |
-| 7 | Not yet seen on the PC | The spec of Webio says the output file of `run` was not checked on the PC on 2026-12-11. The first run of this log checks a file of about 400 lines and the answer. |
+| 7 | Seen on the PC | The file came back whole, with 3 runs in one answer (2026-12-22: 2246, 1824 and 3378 records). |
 
 ## 8. To take it off
 
-One compile symbol `MODIO_MOVE_LOG`. The call that records a frame has `[Conditional("MODIO_MOVE_LOG")]`, so with the symbol not set the call, its arguments and the ring are not in the build at all: no cost and no code. The log is in the files `MoveLog.cs` and `MoveRecord.cs` and in one line in `CellWalkEdge.Update` (the call) and one in `OnDisable` (the writing out). To drop it for good, those two files and the two lines are all that goes. The symbol is set by the file `Runtime/csc.rsp` (one line, `-define:MODIO_MOVE_LOG`; the master chose this on 2026-12-18). To put the log off, delete that file and its `.meta`.
+One compile symbol `MODIO_MOVE_LOG`. The call that records a frame has `[Conditional("MODIO_MOVE_LOG")]`, so with the symbol not set the call, its arguments and the ring are not in the build at all: no cost and no code. The log is in the files `MoveLog.cs`, `MoveLogs.cs`, `MoveMarks.cs`, `MoveRecord.cs` and `MoveWorld.cs` and in one line in `CellWalkEdge.Update` (the call) and one in `OnDisable` (the writing out). To drop it for good, those files and the two lines are all that goes. The symbol is set by the file `Runtime/csc.rsp` (one line, `-define:MODIO_MOVE_LOG`; the master chose this on 2026-12-18). To put the log off, delete that file and its `.meta`.
 
 ## 9. The tests
 

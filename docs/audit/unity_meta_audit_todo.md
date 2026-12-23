@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-10 at commit `bd65bfb`.
 > Nothing in the repository was changed. The master decides.
+>
+> Looked at again on 2026-12-23: see `unity_meta_2_audit_todo.md`, which took the place of this one.
 
 ## What stands
 

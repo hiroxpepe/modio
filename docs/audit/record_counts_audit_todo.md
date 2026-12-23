@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-10 at commit `bd65bfb`.
 > Nothing in the repository was changed. The master decides.
+>
+> Looked at again on 2026-12-23: over. `HANDOFF.md` holds no count of the tests.
 
 ## What stands
 

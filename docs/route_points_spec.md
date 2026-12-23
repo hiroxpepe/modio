@@ -3,8 +3,8 @@
 > Made 2026-12-13, on the word of the master, and written again the same day at
 > his GO. This file is the source for the route points. The tables in
 > `TASKLIST.md` do not copy it. The names of the points are fixed. What is
-> chosen is in section 5 and is marked "chosen" in section 6. Nothing marked
-> "chosen" is built yet.
+> chosen is in section 5 and is marked "chosen" in section 6. What is
+> built is in section 8 (looked at again on 2026-12-23).
 
 ---
 
@@ -43,8 +43,8 @@ The numbers are for talk only. The names are the ones to use.
 | 7 | Edge | `Edges.PickEdge` | Which edge to go to | Curiosity |
 | 8 | Look | `Look.Next` | When to look round, and in which order | Sense of direction |
 
-The column "Place in the code" says where the point is now. Points 2, 4 and 5
-do not do what the column "What it decides" says yet (section 8).
+The column "Place in the code" says where the point is now. What each point
+does in the code of now is in section 8.
 
 Not route points:
 
@@ -61,10 +61,11 @@ The doors are the values of the mind, each from 0 to 1: Fear, Fatigue, Curiosity
 and Sense of direction. They are the doors of `IMind` that TASK-075 makes
 (`Need(string)` and `SenseOfDirection`).
 
-Checked on 2026-12-13:
+Checked on 2026-12-23:
 
-+ `IMind` holds `Behavior`, `Lock` and `Affect` only. Nothing in the guide
-  reads it.
++ `IMind` holds `Behavior`, `Lock` and `Affect` only. The guide does not read
+  it. It reads the doors from `StubMind`, the stand-in (Fear, Fatigue and
+  Curiosity). There is no door of Sense of direction in the code.
 + The Needs of `animo` in its code (`STANDARD_NEEDS` in `Scripts/Const.cs`) are
   `hunger`, `fatigue`, `fear`, `loneliness`, `confidence`, `curiosity`,
   `idle` and `frustration`. So Fear, Fatigue and Curiosity are Needs of
@@ -106,7 +107,7 @@ On 2026-12-13 the master said four things:
 + A person puts out the ways he says no to. Among the ways he says yes to, he
   hardly thinks of the shortest or of the use of effort.
 
-Why it is the same now (checked in the code on 2026-12-13):
+Why it was the same then (checked in the code on 2026-12-13, before the rules below were built):
 
 + There is no random number in `Scripts` or `Runtime`.
 + The costs are constants, and the search takes the one way of least cost.
@@ -252,7 +253,7 @@ climb is the size of the fall of `curiosity` in the rule `rule_explore` of
 
 Each name is the route point and the number of the candidate. The one marked
 "now" is what the code does now. The one marked "chosen" is chosen in section 5
-on 2026-12-13 and is not built yet. The others are not chosen.
+on 2026-12-13, and is built (section 8). The others are not chosen.
 
 Sight (now: reach 30, half yaw 90, half pitch 45, eye height 1.6):
 
@@ -370,17 +371,18 @@ Look:
 
 ---
 
-## 8. What the code does now, and what changes
+## 8. What the code does now
 
-Checked in the code on 2026-12-13.
+Checked in the code on 2026-12-23. All the rules A to H are built.
 
-| No. | Place | Now | Change by this file |
+| No. | Rule | Place | What it does now |
 | --- | --- | --- | --- |
-| 1 | `Cost.Factor` and `Cost.Of` | The factor of rule A is made from the doors | It stays. It is only the weak order of rule F |
-| 2 | `Ways.Steps` | Every move is let in | The line of no (rule E) puts out moves, and rule B moves it back |
-| 3 | `Search.Find` | The one way of the least cost, and the order of the moves on a tie | The band and the pick (rule F), with the seed (rule D) |
-| 4 | `RouteDoors` and `StubMind` | The doors start at the middle | The doors at the start come from the list of rule C |
-| 5 | `SharedMind` | One mind through the levels | It stays. It holds the seed of the run too |
-| 6 | The log line of the doors | It writes the doors at the start | It writes the seed too |
-| 7 | `Guide.Next`, `Edges`, `Look` | They do what they do now, and a seen top is taken as a way of Edge (a habit of 6 ways) | The habit of a run (rule G, TASK-088) has 5 ways of Edge again. A top is taken by the want to climb (rule H, TASK-099) |
-| 8 | `SightLimit.Reach`, and the call in `Runtime/CellWalkEdge.cs` | The reach is shorter when fear is high (Sight-1, TASK-075) | It stays. The size of the loss is measured on the PC |
+| 1 | A, the felt cost | `Cost.Factor`, `Cost.Of` | The factor from Fear (a jump, a drop) and Fatigue (a climb) |
+| 2 | B, the goal | `Search`, `Line.Limit` | When no way is left the line goes from 0.8 to 0.9 and then to 1, for that search only |
+| 3 | C, the carry | `SharedMind`, `StubMind` | One mind goes through the levels; the doors at the start come from a list of 4, by the seed |
+| 4 | D, the seed | `Chance`, `SharedMind.Begin` | One seed for each run, from the clock; it is in the log with the doors |
+| 5 | E, the line of no | `Line.Lets`, asked in `Search` | A jump and a drop go out when Fear is over the line, and a climb when Fatigue is. The steps are made once for all (`StepTable`, 13.60 of `docs/modio_spec.md`), so the line is put on them in the search and not in `Ways.Steps` |
+| 6 | F, the band and the pick | `Search` | The cost of each step is made up to `BAND` (0.5) times more by the seed. It is one way of a wide band, and not a list of the ways |
+| 7 | G, the habit | `Habit`, `MindUse`, `Edges`, `Turns` | As in section 5 |
+| 8 | H, the want to climb | `TopWay.Wants`, `Tops` | As in section 5. Before Home is seen a near block comes first and the want is not asked (13.58 of `docs/modio_spec.md`); rule E still holds, so an NPC with much Fatigue does not climb |
+| 9 | Sight-1 | `SightLimit.Reach`, called in `CellWalkEdge` | The reach is shorter when Fear is high |

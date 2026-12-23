@@ -4,6 +4,8 @@
 > Nothing in the code was changed. The master decides.
 >
 > Done on 2026-12-19 (13.28, `TASK-131`): a `Search` is 2.5 MB, with tables of 32768 places and `Search.Full`. It is still one for each NPC, because each NPC has its own tree of what it has seen.
+>
+> Looked at again on 2026-12-23: over. The table of the ways is one for a level and can be read by many NPCs (`StepTable`, 13.60).
 
 ## What stands
 

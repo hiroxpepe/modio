@@ -4,6 +4,8 @@
 > Nothing in the code was changed. The master decides.
 >
 > Done on 2026-12-19: steps 1 to 6. Steps 7 and 8 are open.
+>
+> Looked at again on 2026-12-23: over. The papers were set against the code and the runs on the PC again, and `TASKLIST.md` has a state of this day under each open task but `TASK-020`, `TASK-040` and `TASK-041`, which have not moved.
 
 This takes the place of `record_counts_audit_todo.md` and `tasklist_audit_todo.md` of 2026-12-10. The two points were not put right, and they are greater now.
 

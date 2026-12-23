@@ -2,6 +2,8 @@
 
 > A point to make better, found on 2026-12-19 at commit `384d04c`.
 > Nothing in the code was changed. The master decides.
+>
+> Looked at again on 2026-12-23: still true. No `.meta` file is in `git`. Only the master makes and commits them, on the PC.
 
 This takes the place of `unity_meta_audit_todo.md` of 2026-12-10. The fault that it said would come has come.
 

@@ -4,6 +4,8 @@
 > Nothing in the code was changed. The master decides.
 >
 > Done on 2026-12-19 (`3834f6c`): the line is in the project file, and 20 full runs in 20 passed.
+>
+> Looked at again on 2026-12-23: over. The full run (1172 tests) passes.
 
 ## What stands
 

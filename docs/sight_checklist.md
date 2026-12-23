@@ -10,17 +10,22 @@
 
 ---
 
-## Still owed, checked 2026-09-21 — the whole list, in one place
+## Still owed, checked 2026-12-23 — the whole list, in one place
 
-+ [ ] The four thin Unity edges (`TASK-026`, `027`, `028`, `030`) — needs a real Windows Unity open
-+ [ ] Zero-garbage proof across a whole tick (`TASK-031`) — waits on the point above
+`Runtime/` is built now, and an NPC goes by its eyes in `stemic`. It goes by
+`CellWalkEdge`, `Eye` and `Known` (chapter 13 of `docs/modio_spec.md`), and
+not by the wedge check of this list, which is for the seek of a deed. The
+parts below section 1 are of 2026-09 and are kept as they were.
+
++ [ ] The four thin Unity edges (`TASK-026`, `027`, `028`, `030`) — built, and Unity reads them with no error; no scene uses them yet
++ [ ] Zero-garbage proof across a whole tick (`TASK-031`) — waits on the point above, and on `TASK-039`
 + [x] germio's own world table (`TASK-067`), done 2026-09-21 — `WorldNames`, built and Green
 + [x] germio `TASK-069`'s own words, closed 2026-09-21 — no longer reads "`Sight.eyes` (`modio`'s own name for it)"
 + [x] the join between germio's own world table and `modio`'s own `INameSource` (a new task, `TASK-037`), done 2026-09-21 — `NameSourceAdapter`, the same option B as `EngineMind`
 + [ ] stemic's own prefab for either persona (`TASK-018` to `023`) — stemic's own work, needs Unity
-+ [ ] stemic's own new task, the `Explore` sweep (4.8-2) — not yet given a task number, needs Unity
-+ [ ] The "3 in 10" count, from spec §3.7 — waits on `Runtime/` running
-+ [ ] Whether the `Sight` numbers (210 by 150) truly suit a game character — only known once it runs
++ [ ] stemic's own `Explore` sweep (4.8-2) — written (`ExploreSweep.cs`), and not yet seen to run: `animo` is not in the game yet
++ [ ] The "3 in 10" count, from spec §3.7 — waits on the seek of a deed in a game (`TASK-039`)
++ [ ] Whether the `Sight` numbers (210 by 150) truly suit a game character — `Sight` is in use by `CellWalkEdge`; the numbers have not been judged
 + [ ] Reading `Choice.Angle` for a real target, once `Runtime/` can fill one (4.8-2) — waits on `Runtime/`
 + [ ] germio's own `Store.DeedRequested` event, checked live 2026-09-22 across every repository in this family, has no true listener at all — animo fires it true, through germio's own `Bus`, and there the whole chain stops. No code anywhere turns a `RequestDeed`'s own `target` into a real seek, nor a real seek's own find into real movement
 

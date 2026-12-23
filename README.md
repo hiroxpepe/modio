@@ -18,8 +18,9 @@ The HOW layer of the STUDIO MeowToon game stack.
 3. **What it is made for.** The aim, in the master's word of 2026-11-14: a
    game should go after how wise and how natural its enemies and other
    characters are, before how fine its pictures are.
-4. **Where it stands.** An NPC that goes to its goal by itself is built and
-   run on the PC. It is not yet whole: the climb of a block is the open work
+4. **Where it stands.** An NPC that goes to its goal by itself, and climbs the
+   blocks on its way, is built and run on the PC. It is not yet joined to the
+   true mind of `animo`, nor to any deed that `germio` asks for
    (see "Where it stands today").
 
 ---
@@ -178,8 +179,10 @@ two apart builds (`docs/modio_spec.md` section 3.3).
 
 ## How the NPC goes to its goal
 
-Chapter 11 and chapter 13 of the spec set the NPC in a world of 1 m cubes,
-cut into cells. The NPC sees only what its eye has seen.
+Chapter 13 of the spec cuts the world into leaves: cells of 1 m, and of 0.5 or
+0.25 m where a side of a box goes through. There is one world and one table of
+ways. What an NPC has of its own is what its eye has seen, and it goes only
+there.
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF0F4', 'primaryBorderColor': '#343A4A', 'primaryTextColor': '#343A4A', 'lineColor': '#343A4A', 'secondaryColor': '#FFE0C2', 'tertiaryColor': '#FBD0D5'}}}%%
@@ -188,26 +191,27 @@ flowchart TB
     classDef yes fill:#CFF0D6,stroke:#343A4A,color:#343A4A
     classDef no fill:#FBD0D5,stroke:#DD4656,color:#343A4A
 
-    EYE["The eye: the cells and the boxes that have been seen"]:::normal
+    EYE["The eye: the leaves that have been seen"]:::normal
     HOME{"Is Home known?"}:::normal
     SEARCH["yes: Search plans a way to Home over the tops"]:::yes
-    EDGES["no: go to the edges of what has been seen, and look round"]:::no
-    WALK["Walk: the steps of the way, as buttons"]:::normal
-    BLOCK{"Is a block of 1 m or less on the line ahead?"}:::normal
-    CLIMB["yes: Climb climbs it, with no search"]:::yes
-    GO["no: keep walking the way"]:::no
+    BLOCK{"Is a block of 1 m or less near, and does the way climb it?"}:::normal
+    TOP["yes: go to the block and over it"]:::yes
+    EDGES["no: go to a near top, or to an edge of what has been seen, and look round"]:::no
+    WALK["Walk: runs, jumps and drops, as buttons"]:::normal
+    CLIMB["Climb: the climbs of the way, as buttons"]:::normal
     BODY["The body moves, and the log writes the frame"]:::normal
 
     EYE --> HOME
     HOME -->|yes| SEARCH
-    HOME -->|no| EDGES
+    HOME -->|no| BLOCK
+    BLOCK -->|yes| TOP
+    BLOCK -->|no| EDGES
     SEARCH --> WALK
+    TOP --> WALK
     EDGES --> WALK
-    WALK --> BLOCK
-    BLOCK -->|yes| CLIMB
-    BLOCK -->|no| GO
+    WALK -->|a step that climbs| CLIMB
+    WALK --> BODY
     CLIMB --> BODY
-    GO --> BODY
 ```
 
 The parts, by the names in `Scripts/Core/`:
@@ -248,27 +252,36 @@ left out from then on.
 
 ## Where it stands today
 
-Measured on the master branch.
+Measured on the master branch, 2026-12-23.
 
 | No. | What | Result |
 | --- | --- | --- |
-| 1 | `Tests~/CoreTests`, run with `dotnet test` (2026-12-22) | 1292 passed, 0 skipped, 1 failed: a test of the time taken (29 seconds) |
-| 2 | `Tests~/ConventionTests` (2026-12-22) | 118 passed, 0 failed |
-| 3 | C# files in `Scripts/Core` | 105 |
+| 1 | `Tests~/CoreTests`, run with `dotnet test` | 1172 passed, 0 failed |
+| 2 | `Tests~/ConventionTests` | 118 passed, 0 failed |
+| 3 | C# files in `Scripts/Core` | 96 |
 | 4 | C# files in `Runtime` | 13 |
-| 5 | Chapters of `docs/modio_spec.md` | 14, in 5176 lines |
+| 5 | `docs/modio_spec.md` | 13 chapters; "What holds now" at its top says which parts are of the past |
 
-The runs on the PC, in `Level_1` of `stemic`, for the climb of a block. The
-aim is 3 climbs or more in each of 3 runs, no fall, 50 seconds or less.
+No test walks a body. How the NPC moves is seen only on the PC, from the move
+log. The runs there, in `Level_1` of `stemic`, 3 for each spec:
 
-| No. | Spec | Result of 3 runs |
-| --- | --- | --- |
-| 1 | 13.52 | 2 runs went over 50 seconds, 1 cleared in 48.4; no fall |
-| 2 | 13.53 | 1 cleared in 34.0; 2 went over 50 seconds; no fall |
+| No. | Spec | Seconds | Climbs | Falls |
+| --- | --- | --- | --- | --- |
+| 1 | 13.52 | 2 over 50, one 48.4 | not kept here | 0 |
+| 2 | 13.53 | 2 over 50, one 34.0 | 3, 2, 2 | 0 |
+| 3 | 13.58, the blocks in the way | 33.2, 29.8, 49.3 | 1, 0, 5 | 0 |
+| 4 | 13.59, the end of a climb | one over 50, one fall, one 29.3 | 4, 0, 2 | 1 |
+| 5 | 13.60, the ways made once | 24.4, 22.0, 34.2 | 2, 2, 3 | 0 |
 
-**The aim is not met yet.** In the runs of 13.53 the climbs were 3, 2 and 2.
-`Level_2` and `Level_3` have not been run with the climb. A try that fails
-and is sent back has not been seen on the PC.
++ The body no longer stops to think: 0.1 seconds at the most in a run. It was
+  11.1 seconds in the mean before 13.60.
++ The fall of row 4 comes from a bug of the body in `germio` (`TASK-115`
+  there). Its code is made, and is not yet seen on the PC.
++ The count of the climbs changes with the mind: a tired NPC does not climb.
+  The old aim of 3 climbs in each run is to be set again.
++ `Level_2` and `Level_3` have not been run with the code of 13.58 to 13.60.
++ The mind of these runs is a stand-in (`StubMind`). The true `Engine` of
+  `animo` is not joined yet, and no NPC takes a deed from `germio` yet.
 
 ---
 

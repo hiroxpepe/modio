@@ -113,6 +113,9 @@ and the detail of each are here together. Open work is not here.
 + [x] TASK-133 [PHASE-06]: Take out the trial panels of the planes, so that the only panels are those of the NPC (13.30)
 + [x] TASK-135 [PHASE-06]: Make the panels under the way that was taken orange, for the one who looks (13.36)
 + [x] TASK-137 [PHASE-06]: Put the tools of the measures into the repository as C# (`Tools~/Measure`), under the convention tests
++ [x] TASK-067 [PHASE-06]: Make the NPC press Start in the right order, from Title to Ending
++ [x] TASK-122 [PHASE-06]: Make the body turn only at rest, with a guard in the code (13.19)
++ [x] TASK-155 [PHASE-06]: One world, the ways made once at the start, and flags for what is seen (13.60)
 
 ## Detail
 
@@ -3251,3 +3254,108 @@ Done on 2026-12-19:
 + The tool gives the numbers of `Measures~/2026-12-19_2/` again (0.667, 0.778, 0.905; the seconds over the quickest 1.71, 1.36, 1.63).
 + `ConventionScan.TARGET_DIRS` has `Tools~`, so every rule reads the tools, and a rule of the namespace for `Tools~` was added.
 + Tests: `MeasureRunTests`.
+
+### TASK-067
+
+Done. The check of the whole game passed on 2026-12-12 (below). The Start of the levels is given by `CellWalkEdge` (`StartPress`); the Start at Title and at Ending is `TASK-076`.
+
+Put in on 2026-12-12, at the GO of the master (TDD). The game moves on the presses in `germio.json`. The NPC must make the same presses. The order is:
+
+1. Title: press Start. Rule `rule_title_to_level_1` (no condition).
+2. Level 1: the body reaches Home and the clear signal `vol_home` runs. Then press Start. Rule `rule_level_1_to_level_2` needs `flags.player_at_home && flags.is_beat`.
+3. Level 2: the same, after the clear. Rule `rule_level_2_to_level_3`.
+4. Level 3: the same, after the clear. Rule `rule_level_3_to_ending`.
+5. Ending: press Start (`rule_ending_to_title`) to go back to Title.
+
+So the plan has 5 presses, in this order: title, level_1, level_2, level_3, ending. All of them use `signal_btn_start_pressed`.
+
+A fall (`sig_despawn`) or Select sends the level back to its start. This task does not change those rules.
+
+The first RED test, in `Tests~/CoreTests/PressOrderTests.cs`:
+
++ Name: `Start_AtTitle_ChoosesLevelOne`.
++ Make a press plan from the list of the 5 steps above, with the names of the signals as text.
++ Assert the plan has 5 steps in that order, and the 1st is `signal_btn_start_pressed` at scene `title`.
++ Time limit: 100 ms. No file, no Unity, no real time.
+
+Done when the RED test builds and fails, then the next RED tests are written one step at a time (TASK-067 only covers the plan). The NPC play on the PC is a separate task after this.
+
+Step for TASK-066 (RED written on 2026-12-12). The rule is `StartPress.Due(atHome, beaten)`: true only when `atHome` and `beaten` are both true. The test is in `Tests~/CoreTests/StartPressTests.cs`. It fails now, because `Due` returns false. The body wiring (giving Start to the NPC body) is not done yet and is the next GREEN step.
+
+Step for TASK-066 (2026-12-12). `CellGuide.ReachedHome` is true only when the walk to Home ends and did not fail. It was made with a test. Not done yet: reading `flags.is_beat` in the Unity edge, and giving Start to the NPC body.
+
+Fix for TASK-066 (2026-12-12). The check on the PC (Level 1, no key by hand) showed the NPC cleared Level 1 but never pressed Start. The game stops time at the clear (`timeScale=0`), so the last walk of the guide never ends and `ReachedHome` never comes. The edge now reads `GameSystem.Home` (the flag `flags.player_at_home`, set before time stops) in place of `ReachedHome`. `ReachedHome` stays in `CellGuide` and its test stays. The rule `StartPress.Due` is not changed. The next check is on the PC: Level 1 must go to Level 2 by the press of Start.
+
+Check on the PC, the whole game in one play (2026-12-12). It passed. From Title to Ending, in one play of the Unity Editor, with no key by hand and no change to the code (modio at the commit "fix: Update the start press to use the home flag of the game"). The record is here so that the check can be made again.
+
+What it needs:
+
++ modio at that commit or later, on the PC, and the Unity Editor open on the game project (`stemic/game`) with no compile error.
++ Webio running, and the Unity MCP tools allowed in `docs/webio_allow.json`: `editor.status`, `editor.playmode.start`, `editor.playmode.stop`, `scene.open`, `component.add`, `gameobject.set_transform`, `runtime.simulate_key`, `console.status`, `console.get`, `capture.game_view`.
++ The scenes `Title`, `Level_1`, `Level_2`, `Level_3` and `Ending` in the build list. At the start of each level the body is at (0.00, 0.05, 0.00).
+
+The steps, as one group ask (139 calls). A call of `editor.status` is a pause of about 0.6 s; the table counts them.
+
+| No. | Step | Call | Pause after it |
+| --- | --- | --- | --- |
+| 1 | Stop any play | `editor.playmode.stop` | 2 status calls |
+| 2 | Open Title and drop any change | `scene.open` with path `Scenes/Title`, `additive` false, `save` false, `discard` true | 2 status calls |
+| 3 | Read the error list | `console.status`, `console.get` (tail 20, level error) | none |
+| 4 | Start play | `editor.playmode.start` | 9 status calls |
+| 5 | Press Start at Title | `runtime.simulate_key` with key `V` and action `press` (V is the Start key of the InputMapper) | 3 status calls |
+| 6 | Level 1: put the NPC on | `component.add` with target `/Human` and type `Modio.Runtime.CellWalkEdge` | none |
+| 7 | Level 1: wake the body | `gameobject.set_transform` with target `/Human` and position [0, 0.10, 0] | 28 status calls, then `console.get` (tail 400, level log), then 1 status call |
+| 8 | Level 2: steps 6 and 7 again | the same two calls | 22 status calls, then `console.get`, then 1 status call |
+| 9 | Level 3: steps 6 and 7 again | the same two calls | 29 status calls, then `console.get`, then 1 status call |
+| 10 | Press Start at Ending | `runtime.simulate_key` with key `V` | 8 status calls |
+| 11 | Read the end | `console.status`, `console.get` (tail 30, level error), `console.get` (tail 400, level log), `capture.game_view` | 1 status call |
+| 12 | Clean up | `editor.playmode.stop`, 3 status calls, `scene.open` with path `Scenes/Level_1` and `discard` true, 2 status calls, `console.status`, `console.get` (tail 20, level error) | 1 status call |
+
+Why the wake in step 7 is needed. The guide gives no first step until the body is on the ground (`if (!grounded) return`). The ground is known only from the touch calls `OnCollisionEnter` and `OnCollisionStay` of `ContactEdge`. When the NPC is put on during the play, the body is already at rest and gets no touch call, so the NPC did not move at all (the first try, 2026-12-12, 13:42 UTC, had no `way` line in 14 s). Lifting the body by 0.05 m makes it fall and touch the ground again, and then the NPC walks. That the body was still is not proved; the fix works. When the NPC is put on before the play (as the single-level checks did), this is not needed.
+
+What the log showed (UTC, 2026-12-12, 13:46 to 13:47):
+
+| No. | Part | From | To | What ended it |
+| --- | --- | --- | --- | --- |
+| 1 | Title | 46:26.7 `OnTitle invoked` | 46:31.9 | the key V: `LoadScene('Level_1')` |
+| 2 | Level 1 | 46:34.8 `start boxes=22` | 46:49.0 `Home.Returned fired` | `press start`, then `LoadScene('Level_2')` in the same frame |
+| 3 | Level 2 | 46:54.1 | 47:06.3 | `press start`, then `LoadScene('Level_3')` |
+| 4 | Level 3 | 47:09.9 | 47:26.0 | `press start`, then `LoadScene('Ending')` |
+| 5 | Ending | 47:26.2 `OnEnding invoked` | 47:29.7 | the key V: `LoadScene('Title')` |
+
+The clear takes about 14 s, 12 s and 16 s. The jumps made were 1 (Level 1), 2 (Level 2) and 4 (Level 3). The console had 0 errors, the compile had no failure, and after the clean up the play was stopped and the scene had no change.
+
+Limits of this check:
+
++ The putting on of the NPC at each level, and the key V at Title and at Ending, are made by the Webio calls, not by the game or by modio. Title and Ending have no Human, so the NPC cannot act there.
++ The gaps between levels are counted in pauses, not in a signal. They held with room to spare this time: the next `component.add` came 2 s to 4 s after the clear. If a clear is later than about 18 s (Level 1), 15 s (Level 2) or 19 s (Level 3), the next NPC would be put on the old level, so read the log before you trust a run.
++ One run only. The run was not made again.
+
+Left in this task, after the check on 2026-12-12. It is open, not done:
+
+1. The press at Title and at Ending is made by the Webio call `runtime.simulate_key`, not by the NPC.
+2. `PressOrder.Plan` is not called by any code that runs in a scene. The three presses in the levels come from `StartPress.Due` in `CellWalkEdge`.
+3. The task for the NPC play on the PC, named above as a separate task, is not yet put in this list.
+
+Detail of 2026-12-13 for `TASK-066` (§11.7.1 row 9). Today `CellWalkEdge.Start` gives the set of buttons to every `InputMapper` of the scene. Change it to give the set to the `InputMapper` of the body that holds the part (found on the same object or its parent), and to none other. This cannot be tested in the core, since it is a call of the engine. The check is on the PC: make a scene with two bodies, the part on one only; the other body must not move while the first walks to Home. The log gives the name of the body that was given the buttons.
+
+Detail of 2026-12-13 for `TASK-067`: the press at Home is done (`StartPress.Due`). What is left is the press at Title and at Ending, by a part of the scene (`TASK-076`).
+
+### TASK-122
+
+Done. The guard is in `Walk` with its tests, and it holds for every button that `Walk` gives. The three levels were read on the PC on 2026-12-19, and the turns were measured from 12 logs (13.56).
+
+Spec: `docs/modio_spec.md` 13.19. The master said that a turn is made only at rest, and that the code is to hold it (2026-12-18).
+
+Why: the log of the moves of 2026-12-17 (`TASK-118`) shows 22 turns at rest in 20 seconds, and the turn with a move up to 30 degrees was not the rule the master wants.
+
+To do: a guard in `Walk.Next` that never gives the left or the right button with up, run or jump; the turn at rest for every turn over `TURN_ROOM`; no turn in a run, in a step that goes on and before a jump; a run that is over `RUN_OFF` off lets go and turns. Then read the three levels on the PC. The cut of the goals of one direction in one is a later task (to be specified).
+
+### TASK-155
+
+Done on 2026-12-22. The 3 runs of `Level_1` met all the measures of 13.60.4 (13.60.7). What is left of the first two frames of a level is in `TASK-132`.
+
+The body stood still to think for 11.1 s in a run (the mean of 6 runs, 2026-12-22). The master: do not mend a part, change the ground it stands on; and a thing with something in the way is not seen.
+
++ **Made on 2026-12-22** (`docs/modio_spec.md` 13.60): `Known.Map`, `Tree.Learn`, `Kept` and the stop `G11` are out. `StepTable` makes the steps of every floor leaf once. A step can be used when its target is seen (`Seen`). `Known.SeesPlace` finds a thing by its middle, with no box on the line. The log has the line `marks` and the number `D`, and `Tools~/Measure` reads them.
++ Then 3 runs of `Level_1` on the PC against the measures of 13.60.4.

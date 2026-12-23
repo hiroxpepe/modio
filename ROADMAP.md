@@ -38,6 +38,12 @@ plan should be cut back to the plain physical ask.
 
 ### PHASE-02
 
+State on 2026-12-23. Two ways of seeing are built. The seek of a deed (the
+wedge check, `SeekResolver`) is built and tested in `Scripts/Core`, and no game
+uses it yet (`TASK-026` to `TASK-031`). The eye of the NPC of the game (`Eye`,
+`Known`, `Seen`) is built, and is seen on the PC (chapter 13 of
+`docs/modio_spec.md`).
+
 Build Perceive, in two parts held apart: `Runtime/` calls Unity's own
 `Physics` straight and hands back a plain list (angle, distance,
 name); `Scripts/` judges that list against memory. Picks things by
@@ -70,7 +76,20 @@ Tulving's own claim, put to work.
 
 ### PHASE-06
 
-Put Modio into `stemic`, driving the two given personas
+State on 2026-12-23. The body is joined: an NPC goes to Home in `stemic` by
+itself, over the blocks, by a different way each run. Its mind is a stand-in.
+Left, in this order:
+
+| No. | What | Task |
+| --- | --- | --- |
+| 1 | The bug of the body in `germio` is seen to be gone on the PC | `TASK-115` of `germio` |
+| 2 | `Level_2` and `Level_3` are run with the code of now, and the aim of the climbs is set again | `TASK-089`, `TASK-154` |
+| 3 | The first two frames of a level, and the longest frame | `TASK-132` |
+| 4 | The buttons go to the NPC only | `TASK-066` |
+| 5 | A deed is taken from `germio` and carried out | `TASK-039` |
+| 6 | The true `Engine` of `animo`, and the two personas | `TASK-015` |
+
+The aim of the phase, as it was set: put Modio into `stemic`, driving the two given personas
 (`place_curious`, `company_seeking`), and check by real play that
 each truly seeks, remembers, and acts on both.
 

@@ -12,4 +12,8 @@ dotnet run --project Tools~/Measure/Modio.Measure.csproj -- --level Level_1 a.lo
 
 + For each run: the seconds (the sum of the log), the boxes stood on in order with the loops out, the long jumps and their speeds, the other jumps, the least height, and the seconds for the first reasons.
 + For each level: how much the runs are the same (the mean of the pairs, each pair, and the pairs with the same order), and the mean seconds over the quickest.
++ For each run too: the seconds at rest with no button, the longest frame, the leaves and the seconds of the table of the ways, and whether Home was in sight from the place where it was found (`docs/modio_spec.md` 13.60.5). A log from before 13.60 has no such line, and the tool says `table none` and `home not found`.
++ For each run too: how far the body went back at the most in the first 25 seconds; and for each level, how many runs went back more than 1 m (13.40).
++ Not made yet: the count of the climbs, and the stretches of `G12` (`HANDOFF.md`, Next work).
++ A file that is not a log of moves makes the tool stop with an error.
 + The files of the runs of 2026-12-19 are in `Measures~/2026-12-19_1/` and `Measures~/2026-12-19_2/`; the tool gives the numbers of their README files.

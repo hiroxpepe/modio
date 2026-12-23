@@ -1,8 +1,24 @@
 # CHANGELOG
 
+## 2026-12-23
+
++ The papers are set against the code and the runs on the PC again. `docs/modio_spec.md` has "What holds now" at its top.
++ `TASK-067`, `TASK-122` and `TASK-155` are over.
+
 ## 2026-12-22
 
++ One world for all, and the ways of every leaf made once when the level starts (`StepTable`, `TASK-155`, 13.60). The body does not stop to think any more: 0.1 s at the most in a run, and it was 11.1 s in the mean.
++ Home is found only when its middle is in sight, with no box in the way (13.60).
++ The near blocks are in the way of the NPC, and `Climb` makes every climb (`TASK-154`, 13.57 and 13.58). A climb is done as soon as the body is over the block (13.59).
++ The tests that moved a copy of the body are taken out (11.6), and the C# of every folder is checked with no engine (13.55).
 + The old cell code (11 files of `Scripts/Core`) and its tests are taken out (`TASK-114`). The NPC goes by the leaf tree only, as it did before.
+
+## 2026-12-14 to 2026-12-20
+
++ The world is cut into leaves by the boxes themselves (chapter 13), and the guide, the search and the panels go by it (`TASK-105` to `TASK-119`).
++ The body turns only at rest (13.19), the cost of a turn is in the search (13.22), and a landing has room and a cap of speed (13.23, 13.24).
++ Long jumps (13.31), near tops (13.38), the sense of forward (13.40), the memory of tops (13.41) and the climb of a block (13.44 to 13.53).
++ The full log of the moves (`docs/npc_log_spec.md`), the mode to watch (13.39), and the tools of the measures (`Tools~/Measure`).
 
 ## 2026-12-13
 
