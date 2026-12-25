@@ -17,6 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\TestBed\Core\BodyRules.cs" />
+    <Compile Include="BodyRulesTests.cs" />
     <Compile Include="..\..\TestBed\Core\ButtonPlan.cs" />
     <Compile Include="..\..\TestBed\Core\MeasureStep.cs" />
     <Compile Include="..\..\TestBed\Core\MoveFacts.cs" />

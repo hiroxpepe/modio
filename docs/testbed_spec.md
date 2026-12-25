@@ -52,10 +52,12 @@ Two bodies that go by these are the same to a level. All places are from the flo
 | 2 | The `RayBox`: where a hand takes hold | 0.40 `m` high, and it gets 0.29 `m` out from the middle | 0 |
 | 3 | A run | 3.2 to 5.05 `m` in a second | In it |
 | 4 | A leap, straight up | 1.77 `m` | 0.05 `m` |
-| 5 | A climb | Up 1.0 and to the side 0.8 `m` in a second | Set after 3 rounds |
-| 6 | A push | One block of 1 `m` in 1 second | Set after 3 rounds |
-| 7 | In the water | 1.0 on the top and 1.5 `m` in a second under it | Set after 3 rounds |
+| 5 | A climb | Up 1.0 and to the side 0.8 `m` in a second | Near 0.2 till 3 rounds were played, and then set |
+| 6 | A push | One block goes 1 `m` in 1 second | The same |
+| 7 | In the water | 1.0 on the top and 1.5 `m` in a second under it | The same |
 | 8 | The names | 181 motions and 19 bones, by the same names | 0 |
+
+Rows 1, 2 and 8 are read from the body at the start of the first round, with no button. Rows 3 to 7 come out of the steps. What is not right makes the report `NG`.
 
 The `RayBox` of `stemic` and Tropika ends 0.47 `m` over the floor and not 0.40. Which one is right is seen when Tropika comes to the same parts.
 
@@ -65,7 +67,7 @@ The `RayBox` of `stemic` and Tropika ends 0.47 `m` over the floor and not 0.40. 
 
 One line of text is one step. The level is made new for each.
 
-`name | x y z yaw | seconds | buttons | events | moves | danger`
+`name | x y z yaw | seconds | buttons | events | moves | start`
 
 | No. | Part | What it is | If it is empty |
 | --- | --- | --- | --- |
@@ -73,9 +75,17 @@ One line of text is one step. The level is made new for each.
 | 2 | Place | Where the feet are at the start, and which way the cat looks | An error |
 | 3 | Seconds | How long it goes on | An error |
 | 4 | Buttons | A name of `ButtonSet`, and from when to when: `b 0.2-1.2, up 1-5` | Nothing is pressed |
-| 5 | Events | What has to be done: names of the events of the game | Nothing is asked |
+| 5 | Events | What has to be done: names of the events of the game. With `!` before it, what is **not** to be done: `Grabbed !Climbed` | Nothing is asked |
 | 6 | Moves | How far the body has to go: `rise 1-2, far 0-0.5` | Nothing is asked |
-| 7 | Danger | `danger` lets the game fire on the cat | It does not |
+| 7 | Start | The state in which the level begins, by a word of the game | The level as it is, with nothing that does harm to the cat |
+
+The words of SN2 for the start:
+
+| No. | Word | What |
+| --- | --- | --- |
+| 1 | `danger` | What fires on the cat does so, and the enemies go about |
+| 2 | `last` | All pieces but one were taken |
+| 3 | `key` | All pieces were taken, so the key and the enemies are there. The key is put before the cat |
 
 The moves are these. Each is the most that was seen in the step, but for `look`, which is all the turns of the camera put together.
 
@@ -91,7 +101,7 @@ When a step is good, and when it is not:
 
 | No. | All events done | All moves in their numbers | The body is there at the end | The step |
 | --- | --- | --- | --- | --- |
-| 1 | Yes | Yes | Yes | Good |
+| 1 | Yes, and none that is not to be done | Yes | Yes | Good |
 | 2 | No | Any | Any | Not good |
 | 3 | Any | No | Any | Not good |
 | 4 | Any | Any | No | Not good |
@@ -103,7 +113,7 @@ At the edges:
 | No. | What | Then |
 | --- | --- | --- |
 | 1 | A line that is not a step | The measure does not start, and says which line and why |
-| 2 | An event that the game does not have, or a button that is not there | The same |
+| 2 | An event, a button or a start that is not there, or one event with and with no `!` | The same |
 | 3 | A step that asks for no event and no move | A test of the game does not let it in |
 | 4 | A step that is good in one round and not in the next | It is not good: "not the same in all rounds" |
 | 5 | The level ends or starts again in the middle of a step | The events that came before are kept, but the body is gone, so the step is not good |
@@ -122,7 +132,7 @@ One class of the kind `IGameFacing`. It says which level it is, gives the table 
 | 3 | `Modio.TestBed.Editor.MemoryCheck.MeasureAndClose` | Row 1 by a command, and Unity closes after it |
 | 4 | `Modio.TestBed.Editor.MemoryCheck.MeasureFullAndClose` | Row 2 by a command |
 
-The report is `Logs/measure.txt` in the folder of the game. Its first line is `OK` or `NG`.
+The game goes at the number of frames in a second that `germio` sets, as when it is played. The report is `Logs/measure.txt` in the folder of the game. It has the slowest frame of each step too. That is told only: what is to be reached is set after 3 rounds. Its first line is `OK` or `NG`.
 
 ---
 
@@ -133,13 +143,13 @@ The report is `Logs/measure.txt` in the folder of the game. Its first line is `O
 | No. | What | Now | To reach |
 | --- | --- | --- | --- |
 | 1 | Rules of the cat that were seen to be right in Unity | 0 of 8 | 8 of 8 |
-| 2 | Steps of SN2 that are able to be not good | 21 of 21 | 21 of 21 |
-| 3 | Steps of SN2 that are good | 0 of 21 | 21 of 21 |
+| 2 | Steps of SN2 that are able to be not good | 26 of 26 | 26 of 26 |
+| 3 | Steps of SN2 that are good | 0 of 26 | 26 of 26 |
 | 4 | Three rounds are the same | Not known | 3 of 3 |
 | 5 | Memory made with no button pressed | Not known | 0 |
 | 6 | Memory made when a button is pressed | Not known | 0 |
 | 7 | Errors of Unity | Not known | 0 |
-| 8 | Time of one round | 86 seconds of play, and the loading | 3 minutes |
+| 8 | Time of one round | 108 seconds of play, and the loading | 3 minutes |
 | 9 | Moves that the player of Modio is able to make: run, climb, drop, leap, hold, push, ladder, shoot, swim | 4 of 9 | 9 of 9 |
 | 10 | Parts of the play of SN2 that the player of Modio gets through | 0 of 7 | 7 of 7 |
 | 11 | Lines of test code in `germio` | 925 | 0 |

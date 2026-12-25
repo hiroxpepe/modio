@@ -123,6 +123,11 @@ namespace Modio.TestBed {
         int _done;
 
         /// <summary>
+        /// The time of the frame of this step that took longest, in seconds.
+        /// </summary>
+        float _slowest;
+
+        /// <summary>
         /// The buttons that were down in the last frame, one bit for each.
         /// </summary>
         int _held;
@@ -179,7 +184,7 @@ namespace Modio.TestBed {
         /// <summary>
         /// Gets the numbers of all steps, one line for each, and how many steps were good.
         /// </summary>
-        public string Numbers { get => $"good steps\t{_marks.Good()} of {_steps.Length}, in {_rounds} rounds\n\nround\tstep\trise\tdrop\tfar\tspeed\tlook\tdone\n{_numbers}"; }
+        public string Numbers { get => $"good steps\t{_marks.Good()} of {_steps.Length}, in {_rounds} rounds\n\nround\tstep\trise\tdrop\tfar\tspeed\tlook\tslowest ms\tdone\n{_numbers}"; }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
@@ -206,7 +211,6 @@ namespace Modio.TestBed {
         void Awake() {
             DontDestroyOnLoad(target: gameObject);
             Application.runInBackground = true;
-            Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
             _set = new ButtonSet();
             SceneManager.sceneLoaded += onLoaded;
@@ -260,7 +264,7 @@ namespace Modio.TestBed {
         /// </summary>
         void read() {
             try {
-                _steps = Array.ConvertAll(array: _game.Steps, converter: x => MeasureStep.Read(line: x, events: _game.Events, index: y => ButtonSet.IndexOf(name: y)));
+                _steps = Array.ConvertAll(array: _game.Steps, converter: x => MeasureStep.Read(line: x, events: _game.Events, starts: _game.Starts, index: y => ButtonSet.IndexOf(name: y)));
             } catch (FormatException error) {
                 _missing.Append(value: error.Message).Append(value: '\n');
             }
@@ -289,7 +293,7 @@ namespace Modio.TestBed {
         void onLoaded(UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode) {
             _loaded = !Done && scene.path == _game.Scene;
             if (_loaded) {
-                _game.Load(danger: _steps[_step].Danger);
+                _game.Load(start: _steps[_step].Start);
             }
         }
 
@@ -306,10 +310,28 @@ namespace Modio.TestBed {
             _body.transform.SetPositionAndRotation(position: new Vector3(x: place[0], y: place[1], z: place[2]), rotation: Quaternion.Euler(x: 0f, y: place[3], z: 0f));
             _body.linearVelocity = Vector3.zero;
             Physics.SyncTransforms();
+            if (_round == 0 && _step == 0) {
+                lookAt(body: _body);
+            }
+            _game.Begin(start: _steps[_step].Start);
             _game.Hear();
             _done = 0;
+            _slowest = 0f;
             _placed = true;
             _time = 0f;
+        }
+
+        /// <summary>
+        /// Looks if the body goes by the rules of the cat: its size, its hand, its bones and its motions.
+        /// </summary>
+        void lookAt(Rigidbody body) {
+            CapsuleCollider shape = body.GetComponent<CapsuleCollider>();
+            Transform hand = body.transform.Find(n: "RayBox");
+            BoxCollider? box = hand != null ? hand.GetComponent<BoxCollider>() : null;
+            Vector3 most = box != null ? hand!.localPosition + box.center + box.size * 0.5f : Vector3.zero;
+            string[] bones = Array.ConvertAll(array: body.GetComponentsInChildren<Transform>(includeInactive: true), converter: x => x.name);
+            _missing.Append(value: BodyRules.Misses(high: shape.height, side: shape.radius, hand_high: most.y - shape.center.y + shape.height * 0.5f, hand_out: most.z - shape.center.z, bones: bones));
+            _missing.Append(value: _game.FindMissing());
         }
 
         /// <summary>
@@ -324,6 +346,7 @@ namespace Modio.TestBed {
             Vector3 way = _body.linearVelocity;
             float look = _camera != null ? _camera.eulerAngles.y : 0f;
             if (begun) {
+                _slowest = Mathf.Max(a: _slowest, b: Time.unscaledDeltaTime);
                 _facts.Step(x: at.x, y: at.y, z: at.z, look: look, speed: Mathf.Sqrt(f: way.x * way.x + way.z * way.z));
             } else {
                 _facts.Begin(x: at.x, y: at.y, z: at.z, look: look);
@@ -335,15 +358,15 @@ namespace Modio.TestBed {
         /// </summary>
         void end() {
             MeasureStep step = _steps[_step];
-            int left = step.Events & ~_done;
+            string left = step.Misses(done: _done, events: _game.Events);
             string misses = _body != null ? step.Moves.Misses(facts: _facts) : "the body is gone";
-            bool good = left == 0 && misses.Length == 0;
+            bool good = left.Length == 0 && misses.Length == 0;
             _marks.Add(step: _step, good: good);
-            string line = FormattableString.Invariant(formattable: $"{_round + 1}\t{step.Name}\t{_facts.Rise:0.00}\t{_facts.Drop:0.00}\t{_facts.Far:0.00}\t{_facts.Speed:0.00}\t{_facts.Look:0}\t{names(bits: _done)}");
+            string line = FormattableString.Invariant(formattable: $"{_round + 1}\t{step.Name}\t{_facts.Rise:0.00}\t{_facts.Drop:0.00}\t{_facts.Far:0.00}\t{_facts.Speed:0.00}\t{_facts.Look:0}\t{_slowest * 1000f:0.0}\t{names(bits: _done)}");
             _numbers.Append(value: line).Append(value: '\n');
             Debug.Log(message: $"[Modio MeasureDriver] {line}");
             if (!good) {
-                _missing.Append(value: $"round {_round + 1}, {step.Name}: {names(bits: left)}{misses}\n");
+                _missing.Append(value: $"round {_round + 1}, {step.Name}: {left}{misses}\n");
             }
             _set.Tick(held: 0);
             begin();

@@ -5,6 +5,7 @@
 
 using System;
 using System.Globalization;
+using System.Text;
 
 namespace Modio.TestBed.Core {
     ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -24,9 +25,9 @@ namespace Modio.TestBed.Core {
         const int PARTS = 7;
 
         /// <summary>
-        /// The word for a step in which what does harm to the body is on.
+        /// What stands before the name of an event that is not to be done.
         /// </summary>
-        const string DANGER = "danger";
+        const char NOT = '!';
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // Constructor
@@ -36,6 +37,7 @@ namespace Modio.TestBed.Core {
         /// </summary>
         MeasureStep(string name) {
             Name = name;
+            Start = string.Empty;
             Place = Array.Empty<float>();
             Buttons = ButtonPlan.Read(text: string.Empty, index: x => -1);
             Moves = MoveWants.Read(text: string.Empty);
@@ -70,25 +72,31 @@ namespace Modio.TestBed.Core {
         public int Events { get; private set; }
 
         /// <summary>
+        /// Gets what is not to be done in it, one bit for each event of the game.
+        /// </summary>
+        public int NotWanted { get; private set; }
+
+        /// <summary>
         /// Gets what the numbers of the move have to be.
         /// </summary>
         public MoveWants Moves { get; private set; }
 
         /// <summary>
-        /// Gets a value indicating whether what does harm to the body is on.
+        /// Gets the word for the state in which the level begins. It is empty for the level as it is, with nothing that does harm to the body.
         /// </summary>
-        public bool Danger { get; private set; }
+        public string Start { get; private set; }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
         /// <summary>
-        /// Reads a step from a line: `name | x y z yaw | seconds | buttons | events | moves | danger`. The last four may be empty.
+        /// Reads a step from a line: `name | x y z yaw | seconds | buttons | events | moves | start`. The last four may be empty.
         /// </summary>
         /// <param name="line">The line.</param>
         /// <param name="events">The names of the events of the game, one for each bit.</param>
+        /// <param name="starts">The words that the game knows for a state in which the level begins.</param>
         /// <param name="index">Gives the number of a button for its name, or -1.</param>
-        public static MeasureStep Read(string line, string[] events, Func<string, int> index) {
+        public static MeasureStep Read(string line, string[] events, string[] starts, Func<string, int> index) {
             string[] parts = Array.ConvertAll(array: line.Split('|'), converter: x => x.Trim());
             if (parts.Length != PARTS || parts[0].Length == 0) {
                 throw wrong(line: line, why: $"it has not {PARTS} parts and a name");
@@ -98,17 +106,45 @@ namespace Modio.TestBed.Core {
             if (place.Length != 4 || seconds.Length != 1 || seconds[0] <= 0f) {
                 throw wrong(line: line, why: "its place is 4 numbers, and its time is one over 0");
             }
-            if (parts[6] is not ("" or DANGER)) {
-                throw wrong(line: line, why: $"its last part is '{DANGER}' or empty");
+            if (parts[6].Length > 0 && Array.IndexOf(array: starts, value: parts[6]) < 0) {
+                throw wrong(line: line, why: $"the game does not know the start '{parts[6]}'");
+            }
+            int wanted = readEvents(line: line, text: parts[4], events: events, wanted: true);
+            int not_wanted = readEvents(line: line, text: parts[4], events: events, wanted: false);
+            if ((wanted & not_wanted) != 0) {
+                throw wrong(line: line, why: "one event is to be done and not to be done");
             }
             try {
                 return new MeasureStep(name: parts[0]) {
                     Place = place, Seconds = seconds[0], Buttons = ButtonPlan.Read(text: parts[3], index: index),
-                    Events = readEvents(line: line, text: parts[4], events: events), Moves = MoveWants.Read(text: parts[5]), Danger = parts[6] == DANGER
+                    Events = wanted, NotWanted = not_wanted, Moves = MoveWants.Read(text: parts[5]), Start = parts[6]
                 };
             } catch (FormatException error) when (!error.Message.Contains(value: line)) {
                 throw wrong(line: line, why: error.Message);
             }
+        }
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Methods [verb]
+
+        /// <summary>
+        /// Says what was to be done and was not, and what was done and was not to be. It is empty when all is right.
+        /// </summary>
+        /// <param name="done">What was done, one bit for each event.</param>
+        /// <param name="events">The names of the events.</param>
+        public string Misses(int done, string[] events) {
+            var text = new StringBuilder();
+            for (int i = 0; i < events.Length; i++) {
+                if ((Events & ~done & 1 << i) != 0) {
+                    text.Append(value: "no ").Append(value: events[i]).Append(value: ' ');
+                }
+            }
+            for (int i = 0; i < events.Length; i++) {
+                if ((NotWanted & done & 1 << i) != 0) {
+                    text.Append(value: events[i]).Append(value: " was not to be ");
+                }
+            }
+            return text.ToString();
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -129,16 +165,16 @@ namespace Modio.TestBed.Core {
         }
 
         /// <summary>
-        /// Reads the names of events, and gives one bit for each.
+        /// Reads the names of events, and gives one bit for each of those that are to be done, or of those that are not to be.
         /// </summary>
-        static int readEvents(string line, string text, string[] events) {
+        static int readEvents(string line, string text, string[] events, bool wanted) {
             int bits = 0;
             foreach (string name in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
-                int place = Array.IndexOf(array: events, value: name);
+                int place = Array.IndexOf(array: events, value: name.TrimStart(trimChar: NOT));
                 if (place < 0) {
                     throw wrong(line: line, why: $"the game has no event '{name}'");
                 }
-                bits |= 1 << place;
+                bits |= name[0] != NOT == wanted ? 1 << place : 0;
             }
             return bits;
         }
