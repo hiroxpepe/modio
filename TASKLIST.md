@@ -42,6 +42,7 @@ after the greatest one of the two files.
 + [ ] TASK-154 [PHASE-06]: Put the blocks in the way: one part picks what to climb, one part climbs (13.57 to 13.59; made and seen on the PC)
 + [ ] TASK-156 [PHASE-06]: Take out the way of least cost: the NPC goes where it can go, and looks again (13.4)
 + [ ] TASK-157 [PHASE-06]: The route simulator: the choices of the NPC with no body (`docs/route_sim_spec.md`; steps 1 to 5 are made)
++ [ ] TASK-158 [PHASE-06]: The test bed: play a game by itself, and say if each move is right (`docs/testbed_spec.md`; steps 1 and 2 are made)
 
 ## Detail
 
@@ -1340,6 +1341,12 @@ Tests first in each step.
 ### TASK-157
 
 The spec, the steps and the first reading are in `docs/route_sim_spec.md`. Steps 1 to 5 are made (2026-12-23). Left: step 6, the two checks against the logs of the PC. The first reading says that the pick of 13.4 is far from the aim: 15, 14 and 3 groups in 100, and it is to be 90. Seven trials with one or two rules off were read the same day (section 11.4): none is near to the aim, and most of what is the same is on the floors of the start and of Home. The pick stays as it is till the tool is checked against the PC.
+
+### TASK-158
+
+The spec is `docs/testbed_spec.md`, and its section 6 has the order. The word of the master on 2026-12-25: all that is for tests goes in Modio, and `germio` is a framework and nothing more.
+
+State on 2026-12-25: steps 1 and 2 are made on the GO of the master (zero garbage, tests first). The code is in `TestBed`, and SN2 is the first game that uses it. **Unity has not read it.** Left: step 3 at the PC, and then steps 4 and 5, each on the word of the master.
 
 ### TASK-154
 

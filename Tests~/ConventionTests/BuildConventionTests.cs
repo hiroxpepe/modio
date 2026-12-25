@@ -42,7 +42,7 @@ namespace Modio.Tests.Convention {
         public void EngineSources_ReadAsCSharpNine_HaveNoSyntaxError()
         {
             var files = new List<string>();
-            foreach (var folder in new[] { "Runtime", "Editor" })
+            foreach (var folder in new[] { "Runtime", "Editor", "TestBed" })
                 files.AddRange(Directory.GetFiles(ConventionScan.find_dir(folder), "*.cs", SearchOption.AllDirectories));
 
             var found = new List<string>();

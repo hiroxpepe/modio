@@ -17,6 +17,22 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\TestBed\Core\ButtonPlan.cs" />
+    <Compile Include="..\..\TestBed\Core\MeasureStep.cs" />
+    <Compile Include="..\..\TestBed\Core\MoveFacts.cs" />
+    <Compile Include="..\..\TestBed\Core\MoveKind.cs" />
+    <Compile Include="..\..\TestBed\Core\MoveWants.cs" />
+    <Compile Include="..\..\TestBed\Core\PlayMeasure.cs" />
+    <Compile Include="..\..\TestBed\Core\RoundMarks.cs" />
+    <Compile Include="..\..\TestBed\Editor\Core\MemoryReport.cs" />
+    <Compile Include="ButtonPlanTests.cs" />
+    <Compile Include="MeasureStepTests.cs" />
+    <Compile Include="MemoryReportTests.cs" />
+    <Compile Include="MoveFactsTests.cs" />
+    <Compile Include="MoveWantsTests.cs" />
+    <Compile Include="PlayMeasureTests.cs" />
+    <Compile Include="TestBedKeptOutTests.cs" />
+    <Compile Include="RoundMarksTests.cs" />
     <Compile Include="..\..\Scripts\Core\Mind\Climb.cs" />
     <Compile Include="..\..\Scripts\Core\WallFace.cs" />
     <Compile Include="..\..\Scripts\Core\BoxSteps.cs" />

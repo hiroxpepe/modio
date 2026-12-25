@@ -39,6 +39,10 @@ namespace Modio.Tests.Convention {
         static readonly ConventionRule ToolsRule =
             new(ConventionScan.TARGET_DIRS[1], "Modio", new string[] { });
 
+        // The test bed: TestBed/Core/Foo.cs -> namespace Modio.TestBed.Core.
+        static readonly ConventionRule TestBedRule =
+            new(ConventionScan.TARGET_DIRS[2], "Modio.TestBed", new string[] { });
+
         // ── map a folder (relative to root) to the namespace it must declare ──
         static string expected_namespace(string rel_dir, ConventionRule rule)
         {
@@ -114,6 +118,18 @@ namespace Modio.Tests.Convention {
             Assume.That(root, Is.Not.Empty, $"{ToolsRule.RootDir}/ source root not found from test dir.");
 
             var mismatches = scan_for_mismatches(root, ToolsRule, strict: true);
+
+            Assert.That(mismatches, Is.Empty,
+                "namespace/folder mismatches found:\n  " + string.Join("\n  ", mismatches));
+        }
+
+        [Test]
+        public void TestBed_NamespacesMatchFolders()
+        {
+            var root = ConventionScan.find_dir(TestBedRule.RootDir);
+            Assert.That(root, Is.Not.Empty, $"{TestBedRule.RootDir}/ source root not found from test dir.");
+
+            var mismatches = scan_for_mismatches(root, TestBedRule, strict: true);
 
             Assert.That(mismatches, Is.Empty,
                 "namespace/folder mismatches found:\n  " + string.Join("\n  ", mismatches));

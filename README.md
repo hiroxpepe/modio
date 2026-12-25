@@ -336,6 +336,7 @@ sequenceDiagram
 + `TASKLIST.md`: the open work
 + `docs/route_points_spec.md`: the points where one NPC goes another way each run
 + `docs/npc_log_spec.md`: the full record of what an NPC does and why
++ `docs/testbed_spec.md`: the test bed, which plays a game by itself and measures it
 + `docs/level_values_2026-12-13.md`: the real values of the three levels, read from the editor
 + `HANDOFF.md`: where things stand now
 
