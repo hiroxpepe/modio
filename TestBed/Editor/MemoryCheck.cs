@@ -60,6 +60,21 @@ namespace Modio.TestBed.Editor {
         /// </summary>
         const int MOST_ERRORS = 20;
 
+        /// <summary>
+        /// How wide a picture is.
+        /// </summary>
+        const int WIDE = 480;
+
+        /// <summary>
+        /// How high a picture is.
+        /// </summary>
+        const int HIGH = 270;
+
+        /// <summary>
+        /// How good a picture is, up to 100.
+        /// </summary>
+        const int PICTURE_GOOD = 70;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // private static Fields
 
@@ -77,6 +92,21 @@ namespace Modio.TestBed.Editor {
         /// The errors of the play.
         /// </summary>
         static readonly List<string> ERRORS = new();
+
+        /// <summary>
+        /// The names over the sample that is read now, the outermost first.
+        /// </summary>
+        static readonly List<string> PATH = new();
+
+        /// <summary>
+        /// For each of these names, the last sample that is under it.
+        /// </summary>
+        static readonly List<int> ENDS = new();
+
+        /// <summary>
+        /// The calls that led to one sample.
+        /// </summary>
+        static readonly List<ulong> CALLS = new();
 
         /// <summary>
         /// How the body went in each step.
@@ -193,6 +223,7 @@ namespace Modio.TestBed.Editor {
             ERRORS.Clear();
             int played = SessionState.GetInt(ROUNDS, 1);
             _driver = MeasureDriver.Make(game: findGame(), rounds: played);
+            _driver.StepEnded += takePicture;
             _report = new MemoryReport(names: _driver.Names);
             _rounds = LAST_ROUNDS;
             _limit = EditorApplication.timeSinceStartup + MOST_SECONDS * played;
@@ -254,7 +285,7 @@ namespace Modio.TestBed.Editor {
         /// </summary>
         /// <param name="frame">Its number.</param>
         static void readFrame(int frame) {
-            using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(frame, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnDontSort, false);
+            using RawFrameDataView view = ProfilerDriver.GetRawFrameDataView(frame, 0);
             if (view == null || !view.valid || view.GetFrameMetaDataCount(MeasureDriver.MARK, 0) == 0) {
                 return;
             }
@@ -264,38 +295,74 @@ namespace Modio.TestBed.Editor {
                 return;
             }
             _report.AddFrame(step: measured);
-            var items = new List<int>();
-            view.GetItemChildren(view.GetRootItemID(), items);
-            foreach (int item in items) {
-                if (view.GetItemName(item) == "PlayerLoop") {
-                    readItem(view: view, item: item, frame: frame, measured: measured, pressed: told[1] > 0);
+            int made = view.GetMarkerId("GC.Alloc");
+            PATH.Clear();
+            ENDS.Clear();
+            for (int i = 0; i < view.sampleCount; i++) {
+                while (ENDS.Count > 0 && i > ENDS[ENDS.Count - 1]) {
+                    ENDS.RemoveAt(ENDS.Count - 1);
+                    PATH.RemoveAt(PATH.Count - 1);
                 }
+                if (view.GetSampleMarkerId(i) == made) {
+                    if (PATH.Contains("PlayerLoop")) {
+                        addMade(view: view, sample: i, frame: frame, measured: measured, pressed: told[1] > 0);
+                    }
+                    continue;
+                }
+                PATH.Add(view.GetSampleName(i));
+                ENDS.Add(i + view.GetSampleChildrenCountRecursive(i));
             }
         }
 
         /// <summary>
-        /// Goes down to each thing that was made in memory.
+        /// Takes one thing that was made in memory: how big it is, in which call of a script, and at which line of the code.
         /// </summary>
-        static void readItem(HierarchyFrameDataView view, int item, int frame, int measured, bool pressed) {
-            if (view.GetItemColumnDataAsSingle(item, HierarchyFrameDataView.columnGcMemory) <= 0f) {
-                return;
-            }
-            if (view.GetItemName(item) == "GC.Alloc") {
-                int count = view.GetItemMergedSamplesCount(item);
-                for (int i = 0; i < count; i++) {
-                    string stack = view.ResolveItemMergedSampleCallstack(item, i);
-                    // What measures is not a part of the game.
-                    if (!stack.Contains(" Modio.TestBed.")) {
-                        _report.Add(step: measured, frame: frame, place: MemoryReport.PlaceOf(stack: stack), size: view.GetItemMergedSamplesMetadataAsLong(item, i, 0), pressed: pressed);
-                    }
+        static void addMade(RawFrameDataView view, int sample, int frame, int measured, bool pressed) {
+            view.GetSampleCallstack(sample, CALLS);
+            var stack = new StringBuilder();
+            foreach (ulong call in CALLS) {
+                FrameDataView.MethodInfo method = view.ResolveMethodInfo(call);
+                if (!string.IsNullOrEmpty(method.methodName)) {
+                    stack.Append($"[{method.sourceFileName}:{method.sourceFileLine}] {method.methodName}\n");
                 }
+            }
+            string script = MemoryReport.ScriptOf(path: PATH);
+            string lines = stack.ToString();
+            // What measures is not a part of the game.
+            if (lines.Contains("Modio.TestBed.") || script.StartsWith(nameof(MeasureDriver)) || script.StartsWith(nameof(PlayMeter))) {
                 return;
             }
-            var items = new List<int>();
-            view.GetItemChildren(item, items);
-            foreach (int one in items) {
-                readItem(view: view, item: one, frame: frame, measured: measured, pressed: pressed);
+            _report.Add(step: measured, frame: frame, place: $"{script} | {MemoryReport.PlaceOf(stack: lines)}", size: view.GetSampleMetadataAsLong(sample, 0), pressed: pressed);
+        }
+
+        /// <summary>
+        /// Makes a small picture of the end of a step, as the camera of the game sees it.
+        /// </summary>
+        static void takePicture(int step, string name) {
+            Camera camera = Camera.main;
+            if (camera == null) {
+                return;
             }
+            RenderTexture before = RenderTexture.active, own = camera.targetTexture;
+            RenderTexture target = RenderTexture.GetTemporary(WIDE, HIGH, 24);
+            camera.targetTexture = target;
+            camera.Render();
+            RenderTexture.active = target;
+            var picture = new Texture2D(WIDE, HIGH, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0f, 0f, WIDE, HIGH), 0, 0);
+            camera.targetTexture = own;
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(target);
+            Directory.CreateDirectory(findFolder(name: "measure"));
+            File.WriteAllBytes(Path.Combine(findFolder(name: "measure"), $"{step + 1:00}_{name.Replace(' ', '_')}.jpg"), picture.EncodeToJPG(PICTURE_GOOD));
+            UnityEngine.Object.DestroyImmediate(picture);
+        }
+
+        /// <summary>
+        /// Gives a place in the folder Logs of the project.
+        /// </summary>
+        static string findFolder(string name) {
+            return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", name));
         }
 
         /// <summary>
@@ -309,7 +376,7 @@ namespace Modio.TestBed.Editor {
             ProfilerDriver.memoryRecordMode = ProfilerMemoryRecordMode.None;
             WatchSetting.Measured = false;
             SessionState.EraseInt(ROUNDS);
-            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "measure.txt"));
+            string path = findFolder(name: "measure.txt");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             string text = $"{_report.ToText(missing: missing)}\n{_numbers}";
             File.WriteAllText(path, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));

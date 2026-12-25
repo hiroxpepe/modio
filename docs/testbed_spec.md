@@ -135,23 +135,23 @@ One class of the kind `IGameFacing`. It says which level it is, gives the table 
 | 3 | `Modio.TestBed.Editor.MemoryCheck.MeasureAndClose` | Row 1 by a command, and Unity closes after it |
 | 4 | `Modio.TestBed.Editor.MemoryCheck.MeasureFullAndClose` | Row 2 by a command |
 
-The game goes at the number of frames in a second that `germio` sets, as when it is played. The report is `Logs/measure.txt` in the folder of the game. It has the slowest frame of each step too. That is told only: what is to be reached is set after 3 rounds. Its first line is `OK` or `NG`.
+The game goes at the number of frames in a second that `germio` sets, as when it is played. The report is `Logs/measure.txt` in the folder of the game. For each thing that was made in memory it gives the call of the script that it was made in, and the line of the code. For each step it gives the place where the body was at the end, and `Logs/measure/<number>_<name>.jpg` is a small picture of that time. It has the slowest frame of each step too. That is told only: what is to be reached is set after 3 rounds. Its first line is `OK` or `NG`.
 
 ---
 
 ## 5. The numbers to reach
 
-"Now" is the state on 2026-12-25. No row was measured in Unity yet.
+"Now" is the state on 2026-12-25, after the first round of SN2 in Unity.
 
 | No. | What | Now | To reach |
 | --- | --- | --- | --- |
 | 1 | Rules of the cat that were seen to be right in Unity | 0 of 8 | 8 of 8 |
 | 2 | Steps of SN2 that are able to be not good | 26 of 26 | 26 of 26 |
-| 3 | Steps of SN2 that are good | 0 of 26 | 26 of 26 |
+| 3 | Steps of SN2 that are good | 22 of 26 | 26 of 26 |
 | 4 | Three rounds are the same | Not known | 3 of 3 |
-| 5 | Memory made with no button pressed | Not known | 0 |
-| 6 | Memory made when a button is pressed | Not known | 0 |
-| 7 | Errors of Unity | Not known | 0 |
+| 5 | Memory made with no button pressed | 193232 bytes in one round | 0 |
+| 6 | Memory made when a button is pressed | 518778 bytes in one round | 0 |
+| 7 | Errors of Unity | 0 | 0 |
 | 8 | Time of one round | 108 seconds of play, and the loading | 3 minutes |
 | 9 | Moves that the player of Modio is able to make: run, climb, drop, leap, hold, push, ladder, shoot, swim | 4 of 9 | 9 of 9 |
 | 10 | Parts of the play of SN2 that the player of Modio gets through | 0 of 7 | 7 of 7 |
@@ -167,6 +167,6 @@ The change of the body is tested with the cat of Tropika that there is today, an
 | --- | --- | --- |
 | 1 | This page | Made |
 | 2 | The measure comes out of SN2 and is made here, with tests first | Made. Unity read it on 2026-12-25 with no error |
-| 3 | One round of SN2 at the PC with Unity | Begun. The first one gave no report: the play stood still after its first frames |
+| 3 | One round of SN2 at the PC with Unity | Made. The second try gave a report. The first one stood still: the console of the editor stops the play at an error, and the editor itself had one |
 | 4 | The 17 files of tests go out of `germio`. `ButtonSet` and `UseButtonSet` stay, since they are a part of the framework | After step 3 is good, on the word of the master |
 | 5 | The player of Modio gets the 5 moves that it does not have | After it, on the word of the master |

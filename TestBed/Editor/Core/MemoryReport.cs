@@ -84,6 +84,19 @@ namespace Modio.TestBed.Editor.Core {
         }
 
         /// <summary>
+        /// Gives the call of a script that something was made in: the innermost one, or the last name when there is none.
+        /// </summary>
+        /// <param name="path">The names that the profiler gives, the outermost first.</param>
+        public static string ScriptOf(IReadOnlyList<string> path) {
+            for (int i = path.Count - 1; i >= 0; i--) {
+                if (path[i].Contains("()")) {
+                    return path[i];
+                }
+            }
+            return path.Count > 0 ? path[path.Count - 1] : "no place is known";
+        }
+
+        /// <summary>
         /// Says if an error came from the editor of Unity itself, with no code of the game in it.
         /// </summary>
         /// <param name="stack">What Unity says, one line for each call.</param>

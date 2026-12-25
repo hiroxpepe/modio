@@ -30,6 +30,14 @@ namespace Modio.Tests.Core {
             Assert.That(MemoryReport.PlaceOf(stack: stack), Is.EqualTo(want));
         }
 
+        [TestCase("PlayerLoop/Update.ScriptRunBehaviourUpdate/BehaviourUpdate/Bullets.Update() [Invoke]", "Bullets.Update() [Invoke]")]
+        [TestCase("PlayerLoop/Clock.Update() [Invoke]/Instantiate/Life.Awake() [Invoke]/Mesh.Make", "Life.Awake() [Invoke]")]
+        [TestCase("PlayerLoop/PostLateUpdate/Canvas.BuildBatch", "Canvas.BuildBatch")]
+        [TestCase("", "no place is known")]
+        public void ScriptOf_IsTheInnermostCallOfAScript_OrTheLastName(string path, string want) {
+            Assert.That(MemoryReport.ScriptOf(path: path.Split('/', System.StringSplitOptions.RemoveEmptyEntries)), Is.EqualTo(want));
+        }
+
         [TestCase("at System.Linq.Enumerable.First () [0x0] in <8056>:0\nat UnityEditor.Search.SearchInit.IndexationOnStartup () [0x0000c] in <a16a>:0", true)]
         [TestCase("GameDev.Cannon:Update () (at Assets/Scripts/Levels/Cannon.cs:90)", false)]
         [TestCase("GameDev.Editor.Maker:Go () (at Assets/Editor/Maker.cs:9)\nUnityEditor.EditorApplication:Call ()", false)]

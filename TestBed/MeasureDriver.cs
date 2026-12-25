@@ -156,6 +156,14 @@ namespace Modio.TestBed {
         public static readonly Guid MARK = new(g: "5b0c7a52-5d4e-4c43-9a55-0f6b0a2f9e31");
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
+        // public Events [verb, verb phrase]
+
+        /// <summary>
+        /// Is told at the end of a step, while the level is still there: its number and its name.
+        /// </summary>
+        public event Action<int, string>? StepEnded;
+
+        ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Properties [noun, adjective]
 
         /// <summary>
@@ -184,7 +192,7 @@ namespace Modio.TestBed {
         /// <summary>
         /// Gets the numbers of all steps, one line for each, and how many steps were good.
         /// </summary>
-        public string Numbers { get => $"good steps\t{_marks.Good()} of {_steps.Length}, in {_rounds} rounds\n\nround\tstep\trise\tdrop\tfar\tspeed\tlook\tslowest ms\tdone\n{_numbers}"; }
+        public string Numbers { get => $"good steps\t{_marks.Good()} of {_steps.Length}, in {_rounds} rounds\n\nround\tstep\trise\tdrop\tfar\tspeed\tlook\tslowest ms\tend x y z\tdone\n{_numbers}"; }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
@@ -362,13 +370,15 @@ namespace Modio.TestBed {
             string misses = _body != null ? step.Moves.Misses(facts: _facts) : "the body is gone";
             bool good = left.Length == 0 && misses.Length == 0;
             _marks.Add(step: _step, good: good);
-            string line = FormattableString.Invariant(formattable: $"{_round + 1}\t{step.Name}\t{_facts.Rise:0.00}\t{_facts.Drop:0.00}\t{_facts.Far:0.00}\t{_facts.Speed:0.00}\t{_facts.Look:0}\t{_slowest * 1000f:0.0}\t{names(bits: _done)}");
+            Vector3 at = _body != null ? _body.position : Vector3.zero;
+            string line = FormattableString.Invariant(formattable: $"{_round + 1}\t{step.Name}\t{_facts.Rise:0.00}\t{_facts.Drop:0.00}\t{_facts.Far:0.00}\t{_facts.Speed:0.00}\t{_facts.Look:0}\t{_slowest * 1000f:0.0}\t{at.x:0.00} {at.y:0.00} {at.z:0.00}\t{names(bits: _done)}");
             _numbers.Append(value: line).Append(value: '\n');
             Debug.Log(message: $"[Modio MeasureDriver] {line}");
             if (!good) {
                 _missing.Append(value: $"round {_round + 1}, {step.Name}: {left}{misses}\n");
             }
             _set.Tick(held: 0);
+            StepEnded?.Invoke(arg1: _step, arg2: step.Name);
             begin();
         }
 
