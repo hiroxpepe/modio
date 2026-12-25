@@ -117,7 +117,10 @@ At the edges:
 | 3 | A step that asks for no event and no move | A test of the game does not let it in |
 | 4 | A step that is good in one round and not in the next | It is not good: "not the same in all rounds" |
 | 5 | The level ends or starts again in the middle of a step | The events that came before are kept, but the body is gone, so the step is not good |
-| 6 | The build that is sold | It has nothing of this in it: no part of it is put together there |
+| 6 | The choice `NPC play` of the editor is on | No NPC is put on the body while the game is measured |
+| 7 | The console of the editor is set to stop the play at each error | The measure writes the error down and lets the play go on |
+| 8 | An error that has only code of the editor in it | It is not an error of the game, so it is not in the report |
+| 9 | The build that is sold | It has nothing of this in it: no part of it is put together there |
 
 ---
 
@@ -163,7 +166,7 @@ The change of the body is tested with the cat of Tropika that there is today, an
 | No. | Step | State |
 | --- | --- | --- |
 | 1 | This page | Made |
-| 2 | The measure comes out of SN2 and is made here, with tests first | Made. Unity has not read it |
-| 3 | One round of SN2 at the PC with Unity | To do |
+| 2 | The measure comes out of SN2 and is made here, with tests first | Made. Unity read it on 2026-12-25 with no error |
+| 3 | One round of SN2 at the PC with Unity | Begun. The first one gave no report: the play stood still after its first frames |
 | 4 | The 17 files of tests go out of `germio`. `ButtonSet` and `UseButtonSet` stay, since they are a part of the framework | After step 3 is good, on the word of the master |
 | 5 | The player of Modio gets the 5 moves that it does not have | After it, on the word of the master |

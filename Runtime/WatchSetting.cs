@@ -23,6 +23,9 @@ namespace Modio.Runtime {
         /// <summary>The names of the two choices in the preferences.</summary>
         const string PLAY_KEY = "Modio.Watch.Play", LOG_KEY = "Modio.Watch.Log";
 
+        /// <summary>The name under which the editor knows that the test bed plays.</summary>
+        const string MEASURE_KEY = "Modio.TestBed.Measure";
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Properties [noun, adjective]
 
@@ -36,6 +39,12 @@ namespace Modio.Runtime {
         public static bool Log {
             get => EditorPrefs.GetBool(LOG_KEY, false);
             set => EditorPrefs.SetBool(LOG_KEY, value);
+        }
+
+        /// <summary>True while the test bed plays the game: no NPC is put on the body then. It stays when the code is read again, and is gone when the editor is closed.</summary>
+        public static bool Measured {
+            get => SessionState.GetBool(MEASURE_KEY, false);
+            set => SessionState.SetBool(MEASURE_KEY, value);
         }
 
         /// <summary>What the choices gave at the start of this play (nothing changes before the first play, and for a tool run).</summary>
@@ -53,7 +62,7 @@ namespace Modio.Runtime {
         /// </summary>
         public static WatchPlan Decide(bool present) {
             TickOff = false;
-            Run = WatchPlan.Of(play: Play, log: Log, present: present);
+            Run = WatchPlan.Of(play: Play, log: Log, present: present, measured: Measured);
             return Run;
         }
 

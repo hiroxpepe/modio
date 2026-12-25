@@ -30,6 +30,15 @@ namespace Modio.Tests.Core {
             Assert.That(MemoryReport.PlaceOf(stack: stack), Is.EqualTo(want));
         }
 
+        [TestCase("at System.Linq.Enumerable.First () [0x0] in <8056>:0\nat UnityEditor.Search.SearchInit.IndexationOnStartup () [0x0000c] in <a16a>:0", true)]
+        [TestCase("GameDev.Cannon:Update () (at Assets/Scripts/Levels/Cannon.cs:90)", false)]
+        [TestCase("GameDev.Editor.Maker:Go () (at Assets/Editor/Maker.cs:9)\nUnityEditor.EditorApplication:Call ()", false)]
+        [TestCase("UnityEngine.Rigidbody:set_linearVelocity (UnityEngine.Vector3)", false)]
+        [TestCase("", false)]
+        public void IsOfEditor_WhenOnlyTheEditorIsInIt(string stack, bool want) {
+            Assert.That(MemoryReport.IsOfEditor(stack: stack), Is.EqualTo(want));
+        }
+
         [Test]
         public void ToText_WithNothing_IsOk() {
             MemoryReport report = new(names: new[] { "stand", "walk" });

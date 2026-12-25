@@ -65,9 +65,9 @@ namespace Modio.Core {
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public static Methods [verb]
 
-        /// <summary>The plan for the two choices, and for whether the NPC part was on the body before the play.</summary>
-        public static WatchPlan Of(bool play, bool log, bool present) {
-            return new WatchPlan(watch: play && !present, log: log);
+        /// <summary>The plan for the two choices, for whether the NPC part was on the body before the play, and for whether the test bed plays the game.</summary>
+        public static WatchPlan Of(bool play, bool log, bool present, bool measured) {
+            return new WatchPlan(watch: play && !present && !measured, log: log);
         }
 
         /// <summary>

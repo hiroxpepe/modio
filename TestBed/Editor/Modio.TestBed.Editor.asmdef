@@ -2,6 +2,7 @@
   "name": "Modio.TestBed.Editor",
   "rootNamespace": "Modio.TestBed.Editor",
   "references": [
+    "Modio.Runtime",
     "Modio.TestBed"
   ],
   "includePlatforms": [

@@ -3924,6 +3924,8 @@ Conditions: C1 `NPC play` is on. C2 `Human` has `CellWalkEdge` before the play. 
 
 Rows 3, 4, 7 and 8 are the rows that keep a tool run as it is.
 
+While the test bed plays a game (`docs/testbed_spec.md`), no NPC is put on the body, whatever C1 to C3 say. This was put in on 2026-12-25: on the first run of SN2 the choice `NPC play` was on, and the NPC took the buttons.
+
 #### 13.39.5 The end of a play
 
 | No. | How the play ends | The log | Own parts | The limit | The panels | The buttons of `Human` |
@@ -3976,7 +3978,7 @@ The column "Seen" says how each row is known: "code" is read in the code of 2026
 
 | No. | Part | Place | What it does |
 | --- | --- | --- | --- |
-| 1 | `WatchPlan` | `Scripts/Core/WatchPlan.cs` | The decision of 13.39.4 (`Of(play, log, present)`), the end of 13.39.5 (`Over`), `None`, `WAIT`, and the folder name of 13.39.6. No Unity, tested here. |
+| 1 | `WatchPlan` | `Scripts/Core/WatchPlan.cs` | The decision of 13.39.4 (`Of(play, log, present, measured)`), the end of 13.39.5 (`Over`), `None`, `WAIT`, and the folder name of 13.39.6. No Unity, tested here. |
 | 2 | `WatchSetting` | `Runtime/WatchSetting.cs` | The two choices in `EditorPrefs`, `Decide(present)` and `Run` (the plan of this play, kept until the next play), and the repository folder of the log (`LogFolder`). Editor only. |
 | 3 | `WatchMenu` | `Editor/WatchMenu.cs` | The two menu items with ticks. |
 | 4 | `WatchRun` | `Runtime/WatchRun.cs` | Editor only. Starts after the scene is loaded (`Boot`), finds `Human`, asks `WatchSetting.Decide`. In a watch run it puts `CellWalkEdge` on `Human` (and `UnseenTint`), takes the limit away, reads `RunMark.Ended` and, once in 15 frames, the tick of `NPC play`; at the end it calls `UseButtonSet(null)` on every `InputMapper`, takes off the parts that it put on, and puts the limit back. `CellWalkEdge` no longer asks the choices (the panels and the limit were taken out of it). |

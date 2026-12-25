@@ -83,6 +83,14 @@ namespace Modio.TestBed.Editor.Core {
             return line.Substring(Math.Max(0, at)).Trim();
         }
 
+        /// <summary>
+        /// Says if an error came from the editor of Unity itself, with no code of the game in it.
+        /// </summary>
+        /// <param name="stack">What Unity says, one line for each call.</param>
+        public static bool IsOfEditor(string stack) {
+            return stack.Contains("UnityEditor.") && !stack.Contains(".cs:");
+        }
+
         ///////////////////////////////////////////////////////////////////////////////////////////////
         // public Methods [verb]
 

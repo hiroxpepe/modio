@@ -14,6 +14,7 @@ using UnityEditor.Profiling;
 using UnityEditor.SceneManagement;
 using UnityEditorInternal;
 using UnityEngine;
+using Modio.Runtime;
 using Modio.TestBed.Editor.Core;
 
 namespace Modio.TestBed.Editor {
@@ -35,12 +36,7 @@ namespace Modio.TestBed.Editor {
         const int FULL = 3;
 
         /// <summary>
-        /// The name under which the editor knows that a measure goes on. It stays when the code is read again.
-        /// </summary>
-        const string ON = "modio_measure";
-
-        /// <summary>
-        /// The same, for a measure that was begun by a command: the editor is closed after it.
+        /// The name under which the editor knows that a measure was begun by a command: it is closed after it. It stays when the code is read again.
         /// </summary>
         const string CLOSE = "modio_measure_close";
 
@@ -157,7 +153,7 @@ namespace Modio.TestBed.Editor {
         static void begin(int rounds) {
             EditorSceneManager.OpenScene(findGame().Scene);
             SessionState.SetInt(ROUNDS, rounds);
-            SessionState.SetBool(ON, true);
+            WatchSetting.Measured = true;
             // When the project does not read the code again at the start of a play, this is what hears of it.
             wake();
             EditorApplication.EnterPlaymode();
@@ -168,7 +164,7 @@ namespace Modio.TestBed.Editor {
         /// </summary>
         [InitializeOnLoadMethod]
         static void wake() {
-            if (SessionState.GetBool(ON, false)) {
+            if (WatchSetting.Measured) {
                 EditorApplication.playModeStateChanged -= onChanged;
                 EditorApplication.playModeStateChanged += onChanged;
             }
@@ -207,13 +203,14 @@ namespace Modio.TestBed.Editor {
             _frame = ProfilerDriver.lastFrameIndex;
             Application.logMessageReceived += onLog;
             EditorApplication.update += step;
+            Debug.Log($"[Modio MemoryCheck] the measure begins: {_driver.Names.Length} steps, {played} rounds");
         }
 
         /// <summary>
         /// Keeps the errors.
         /// </summary>
         static void onLog(string text, string stack, LogType type) {
-            if (type is LogType.Error or LogType.Exception or LogType.Assert && ERRORS.Count < MOST_ERRORS) {
+            if (type is LogType.Error or LogType.Exception or LogType.Assert && ERRORS.Count < MOST_ERRORS && !MemoryReport.IsOfEditor(stack: stack)) {
                 ERRORS.Add($"{type}: {text} / {MemoryReport.PlaceOf(stack: stack)}");
             }
         }
@@ -222,6 +219,11 @@ namespace Modio.TestBed.Editor {
         /// Reads the frames that came in, and ends when all steps were played.
         /// </summary>
         static void step() {
+            // The console of the editor may be set to stop the play at each error. The measure writes errors down and goes on.
+            if (EditorApplication.isPaused) {
+                EditorApplication.isPaused = false;
+                Debug.Log("[Modio MemoryCheck] the editor had stopped the play; it goes on");
+            }
             readFrames();
             bool late = EditorApplication.timeSinceStartup > _limit;
             bool gone = !EditorApplication.isPlaying || _driver == null;
@@ -305,7 +307,7 @@ namespace Modio.TestBed.Editor {
             Application.logMessageReceived -= onLog;
             ProfilerDriver.enabled = false;
             ProfilerDriver.memoryRecordMode = ProfilerMemoryRecordMode.None;
-            SessionState.EraseBool(ON);
+            WatchSetting.Measured = false;
             SessionState.EraseInt(ROUNDS);
             string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "measure.txt"));
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
